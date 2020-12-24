@@ -357,8 +357,8 @@ router.put('/ban/:uuid', (req, res) => {
 /**
  * Add card code to employee
  */
-router.post('/biometry/card_code/', (req, res) => {
-  StaffBioModel.addCardCode(req.body.user_uuid.toLowerCase(), req.body.card_code).then(() => {
+router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
+  StaffBioModel.addCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
     res.status(200).json({ success: true })
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
@@ -484,7 +484,7 @@ router.delete('/:uuid', (req, res) => {
 /**
  * Delete card code from employee
  */
-router.delete('/biometry/card_code/', (req, res) => {
+router.delete('/:user_uuid/biometry_card', (req, res) => {
   StaffBioModel.deleteCardCode(req.params.user_uuid.toLowerCase()).then(() => {
     res.status(200).json({ success: true })
   }).catch(err => {

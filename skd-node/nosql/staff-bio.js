@@ -121,7 +121,7 @@ class StaffBioModel extends BasicModelImpl {
    * @param {string} card_code
    */
   static async addCardCode(user_uuid, card_code) {
-    const model = StaffBioModel.findById(user_uuid)
+    const model = await StaffBioModel.findById(user_uuid)
     if (model && model.data_) {
       model.data_.card_code = card_code
       await model.update(model.json())
@@ -133,7 +133,7 @@ class StaffBioModel extends BasicModelImpl {
    * @param {string} user_uuid
    */
   static async deleteCardCode(user_uuid) {
-    const model = StaffBioModel.findById(user_uuid)
+    const model = await StaffBioModel.findById(user_uuid)
     if (model && model.data_) {
       delete model.data_.card_code
       await model.update(model.json())

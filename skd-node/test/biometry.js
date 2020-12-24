@@ -39,11 +39,6 @@ const updateObj = {
   subdevice: ''
 }
 
-const biometryCardCode = {
-  user_uuid: testObj.uuid,
-  card_code: '124'
-}
-
 function standardAnswer(err, res, done) {
   should.not.exist(err)
   should.exist(res)
@@ -95,18 +90,6 @@ describe('biometry', () => {
       })
   })
 
-  it('should add new card code on /api/v1/biometry/card_code POST', () => {
-    return chai.request(server).post(`/api/v1/biometry/card_code`).send(biometryCardCode)
-      .then(res => {
-        should.exist(res)
-        res.should.have.status(200)
-        res.should.json
-        res.body.should.be.a('object')
-        res.body.should.have.property('success')
-        res.body.success.should.equal(true)
-      })
-  })
-
   it('should get biometry on /api/v1/biometry/<id> GET', done => {
     chai.request(server).get(`/api/v1/biometry/${testObj.uuid}`).end((err, res) => {
       should.not.exist(err)
@@ -134,18 +117,6 @@ describe('biometry', () => {
       res.body[0].should.deep.equal(updateObj)
       done()
     })
-  })
-
-  it('should add new card code on /api/v1/biometry/card_code/<id> DELETE', () => {
-    return chai.request(server).delete(`/api/v1/biometry/card_code/${testObj.uuid}`)
-      .then(res => {
-        should.exist(res)
-        res.should.have.status(200)
-        res.should.json
-        res.body.should.be.a('object')
-        res.body.should.have.property('success')
-        res.body.success.should.equal(true)
-      })
   })
 
   it('should delete biometry on /api/v1/biometry/<id> DELETE', done => {
