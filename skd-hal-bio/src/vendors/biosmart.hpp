@@ -360,7 +360,7 @@ struct HDevice
       idx++;
     }
 
-    return dsdk_add_user(_Handle, _Hdev, &cUserData, cUserTemplates.size(), cUserTemplates.data());
+    return dsdk_add_user(_Handle, _Hdev, &cUserData, cUserTemplates.size(), cUserTemplates.data(), 0, nullptr);
   }
 
   int RemoveUser(uint32_t uid) const

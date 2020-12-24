@@ -25,22 +25,35 @@ void Terminal::BackgroundProcess()
   std::list<std::pair<std::string, Json::Value>> inputMessages;
   std::mutex inputMessagesMutex;
 
+  Handle handle;
+
   Redis::Client rcli;
 
   Mqtt::Client mqtt{"Biosmart:" + Uuid, true};
   std::string ConfigSetTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
   std::string ConfigReplyTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/reply";
+  std::string BioUpdateCommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/biometry_update/commands";
+  std::string BioUpdateEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/biometry_update/events";
+
+  struct
+  {
+    std::string Status = "STOPPED";
+    int Progress = 0;
+    std::string Stage;
+    std::string ErrorStatus;
+  } initTerminalStatus;
 
   auto MqttSubscribes = [&]() {
     mqtt.subscribe(nullptr, ConfigSetTopic.c_str());
+    mqtt.subscribe(nullptr, BioUpdateCommandsTopic.c_str());
     ;
   };
 
   auto MqttOnMessageCallback = [&](const std::string& topic, const Json::Value& message) {
     Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
-    if (topic == ConfigSetTopic)
+    try
     {
-      try
+      if (topic == ConfigSetTopic)
       {
         std::string type = message["type"].asString();
         if ((type == "GET BIOMETRY CONVOLUTION") || (type == "INIT BIOMETRY TERMINAL (USERS & CARDS)") ||
@@ -53,10 +66,56 @@ void Terminal::BackgroundProcess()
           }
         }
       }
-      catch (std::exception& e)
+      else if (topic == BioUpdateCommandsTopic)
       {
-        Message(ml::error, "Error: %s\n", e.what());
+        std::string type = message["type"].asString();
+        if (type == "STATUS")
+        {
+          Message(ml::info, "Get STATUS command from BioUpdateCommandsTopic\n");
+
+          Json::Value newEvent;
+          newEvent["type"] = "STATUS";
+          newEvent["device_uuid"] = Uuid;
+          newEvent["status"] = initTerminalStatus.Status;
+          newEvent["progress"] = initTerminalStatus.Progress;
+          newEvent["stage"] = initTerminalStatus.Stage;
+
+          if (!initTerminalStatus.ErrorStatus.empty())
+            newEvent["error_status"] = initTerminalStatus.ErrorStatus;
+
+          const std::string NewMqttEvent = newEvent.toStyledString();
+          if (NewMqttEvent.size())
+          {
+            Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+            mqtt.publish(nullptr, BioUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+          }
+        }
+        else if (type == "START")
+        {
+          Message(ml::info, "Get START command from BioUpdateCommandsTopic\n");
+          auto& devices = message["devices"];
+          if (0 == devices.size())
+          {
+            std::lock_guard<std::mutex> lk(inputMessagesMutex);
+            inputMessages.push_back({topic, message});
+          }
+          else
+          {
+            for (int i = 0; i < devices.size(); i++)
+            {
+              if (Uuid == devices[i].asString())
+              {
+                std::lock_guard<std::mutex> lk(inputMessagesMutex);
+                inputMessages.push_back({topic, message});
+              }
+            }
+          }
+        }
       }
+    }
+    catch (std::exception& e)
+    {
+      Message(ml::error, "[%s]Error: %s\n", Uuid.c_str(), e.what());
     }
   };
 
@@ -67,10 +126,14 @@ void Terminal::BackgroundProcess()
   {
     std::this_thread::sleep_for(std::chrono::seconds(1));
 
+    {
+      std::lock_guard<std::mutex> lk(inputMessagesMutex);
+      inputMessages.clear();
+    }
+
     try
     {
       int res;
-      Handle handle;
       HDevice hdev(handle, DeviceType(), Serial);
       hdev.Connect(Host);
 
@@ -94,7 +157,7 @@ void Terminal::BackgroundProcess()
         }
       }*/
 
-      hdev.SetSystemParamaters({{0, 0}});
+      hdev.SetSystemParamaters({{PROXE_SYS_KEY_IDENT_MODE, 0}});
 
       Message(ml::info, "Configuration is complete [%s]\n", Uuid.c_str());
 
@@ -224,6 +287,10 @@ void Terminal::BackgroundProcess()
                 return static_cast<size_t>(progress + 0.5);
               };
 
+              initTerminalStatus.Progress = 0;
+              initTerminalStatus.Status = "STARTED";
+              initTerminalStatus.ErrorStatus = "";
+
               std::list<Biosmart::HDevice::UserData> biosmartUsers;
               std::mutex biosmartUsersMutex;
 
@@ -232,6 +299,8 @@ void Terminal::BackgroundProcess()
               std::thread makeUserList([&] {
                 rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
                   numberOfProcessedUsers++;
+                  initTerminalStatus.Progress = progressIndicator();
+                  initTerminalStatus.Progress = progressIndicator();
                   Biosmart::HDevice::UserData biosmartUser;
                   std::string staffName;
                   std::string staffSurname;
@@ -328,6 +397,7 @@ void Terminal::BackgroundProcess()
 
                   biosmartUsers.pop_front();
                   numberOfAddedUsers++;
+                  initTerminalStatus.Progress = progressIndicator();
                 }
                 else
                 {
@@ -337,9 +407,14 @@ void Terminal::BackgroundProcess()
 
               makeUserList.join();
 
+              initTerminalStatus.Progress = 100;
+              initTerminalStatus.Status = "STOPPED";
+              initTerminalStatus.ErrorStatus = "";
+
               Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
             }
-            else if (message["type"].asString() == "INIT BIOMETRY TERMINAL")
+            else if ((message["type"].asString() == "INIT BIOMETRY TERMINAL") ||
+                     (topic == BioUpdateCommandsTopic && message["type"].asString() == "START"))
             {
               Message(ml::debug, "INIT BIOMETRY TERMINAL\n");
 
@@ -371,6 +446,10 @@ void Terminal::BackgroundProcess()
                 return static_cast<size_t>(progress + 0.5);
               };
 
+              initTerminalStatus.Progress = 0;
+              initTerminalStatus.Status = "STARTED";
+              initTerminalStatus.ErrorStatus = "";
+
               std::list<std::pair<Biosmart::HDevice::UserData, std::list<Biosmart::HDevice::UserTemplate>>>
                   biosmartUsers;
               std::mutex biosmartUsersMutex;
@@ -382,6 +461,7 @@ void Terminal::BackgroundProcess()
                   try
                   {
                     numberOfProcessedUsers++;
+                    initTerminalStatus.Progress = progressIndicator();
                     Biosmart::HDevice::UserData biosmartUser;
                     std::string staffName;
                     std::string staffSurname;
@@ -468,7 +548,7 @@ void Terminal::BackgroundProcess()
                   }
                   catch (std::exception& e)
                   {
-                    Message(ml::error, "Error: %s\n", e.what());
+                    Message(ml::error, "[%s]Error: %s\n", Uuid.c_str(), e.what());
                   }
 
                   return false;
@@ -504,6 +584,7 @@ void Terminal::BackgroundProcess()
 
                   biosmartUsers.pop_front();
                   numberOfAddedUsers++;
+                  initTerminalStatus.Progress = progressIndicator();
                 }
                 else
                 {
@@ -513,6 +594,10 @@ void Terminal::BackgroundProcess()
 
               makeUserList.join();
 
+              initTerminalStatus.Progress = 100;
+              initTerminalStatus.Status = "STOPPED";
+              initTerminalStatus.ErrorStatus = "";
+
               Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
             }
           }
@@ -520,12 +605,18 @@ void Terminal::BackgroundProcess()
         catch (std::exception& e)
         {
           Message(ml::error, "Biosmart command cycle exception: %s\n", e.what());
+
+          if (initTerminalStatus.Status == "STARTED")
+          {
+            initTerminalStatus.Status = "STOPPED";
+            initTerminalStatus.ErrorStatus = e.what();
+          }
         }
       }
     }
     catch (std::exception& e)
     {
-      Message(ml::error, "Biosmart thread exception: %s\n", e.what());
+      Message(ml::error, "[%s]Biosmart thread exception: %s\n", Uuid.c_str(), e.what());
       std::this_thread::sleep_for(std::chrono::seconds(5));
     }
   }
