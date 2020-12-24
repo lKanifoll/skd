@@ -267,3 +267,7 @@
   $ref: './biometry/biometry-id.yaml'
 /biometry/models:
   $ref: './biometry/biometry-models.yaml'
+/biometry/card_code:
+  $ref: './biometry/biometry-card_code.yaml'
+/biometry/card_code/{id}:
+  $ref: './biometry/biometry-card_code-id.yaml'

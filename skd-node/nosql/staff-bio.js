@@ -115,6 +115,31 @@ class StaffBioModel extends BasicModelImpl {
     }
   }
 
+  /**
+   *
+   * @param {string} user_uuid
+   * @param {string} card_code
+   */
+  static async addCardCode(user_uuid, card_code) {
+    const model = StaffBioModel.findById(user_uuid)
+    if (model && model.data_) {
+      model.data_.card_code = card_code
+      await model.update(model.json())
+    }
+  }
+
+  /**
+   *
+   * @param {string} user_uuid
+   */
+  static async deleteCardCode(user_uuid) {
+    const model = StaffBioModel.findById(user_uuid)
+    if (model && model.data_) {
+      delete model.data_.card_code
+      await model.update(model.json())
+    }
+  }
+
   /** @type {String} */
   get audit_name() {
     return `Биометрия персонала ${super.uuid}`
