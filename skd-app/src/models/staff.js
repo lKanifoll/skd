@@ -169,7 +169,8 @@ class StaffModel {
       access_profile: '',
       access_point: '',
       cards: [],
-      pin: ''
+      pin: '',
+      biometry: {}
     }
 
     this.data_.surname = capFirst(this.data_.surname)
@@ -225,6 +226,15 @@ class StaffModel {
   /** @type {string} */
   get car_number() { return this.data_.car_number }
 
+  /** @type {object} */
+  get biometry() { return this.data_.biometry }
+
+  /** @type {string} */
+  get biometry_card_code() { return this.data_.biometry.card_code || '' }
+
+  /** @type {array} */
+  get biometry_models() { return this.data_.biometry.models || [] }
+
   // Setters
 
   /** @type {string} */
@@ -264,6 +274,12 @@ class StaffModel {
     }
   }
 
+  /** @type {string} */
+  set biometry_card_code(value) { this.data_.biometry.card_code = value }
+
+  /** @type {array} */
+  set biometry_models(value) { this.data_.biometry.models = [] }
+
   /**
    * Get staff property (one of properties defined by user)
    * @param  {string} name - property name (id)
@@ -287,14 +303,16 @@ class StaffModel {
   }
 
   postBiometry(biometryUuid, cardCode) {
+    const data = {
+      user_uuid: this.data_.uuid,
+      biometry_uuid: biometryUuid
+    }
+    if (cardCode) data.card_code = cardCode
+
     return new Promise((resolve, reject) => m.request({
       method: 'POST',
       url: '/api/v1/staff/biometry',
-      data: {
-        user_uuid: this.data_.uuid,
-        biometry_uuid: biometryUuid,
-        card_code: cardCode
-      },
+      data,
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }).then(() => resolve())
