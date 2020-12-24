@@ -145,6 +145,12 @@ export default class Journal {
 
     const element = document.getElementById('journal_status_container')
     if (element) { m.mount(element, this.status_) }
+
+    for (const key in this.eventsCtx_) {
+      this.eventsType_ = this.eventsCtx_[key].Model.TYPE
+      this.clearSearch()
+    }
+    this.eventsType_ = AccessEventModel.TYPE
   }
 
   onupdate() {

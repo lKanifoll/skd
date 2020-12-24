@@ -3,6 +3,7 @@ const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const AccessTokenModel = require(path.join(__dirname, '../../nosql/access-token'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const StaffBioModel = require(path.join(__dirname, '../../nosql/staff-bio'))
@@ -189,7 +190,7 @@ async function modelByIdExists(id, Model, res, log) {
   }
 }
 
-function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model, req_id, log) {
+function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInBase, req_id, log) {
   const timer = setTimeout(() => {
     configurator.removeHandler(req_id)
     delete blockMap[userBiometryMap[req_id]]
@@ -229,11 +230,17 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model
 
         if (staffBioExists) {
           const model = await StaffBioModel.findById(reply.user_uuid)
-          model.data_[biometry_model] = reply.data
+          model.data_[paramsToAddInBase.biometry_model] = reply.data
+          if (paramsToAddInBase.card_code) {
+            model.data_.card_code = paramsToAddInBase.card_code
+          }
           await model.update(model.json())
         } else {
           const model = new StaffBioModel({uuid: reply.user_uuid})
-          model.data_[biometry_model] = reply.data
+          model.data_[paramsToAddInBase.biometry_model] = reply.data
+          if (paramsToAddInBase.card_code) {
+            model.data_.card_code = paramsToAddInBase.card_code
+          }
           await model.create()
         }
 
@@ -279,7 +286,18 @@ router.post('/biometry/', async (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
   const user_uuid = req.body.user_uuid.toLowerCase()
   const biometry_uuid = req.body.biometry_uuid.toLowerCase()
-  const biometry_model = await new Promise((resolve, reject) => {
+  const card_code = req.body.card_code
+
+  const req_id = genUuid()
+
+  if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
+  if (!await modelByIdExists(user_uuid, StaffModel, res, log)) { return }
+  if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
+
+  log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
+  blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
+
+  const biometry_model = await new Promise((resolve, reject) => { // biometry_model
     const db = dbManager.createConnection(config.redis_main, log)
     db.hget(`${BiometryModel.DB_NAMESPACE}${biometry_uuid}`, 'model', (err, res) => {
       if (err) {
@@ -292,19 +310,15 @@ router.post('/biometry/', async (req, res) => {
     })
   })
 
-  const req_id = genUuid()
-
-  if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
-  if (!await modelByIdExists(user_uuid, StaffModel, res, log)) { return }
-  if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
-
-  log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
-  blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
+  if (card_code && ! (await AccessTokenModel.checkHasCard(user_uuid, card_code))) {
+    res.status(404).json({ success: false, message: `Bad card code` })
+    return
+  }
 
   log.debug(`Data of sendRequestAllowForGetBiometry: req_id:${req_id}`)
-  sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, biometry_model, req_id, log)
+  sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, { biometry_model, card_code }, req_id, log)
 
-  res.status(201).json({ success: true })
+  res.status(200).json({ success: true })
 })
 
 /**
@@ -454,6 +468,33 @@ router.delete('/:uuid', (req, res) => {
       log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
       res.status(500 || err.status).json({ success: false, message: err.message })
     })
+})
+
+/**
+ * Delete full biometry from staff
+ */
+router.delete('/:user_uuid/biometry', (req, res) => {
+  const user_uuid = req.params.user_uuid.toLowerCase()
+
+  StaffBioModel.deleteById(user_uuid).then(() => {
+  res.status(200).json({ success: true, message: 'OK' })
+  }).catch(err => {
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
+/**
+ * Delete specified biometry from staff
+ */
+router.delete('/:user_uuid/biometry/:biometry_model ', (req, res) => {
+  const user_uuid = req.params.user_uuid.toLowerCase()
+  const biometry_model  = req.params.biometry_model
+
+  StaffBioModel.deleteSpecifyBio(user_uuid, biometry_model).then(() => {
+    res.status(200).json({ success: true, message: 'OK' })
+  }).catch(err => {
+    res.status(500).json({ success: false, message: err.message })
+  })
 })
 
 module.exports = router
