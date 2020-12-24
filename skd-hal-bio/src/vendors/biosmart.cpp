@@ -298,6 +298,9 @@ void Terminal::BackgroundProcess()
               bool makeUserListInProgress = true;
               std::thread makeUserList([&] {
                 rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
+                  if (!BackgroundThreadRun)
+                    return true;
+
                   numberOfProcessedUsers++;
                   initTerminalStatus.Progress = progressIndicator();
                   initTerminalStatus.Progress = progressIndicator();
@@ -373,6 +376,9 @@ void Terminal::BackgroundProcess()
               bool init = false;
               while (makeUserListInProgress || !biosmartUsers.empty())
               {
+                if (!BackgroundThreadRun)
+                  break;
+
                 if (!biosmartUsers.empty())
                 {
                   if (!init)
@@ -458,6 +464,9 @@ void Terminal::BackgroundProcess()
               bool makeUserListInProgress = true;
               std::thread makeUserList([&] {
                 rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
+                  if (!BackgroundThreadRun)
+                    return true;
+
                   try
                   {
                     numberOfProcessedUsers++;
@@ -559,6 +568,9 @@ void Terminal::BackgroundProcess()
               bool init = false;
               while (makeUserListInProgress || !biosmartUsers.empty())
               {
+                if (!BackgroundThreadRun)
+                  break;
+
                 if (!biosmartUsers.empty())
                 {
                   if (!init)
