@@ -150,7 +150,7 @@ const roleMenu = {
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition },
-        { path: 'biometry', name: 'Бометрия', component: Biometry }
+        { path: 'biometry', name: 'Биометрия', component: Biometry }
       ]
     },
     controller_settings,
