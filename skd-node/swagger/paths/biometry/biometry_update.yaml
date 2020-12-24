@@ -17,13 +17,10 @@ get:
 post:
   tags:
     - biometry
-  consumes:
-    - multipart/form-data
   parameters:
     - name: devices
       in: formData
       type: string
-      required: true
   description: Start biometry device firmware update
   responses:
     200:
