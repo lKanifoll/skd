@@ -124,19 +124,22 @@ class StaffBioModel extends BasicModelImpl {
    * @param {string} card_code
    */
   static async addCardCode(user_uuid, card_code) {
-    const model = await StaffBioModel.findById(user_uuid)
-    if (model && model.data_) {
-      const staffCards = (await StaffModel.findById(user_uuid)).cards
+    let model = await StaffBioModel.findById(user_uuid)
+    if (!model) {
+      model = new StaffBioModel( { user_uuid } )
+    }
 
-      if (staffCards && staffCards.length > 0 && staffCards.map(String).indexOf(card_code) !== -1) {
-        model.data_.card_code = card_code
-        await model.update(model.json())
-      } else {
-        throw new RequestError(400, 'Card not exists from user')
-      }
-
-    } else {
+    const staff = await StaffModel.findById(user_uuid)
+    if (!staff) {
       throw new RequestError(400, 'Bad user_uuid')
+    }
+
+    const staffCards = staff.cards
+    if (staffCards && staffCards.length > 0 && staffCards.map(String).indexOf(card_code) !== -1) {
+      model.data_.card_code = card_code
+      await model.update(model.json())
+    } else {
+      throw new RequestError(400, 'Card does not belong to this user')
     }
   }
 
