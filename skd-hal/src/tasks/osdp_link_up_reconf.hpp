@@ -1,7 +1,8 @@
 /**
  * @file     osdp_link_up_reconf.hpp
- * @brief    .
- * @details  .
+ * @brief    OSDP link-up configurator
+ * @details  This file contains logic for upper-layers notification about 
+ *  OSDP devices which were disconnected but are connected now
  *  Copyright (c) 2020 RUBEZH
  * @author   a.shumov (shumovag@rvigroup.ru)
  * @since
