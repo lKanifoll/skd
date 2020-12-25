@@ -40,7 +40,10 @@ class LogAccordion extends BasicLogView {
     const lastMsg = lastRow.messages[lastRow.messages.length - 1]
     const isException = state.exceptionList_.some(exc => exc === lastMsg.type)
 
-    if (isException || (lastMsg.type === 'success' && !this.headerMessage)) this.headerMessage = lastMsg
+    if (isException || (lastMsg.type === 'success' && !this.headerMessage)) {
+      this.headerMessage = lastMsg
+      m.redraw()
+    }
   }
 
   getHeaderStyle_() {

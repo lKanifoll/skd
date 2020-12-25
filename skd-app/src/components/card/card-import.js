@@ -336,7 +336,7 @@ class CardImport extends BasicComponent {
     try {
       await card.create()
       isImported = true
-      if (!this.logDialogState_.isReplacing) this.log_.addMessage(`новая карта ${card.code}`, 'Импортировано')
+      if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новая карта ${card.code}`, 'Импортировано')
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
@@ -345,7 +345,7 @@ class CardImport extends BasicComponent {
           await card.save()
           card.replaced = true
           isImported = true
-          if (!this.logDialogState_.isReplacing) this.log_.addMessage(`карта ${card.code}`, 'Импортировано с заменой')
+          if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`карта ${card.code}`, 'Импортировано с заменой')
         }
         return isImported
       }
