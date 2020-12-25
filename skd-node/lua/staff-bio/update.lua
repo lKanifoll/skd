@@ -24,7 +24,7 @@ local tokenParams = cjson.decode(ARGV[1])
 
 -- On replication, check which revision to take (our or new)
 local rev_id = tonumber(redis.call('hget', tokenKey, 'rev_id'))
-if rev_id == false then rev_id = 0 end
+if rev_id == false or rev_id == nil then rev_id = 0 end
 if replica then
   if rev_id > tokenParams.rev_id then return nil end
   if rev_id == tokenParams.rev_id and ARGV[3] == 'true' then return nil end
