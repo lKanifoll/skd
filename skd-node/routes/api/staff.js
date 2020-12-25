@@ -355,6 +355,17 @@ router.put('/ban/:uuid', (req, res) => {
 })
 
 /**
+ * Add card code to employee
+ */
+router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
+  StaffBioModel.addCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
+    res.status(200).json({ success: true })
+  }).catch(err => {
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
+/**
  * Put banned status employee
  */
 router.put('/unban/:uuid', (req, res) => {
@@ -472,6 +483,17 @@ router.delete('/:uuid', (req, res) => {
 })
 
 /**
+ * Delete card code from employee
+ */
+router.delete('/:user_uuid/biometry_card', (req, res) => {
+  StaffBioModel.deleteCardCode(req.params.user_uuid.toLowerCase()).then(() => {
+    res.status(200).json({ success: true })
+  }).catch(err => {
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
+/**
  * Delete full biometry from staff
  */
 router.delete('/:user_uuid/biometry', (req, res) => {
@@ -487,7 +509,7 @@ router.delete('/:user_uuid/biometry', (req, res) => {
 /**
  * Delete specified biometry from staff
  */
-router.delete('/:user_uuid/biometry/:biometry_model ', (req, res) => {
+router.delete('/:user_uuid/biometry/:biometry_model', (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   const biometry_model  = req.params.biometry_model
 
