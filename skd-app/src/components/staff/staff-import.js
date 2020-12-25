@@ -542,25 +542,29 @@ export default class StaffImport {
   async importEmployee(employee) {
     try {
       await employee.create()
-      this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
       return true
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
           await employee.save()
-          ++this.importState_.replaced
-          this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
+
+          if (!this.stop_) {
+            ++this.importState_.replaced
+            this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
+          }
+
           return true
         }
-        this.log_.addMessage(`${employee.full_name} (${employee.uuid}) уже существует`, 'Сотрудник не импортирован')
+        if (!this.stop_) { this.log_.addMessage(`${employee.full_name} (${employee.uuid}) уже существует`, 'Сотрудник не импортирован') }
         return false
       }
-      this.log_.addError(`${employee.full_name} (${employee.uuid}) уже существует. ${err.message || err}`, 'Сотрудник не импортирован')
+      if (!this.stop_) { this.log_.addError(`${employee.full_name} (${employee.uuid}). ${err.message || err}`, 'Сотрудник не импортирован') }
       throw err
     }
   }
 
   async onImport() {
+    // debugger
     if (!this.validateDefaultParams()) { return }
     const state = this.importState_
 
@@ -604,15 +608,18 @@ export default class StaffImport {
           }
           // Access profile
           employee.access_profile = await this.handleAccessProfile(employee.access_profile)
+
           // Personal access point not state.imported
           employee.access_point = ''
-          // Cards
-          const cards = await this.handleCards(employee.cards)
-          // eslint-disable-next-line no-loop-func
-          cards.forEach(card => employee.addCard(card))
 
-          if (await this.importEmployee(employee)) { ++state.imported }
-          this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1
+          // Cards
+          await this.handleCards(employee)
+
+          if (await this.importEmployee(employee) && !this.stop_) {
+            this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
+            ++state.imported
+          }
+          if (!this.stop_) { this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1 }
         }
 
         this.progress_ = 100
@@ -693,9 +700,7 @@ export default class StaffImport {
         employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
         // Cards
-        const cards = await this.handleCards(this.cardsMapping_ > -1 ? params[this.cardsMapping_].split(',').map(code => code.trim()) : [])
-        // eslint-disable-next-line no-loop-func
-        cards.forEach(card => employee.addCard(card))
+        await this.handleCards(employee)
 
         // Check for duplicates
         if (this.checkSn_ || this.dupProp_) {
@@ -721,7 +726,10 @@ export default class StaffImport {
           if (newCarNumber) { employee.car_number = newCarNumber }
         }
 
-        if (await this.importEmployee(employee)) { ++state.imported }
+        if (await this.importEmployee(employee) && !this.stop_) {
+          ++state.imported
+          this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
+        }
 
         // Photo
         if (this.imageMapping_ > -1) {
@@ -741,7 +749,7 @@ export default class StaffImport {
           this.modifiedEmployee_ = { instance: null, model: null }
         }
 
-        this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1
+        if (!this.stop_) { this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1 }
       } // for staff
     } catch (err) {
       const count = state.iteration + 1
@@ -800,34 +808,30 @@ export default class StaffImport {
     return this.defaultProfile_ ? this.defaultProfile_.uuid : ''
   }
 
-  async handleCards(cards) {
-    if (!cards || !cards.length) { return [] }
+  async handleCards(employee) {
+    const cards = employee.cards
 
-    const ret = []
-    for (const code of cards) {
-      const formattedCode = CardModel.get10Code(code, this.cardCodeFormat_)
+    await Promise.all(cards.map(async cardCode => {
+      const formattedCode = CardModel.get10Code(cardCode, this.cardCodeFormat_)
 
-      try {
-        await CardModel.load(formattedCode)
-        ret.push(formattedCode)
-      } catch (err) {
-        if (err.status === 404) {
-          if (this.createCards_) {
-            const card = new CardModel({
-              // code,
-              code: formattedCode,
-              privilege: 1,
-              comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
-              expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
-            })
-            await card.create()
-            ret.push(formattedCode)
-          }
-        } else { throw err }
-      }
-    }
-
-    return ret
+      await CardModel.load(formattedCode)
+        .catch(async err => {
+          if (err.status === 404) {
+            if (this.createCards_) {
+              const card = new CardModel({
+                code: formattedCode,
+                privilege: 1,
+                disposable: false,
+                comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
+                expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+              })
+              await card.create()
+            } else {
+              employee.removeCard(cardCode)
+            }
+          } else { throw err }
+        })
+    }))
   }
 
   async findDuplicate(employee) {
