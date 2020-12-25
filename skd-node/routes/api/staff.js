@@ -446,6 +446,7 @@ router.delete('/:uuid', (req, res) => {
       if (!found) { throw new RequestError(404, `Employee ${req.params.uuid} does not exists`) }
       employee = found
 
+      // eslint-disable-next-line promise/no-nesting
       return ImageModel.deleteById(uuid).catch(err => {
         if (err.status !== 404) { throw err }
       })
