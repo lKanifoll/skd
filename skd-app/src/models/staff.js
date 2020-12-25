@@ -416,11 +416,12 @@ class StaffModel {
    * @param  {CardModel} card - card to remove
    */
   removeCard(card) {
-    if (typeof card === 'number') {
+    if (typeof card === 'string') {
       this.data_.cards = this.data_.cards.filter(code => code !== card)
+    } else {
+      this.data_.cards = this.data_.cards.filter(code => code !== card.code)
+      card.user_uuid = ''
     }
-    this.data_.cards = this.data_.cards.filter(code => code !== card.code)
-    card.user_uuid = ''
   }
 
   /**
