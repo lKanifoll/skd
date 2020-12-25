@@ -8,8 +8,9 @@ const { redis_main } = require('config')
 const intel = require('intel')
 const path = require('path')
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
+const StaffModel = require(path.join(__dirname, './staff'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
-
+const RequestError = require(path.join(__dirname, '../util/request-error'))
 const log = intel.getLogger('REST.MODEL.STAFF_BIO')
 const db = dbManager.createConnection(redis_main, log)
 
@@ -112,6 +113,8 @@ class StaffBioModel extends BasicModelImpl {
     if (model && model.data_) {
       delete model.data_[biometry_model]
       await model.update(model.json())
+    } else {
+      throw new RequestError(400, 'Bad user_uuid')
     }
   }
 
@@ -123,8 +126,17 @@ class StaffBioModel extends BasicModelImpl {
   static async addCardCode(user_uuid, card_code) {
     const model = await StaffBioModel.findById(user_uuid)
     if (model && model.data_) {
-      model.data_.card_code = card_code
-      await model.update(model.json())
+      const staffCards = (await StaffModel.findById(user_uuid)).cards
+
+      if (staffCards && staffCards.length > 0 && staffCards.map(String).indexOf(card_code) !== -1) {
+        model.data_.card_code = card_code
+        await model.update(model.json())
+      } else {
+        throw new RequestError(400, 'Card not exists from user')
+      }
+
+    } else {
+      throw new RequestError(400, 'Bad user_uuid')
     }
   }
 
@@ -137,6 +149,8 @@ class StaffBioModel extends BasicModelImpl {
     if (model && model.data_) {
       delete model.data_.card_code
       await model.update(model.json())
+    } else {
+      throw new RequestError(400, 'Bad user_uuid')
     }
   }
 
