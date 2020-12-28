@@ -625,7 +625,7 @@
       "id": "2a7869e8-3885-432f-b3c9-13d3d8bf1045",
       "comment": "",
       "command": "open",
-      "target": "https://172.16.29.57:5000/#!/",
+      "target": "/",
       "targets": [],
       "value": ""
     }, {
@@ -780,7 +780,7 @@
       "id": "aeba5f50-99c0-4620-90cb-84969ebe538b",
       "comment": "",
       "command": "open",
-      "target": "https://172.16.29.57:5000/#!/",
+      "target": "/",
       "targets": [],
       "value": ""
     }, {
@@ -965,7 +965,7 @@
       "id": "c343daa5-5d08-4cc1-9fb8-5de1a7390229",
       "comment": "",
       "command": "open",
-      "target": "https://172.16.29.57:5000/#!/",
+      "target": "/",
       "targets": [],
       "value": ""
     }, {
@@ -1097,6 +1097,99 @@
         ["xpath=//form/div/button/i", "xpath:position"]
       ],
       "value": "30000"
+    }]
+  }, {
+    "id": "7aec44b9-351e-4b8c-8ff3-542933f4e6c9",
+    "name": "Расписание доступа - создать",
+    "commands": [{
+      "id": "a4e02d84-d429-4d36-8ba8-a7643d42ff06",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "ab6d9a97-5add-45cd-94f6-27d319e16db7",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "d239337a-4636-4bd8-a27f-c9f9ae091e49",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Администрирование доступа",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "4ddefe16-d940-4204-9460-defbd56c9ac6",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Расписания",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "86966248-ad83-484c-8b56-7084d774bf0b",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success",
+      "targets": [
+        ["css=.btn-outline-success", "css:finder"],
+        ["xpath=(//button[@type='button'])[4]", "xpath:attributes"],
+        ["xpath=//schedule_list/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "acb76692-6947-41b2-b87b-b9375631bc01",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-select",
+      "targets": [
+        ["css=.custom-select", "css:finder"],
+        ["xpath=//select", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "89bab200-09b2-4bfc-8ff9-964f6f48c2fc",
+      "comment": "",
+      "command": "select",
+      "target": "css=.custom-select",
+      "targets": [],
+      "value": "label=шаблон 2/2"
+    }, {
+      "id": "0c50d7ba-f954-4c2a-b851-b255c5e50874",
+      "comment": "",
+      "command": "click",
+      "target": "css=.custom-select",
+      "targets": [
+        ["css=.custom-select", "css:finder"],
+        ["xpath=//select", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "315513e3-7d18-45d2-94ba-ecde6e9261ef",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-info",
+      "targets": [
+        ["css=.btn-outline-info", "css:finder"],
+        ["xpath=//div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Выделить')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "62ee2e9d-75b8-4c30-8900-445b1e0c5457",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-xl-auto > .btn",
+      "targets": [
+        ["css=.col-xl-auto > .btn", "css:finder"],
+        ["xpath=(//button[@type='button'])[9]", "xpath:attributes"],
+        ["xpath=//template_toolbox/div/div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Применить')]", "xpath:innerText"]
+      ],
+      "value": ""
     }]
   }],
   "suites": [{
