@@ -670,6 +670,11 @@ protected:
             }
           }
         }
+        else if (type == "UPDATE HAL DEVICE LIST")
+        {
+          RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
+          CleanOsdpDeviceStatus();
+        }
       }
       catch (std::exception& e)
       {
