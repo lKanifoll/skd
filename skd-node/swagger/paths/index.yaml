@@ -3,6 +3,8 @@
   $ref: './staff/staff.yaml'
 /staff/biometry:
   $ref: './staff/staff-biometry.yaml'
+/staff/biometry/status:
+  $ref: './staff/staff-biometry-status.yaml'
 /staff/{user_uuid}/biometry:
   $ref: './staff/staff-uuid-biometry.yaml'
 /staff/{user_uuid}/biometry/{biometry_model}:
