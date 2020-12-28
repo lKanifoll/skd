@@ -233,6 +233,17 @@ describe('staff', () => {
     })
   })
 
+  it('should get biometry statuses on /api/v1/staff/<user_uuid>/last_access GET', done => {
+    chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}/last_access`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      done()
+    })
+  })
+
   it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
       testEmployee.pin = '********'

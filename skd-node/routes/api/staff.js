@@ -139,10 +139,22 @@ router.get('/:uuid', (req, res) => {
 /**
  * Get biometry status
  */
-router.get('/biometry/status', (_req, res) => {
+router.get('/biometry/status', (req, res) => {
   res.status(200).json({
     readers_in_use: Object.keys(blockMap)
   })
+})
+
+router.get('/:user_uuid/last_access', async (req, res) => {
+  try {
+    const data = await StaffModel.getLastAccess(req.params.user_uuid)
+    data.timestamp = Number.parseInt(data.ts, 10)
+    delete data.ts
+    res.status(200).json(data)
+  } catch (err) {
+    res.status(400).json({ success: false, message: `Error reading last access point from db: ${err}` })
+  }
+
 })
 
 /**

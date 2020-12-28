@@ -23,6 +23,8 @@
   $ref: './staff/staff-uuid.yaml'
 /staff/{user_uuid}/biometry_card:
   $ref: './staff/staff-user_uuid-card.yaml'
+/staff/{user_uuid}/last_access:
+  $ref: './staff/staff-uuid-last_access.yaml'
 /staff/{user_uuid}/biometry_card/{card_code}:
   $ref: './staff/staff-user_uuid-card.yaml'
 /staff_properties:
