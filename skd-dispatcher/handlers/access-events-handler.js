@@ -392,10 +392,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param {string} uuid      - user UUID
    * @param {string} terra     - user territory to set
    * @param {number} timestamp - access timestamp
+   * @param {string} access_point_uuid - access point uuid
    */
-  setUserTerra(uuid, terra, timestamp) {
+  setUserTerra(uuid, terra, timestamp, access_point_uuid) {
     return new Promise((resolve, reject) => {
-      this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, err => {
+      this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, 'access_point_uuid', access_point_uuid, err => {
         if (err) { reject(new Error(`Error setting user ${uuid} current territory: ${err}`)) }
         else { resolve() }
       })
@@ -492,7 +493,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.detach_card = event.detach_card
 
         // Handle access multiplicity
-        if (accessPoint.access_multiplicity > 1) {
+        if (accessPoint.access_multiplicity > 1 && ret.reason !== 'ACCESS POINT') {
           let timeout = Number.parseInt(accessPoint.access_multiplicity_timeout_sec || '3')
           if (Number.isNaN(timeout) || timeout < 1) { timeout = 3 }
           timeout *= 1000
@@ -518,7 +519,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
             }
             return
           }
-        } else { // access multiplicity
+        } else { // access multiplicity end
           // Handle outer access validation hook
           if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
             let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
@@ -631,7 +632,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
+    await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
 
     this.recordEvent(event, true)
   }

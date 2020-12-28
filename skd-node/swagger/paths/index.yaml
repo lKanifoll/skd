@@ -3,6 +3,8 @@
   $ref: './staff/staff.yaml'
 /staff/biometry:
   $ref: './staff/staff-biometry.yaml'
+/staff/biometry/status:
+  $ref: './staff/staff-biometry-status.yaml'
 /staff/{user_uuid}/biometry:
   $ref: './staff/staff-uuid-biometry.yaml'
 /staff/{user_uuid}/biometry/{biometry_model}:
@@ -19,6 +21,12 @@
   $ref: './staff/staff-search.yaml'
 /staff/{uuid}:
   $ref: './staff/staff-uuid.yaml'
+/staff/{user_uuid}/biometry_card:
+  $ref: './staff/staff-user_uuid-card.yaml'
+/staff/{user_uuid}/last_access:
+  $ref: './staff/staff-uuid-last_access.yaml'
+/staff/{user_uuid}/biometry_card/{card_code}:
+  $ref: './staff/staff-user_uuid-card.yaml'
 /staff_properties:
   $ref: './staff/staff_properties.yaml'
 /staff_properties/{name}:
@@ -267,3 +275,5 @@
   $ref: './biometry/biometry-id.yaml'
 /biometry/models:
   $ref: './biometry/biometry-models.yaml'
+/biometry_update:
+  $ref: './biometry/biometry_update.yaml'

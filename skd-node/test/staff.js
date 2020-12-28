@@ -191,6 +191,19 @@ describe('staff', () => {
     })
   })
 
+  it('should delete employee on /api/v1/staff/<user_uuid>/biometry_card/<card_code> POST', done => {
+    chai.request(server).post(`/api/v1/staff/${testEmployee.uuid}/biometry_card/${testEmployee.cards[0]}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
       testEmployee.pin = '********'
@@ -204,6 +217,29 @@ describe('staff', () => {
       res.body.cards.should.have.members(testEmployee.cards)
       res.body.cards = testEmployee.cards
       res.body.should.deep.equal(testEmployee)
+      done()
+    })
+  })
+
+  it('should get biometry statuses on /api/v1/staff/biometry/status GET', done => {
+    chai.request(server).get(`/api/v1/staff/biometry/status`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('readers_in_use')
+      done()
+    })
+  })
+
+  it('should get biometry statuses on /api/v1/staff/<user_uuid>/last_access GET', done => {
+    chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}/last_access`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
       done()
     })
   })
@@ -380,6 +416,19 @@ describe('staff', () => {
 
   it('should delete employee on /api/v1/staff/<user_uuid>/biometry/<biometry_model> DELETE', done => {
     chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry/BioSmart 5M`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should delete employee on /api/v1/staff/<user_uuid>/biometry_card DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry_card`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
