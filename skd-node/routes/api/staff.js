@@ -137,6 +137,15 @@ router.get('/:uuid', (req, res) => {
 })
 
 /**
+ * Get biometry status
+ */
+router.get('/biometry/', (_req, res) => {
+  res.status(200).json({
+    readers_in_use: Object.keys(blockMap)
+  })
+})
+
+/**
  * Add new employee to staff
  */
 router.post('/', (req, res) => {
@@ -295,7 +304,7 @@ router.post('/biometry/', async (req, res) => {
   if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
 
   log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
-  blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
+  blockMap[userBiometryMap[req_id] = biometry_uuid] = req_id
 
   const biometry_model = await new Promise((resolve, reject) => { // biometry_model
     const db = dbManager.createConnection(config.redis_main, log)
