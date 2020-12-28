@@ -26,6 +26,7 @@ import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
 import LicensePlateRecognition from '../components/skd/license-plate-recognition'
+// import Biometry from '../components/skd/biometry'
 import ControllerInfo from '../components/controller/controller-info'
 import ControllerNetwork from '../components/controller/controller-network'
 import ControllerDateTime from '../components/controller/controller-date-time'
@@ -149,6 +150,7 @@ const roleMenu = {
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition }
+        // { path: 'biometry', name: 'Биометрия', component: Biometry }
       ]
     },
     controller_settings,

@@ -63,6 +63,15 @@ class Validations {
     return !/[^0-9]/.test(value)
   }
 
+  static ip(value) {
+    // если нет значения в поле, то все ОК, выходим
+    if (!value) return true
+
+    const re = /^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/
+
+    return re.test(value)
+  }
+
   static onlySpaces_(value) {
     return /^\s+$/g.test(value)
   }

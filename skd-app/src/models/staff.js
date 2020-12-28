@@ -109,6 +109,7 @@ class StaffModel {
   /**
    * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
+   * @param  {number} set_page_size
    * @return {Promise<StaffModel[]>}         array of found employees
    */
   static search(options, set_page_size = StaffModel.PAGE_SIZE) {
@@ -382,11 +383,12 @@ class StaffModel {
    * @param  {CardModel} card - card to remove
    */
   removeCard(card) {
-    if (typeof card === 'number') {
+    if (typeof card === 'string') {
       this.data_.cards = this.data_.cards.filter(code => code !== card)
+    } else {
+      this.data_.cards = this.data_.cards.filter(code => code !== card.code)
+      card.user_uuid = ''
     }
-    this.data_.cards = this.data_.cards.filter(code => code !== card.code)
-    card.user_uuid = ''
   }
 
   /**

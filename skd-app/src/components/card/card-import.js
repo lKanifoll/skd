@@ -336,7 +336,7 @@ class CardImport extends BasicComponent {
     try {
       await card.create()
       isImported = true
-      if (!this.logDialogState_.isReplacing) this.log_.addMessage(`новая карта ${card.code}`, 'Импортировано')
+      if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новая карта ${card.code}`, 'Импортировано')
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
@@ -345,7 +345,7 @@ class CardImport extends BasicComponent {
           await card.save()
           card.replaced = true
           isImported = true
-          if (!this.logDialogState_.isReplacing) this.log_.addMessage(`карта ${card.code}`, 'Импортировано с заменой')
+          if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`карта ${card.code}`, 'Импортировано с заменой')
         }
         return isImported
       }
@@ -371,23 +371,7 @@ class CardImport extends BasicComponent {
   getValidParam(paramKey, data) {
     switch (paramKey) {
       case 'code':
-        if (typeof data !== 'string' || data === '') return null
-        switch (this.codeFormat_) {
-          case '10':
-            return String(BigInt(data))
-          case '16':
-          {
-            const prefix = data.slice(0, 2).toLowerCase()
-            return String(BigInt(`${prefix === '0x' ? '' : '0x'}${data}`))
-          }
-          case 'perco':
-          {
-            const nums = data.split('/')
-            const res = BigInt(nums[0]) * BigInt(65536) + BigInt(nums[1])
-            return String(res)
-          }
-          default: return null
-        }
+        return CardModel.get10Code(data, this.codeFormat_)
 
       case 'expire':
         if (!data) return this.params_.expire.default

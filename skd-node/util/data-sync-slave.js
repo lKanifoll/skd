@@ -193,9 +193,9 @@ class DataSyncSlave {
         })
         .catch(err => {
           const message = `Error creating instance of "${cmd.data_type}" (${JSON.stringify(params)}): ${err.message}`
-          if (err.status === 409) { return Promise.resolve() }
+          if (err.status === 409) { return }
           log.error(message)
-          return Promise.reject(new Error(message))
+          throw new Error(message)
         })
     })
 
@@ -219,11 +219,11 @@ class DataSyncSlave {
           const message = `Error recording ${Model.TYPE} event (${JSON.stringify(params)}): ${err.message}`
           if (err.status === 409) {
             log.warn(message)
-            return Promise.resolve()
+            return
           }
 
           log.error(message)
-          return Promise.reject(new Error(message))
+          throw new Error(message)
         })
     })
 

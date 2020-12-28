@@ -46,7 +46,13 @@ class SseListener {
       }
     }
 
-    const subs = this.subscribers_[path]
+    let subs = this.subscribers_[path]
+    if (!subs) {
+      this.source_.addEventListener(path, event => cb(event.data))
+      subs = []
+      this.subscribers_[path] = subs
+    }
+
     if (subs.some(item => item === cb)) { return }
 
     subs.push(cb)
