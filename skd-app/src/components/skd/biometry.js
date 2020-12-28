@@ -10,7 +10,6 @@ import CardForm from '../common/card-form'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import DoubleSelectInput from '../common/controls/double-select-input'
-import InfoModel from '../../models/info'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 
@@ -22,7 +21,6 @@ class Biometry extends BasicComponent {
     this.updateStatus_ = 'STARTED'
     this.emptyOption_ = { name: '', value: '' }
     this.controllerOptions_ = [{ name: 'выберите контроллер', value: '' }]
-    this.info_ = null
     this.cardsOrder_ = []
     this.cardsState_ = {}
     this.selectedDevices_ = null
@@ -135,10 +133,6 @@ class Biometry extends BasicComponent {
             }
           })
         }
-        return InfoModel.load()
-      })
-      .then(info => {
-        this.info_ = info
         this.checkStatus()
         this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
       })

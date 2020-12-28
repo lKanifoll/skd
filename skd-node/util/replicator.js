@@ -417,6 +417,8 @@ class Replicator extends EventEmitter {
 
         if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {
           this.onDevicesReload()
+        } else if (cmd.script === 'biometry/create.lua' || cmd.script === 'biometry/update.lua' || cmd.script === 'biometry/delete.lua') {
+          this.onBiometryUpdate()
         } else if (cmd.script === 'auth-user/delete.lua') {
           this.emit('authUserDeleted')
         } else if (imageReplica && res !== null) {
