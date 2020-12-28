@@ -146,23 +146,13 @@ router.get('/biometry/status', (req, res) => {
 })
 
 router.get('/:user_uuid/last_access', async (req, res) => {
-  const log = intel.getLogger(`REST.API.STAFF.GET.LAST_ACCESS`)
+  try {
+    const data = await StaffModel.getLastAccess(req.params.user_uuid)
+    res.status(200).json({ success: true, ...data })
+  } catch (err) {
+    res.status(400).json({ success: false, message: `Error reading last access point from db: ${err}` })
+  }
 
-  const data = await new Promise((resolve, reject) => {
-    const db = dbManager.createConnection(config.redis_main, log)
-    db.hgetall(`token:${req.params.user_uuid}:apb`,(err, res) => {
-      if (err) {
-        db.quit()
-        res.status(400).json({ success: false, message: `Error reading last access point from db: ${err}` })
-        reject(new Error(`Error reading last access point from db: ${err}`)) }
-      else {
-        db.quit()
-        resolve(res)
-      }
-    })
-  })
-
-  res.status(200).json({ success: true, ...data })
 })
 
 /**
