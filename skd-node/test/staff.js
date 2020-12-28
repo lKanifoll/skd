@@ -221,6 +221,18 @@ describe('staff', () => {
     })
   })
 
+  it('should get biometry statuses on /api/v1/staff/biometry/status GET', done => {
+    chai.request(server).get(`/api/v1/staff/biometry/status`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('readers_in_use')
+      done()
+    })
+  })
+
   it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
       testEmployee.pin = '********'
