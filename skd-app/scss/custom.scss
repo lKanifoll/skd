@@ -569,10 +569,28 @@
 
     &:hover {
       transform: scale(1.2);
-      transition: all .1s ease;
+      transition: all .1s ease-in-out;
     }
     &:active {
-      animation: pulse .1s ease;
+      animation: pulse .2s ease-in-out;
     }
+  }
+}
+
+.active-pulse {
+  @keyframes backgroundPulse {
+    from {
+      opacity: 1;
+    }
+    50% {
+      opacity: .5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  &:active {
+    animation: backgroundPulse .6s ease-in-out;
   }
 }

@@ -105,6 +105,7 @@ export default class Employee {
         .then(employee => {
           this.employee_ = employee
           this.editForm_ = true
+          console.log(this.employee_.biometry)
           return this.loadCards()
         })
         .catch(err => {
@@ -638,7 +639,7 @@ export default class Employee {
         m(
           'li.list-group-item.d-flex.align-items-center.justify-content-between',
           { key: `card#${card.code}` },
-          this.createRadioButtons(card),
+          this.createRadioButton(card),
           m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
           m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
         )
@@ -646,29 +647,23 @@ export default class Employee {
     ])
   }
 
-  createRadioButtons(card) {
+  createRadioButton(card) {
     const employee = this.employee_
+    const isSelected = card.code === employee.biometry_card_code
 
     if (employee.biometry_models.length) {
-      return m(
-        `label.btn.btn-outline-success${card.code === employee.biometry_card_code ? '.active' : ''}`,
-        { style: { marginBottom: 0 } },
-        [
-          'bio',
-          m('input', {
-            type: 'radio',
-            id: `card${card.code}`,
-            style: { appearance: 'none' },
-            value: card.code,
-            onchange: event => {
-              console.log(employee.biometry_card_code)
-              employee.biometry_card_code = event.target.value
-              // employee.postBiometry(employee.biometry_card_cod)
-              console.log(employee.biometry_card_code)
-            }
-          })
-        ]
-      )
+      return m(`.btn.btn-outline-success.active-pulse${isSelected ? '.active' : ''}`, {
+        onclick: () => {
+          m.redraw()
+          if (isSelected) {
+            // employee.biometry_card_code = ''
+            employee.deleteBiometryCardCode(card.code)
+          } else {
+            // employee.biometry_card_code = card.code
+            employee.changeBiometryCardCode(card.code)
+          }
+        }
+      }, 'bio')
     }
 
     return null
@@ -683,7 +678,7 @@ export default class Employee {
       dialog.status = 'Ожидается ответ от считывателя...'
       dialog.showSpinner = true
 
-      employee.postBiometry(dialog.readerUuid, dialog.cardCode)
+      employee.createBiometry(dialog.readerUuid, dialog.cardCode)
         .then(() => StaffModel.load(employee.uuid))
         .catch(err => {
           throw err
@@ -795,6 +790,7 @@ export default class Employee {
             ]
           }
         )
+
       case 'deleteAll':
         return m(CustomDialog, {
           header: 'Удалить все модели считывателей?',
@@ -807,6 +803,7 @@ export default class Employee {
             this.closeBiometryDialog()
           }
         })
+
       default:
         return null
     }
