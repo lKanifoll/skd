@@ -126,7 +126,8 @@ class StaffBioModel extends BasicModelImpl {
   static async addCardCode(user_uuid, card_code) {
     let model = await StaffBioModel.findById(user_uuid)
     if (!model) {
-      model = new StaffBioModel( { user_uuid } )
+      model = new StaffBioModel( { uuid: user_uuid } )
+      await model.create()
     }
 
     const staff = await StaffModel.findById(user_uuid)
@@ -134,7 +135,7 @@ class StaffBioModel extends BasicModelImpl {
       throw new RequestError(400, 'Bad user_uuid')
     }
 
-    const staffCards = staff.cards
+    const staffCards = staff.token_.data_.cards
     if (staffCards && staffCards.length > 0 && staffCards.map(String).indexOf(card_code) !== -1) {
       model.data_.card_code = card_code
       await model.update(model.json())
