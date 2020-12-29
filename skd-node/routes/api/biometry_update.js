@@ -12,7 +12,6 @@ const eventsTopic = '/' + config.serial + config.biometry_update_events
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 
 let status = 'STOPPED'
-let idInterval
 const devicesStats = {}
 
 client.on('error', err => log.error(`MQTT error: ${err}`))
@@ -47,9 +46,23 @@ client.on('message', (_topic, message) => {
           }
         }
       }
+
+      sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+        status, devices: Object.keys(devicesStats).map(uuid => {
+          const stat = devicesStats[uuid]
+          const ret = {
+            device_uuid: uuid,
+            progress: stat.progress,
+            stage: stat.stage,
+            status: stat.status
+          }
+          if (stat.error_status) { ret.error_status = stat.error_status }
+
+          return ret
+        })
+      }))
     } else {
       if (event.status === 'STOPPED') {
-        clearInterval(idInterval)
         status = 'STOPPED'
       }
     }
@@ -104,24 +117,6 @@ router.post('/', (req, res) => {
     log.error(message)
     return res.status(500).json({ success: false, message })
   }
-
-  idInterval = setInterval(() => {
-    sseEmitter.sendMessage('staff_biometry', JSON.stringify({
-      status, devices: Object.keys(devicesStats).map(uuid => {
-        const stat = devicesStats[uuid]
-        const ret = {
-          device_uuid: uuid,
-          progress: stat.progress,
-          stage: stat.stage,
-          status: stat.status
-        }
-        if (stat.error_status) { ret.error_status = stat.error_status }
-
-        return ret
-      })
-    }))
-  }, 60 * 1000)
-
 
   res.status(200).json({ success: true, message: 'OK' })
 })
