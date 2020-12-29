@@ -136,7 +136,7 @@ class StaffBioModel extends BasicModelImpl {
     }
 
     const staffCards = staff.token_.data_.cards
-    if (staffCards && staffCards.length > 0 && staffCards.map(String).indexOf(card_code) !== -1) {
+    if (staffCards && staffCards.length > 0 && staffCards.indexOf(card_code) !== -1) {
       model.data_.card_code = card_code
       await model.update(model.json())
     } else {
