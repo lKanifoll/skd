@@ -9,6 +9,7 @@ const log = intel.getLogger('REST.API.BIOMETRY_UPDATE')
 const client = mqtt.connect(config.mqtt_server)
 const cmdTopic = '/' + config.serial + config.biometry_update_cmd
 const eventsTopic = '/' + config.serial + config.biometry_update_events
+const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 
 let status = 'STOPPED'
 const devicesStats = {}
@@ -45,6 +46,21 @@ client.on('message', (_topic, message) => {
           }
         }
       }
+
+      sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+        status, devices: Object.keys(devicesStats).map(uuid => {
+          const stat = devicesStats[uuid]
+          const ret = {
+            device_uuid: uuid,
+            progress: stat.progress,
+            stage: stat.stage,
+            status: stat.status
+          }
+          if (stat.error_status) { ret.error_status = stat.error_status }
+
+          return ret
+        })
+      }))
     } else {
       if (event.status === 'STOPPED') {
         status = 'STOPPED'
