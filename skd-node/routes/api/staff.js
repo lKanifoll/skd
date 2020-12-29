@@ -148,9 +148,14 @@ router.get('/biometry/status', (req, res) => {
 router.get('/:user_uuid/last_access', async (req, res) => {
   try {
     const data = await StaffModel.getLastAccess(req.params.user_uuid)
-    data.timestamp = Number.parseInt(data.ts, 10)
-    delete data.ts
-    res.status(200).json(data)
+    if (data) {
+      data.timestamp = Number.parseInt(data.ts, 10)
+      delete data.ts
+      res.status(200).json(data)
+    } else {
+      res.status(200).json({})
+    }
+
   } catch (err) {
     res.status(400).json({ success: false, message: `Error reading last access point from db: ${err}` })
   }
