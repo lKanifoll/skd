@@ -4,10 +4,13 @@ import genUuid from 'uuid/v1'
 
 export default class TimePicker {
   constructor(vnode) {
-    this.dt_ = (vnode.attrs.date_time || DateTime.local()).set({ second: 0, millisecond: 0 })
+    const localDay = DateTime.local().day
+
+    this.dt_ = (vnode.attrs.date_time.set({ day: localDay }) || DateTime.local()).set({ second: 0, millisecond: 0 })
+    this.dt_.set({ day: localDay })
     this.hasLimit_ = (vnode.attrs.has_limit || false)
     this.timeMin_ = (vnode.attrs.min_date_time || this.dt_.startOf('day'))
-    this.timeMax_ = (vnode.attrs.max_date_time || this.dt_.endOf('day'))
+    this.timeMax_ = (vnode.attrs.max_date_time || this.dt_.plus({ days: 1 }).startOf('day'))
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
     this.id_ = genUuid()
     this.mode_ = 'hours'
@@ -20,11 +23,15 @@ export default class TimePicker {
   }
 
   oncreate(vnode) {
+    const localDay = DateTime.local().day
+
     this.dt_ = (vnode.attrs.date_time || DateTime.local()).set({ second: 0, millisecond: 0 })
+    this.dt_.set({ day: localDay })
     this.hasLimit_ = (vnode.attrs.has_limit || false)
     this.timeMin_ = (vnode.attrs.min_date_time || this.dt_.startOf('day'))
-    this.timeMax_ = (vnode.attrs.max_date_time || this.dt_.endOf('day'))
+    this.timeMax_ = (vnode.attrs.max_date_time || this.dt_.plus({ days: 1 }).startOf('day'))
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
+
     this.setHoursMode()
   }
 
@@ -46,6 +53,7 @@ export default class TimePicker {
       || (!!this.hasLimit_
         && ((this.timeMin_.hour === this.dt_.hour && this.timeMin_.minute < minute) || this.timeMin_.hour < this.dt_.hour)
         && ((this.timeMax_.hour === this.dt_.hour && this.timeMax_.minute > minute) || this.timeMax_.hour > this.dt_.hour || this.timeMax_.hour === 0))
+      || (!!this.hasLimit_ && this.dt_.hour === 0 && minute === 0)
     )
   }
 
@@ -128,10 +136,11 @@ export default class TimePicker {
   }
 
   controlHasLimitHour(hour) {
+    const maxHour = this.timeMax_.hour === 0 ? 24 : this.timeMax_.hour
     return (!this.hasLimit_
-            || (!!this.hasLimit_ && ((this.timeMin_.hour < hour)
-                || (this.timeMin_.hour === hour && this.timeMin_.minute <= 59))
-                && ((this.timeMax_.hour > hour) || (this.timeMax_.hour === hour && this.timeMax_.minute > 0))))
+            || (!!this.hasLimit_
+              && ((this.timeMin_.hour < hour) || (this.timeMin_.hour === hour && this.timeMin_.minute <= 59) || hour === '00')
+              && ((maxHour > hour) || (maxHour === hour && this.timeMax_.minute > 0) || hour === 0)))
   }
 
   setHoursMode() {
@@ -154,7 +163,7 @@ export default class TimePicker {
           const y = Math.sin((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
 
           let cls = 'bg-light text-secondary'
-          if (disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0)) {
+          if (disHour) {
             cls = this.dt_.hour === hour ? 'bg-dark text-light' : 'bg-light text-dark'
           }
 
@@ -162,7 +171,7 @@ export default class TimePicker {
             style: `left: ${x}px; top: ${y}px`,
             class: cls,
             onclick: () => {
-              if (disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0)) {
+              if (disHour) {
                 this.dt_ = this.dt_.set({ hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -182,15 +191,15 @@ export default class TimePicker {
           const y = Math.sin((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
 
           let cls = 'bg-light text-secondary'
-          if (disHour || ((hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0)) {
-            cls = this.dt_.hour === hour ? 'bg-dark text-light' : 'bg-light text-dark'
+          if (disHour) {
+            cls = (this.dt_.hour === hour || (this.dt_.hour === 0 && hour === '00')) ? 'bg-dark text-light' : 'bg-light text-dark'
           }
 
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
             class: cls,
             onclick: () => {
-              if (disHour || (hour === '00' && this.timeMax_.millisecond === this.dt_.endOf('day').millisecond) || this.timeMax_.hour === 0) {
+              if (disHour || (hour === '00' && this.timeMax_.toMillis() === this.dt_.endOf('day').toMillis())) {
                 this.dt_ = this.dt_.set({ hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -216,11 +225,11 @@ export default class TimePicker {
   diffMinLimit(unitTime) {
     const minValStep = (this.timeMin_.diff(DateTime.local().startOf('day')).milliseconds === 0) ? 0 : 1
 
-    return this.dt_.diff(this.timeMin_, unitTime)[unitTime] > (0 + minValStep)
+    return this.dt_.diff(this.timeMin_, unitTime)[unitTime] >= (0 + minValStep)
   }
 
   diffMaxLimit(unitTime) {
-    const minValStep = (DateTime.local().endOf('day').diff(this.timeMax_).milliseconds === 0) ? 0 : 1
+    const minValStep = (DateTime.local().plus({ day: 1 }).startOf('day').diff(this.timeMax_).milliseconds === 0) ? 0 : 1
 
     return this.timeMax_.diff(this.dt_, unitTime)[unitTime] > (0 + minValStep)
   }
