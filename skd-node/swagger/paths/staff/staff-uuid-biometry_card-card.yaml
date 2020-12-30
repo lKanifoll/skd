@@ -1,0 +1,25 @@
+post:
+  tags:
+    - staff
+  description: Set user's biometry card
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+      required: true
+    - in: path
+      name: card_code
+      type: string
+      pattern: '^[1-9]\d*$'
+      required: true
+  responses:
+    200:
+      description: Successfully set user's biometry card
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+

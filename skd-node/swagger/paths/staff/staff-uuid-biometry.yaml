@@ -4,7 +4,7 @@ delete:
   description: Delete full or part of biometry from staff
   parameters:
     - in: path
-      name: user_uuid
+      name: uuid
       type: string
       required: true
       pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
