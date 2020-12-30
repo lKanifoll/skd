@@ -569,10 +569,72 @@
 
     &:hover {
       transform: scale(1.2);
-      transition: all .1s ease;
+      transition: all .1s ease-in-out;
     }
     &:active {
-      animation: pulse .1s ease;
+      animation: pulse .2s ease-in-out;
+    }
+  }
+}
+
+.active-pulse {
+  @keyframes backgroundPulse {
+    from {
+      opacity: 1;
+    }
+    50% {
+      opacity: .5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  &:active {
+    animation: backgroundPulse .6s ease-in-out;
+  }
+}
+
+.pie-timer {
+  width: 300px;
+  height: 300px;
+  overflow: hidden;
+  margin: 0 auto;
+  position: relative;
+  .rotate {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: relative;
+    z-index: 10;
+    #pie-timer-loader {
+      fill: #ff6d69;
+    }
+  }
+  .dots {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    z-index: 15;
+    top: 0;
+    left: 0;
+    .time {
+      height: 100%;
+      width: 6%;
+      display: block;
+      background-image: linear-gradient(#ffc8c6, #ffc8c6 16%, rgba(0, 0, 0, 0) 16%, rgba(0, 0, 0, 0) 84%, #ffc8c6 84%, #ffc8c6);
+      margin-left: -3%;
+      left: 50%;
+      position: absolute;
+      & .deg45 {
+        transform: rotate(45deg);
+      }
+      & .deg90 {
+        transform: rotate(90deg);
+      }
+      & .deg135 {
+        transform: rotate(135deg);
+      }
     }
   }
 }
