@@ -26,37 +26,39 @@ replicator.on('accessPointsListChanged', () => {
   configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
 })
 
+const EXT_PARAMS_SECTIONS = [ 'Время ожидания', 'Считыватели', 'Датчики', 'Доступ' ]
+
 // Set extended parameters defaults and description
 const EXT_PARAMS = [
-  { name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
-  { name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
-  { name: 'apb_cancel_timeout', type: 'integer', default_value: 30, description: 'Время действия ограничений зонального контроля, мин.' },
+  { sectionID: 0, name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
+  { sectionID: 0, name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
+  { sectionID: 0, name: 'apb_cancel_timeout', type: 'integer', default_value: 30, description: 'Время действия ограничений зонального контроля, мин.' },
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
-  { name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
-  { name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
+  { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
+  { sectionID: 1, name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
   // { name: 'minimal_privilage_to_cancel_apb', type: 'integer', default_value: 100, description: 'Минимальный уровень привилегий для отмены АПБ' },
   // { name: 'out_of_schedule_access_terra', type: 'string', default_value: '', description: 'Территория на которую разрешён проход вне расписания' },
   // { name: 'host_mode', type: 'boolean', default_value: false, description: 'Режим хозяина' },
-  { name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' },
-  { name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/проезда/положения двери нормально замкнутый' },
-  { name: 'barrier_up_lock_impulse', type: 'boolean', default_value: false, description: 'Импульсное реле подъёма шлагбаума' },
-  { name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
-  { name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' },
-  { name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
-  { name: 'bruteforce_block_timeout_min', type: 'integer', default_value: 2, description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.' },
-  { name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
-  { name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
-  { name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
-  { name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
-  { name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
-  { name: 'on_guard_set_by_code_timeout_sec', type: 'integer', default_value: 0, description: 'Задержка при постановке на охрану через код на считывателе, сек.' },
-  { name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
-  { name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
-  { name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
-  { name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
-  { name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
-  { name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
-  { name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' }
+  { sectionID: 1, name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' },
+  { sectionID: 2, name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/проезда/положения двери нормально замкнутый' },
+  { sectionID: 2, name: 'barrier_up_lock_impulse', type: 'boolean', default_value: false, description: 'Импульсное реле подъёма шлагбаума' },
+  { sectionID: 0, name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
+  { sectionID: 2, name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' },
+  { sectionID: 3, name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
+  { sectionID: 0, name: 'bruteforce_block_timeout_min', type: 'integer', default_value: 2, description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.' },
+  { sectionID: 3, name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
+  { sectionID: 3, name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
+  { sectionID: 3, name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
+  { sectionID: 3, name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
+  { sectionID: 3, name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
+  { sectionID: 0, name: 'on_guard_set_by_code_timeout_sec', type: 'integer', default_value: 0, description: 'Задержка при постановке на охрану через код на считывателе, сек.' },
+  { sectionID: 3, name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
+  { sectionID: 0, name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
+  { sectionID: 3, name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
+  { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
+  { sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
+  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
+  { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' }
 ]
 
 const STATE_DSC = {
@@ -197,6 +199,14 @@ class AccessPointModel {
     })
     ret.descriptions = EXT_PARAMS
     return ret
+  }
+
+  /**
+   * Get access points extended parameters sections description
+   * @return {object} - extended parameters sections description
+   */
+  static getExtParamsSectionsDsc() {
+    return EXT_PARAMS_SECTIONS
   }
 
   /**
