@@ -586,12 +586,12 @@ export default class Employee {
             })
           ]),
           m('.d-flex.mb-4', [
-            m('.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
-            m('.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
+            m('button.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
+            m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
               onclick: () => { this.biometry_.dialog.displayType = 'delete' },
               disabled: !this.employee_.biometry_models.length
             }, 'Удалить биометрию'),
-            m('.btn.btn-outline-danger.flex-fill', {
+            m('button.btn.btn-outline-danger.flex-fill', {
               onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' },
               disabled: !this.employee_.biometry_models.length
             }, 'Удалить все биометрии'),
@@ -775,13 +775,11 @@ export default class Employee {
                     dialog.showSpinner = true
 
                     await Promise.all(
-                      dialog.readerModels.map(async (model) => {
-                        await this.employee_.deleteBiometry(model)
-                      })
+                      dialog.readerModels.map(async (model) => this.employee_.deleteBiometry(model)
                         .catch(err => {
                           this.status_.clear()
-                          this.status_.error = `Ошибка при удалении биометрии: ${err.message}`
-                        })
+                          this.status_.error = `Ошибка при удалении биометрии ${model}: ${err.message}`
+                        }))
                     )
                     this.closeBiometryDialog()
                     this.updateEmployee()
