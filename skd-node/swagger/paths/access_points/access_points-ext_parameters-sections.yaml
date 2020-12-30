@@ -1,0 +1,13 @@
+get:
+  tags:
+    - "access points"
+  description: Returns access points extended parameters sections description
+  responses:
+    200:
+      description: Successfuly return access points extended parameters sections description
+      schema:
+        $ref: '../../definitions/access-point/access-point-ext-parameters-sections.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
