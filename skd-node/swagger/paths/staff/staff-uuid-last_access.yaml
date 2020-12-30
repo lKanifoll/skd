@@ -1,10 +1,10 @@
 get:
   tags:
-    - 'staff last access'
+    - staff
   description: Returns staff last access
   parameters:
     - in: path
-      name: user_uuid
+      name: uuid
       type: string
       required: true
   responses:
