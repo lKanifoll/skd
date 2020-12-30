@@ -694,7 +694,7 @@ export default class Employee {
       dialog.showSpinner = true
 
       employee.createBiometry(dialog.readerUuid, dialog.cardCode)
-        .then(() => StaffModel.load(employee.uuid))
+        .then(() => { this.updateEmployee() })
         .catch(err => {
           throw err
         })
