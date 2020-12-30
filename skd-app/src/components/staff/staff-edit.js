@@ -21,6 +21,7 @@ import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import CustomDialog from '../common/custom-dialog'
 import CheckListInput from '../common/controls/checklist-input'
+import PieTimer from '../common/pie-timer'
 
 export default class Employee {
   constructor() {
@@ -47,6 +48,7 @@ export default class Employee {
       dialog: {
         displayType: 'none',
         showSpinner: false,
+        showTimer: false,
         readerUuid: '',
         cardCode: '',
         readerModels: [],
@@ -65,6 +67,8 @@ export default class Employee {
 
       switch (biometry.sseData.status) {
         case 'READER READY':
+          dialog.showSpinner = false
+          dialog.showTimer = true
           dialog.status = 'Устройство готово к считыванию биометрии'
           m.redraw()
           break
@@ -73,12 +77,15 @@ export default class Employee {
           this.updateEmployee()
             .then(() => {
               dialog.showSpinner = false
+              dialog.showTimer = false
             })
             .catch(err => {
               throw err
             })
           break
         case 'ERROR':
+          dialog.showSpinner = false
+          dialog.showTimer = false
           dialog.status = dialog.sseData.error
             ? dialog.sseData.error
             : 'Ой, что-то пошло не так =('
@@ -725,13 +732,16 @@ export default class Employee {
             ]),
             dialog.status
               ? m(
-                '.d-flex.mb-4',
+                '.d-flex.align-items-center', { style: { height: '36px' } },
                 [
-                  dialog.showSpinner ? m('.spinner-border.spinner-border-sm.mx-4') : null,
+                  m('.text-md-center', { style: { width: '64px' } }, [
+                    dialog.showSpinner ? m('.spinner-border.spinner-border-sm.mx-4') : null,
+                    dialog.showTimer ? m(PieTimer, { seconds: 60 }) : null,
+                  ]),
                   m('', dialog.status)
                 ]
               )
-              : null
+              : m('', { style: { height: '36px' } })
           ],
           footer: [
             m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
