@@ -613,7 +613,6 @@ class CardImport extends BasicComponent {
             // Extra privileges
             CardModel.EXT_PRIVILEGES.length ? m('.mb-4', [
               m(CheckListInput, {
-
                 name: this.params_.ext_privileges.display_name,
                 options: CardModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description })),
                 model: this.params_.ext_privileges,
