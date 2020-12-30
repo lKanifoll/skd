@@ -17,7 +17,7 @@ class PieTimer {
   }
 
   draw() {
-    console.log(this)
+    // console.log(this)
     const PI = Math.PI
     this.deg_++
     this.deg_ %= 360
@@ -25,7 +25,7 @@ class PieTimer {
     const x = Math.sin(r) * 125
     const y = Math.cos(r) * -125
     const mid = this.deg_ > 180 ? 1 : 0
-    console.log('PI', PI, ' r', r, ' x', x, ' y', y, ' mid', mid)
+    // console.log('PI', PI, ' r', r, ' x', x, ' y', y, ' mid', mid)
     // this.animation_ = `M 0 0 v -125 A 125 125 1 ${mid} 1 ${x} ${y} z`
 
     const anim = `M 0 0 v -125 A 125 125 1 ${mid} 1 ${x} ${y} z`
@@ -42,7 +42,8 @@ class PieTimer {
   view() {
     return m('.pie-timer', [
       m('svg.rotate', { viewbox: '0 0 250 250' }, [
-        m('path#pie-timer-loader', { transform: 'translate(125, 125)', d: 'M 0 0 v -125 A 125 125 1 0 1 0 -125 z' })
+        // m('path#pie-timer-loader', { transform: 'translate(125, 125)', d: })
+        // m('path#pie-timer-loader', { transform: 'translate(125, 125)', d: 'M 0 0 v -125 A 125 125 1 0 1 0 -125 z' })
         // m('#pie-timer-loader')
       ]),
       m('.dots', [

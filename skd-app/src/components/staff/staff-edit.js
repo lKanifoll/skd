@@ -21,7 +21,6 @@ import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import CustomDialog from '../common/custom-dialog'
 import CheckListInput from '../common/controls/checklist-input'
-import PieTimer from '../common/pie-timer'
 
 export default class Employee {
   constructor() {
@@ -63,7 +62,6 @@ export default class Employee {
       const dialog = biometry.dialog
 
       biometry.sseData = JSON.parse(data)
-      console.log(biometry.sseData)
 
       switch (biometry.sseData.status) {
         case 'READER READY':
@@ -79,24 +77,22 @@ export default class Employee {
             .catch(err => {
               throw err
             })
-          // this.closeBiometryDialog()
+          break
+        case 'ERROR':
+          dialog.status = dialog.sseData.error
+            ? dialog.sseData.error
+            : 'Ой, что-то пошло не так =('
           break
         default:
           dialog.status = 'Ой, что-то пошло не так =('
           dialog.showSpinner = false
           break
       }
-      // .then(updatedEmployee => {
-      //   this.employee_ = updatedEmployee
-      //   dialog.showSpinner = false
-      //   console.log(updatedEmployee)
-      // })
     }
   }
 
   oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
-    // m.mount(document.getElementById('staff-biometry-pie-timer'), new PieTimer())
 
     listener.subscribe('staff_biometry', this.onSSE_)
 
@@ -110,7 +106,6 @@ export default class Employee {
         .then(employee => {
           this.employee_ = employee
           this.editForm_ = true
-          console.log(this.employee_.biometry)
           return this.loadCards()
         })
         .catch(err => {
@@ -602,9 +597,6 @@ export default class Employee {
             }, 'Удалить все биометрии'),
           ]),
 
-          // m(PieTimer),
-          // m('#staff-biometry-pie-timer'),
-
           // Ban button
           this.employee_.banned
             ? m('button.btn.btn ])\n-block.btn-outline-success', {
@@ -670,20 +662,12 @@ export default class Employee {
         onclick: () => {
           m.redraw()
           if (isSelected) {
-            employee.biometry_card_code = ''
-            // console.log(employee.cards)
-            // console.log(employee.biometry)
-            // TODO call employee.deleteBiometryCardCode. maybe call this.updateEmployee()
-            employee.deleteBiometryCardCode(card.code)
-              // .then(() => this.updateEmployee())
+            employee.deleteBiometryCardCode()
+              .then(() => this.updateEmployee())
               .catch(err => { this.status_.error = `Ошибка при отвязке биометрии от карты: ${err.message}` })
           } else {
-            employee.biometry_card_code = card.code
-            // TODO call employee.changeBiometryCardCode
-            // console.log(employee.cards)
-            // console.log(employee.biometry)
             employee.changeBiometryCardCode(card.code)
-              // .then(() => this.updateEmployee())
+              .then(() => this.updateEmployee())
               .catch(err => { this.status_.error = `Ошибка при изменении биометрической карты: ${err.message}` })
           }
         }
@@ -698,7 +682,7 @@ export default class Employee {
     const dialog = biometry.dialog
     const employee = this.employee_
 
-    const confirmAddition = () => {
+    const confirmAdd = () => {
       dialog.status = 'Ожидается ответ от считывателя...'
       dialog.showSpinner = true
 
@@ -707,14 +691,6 @@ export default class Employee {
         .catch(err => {
           throw err
         })
-
-      // const readerModels = employee.biometry_models
-      // const selectedReader = biometry.models.find(model => model.uuid === dialog.readerUuid)
-      // if (readerModels.length) {
-      //
-      // } else {
-      //   employee.biometry_models = [selectedReader.model]
-      // }
     }
     const cancelCb = () => {
       this.closeBiometryDialog()
@@ -764,7 +740,7 @@ export default class Employee {
               {
                 type: 'button',
                 disabled: !dialog.readerUuid || dialog.showSpinner,
-                onclick: () => confirmAddition(),
+                onclick: () => confirmAdd(),
               },
               'Включить режим считывания биометрии'
             )
@@ -782,20 +758,10 @@ export default class Employee {
             body: [
               m('.mb-4', [
                 m(CheckListInput, {
-                  // name: '111',
                   options: employee.biometry_models.map(model => ({ name: model, value: model })),
                   model: dialog,
                   model_prop: 'readerModels',
                 })
-                // m(SelectInput, {
-                //   name: 'Модель считывателя',
-                //   model: dialog,
-                //   model_prop: 'readerModels',
-                //   options: [
-                //     this.emptyOption_,
-                //     ...employee.biometry_models.map(model => ({ name: model, value: model }))
-                //   ]
-                // })
               ])
             ],
             footer: [
@@ -805,15 +771,21 @@ export default class Employee {
                 {
                   type: 'button',
                   disabled: !dialog.readerModels.length || dialog.showSpinner,
-                  onclick: () => {
+                  onclick: async () => {
                     dialog.showSpinner = true
 
-                    // TODO call delete models
-
-                    // this.onSaveEmployee()
+                    await Promise.all(
+                      dialog.readerModels.map(async (model) => {
+                        await this.employee_.deleteBiometry(model)
+                      })
+                        .catch(err => {
+                          this.status_.clear()
+                          this.status_.error = `Ошибка при удалении биометрии: ${err.message}`
+                        })
+                    )
                     this.closeBiometryDialog()
-                    // this.updateEmployee()
-                    //   .then(() => this.closeBiometryDialog())
+                    this.updateEmployee()
+                      .then(() => this.closeBiometryDialog())
                   }
                 },
                 'Удалить'
@@ -830,9 +802,15 @@ export default class Employee {
             dialog.showSpinner = true
             employee.biometry_models = []
             employee.biometry_card_code = ''
-            // TODO call delete all model
-            this.onSaveEmployee()
-            this.closeBiometryDialog()
+            employee.deleteBiometry()
+              .then(() => {
+                this.onSaveEmployee()
+                this.closeBiometryDialog()
+              })
+              .catch(err => {
+                this.status_.clear()
+                this.status_.error = `Ошибка при удалении биометрии: ${err.message}`
+              })
           }
         })
 

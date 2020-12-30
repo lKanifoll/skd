@@ -319,29 +319,30 @@ class StaffModel {
       .catch(err => reject(err)))
   }
 
-  changeBiometryCardCode(cardCode) {
+  deleteBiometry(readerModel) {
     return new Promise((resolve, reject) => m.request({
-      method: 'POST',
-      url: `/api/v1/staff/${this.data_.uuid}/biometry_card/${cardCode}`,
-      // url: `/api/v1/staff/biometry_card`,
-      // data: {
-      //   user_uuid: this.data_.uuid,
-      //   card_code: cardCode
-      // },
+      method: 'DELETE',
+      url: `/api/v1/staff/${this.data_.uuid}/biometry${readerModel ? `/${readerModel}` : ''}`,
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }).then(() => resolve())
       .catch(err => reject(err)))
   }
 
-  deleteBiometryCardCode(cardCode) {
+  changeBiometryCardCode(cardCode) {
+    return new Promise((resolve, reject) => m.request({
+      method: 'POST',
+      url: `/api/v1/staff/${this.data_.uuid}/biometry_card/${cardCode}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => resolve())
+      .catch(err => reject(err)))
+  }
+
+  deleteBiometryCardCode() {
     return new Promise((resolve, reject) => m.request({
       method: 'DELETE',
-      url: `/api/v1/staff/${this.data_.uuid}/biometry_card${cardCode ? `/${cardCode}` : ''}`,
-      data: {
-        user_uuid: this.data_.uuid,
-        card_code: cardCode
-      },
+      url: `/api/v1/staff/${this.data_.uuid}/biometry_card`,
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }).then(() => resolve())
