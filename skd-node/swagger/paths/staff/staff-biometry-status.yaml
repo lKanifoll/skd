@@ -1,6 +1,6 @@
 get:
   tags:
-    - 'biometry status'
+    - staff
   description: Returns biometry statuses
   responses:
     200:
