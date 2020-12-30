@@ -137,6 +137,32 @@ router.get('/:uuid', (req, res) => {
 })
 
 /**
+ * Get biometry status
+ */
+router.get('/biometry/status', (req, res) => {
+  res.status(200).json({
+    readers_in_use: Object.keys(blockMap)
+  })
+})
+
+router.get('/:user_uuid/last_access', async (req, res) => {
+  try {
+    const data = await StaffModel.getLastAccess(req.params.user_uuid)
+    if (data) {
+      data.timestamp = Number.parseInt(data.ts, 10)
+      delete data.ts
+      res.status(200).json(data)
+    } else {
+      res.status(200).json({})
+    }
+
+  } catch (err) {
+    res.status(400).json({ success: false, message: `Error reading last access point from db: ${err}` })
+  }
+
+})
+
+/**
  * Add new employee to staff
  */
 router.post('/', (req, res) => {
@@ -295,7 +321,7 @@ router.post('/biometry/', async (req, res) => {
   if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
 
   log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
-  blockMap[userBiometryMap[req_id] = `${biometry_uuid}`] = req_id
+  blockMap[userBiometryMap[req_id] = biometry_uuid] = req_id
 
   const biometry_model = await new Promise((resolve, reject) => { // biometry_model
     const db = dbManager.createConnection(config.redis_main, log)

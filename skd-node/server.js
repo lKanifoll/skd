@@ -92,14 +92,15 @@ const [
   cards, devices, access_points, access_profiles, events, schedules, directories,
   staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
-  access_confirmation, request_access, check_access, backup, license_plate_recognition, biometry
+  access_confirmation, request_access, check_access, backup, license_plate_recognition, biometry, biometry_update
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
   'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
-  'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry'
+  'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
+  'biometry_update'
 ].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
 const options = [
@@ -262,6 +263,7 @@ async function startServer() {
     app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
     app.use('/api/v1/license_plate_recognition', AuthCheck.checkFunc, license_plate_recognition)
     app.use('/api/v1/biometry', AuthCheck.checkFunc, biometry)
+    app.use('/api/v1/biometry_update', AuthCheck.checkFunc, biometry_update)
     app.use('/api/v1/check_access', AuthCheck.checkFunc, check_access)
 
     // SSE
