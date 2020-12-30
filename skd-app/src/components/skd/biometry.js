@@ -63,10 +63,7 @@ class Biometry extends BasicComponent {
         attrs: {
           model_prop: 'model',
           name: 'Модель',
-          options: [
-            { name: 'BioSmart 5M', value: 'BioSmart 5M' },
-            { name: 'BioSmart Quasar', value: 'BioSmart Quasar' }
-          ],
+          options: BiometryModel.availableReaderModels.map(model => ({ name: model, value: model })),
           required: true
         }
       },

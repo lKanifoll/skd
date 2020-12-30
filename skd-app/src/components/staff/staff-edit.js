@@ -20,6 +20,8 @@ import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import CustomDialog from '../common/custom-dialog'
+import CheckListInput from '../common/controls/checklist-input'
+import PieTimer from '../common/pie-timer'
 
 export default class Employee {
   constructor() {
@@ -48,7 +50,7 @@ export default class Employee {
         showSpinner: false,
         readerUuid: '',
         cardCode: '',
-        readerModel: '',
+        readerModels: [],
         status: ''
       }
     }
@@ -61,10 +63,12 @@ export default class Employee {
       const dialog = biometry.dialog
 
       biometry.sseData = JSON.parse(data)
+      console.log(biometry.sseData)
 
       switch (biometry.sseData.status) {
         case 'READER READY':
           dialog.status = 'Устройство готово к считыванию биометрии'
+          m.redraw()
           break
         case 'GOT BIOMETRY DATA':
           dialog.status = 'Биометрия успешно считана!'
@@ -92,6 +96,7 @@ export default class Employee {
 
   oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+    // m.mount(document.getElementById('staff-biometry-pie-timer'), new PieTimer())
 
     listener.subscribe('staff_biometry', this.onSSE_)
 
@@ -175,7 +180,7 @@ export default class Employee {
     dialog.readerUuid = ''
     dialog.status = ''
     dialog.showSpinner = false
-    dialog.readerModel = ''
+    dialog.readerModels = []
   }
 
   updateEmployee() {
@@ -587,9 +592,18 @@ export default class Employee {
           ]),
           m('.d-flex.mb-4', [
             m('.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
-            m('.btn.btn-outline-danger.flex-fill.ml-1.mr-1', { onclick: () => { this.biometry_.dialog.displayType = 'delete' } }, 'Удалить биометрию'),
-            m('.btn.btn-outline-danger.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' } }, 'Удалить все биометрии'),
+            m('.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
+              onclick: () => { this.biometry_.dialog.displayType = 'delete' },
+              disabled: !this.employee_.biometry_models.length
+            }, 'Удалить биометрию'),
+            m('.btn.btn-outline-danger.flex-fill', {
+              onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' },
+              disabled: !this.employee_.biometry_models.length
+            }, 'Удалить все биометрии'),
           ]),
+
+          // m(PieTimer),
+          // m('#staff-biometry-pie-timer'),
 
           // Ban button
           this.employee_.banned
@@ -656,11 +670,21 @@ export default class Employee {
         onclick: () => {
           m.redraw()
           if (isSelected) {
-            // employee.biometry_card_code = ''
+            employee.biometry_card_code = ''
+            // console.log(employee.cards)
+            // console.log(employee.biometry)
+            // TODO call employee.deleteBiometryCardCode. maybe call this.updateEmployee()
             employee.deleteBiometryCardCode(card.code)
+              // .then(() => this.updateEmployee())
+              .catch(err => { this.status_.error = `Ошибка при отвязке биометрии от карты: ${err.message}` })
           } else {
-            // employee.biometry_card_code = card.code
+            employee.biometry_card_code = card.code
+            // TODO call employee.changeBiometryCardCode
+            // console.log(employee.cards)
+            // console.log(employee.biometry)
             employee.changeBiometryCardCode(card.code)
+              // .then(() => this.updateEmployee())
+              .catch(err => { this.status_.error = `Ошибка при изменении биометрической карты: ${err.message}` })
           }
         }
       }, 'bio')
@@ -757,15 +781,21 @@ export default class Employee {
             cancelCb,
             body: [
               m('.mb-4', [
-                m(SelectInput, {
-                  name: 'Модель считывателя',
+                m(CheckListInput, {
+                  // name: '111',
+                  options: employee.biometry_models.map(model => ({ name: model, value: model })),
                   model: dialog,
-                  model_prop: 'readerModel',
-                  options: [
-                    this.emptyOption_,
-                    ...employee.biometry_models.map(model => ({ name: model, value: model }))
-                  ]
+                  model_prop: 'readerModels',
                 })
+                // m(SelectInput, {
+                //   name: 'Модель считывателя',
+                //   model: dialog,
+                //   model_prop: 'readerModels',
+                //   options: [
+                //     this.emptyOption_,
+                //     ...employee.biometry_models.map(model => ({ name: model, value: model }))
+                //   ]
+                // })
               ])
             ],
             footer: [
@@ -774,11 +804,12 @@ export default class Employee {
                 'button.btn.btn-outline-danger.ml-2',
                 {
                   type: 'button',
-                  disabled: !dialog.readerModel || dialog.showSpinner,
+                  disabled: !dialog.readerModels.length || dialog.showSpinner,
                   onclick: () => {
                     dialog.showSpinner = true
-                    const models = employee.biometry_models
-                    employee.biometry_models = models.filter(model => model !== dialog.readerModel)
+
+                    // TODO call delete models
+
                     // this.onSaveEmployee()
                     this.closeBiometryDialog()
                     // this.updateEmployee()
@@ -799,6 +830,7 @@ export default class Employee {
             dialog.showSpinner = true
             employee.biometry_models = []
             employee.biometry_card_code = ''
+            // TODO call delete all model
             this.onSaveEmployee()
             this.closeBiometryDialog()
           }

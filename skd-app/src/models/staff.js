@@ -322,7 +322,7 @@ class StaffModel {
   changeBiometryCardCode(cardCode) {
     return new Promise((resolve, reject) => m.request({
       method: 'POST',
-      url: `/api/v1/staff/${this.data_.uuid}/biometry_card${cardCode ? `/${cardCode}` : ''}`,
+      url: `/api/v1/staff/${this.data_.uuid}/biometry_card/${cardCode}`,
       // url: `/api/v1/staff/biometry_card`,
       // data: {
       //   user_uuid: this.data_.uuid,

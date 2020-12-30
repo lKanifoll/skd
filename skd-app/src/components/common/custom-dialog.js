@@ -98,7 +98,7 @@ class CustomDialog {
             // this.header_,
             m('.font-weight-bold', vnode.attrs.header),
             this.showCancelCross_
-              ? m('i.fas.fa-times.custom-close-cross', { onclick: () => this.handleCancel() })
+              ? m('i.fas.fa-times.custom-close-cross.ml-4', { onclick: () => this.handleCancel() })
               : null,
           ])
           : null,
