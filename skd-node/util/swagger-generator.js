@@ -46,7 +46,7 @@ const staffInternal = [
       properties: {
         card_code: {
           type: 'string',
-          pattern: '^[1-9]\d*$'
+          pattern: '^[1-9]\\d*$' // '\\' - escaping '\' char for generated yaml
         },
         models: {
           type: 'array',
@@ -62,6 +62,12 @@ const staffInternal = [
     required: false
   }
 ]
+
+const unverifiableKeys = staffInternal.map(v => {
+  const temp = {}
+  temp[v.name] = true
+  return temp
+})
 
 function propsToDsc(props, obj) {
   props.forEach(prop => {
@@ -79,6 +85,10 @@ class SwaggerGenerator {
 
   static set basePath(path) { basePath = path }
 
+  /**
+   *
+   * @returns {Promise<boolean>}
+   */
   static checkStaffExists() {
     return new Promise(resolve => {
       fs.access(path.join(basePath, 'definitions/staff.yaml'), fs.constants.F_OK, err => {
@@ -87,7 +97,47 @@ class SwaggerGenerator {
     })
   }
 
-  static async generateStaff() {
+  /**
+   *
+   * @returns {boolean}
+   */
+  static async checkNotExistsAndChanged() {
+    if (!SwaggerGenerator.checkStaffExists()) { return true }
+
+    const oldStaff = (yaml.load(await new Promise(resolve => {
+      fs.readFile(path.join(basePath, 'definitions/staff.yaml'), (err, data) => {
+        if (err) { console.error(`Error reading file: ${err.message}`) }
+        resolve(data.toString())
+      })
+    }))).staff
+
+    const newStaff = await SwaggerGenerator.getStaffYaml()
+
+    const oldKeys = Object.keys(oldStaff)
+    const newKeys = Object.keys(newStaff)
+
+    for (const key in unverifiableKeys) {
+      delete oldKeys[key]
+      delete newKeys[key]
+    }
+
+    if (oldKeys.length !== newKeys.length) { return true }
+
+    for (const key in newKeys) {
+      if (!(key in oldKeys)) { return true }
+
+      const oldKeys_values = oldKeys[key]
+      const newKeys_values = newKeys[key]
+
+      for (const key_value in newKeys_values) { // required, type, and others, for example: pattern, display_name...
+        if (!(key_value in oldKeys_values)) { return true }
+      }
+    }
+
+    return false
+  }
+
+  static async getStaffYaml() {
     const props = await StaffPropertyModel.readAll()
     const dirs = await DirectoryModel.readAll()
 
@@ -119,8 +169,14 @@ class SwaggerGenerator {
     delete staff.properties.surname.default
     delete staff.properties.second_name.default
 
+    return staff
+  }
+
+  static async generateStaff() {
+    const staff = await SwaggerGenerator.getStaffYaml()
+
     try {
-      const dmp = yaml.dump({ staff: staff })
+      const dmp = yaml.dump({ staff })
       fs.writeFileSync(path.join(basePath, 'definitions/staff.yaml'), dmp)
       log.info(`Successfully generated staff swagger definition`)
     } catch (err) {
