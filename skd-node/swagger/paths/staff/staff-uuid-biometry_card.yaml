@@ -1,0 +1,19 @@
+delete:
+  tags:
+    - staff
+  description: Unset biometry card from user
+  parameters:
+  - in: path
+    name: uuid
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    required: true
+  responses:
+    200:
+      description: Successfully unset biometry card from user
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

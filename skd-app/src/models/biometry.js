@@ -22,6 +22,10 @@ class BiometryModel extends BasicModel {
    */
   static get API_PATH() { return '/api/v1/biometry' }
 
+  static get availableReaderModels() {
+    return ['BioSmart 5M', 'BioSmart Quasar']
+  }
+
   constructor(data) {
     super(data)
 

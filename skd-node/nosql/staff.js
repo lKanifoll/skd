@@ -292,6 +292,18 @@ class StaffModel {
     return Promise.all(promises)
   }
 
+  static getLastAccess(user_uuid) {
+    return new Promise((resolve, reject) => {
+      db.hgetall(`token:${user_uuid}:apb`,(err, res) => {
+        if (err) {
+          reject(new Error(`Error reading last access point from db: ${err}`)) }
+        else {
+          resolve(res)
+        }
+      })
+    })
+  }
+
   /**
    * Creates new employee from db data. StaffParameters can have cards array
    * or multiple fields with keys card:<UUID>. In second case, card fields

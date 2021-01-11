@@ -1,7 +1,9 @@
 import m from 'mithril'
+import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
+import BiometryModel from '../../models/biometry'
 import ConfirmDialog from '../common/confirm-dialog'
 import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
@@ -16,6 +18,10 @@ import CardModel from '../../models/card'
 import DropdownInput from '../dropdown-input'
 import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
+import SelectInput from '../common/controls/select-input'
+import CustomDialog from '../common/custom-dialog'
+import CheckListInput from '../common/controls/checklist-input'
+import PieTimer from '../common/pie-timer'
 
 export default class Employee {
   constructor() {
@@ -32,13 +38,70 @@ export default class Employee {
     this.clearAuthUser_ = null
     this.editForm_ = false
     this.confirmDialog_ = new ConfirmDialog()
+    this.emptyOption_ = { name: '', value: '' }
+
+    this.biometry_ = {
+      models: [],
+      options: [this.emptyOption_],
+      description: 'отсутствуют',
+      sseData: '',
+      dialog: {
+        displayType: 'none',
+        showSpinner: false,
+        showTimer: false,
+        readerUuid: '',
+        cardCode: '',
+        readerModels: [],
+        status: ''
+      }
+    }
 
     this.saving_ = false
     this.operationSuccess_ = false
+
+    this.onSSE_ = data => {
+      const biometry = this.biometry_
+      const dialog = biometry.dialog
+
+      biometry.sseData = JSON.parse(data)
+
+      switch (biometry.sseData.status) {
+        case 'READER READY':
+          dialog.showSpinner = false
+          dialog.showTimer = true
+          dialog.status = 'Устройство готово к считыванию биометрии'
+          m.redraw()
+          break
+        case 'GOT BIOMETRY DATA':
+          dialog.status = 'Биометрия успешно считана!'
+          this.updateEmployee()
+            .then(() => {
+              dialog.showSpinner = false
+              dialog.showTimer = false
+            })
+            .catch(err => {
+              throw err
+            })
+          break
+        case 'ERROR':
+          dialog.showSpinner = false
+          dialog.showTimer = false
+          dialog.status = dialog.sseData.error
+            ? dialog.sseData.error
+            : 'Ой, что-то пошло не так =('
+          break
+        default:
+          dialog.status = 'Ой, что-то пошло не так =('
+          dialog.showSpinner = false
+          break
+      }
+    }
   }
 
   oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+
+    listener.subscribe('staff_biometry', this.onSSE_)
 
     // Load employee
     const uuid = m.route.param('uuid')
@@ -79,6 +142,13 @@ export default class Employee {
             this.createImage()
           })
 
+        return BiometryModel.loadAll()
+      })
+      // Load biometry options
+      .then(biometryModels => {
+        this.biometry_.models = biometryModels
+        this.biometry_.options.push(...biometryModels.map(model => ({ name: model.name, value: model.uuid })))
+
         return AuthService.role === 'admin' ? AuthUserModel.loadAll() : []
       })
       // Load authorization users
@@ -101,6 +171,25 @@ export default class Employee {
 
   onremove() {
     m.mount(document.getElementById('photo_picker_container'), null)
+    listener.unsubscribe('staff_biometry', this.onSSE_)
+  }
+
+  closeBiometryDialog() {
+    const dialog = this.biometry_.dialog
+
+    dialog.displayType = 'none'
+    dialog.cardCode = ''
+    dialog.readerUuid = ''
+    dialog.status = ''
+    dialog.showSpinner = false
+    dialog.readerModels = []
+  }
+
+  updateEmployee() {
+    return StaffModel.load(this.employee_.uuid)
+      .then(employee => {
+        this.employee_ = employee
+      })
   }
 
   setupProperties() {
@@ -358,7 +447,7 @@ export default class Employee {
       ]
     }
 
-    return m('button.btn.btn-outline-success#create_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
+    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
   }
 
   onSubmit() {
@@ -366,118 +455,174 @@ export default class Employee {
   }
 
   createEmployeeView() {
-    return m('form.card.shadow', {
-      style: 'max-width: 720px',
-      onsubmit: event => { event.preventDefault(); this.onSubmit() }
-    }, [
-      m('.card-header.d-flex.align-items-center', [
-        m('h4.flex-grow-1', 'Личные данные сотрудника'),
-        this.createControlButtons()
-      ]),
-      m('.card-body', [
-        this.employee_.banned ? m('.text-danger.mb-2', 'Пользователь заблокирован') : null,
-
-        this.props_.map(prop => this.createPropInput(prop)),
-
-        // Access profiles select
-        m('.input-group.mt-4.mb-2', m(SelectByName, {
-          Model: AccessProfileModel,
-          on_select_cb: profile => {
-            if (profile) {
-              this.employee_.access_profile = profile.uuid
-            } else { this.employee_.access_profile = '' }
-          },
-          on_error_cb: err => {
-            if (err.status === 401) { m.route.set('/login'); return }
-            this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-          },
-          selected_uuid: this.employee_.access_profile,
-          label: 'Профиль доступа'
-        })),
-
-        // Access points select
-        m('.input-group.mb-2', m(SelectByName, {
-          Model: AbstractAccessPointModel,
-          on_select_cb: point => {
-            if (point) {
-              this.employee_.access_point = point.uuid
-            } else {
-              this.employee_.access_point = ''
-            }
-          },
-          on_error_cb: err => {
-            if (err.status === 401) { m.route.set('/login'); return }
-            this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-          },
-          selected_uuid: this.employee_.access_point,
-          label: 'Личная точка прохода'
-        })),
-
-        // Authorization user
-        AuthService.role === 'admin'
-          ? [
-            // Auth user
-            m('.input-group.mb-2', [
-              m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
-              m('select.custom-select', {
-                value: this.authUser_ ? this.authUser_.login : '',
-                oninput: m.withAttr('value', value => {
-                  const found = this.authUsers_.find(user => user.login === value)
-                  if (found) { this.authUser_ = found } else { this.authUser_ = null }
-                })
-              }, [
-                m('option', { value: '', selected: !!this.authUser_ }),
-                this.authUsers_.map(user => m('option', {
-                  value: user.login,
-                  selected: this.authUser_ && this.authUser_.login === user.login
-                }, user.login))
-              ])
-            ]),
-
-            // Pin code
-            m('.input-group.mb-2', [
-              m('.input-group-prepend', m('.input-group-text', 'Пин код')),
-              m('input.form-control', {
-                type: 'password',
-                value: this.employee_.pin,
-                autocomplete: 'new-password',
-                id: 'pin_code_input',
-                oninput: event => {
-                  const value = event.target.value
-                  if (value.length > 8) { return }
-                  this.employee_.pin = value
-                  if (value && value.length < 4) {
-                    event.target.classList.add('is-invalid')
-                  } else {
-                    event.target.classList.remove('is-invalid')
-                  }
-                }
-              }),
-              m('.invalid-feedback', 'Пин код должен содержать не менее 4 символов')
-            ])
-          ]
-          : null,
-
-        // car number
-        m('.mb-4', [
-          m(TextInput, {
-            name: 'Номер автомобиля',
-            css_id: 'car_number',
-            model: this.employee_,
-            model_prop: 'car_number',
-            validation: {
-              callback: (value) => Validations.carNumber(value),
-              text: 'Неверный формат'
-            }
-          })
+    return m(
+      'form.card.shadow',
+      {
+        style: 'max-width: 720px',
+        onsubmit: event => {
+          event.preventDefault()
+          this.onSubmit()
+        }
+      },
+      [
+        m('.card-header.d-flex.align-items-center', [
+          m('h4.flex-grow-1', 'Личные данные сотрудника'),
+          this.createControlButtons()
         ]),
+        m('.card-body', [
+          this.employee_.banned ? m('.text-danger.mb-2', 'Пользователь заблокирован') : null,
 
-        // Ban button
-        this.employee_.banned
-          ? m('button.btn.btn-block.btn-outline-success', { type: 'button', onclick: () => { this.employee_.banned = false; this.onSubmit() } }, 'Разблокировать')
-          : m('button.btn.btn-block.btn-outline-danger', { type: 'button', onclick: () => { this.employee_.banned = true; this.onSubmit() } }, 'Заблокировать')
-      ]) // card-body
-    ])
+          this.props_.map(prop => this.createPropInput(prop)),
+
+          // Access profiles select
+          m('.input-group.mt-4.mb-2', m(SelectByName, {
+            Model: AccessProfileModel,
+            on_select_cb: profile => {
+              if (profile) {
+                this.employee_.access_profile = profile.uuid
+              } else {
+                this.employee_.access_profile = ''
+              }
+            },
+            on_error_cb: err => {
+              if (err.status === 401) {
+                m.route.set('/login')
+                return
+              }
+              this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+            },
+            selected_uuid: this.employee_.access_profile,
+            label: 'Профиль доступа'
+          })),
+
+          // Access points select
+          m('.input-group.mb-2', m(SelectByName, {
+            Model: AbstractAccessPointModel,
+            on_select_cb: point => {
+              if (point) {
+                this.employee_.access_point = point.uuid
+              } else {
+                this.employee_.access_point = ''
+              }
+            },
+            on_error_cb: err => {
+              if (err.status === 401) {
+                m.route.set('/login')
+                return
+              }
+              this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+            },
+            selected_uuid: this.employee_.access_point,
+            label: 'Личная точка прохода'
+          })),
+
+          // Authorization user
+          AuthService.role === 'admin'
+            ? [
+              // Auth user
+              m('.input-group.mb-2', [
+                m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
+                m('select.custom-select', {
+                  value: this.authUser_ ? this.authUser_.login : '',
+                  oninput: m.withAttr('value', value => {
+                    const found = this.authUsers_.find(user => user.login === value)
+                    if (found) {
+                      this.authUser_ = found
+                    } else {
+                      this.authUser_ = null
+                    }
+                  })
+                }, [
+                  m('option', {
+                    value: '',
+                    selected: !!this.authUser_
+                  }),
+                  this.authUsers_.map(user => m('option', {
+                    value: user.login,
+                    selected: this.authUser_ && this.authUser_.login === user.login
+                  }, user.login))
+                ])
+              ]),
+
+              // Pin code
+              m('.input-group.mb-2', [
+                m('.input-group-prepend', m('.input-group-text', 'Пин код')),
+                m('input.form-control', {
+                  type: 'password',
+                  value: this.employee_.pin,
+                  autocomplete: 'new-password',
+                  id: 'pin_code_input',
+                  oninput: event => {
+                    const value = event.target.value
+                    if (value.length > 8) {
+                      return
+                    }
+                    this.employee_.pin = value
+                    if (value && value.length < 4) {
+                      event.target.classList.add('is-invalid')
+                    } else {
+                      event.target.classList.remove('is-invalid')
+                    }
+                  }
+                }),
+                m('.invalid-feedback', 'Пин код должен содержать не менее 4 символов')
+              ])
+            ]
+            : null,
+
+          // car number
+          m('.mb-4', [
+            m(TextInput, {
+              name: 'Номер автомобиля',
+              model: this.employee_,
+              model_prop: 'car_number',
+              validation: {
+                callback: (value) => Validations.carNumber(value),
+                text: 'Неверный формат'
+              }
+            })
+          ]),
+
+          // biometry reader
+          m('.mb-2', [
+            m(TextInput, {
+              name: 'Модели считывателей биометрии',
+              model: { text: this.employee_.biometry_models.join(', ') },
+              model_prop: 'text',
+              disabled: true
+            })
+          ]),
+          m('.d-flex.mb-4', [
+            m('button.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
+            m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
+              onclick: () => { this.biometry_.dialog.displayType = 'delete' },
+              disabled: !this.employee_.biometry_models.length
+            }, 'Удалить биометрию'),
+            m('button.btn.btn-outline-danger.flex-fill', {
+              onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' },
+              disabled: !this.employee_.biometry_models.length
+            }, 'Удалить все биометрии'),
+          ]),
+
+          // Ban button
+          this.employee_.banned
+            ? m('button.btn.btn ])\n-block.btn-outline-success', {
+              type: 'button',
+              onclick: () => {
+                this.employee_.banned = false
+                this.onSubmit()
+              }
+            }, 'Разблокировать')
+            : m('button.btn.btn-block.btn-outline-danger', {
+              type: 'button',
+              onclick: () => {
+                this.employee_.banned = true
+                this.onSubmit()
+              }
+            }, 'Заблокировать')
+        ]) // card-body
+      ]
+    )
   }
 
   createProfileSelect() {
@@ -502,14 +647,184 @@ export default class Employee {
   }
 
   createCardsView() {
-    return m('ul.mb-1.list-group.list-group-flush', [
-      this.myCards_.map(card => m(
-        'li.list-group-item',
-        { key: `card#${card.code}` },
-        m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
-        m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
-      ))
+    return m('ul.mb-1.list-group.list-group-flush[data-toggle=buttons]', [
+      this.myCards_.map(card => [
+        m(
+          'li.list-group-item.d-flex.align-items-center.justify-content-between',
+          { key: `card#${card.code}` },
+          this.createRadioButton(card),
+          m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
+          m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
+        )
+      ])
     ])
+  }
+
+  createRadioButton(card) {
+    const employee = this.employee_
+    const isSelected = card.code === employee.biometry_card_code
+
+    if (employee.biometry_models.length) {
+      return m(`.btn.btn-outline-success.active-pulse${isSelected ? '.active' : ''}`, {
+        onclick: () => {
+          m.redraw()
+          if (isSelected) {
+            employee.deleteBiometryCardCode()
+              .then(() => this.updateEmployee())
+              .catch(err => { this.status_.error = `Ошибка при отвязке биометрии от карты: ${err.message}` })
+          } else {
+            employee.changeBiometryCardCode(card.code)
+              .then(() => this.updateEmployee())
+              .catch(err => { this.status_.error = `Ошибка при изменении биометрической карты: ${err.message}` })
+          }
+        }
+      }, 'bio')
+    }
+
+    return null
+  }
+
+  createBiometryDialog() {
+    const biometry = this.biometry_
+    const dialog = biometry.dialog
+    const employee = this.employee_
+
+    const confirmAdd = () => {
+      dialog.status = 'Ожидается ответ от считывателя...'
+      dialog.showSpinner = true
+
+      employee.createBiometry(dialog.readerUuid, dialog.cardCode)
+        .then(() => { this.updateEmployee() })
+        .catch(err => {
+          throw err
+        })
+    }
+    const cancelCb = () => {
+      this.closeBiometryDialog()
+    }
+
+    switch (dialog.displayType) {
+      case 'add':
+        return m(CustomDialog, {
+          header: 'Считывание биометрических данных',
+          showConfirmBtn: false,
+          showCancelBtn: false,
+          cancelCb,
+          body: [
+            m('.mb-2', [
+              m(SelectInput, {
+                name: 'Биометрический считыватель',
+                model: dialog,
+                model_prop: 'readerUuid',
+                options: biometry.options
+              })
+            ]),
+            m('.mb-4', [
+              m(SelectInput, {
+                name: 'Карта сотрудника',
+                model: dialog,
+                model_prop: 'cardCode',
+                options: [
+                  this.emptyOption_,
+                  ...this.myCards_.map(card => ({ name: card.code, value: card.code }))
+                ],
+              })
+            ]),
+            dialog.status
+              ? m(
+                '.d-flex.align-items-center', { style: { height: '36px' } },
+                [
+                  m('.text-md-center', { style: { width: '64px' } }, [
+                    dialog.showSpinner ? m('.spinner-border.spinner-border-sm.mx-4') : null,
+                    dialog.showTimer ? m(PieTimer, { seconds: 60 }) : null,
+                  ]),
+                  m('', dialog.status)
+                ]
+              )
+              : m('', { style: { height: '36px' } })
+          ],
+          footer: [
+            m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+            m(
+              'button.btn.btn-outline-primary.ml-2',
+              {
+                type: 'button',
+                disabled: !dialog.readerUuid || dialog.showSpinner,
+                onclick: () => confirmAdd(),
+              },
+              'Включить режим считывания биометрии'
+            )
+          ]
+        })
+
+      case 'delete':
+        return m(
+          CustomDialog,
+          {
+            header: 'Выберите модель считывателя для удаления',
+            showConfirmBtn: false,
+            showCancelBtn: false,
+            cancelCb,
+            body: [
+              m('.mb-4', [
+                m(CheckListInput, {
+                  options: employee.biometry_models.map(model => ({ name: model, value: model })),
+                  model: dialog,
+                  model_prop: 'readerModels',
+                })
+              ])
+            ],
+            footer: [
+              m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+              m(
+                'button.btn.btn-outline-danger.ml-2',
+                {
+                  type: 'button',
+                  disabled: !dialog.readerModels.length || dialog.showSpinner,
+                  onclick: async () => {
+                    dialog.showSpinner = true
+
+                    await Promise.all(
+                      dialog.readerModels.map(async (model) => this.employee_.deleteBiometry(model)
+                        .catch(err => {
+                          this.status_.clear()
+                          this.status_.error = `Ошибка при удалении биометрии ${model}: ${err.message}`
+                        }))
+                    )
+                    this.closeBiometryDialog()
+                    this.updateEmployee()
+                      .then(() => this.closeBiometryDialog())
+                  }
+                },
+                'Удалить'
+              )
+            ]
+          }
+        )
+
+      case 'deleteAll':
+        return m(CustomDialog, {
+          header: 'Удалить все модели считывателей?',
+          cancelCb,
+          confirmCb: () => {
+            dialog.showSpinner = true
+            employee.biometry_models = []
+            employee.biometry_card_code = ''
+            employee.deleteBiometry()
+              .then(() => {
+                this.onSaveEmployee()
+                this.closeBiometryDialog()
+              })
+              .catch(err => {
+                this.status_.clear()
+                this.status_.error = `Ошибка при удалении биометрии: ${err.message}`
+              })
+          }
+        })
+
+      default:
+        return null
+    }
   }
 
   onDeleteEmployee() {
@@ -565,8 +880,9 @@ export default class Employee {
         m('.col-lg', [
           this.createEmployeeView(),
           this.deleteDialog_
-        ])
+        ]),
 
+        this.createBiometryDialog()
       ]), // row
     ])
   }

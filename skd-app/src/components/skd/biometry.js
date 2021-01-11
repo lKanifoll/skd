@@ -10,18 +10,20 @@ import CardForm from '../common/card-form'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import DoubleSelectInput from '../common/controls/double-select-input'
+import AuthService from '../../services/auth'
+import Util from '../../utils/util'
 
 class Biometry extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'biometry'
     this.componentPath_ = '/skd/biometry'
-
+    this.updateStatus_ = 'STARTED'
     this.emptyOption_ = { name: '', value: '' }
     this.controllerOptions_ = [{ name: 'выберите контроллер', value: '' }]
-
     this.cardsOrder_ = []
     this.cardsState_ = {}
+    this.selectedDevices_ = null
     this.newCardState_ = {
       model: new BiometryModel(),
       subdevicesOptions: [this.emptyOption_]
@@ -63,10 +65,7 @@ class Biometry extends BasicComponent {
         attrs: {
           model_prop: 'model',
           name: 'Модель',
-          options: [
-            { name: 'BioSmart 5M', value: 'BioSmart 5M' },
-            { name: 'BioSmart Quasar', value: 'BioSmart Quasar' }
-          ],
+          options: BiometryModel.availableReaderModels.map(model => ({ name: model, value: model })),
           required: true
         }
       },
@@ -131,8 +130,51 @@ class Biometry extends BasicComponent {
             }
           })
         }
+        this.checkStatus()
+        this.timer_ = setInterval(() => { this.checkStatus() }, 2000)
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = false
+        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
       .catch(this.onError.bind(this))
+  }
+
+  checkStatus() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/biometry_update',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => {
+        if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
+
+        this.updateStatus_ = res.status // TODO
+        res.devices.forEach(dev => {
+          this.devicesStats_[dev.device_uuid] = {
+            progress: dev.progress,
+            stage: dev.stage,
+            error_status: dev.error_status
+          }
+        })
+        if (res.status !== 'STARTED' && this.devicesStats_) {
+          Object.keys(this.devicesStats_).forEach(uuid => {
+            const stat = this.devicesStats_[uuid]
+            if (!stat.error_status) {
+              stat.progress = 100
+              stat.stage = 'Обновление завершено'
+            }
+          })
+        }
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = !err.status
+        this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
+      })
   }
 
   getSubdeviceOptions(controllerSerial) {
@@ -204,45 +246,95 @@ class Biometry extends BasicComponent {
     })
   }
 
-  componentView() {
-    return m('.row', [
-      this.cardsOrder_.map(cardUuid => {
-        const cardState = this.cardsState_[cardUuid]
-        const model = cardState.model
+  startUpdate() {
+    if (this.selectedDevices_) {
+      Object.keys(this.selectedDevices_).forEach(uuid => {
+        this.devicesStats_[uuid] = { progress: 0, stage: '' }
+      })
+    }
 
-        return m(
+    const data = new FormData()
+    if (this.selectedDevices_) {
+      data.append('devices', JSON.stringify(Object.keys(this.selectedDevices_)))
+    }
+    m.request({
+      method: 'POST',
+      url: '/api/v1/biometry_update',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor,
+      data
+    })
+      .then(() => {
+        this.updateStatus_ = 'STARTED'
+        if (this.selectedDevices_) {
+          Object.keys(this.selectedDevices_).forEach(uuid => {
+            this.devicesStats_[uuid] = { progress: 0, stage: 'Обновление загружено' }
+          })
+        }
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.connError_ = false
+        this.status_.error = `Не удалось начать обновление: ${err.message}`
+        this.updateStatus_ = 'STOPPED'
+      })
+  }
+
+  componentView() {
+    return [
+      m('.row', m('.col-xl-6.mb-4',
+      // Update button
+        m('button.btn.btn-outline-dark.mt-2', {
+          type: 'button',
+          disabled: this.updateStatus_ !== 'STOPPED',
+          onclick: () => this.startUpdate()
+        }, [
+          this.updateStatus_ !== 'STOPPED'
+            ? m('.d-flex.align-items-center', [
+              m('.spinner-grow'),
+              m('span.ml-2', 'Обновление запущено')
+            ])
+            : 'Обновление баз данных пользователей на биометрических считывателях'
+        ]))),
+      m('.row', [
+        this.cardsOrder_.map(cardUuid => {
+          const cardState = this.cardsState_[cardUuid]
+          const model = cardState.model
+
+          return m(
+            '.col-xl-6.mb-4',
+            m(CardForm, {
+              model,
+              name: model.name,
+              edit_form: true,
+              controls: [
+                ...this.controls_,
+                this.getDoubleSelect(cardState)
+              ],
+              deleteDialog: {
+                header: 'Удалить биометрию?',
+                redirect: this.componentPath_
+              },
+              on_deleted: this.onDeleted.bind(this, cardState)
+            })
+          )
+        }),
+
+        m(
           '.col-xl-6.mb-4',
           m(CardForm, {
-            model,
-            name: model.name,
-            edit_form: true,
+            model: this.newCardState_.model,
+            name: this.newCardState_.model.name,
+            edit_form: false,
             controls: [
               ...this.controls_,
-              this.getDoubleSelect(cardState)
+              this.getDoubleSelect(this.newCardState_)
             ],
-            deleteDialog: {
-              header: 'Удалить биометрию?',
-              redirect: this.componentPath_
-            },
-            on_deleted: this.onDeleted.bind(this, cardState)
+            on_created: this.onCreated.bind(this),
           })
-        )
-      }),
-
-      m(
-        '.col-xl-6.mb-4',
-        m(CardForm, {
-          model: this.newCardState_.model,
-          name: this.newCardState_.model.name,
-          edit_form: false,
-          controls: [
-            ...this.controls_,
-            this.getDoubleSelect(this.newCardState_)
-          ],
-          on_created: this.onCreated.bind(this),
-        })
-      ),
-    ])
+        ),
+      ])
+    ]
   }
 }
 

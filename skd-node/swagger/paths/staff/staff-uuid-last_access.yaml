@@ -1,0 +1,29 @@
+get:
+  tags:
+    - staff
+  description: Returns staff last access
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully returned staff page
+      schema:
+        type: object
+        properties:
+          terra:
+            type: string
+          ts:
+            type: number
+          access_point_uuid:
+            type: string
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
