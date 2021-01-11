@@ -9,10 +9,32 @@ get:
         type: object
         required:
           - status
+          - devices
         properties:
           status:
             type: string
             enum: [STARTED, STOPPED]
+          devices:
+            type: array
+            items:
+              type: object
+              required:
+                - device_uuid
+                - progress
+                - stage
+                - status
+              properties:
+                device_uuid:
+                  type: string
+                  pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+                progress:
+                  type: integer
+                  min: 0
+                  max: 100
+                stage:
+                  type: string
+                status:
+                  type: string
 
 post:
   tags:
