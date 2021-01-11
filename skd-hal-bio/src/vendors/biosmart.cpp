@@ -590,8 +590,8 @@ void Terminal::BackgroundProcess()
                   }
                   else
                   {
-                    Message(ml::info, "[%03u%%] User %s %s is added\n", progressIndicator(), DSDK_USER_DATA(user).name,
-                            DSDK_USER_DATA(user).surname);
+                    Message(ml::info, "[%03u%%] User %s %s (%zu/%zu) is added\n", progressIndicator(), DSDK_USER_DATA(user).name,
+                            DSDK_USER_DATA(user).surname, DSDK_USER_DATA(user).uid, DSDK_USER_DATA(user).card);
                   }
 
                   biosmartUsers.pop_front();
