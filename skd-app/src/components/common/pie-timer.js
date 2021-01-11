@@ -18,7 +18,6 @@ class PieTimer {
    * @property {boolean} [showDots=true]  - показывать ли засечки.
    */
   constructor() {
-    this.isPlay_ = true
     this.showDots_ = true
     this.deg_ = 0
     this.animation_ = 'M 0 0 v -125 A 125 125 1 0 1 0 -125 z'
@@ -27,6 +26,7 @@ class PieTimer {
   oninit(vnode) {
     if (typeof vnode.attrs.showDots === 'boolean') { this.showDots_ = vnode.attrs.showDots }
     this.seconds_ = vnode.attrs.seconds
+    this.isPlay_ = true
     this.delayTime_ = (this.seconds_ / 360) * 1000
   }
 
