@@ -28,28 +28,32 @@ class PieTimer {
     if (typeof vnode.attrs.showDots === 'boolean') { this.showDots_ = vnode.attrs.showDots }
     this.seconds_ = vnode.attrs.seconds
     this.delayTime_ = (this.seconds_ / 360) * 1000
-
-    this.drawFunc = () => {
-      const PI = Math.PI
-      this.deg_++
-      this.deg_ %= 360
-      const r = (this.deg_ * PI) / 180
-      const x = Math.sin(r) * 125
-      const y = Math.cos(r) * -125
-      const mid = this.deg_ > 180 ? 1 : 0
-      this.animation_ = `M 0 0 v -125 A 125 125 1 ${mid} 1 ${x} ${y} z`
-
-      if (this.deg_ === 359) { this.isPlay_ = false }
-
-      if (this.isPlay_) {
-        m.redraw()
-        setTimeout(this.drawFunc, this.delayTime_)
-      }
-    }
   }
 
   oncreate() {
-    (this.drawFunc)()
+    this.draw()
+  }
+
+  onremove() {
+    this.isPlay_ = false
+  }
+
+  draw() {
+    const PI = Math.PI
+    this.deg_++
+    this.deg_ %= 360
+    const r = (this.deg_ * PI) / 180
+    const x = Math.sin(r) * 125
+    const y = Math.cos(r) * -125
+    const mid = this.deg_ > 180 ? 1 : 0
+    this.animation_ = `M 0 0 v -125 A 125 125 1 ${mid} 1 ${x} ${y} z`
+
+    if (this.deg_ === 359) { this.isPlay_ = false }
+
+    if (this.isPlay_) {
+      m.redraw()
+      setTimeout(() => this.draw(), this.delayTime_)
+    }
   }
 
   view() {
