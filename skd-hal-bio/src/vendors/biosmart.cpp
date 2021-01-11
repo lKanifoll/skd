@@ -486,7 +486,7 @@ void Terminal::BackgroundProcess()
                     if (staffName.empty() || staffSurname.empty())
                       return false;
 
-                    Message(ml::info, "[%03u%%] User %s %s is founded\n", progressIndicator(), staffName.c_str(),
+                    Message(ml::debug, "[%03u%%] User %s %s is founded\n", progressIndicator(), staffName.c_str(),
                             staffSurname.c_str());
 
                     biosmartUser.name(staffName);
@@ -547,10 +547,10 @@ void Terminal::BackgroundProcess()
                       }
 
                       biosmartUser.uid = biosmartCardCode;
-                      biosmartUser.card = biosmartCardCode;
+                      biosmartUser.card = biosmartCardCode << 1;
                       biosmartUsers.emplace_back(biosmartUser, biometrics);
 
-                      Message(ml::info, "[%03u%%] User %s %s is selected\n", progressIndicator(),
+                      Message(ml::debug, "[%03u%%] User %s %s is selected\n", progressIndicator(),
                               DSDK_USER_DATA(biosmartUser).name, DSDK_USER_DATA(biosmartUser).surname);
                       numberOfSelectedUsers++;
                     }
