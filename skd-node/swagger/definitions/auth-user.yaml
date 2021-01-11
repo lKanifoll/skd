@@ -22,5 +22,5 @@ properties:
   exp:
     type: integer
     required: false
-    min: 5
+    minimum: 5
     description: token life time
