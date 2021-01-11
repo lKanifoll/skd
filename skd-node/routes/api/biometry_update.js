@@ -39,7 +39,7 @@ client.on('message', (_topic, message) => {
         }
 
         if (event.status === 'STOPPED') {
-          if (!Object.keys(devicesStats).some(address => devicesStats[address].status === 'STARTED')) {
+          if (!Object.keys(devicesStats).some(uuid => devicesStats[uuid].status === 'STARTED')) {
             Notifier.notify(Notifier.INFO, `Обновление баз биометрических устройств завершено`, Notifier.SERVICE, 'REST API сервис')
             log.debug(`Biometry update stopped`)
             status = 'STOPPED'

@@ -97,6 +97,8 @@
   $ref: './access_points/access_points-barrier-uuid.yaml'
 /access_points/ext_parameters:
   $ref: './access_points/access_points-ext_parameters.yaml'
+/access_points/ext_parameters/sections:
+  $ref: './access_points/access_points-ext_parameters-sections.yaml'
 /access_points/{uuid}/state/{state}:
   $ref: './access_points/access_points-uuid-state.yaml'
 /access_points/{uuid}:
