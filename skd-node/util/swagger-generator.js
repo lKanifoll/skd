@@ -63,11 +63,7 @@ const staffInternal = [
   }
 ]
 
-const unverifiableKeys = staffInternal.map(v => {
-  const temp = {}
-  temp[v.name] = true
-  return temp
-})
+const unverifiableKeys = new Set(staffInternal.map(v => v.name))
 
 function propsToDsc(props, obj) {
   props.forEach(prop => {
@@ -104,34 +100,45 @@ class SwaggerGenerator {
   static async checkNotExistsAndChanged() {
     if (!SwaggerGenerator.checkStaffExists()) { return true }
 
-    const oldStaff = (yaml.load(await new Promise(resolve => {
-      fs.readFile(path.join(basePath, 'definitions/staff.yaml'), (err, data) => {
-        if (err) { console.error(`Error reading file: ${err.message}`) }
-        resolve(data.toString())
-      })
-    }))).staff
+    let oldFile
 
+    try {
+      oldFile = await new Promise((resolve, reject) => {
+        fs.readFile(path.join(basePath, 'definitions/staff.yaml'), (err, data) => {
+          if (err) { reject(`Error reading file: ${err.message}`) }
+          else { resolve(data.toString()) }
+        })
+      })
+    } catch (err) {
+      log.error(err)
+      return true
+    }
+
+    const oldYaml = yaml.load(oldFile)
+    if (!oldYaml || !oldYaml.staff) { return true }
+
+    const oldStaff = oldYaml.staff
     const newStaff = await SwaggerGenerator.getStaffYaml()
 
-    const oldKeys = Object.keys(oldStaff)
-    const newKeys = Object.keys(newStaff)
+    const oldKeys = [...Object.keys(oldStaff), ...Object.keys(oldStaff.properties)]
+    const newKeys = [...Object.keys(newStaff), ...Object.keys(newStaff.properties)]
 
-    for (const key in unverifiableKeys) {
-      delete oldKeys[key]
-      delete newKeys[key]
+    for (const key of unverifiableKeys) {
+      const oldIndex = oldKeys.indexOf(key)
+      if (oldIndex !== -1) {
+        oldKeys.splice(oldIndex, 1)
+      }
+
+    const newIndex = newKeys.indexOf(key)
+      if (newIndex !== -1) {
+        oldKeys.splice(newIndex, 1)
+      }
     }
 
     if (oldKeys.length !== newKeys.length) { return true }
 
     for (const key in newKeys) {
       if (!(key in oldKeys)) { return true }
-
-      const oldKeys_values = oldKeys[key]
-      const newKeys_values = newKeys[key]
-
-      for (const key_value in newKeys_values) { // required, type, and others, for example: pattern, display_name...
-        if (!(key_value in oldKeys_values)) { return true }
-      }
     }
 
     return false
