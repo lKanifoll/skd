@@ -2,7 +2,7 @@
   "id": "e7e3b4cc-46d5-4b89-8df0-44dd11ff71ad",
   "version": "2.0",
   "name": "SKD",
-  "url": "https://localhost:5000/",
+  "url": "https://172.16.29.57:5000/#!/",
   "tests": [{
     "id": "355c89dd-9d97-4bbc-a1b6-a9dec45fb46d",
     "name": "Добавление сотрудника",
@@ -620,7 +620,7 @@
     }]
   }, {
     "id": "856195f3-dd52-448b-bfaf-8187be86a6da",
-    "name": "Редактирование карты - многоразовая реверс доп привилегии",
+    "name": "Карты редактирование - многоразовая реверс доп привилегии",
     "commands": [{
       "id": "2a7869e8-3885-432f-b3c9-13d3d8bf1045",
       "comment": "",
@@ -775,7 +775,7 @@
     }]
   }, {
     "id": "513bd9b2-a4e7-45c4-bad6-db1b19985265",
-    "name": "Добавление карты - разовая без доп привилегий",
+    "name": "Карты добавление - разовая без доп привилегий",
     "commands": [{
       "id": "aeba5f50-99c0-4620-90cb-84969ebe538b",
       "comment": "",
@@ -960,7 +960,7 @@
     }]
   }, {
     "id": "f593ee2d-7b61-4ac5-a3cd-d835327ab900",
-    "name": "Добавление карты  - многоразовая без доп привилегий_",
+    "name": "Карты добавление - многоразовая без доп привилегий_",
     "commands": [{
       "id": "c343daa5-5d08-4cc1-9fb8-5de1a7390229",
       "comment": "",
@@ -1141,31 +1141,18 @@
       ],
       "value": ""
     }, {
-      "id": "acb76692-6947-41b2-b87b-b9375631bc01",
+      "id": "dd8e48ab-857b-44d8-b5e3-a4b833d30bfc",
       "comment": "",
-      "command": "click",
-      "target": "css=.custom-select",
-      "targets": [
-        ["css=.custom-select", "css:finder"],
-        ["xpath=//select", "xpath:position"]
-      ],
-      "value": ""
-    }, {
-      "id": "89bab200-09b2-4bfc-8ff9-964f6f48c2fc",
-      "comment": "",
-      "command": "select",
-      "target": "css=.custom-select",
+      "command": "executeScript",
+      "target": "let chldCount = document.getElementById('schedule-template').childElementCount; return chldCount > 0 ? Math.floor(Math.random() * (chldCount - 1) + 1) : false;",
       "targets": [],
-      "value": "label=шаблон 2/2"
+      "value": "a"
     }, {
-      "id": "0c50d7ba-f954-4c2a-b851-b255c5e50874",
+      "id": "bf3c53bc-3bce-4c9c-8033-84f997eb82b8",
       "comment": "",
-      "command": "click",
-      "target": "css=.custom-select",
-      "targets": [
-        ["css=.custom-select", "css:finder"],
-        ["xpath=//select", "xpath:position"]
-      ],
+      "command": "executeScript",
+      "target": "console.log('a = ' + ${a}); console.log(document.getElementById('schedule-template').children[${a} - 1].innerHTML); document.getElementById('schedule-template').value = document.getElementById('schedule-template').children[${a} - 1].value; let event = new Event('input'); document.getElementById('schedule-template').dispatchEvent(event);",
+      "targets": [],
       "value": ""
     }, {
       "id": "315513e3-7d18-45d2-94ba-ecde6e9261ef",
@@ -1189,6 +1176,1559 @@
         ["xpath=//template_toolbox/div/div[3]/button", "xpath:position"],
         ["xpath=//button[contains(.,'Применить')]", "xpath:innerText"]
       ],
+      "value": ""
+    }]
+  }, {
+    "id": "0c811c51-f8cd-4a78-88d5-56ae0a139137",
+    "name": "Пример работы с переменной",
+    "commands": [{
+      "id": "147ece44-b9a0-46cb-9f48-3df8729818eb",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "01b15c72-83f8-4d2a-ba9b-4620c43dd7fb",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "76f3d25b-5122-4b84-b69f-dd1b372ba5bb",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Администрирование доступа",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "bda0e0e5-b02b-49fb-88a5-922bad2fd9c1",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Расписания",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "929419f5-ad9f-4797-9363-6f829285d3f5",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success",
+      "targets": [
+        ["css=.btn-outline-success", "css:finder"],
+        ["xpath=(//button[@type='button'])[4]", "xpath:attributes"],
+        ["xpath=//schedule_list/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f1c838ba-9404-4727-971b-3221c22a1c80",
+      "comment": "",
+      "command": "executeScript",
+      "target": "let chldCount = document.getElementById('schedule-template').childElementCount; return chldCount > 0 ? Math.floor(Math.random() * (chldCount - 1) + 1) : false;",
+      "targets": [],
+      "value": "a"
+    }, {
+      "id": "64fde3d2-b76d-4015-8773-88e03e8997db",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log('a = ' + ${a}); console.log(document.getElementById('schedule-template').children[${a} - 1].innerHTML); document.getElementById('schedule-template').value = document.getElementById('schedule-template').children[${a} - 1].value; let event = new Event('input'); document.getElementById('schedule-template').dispatchEvent(event);",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "ee1cb2f3-212f-4781-b261-954cfc216813",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return document.getElementById('schedule-template').children",
+      "targets": [],
+      "value": "optionArray"
+    }, {
+      "id": "418b4cde-87e6-4122-b38a-64cd6365bba1",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return 0",
+      "targets": [],
+      "value": "checkSchedule"
+    }, {
+      "id": "7b616fd7-13e0-4f32-8fb6-3d39d5b63819",
+      "comment": "",
+      "command": "while",
+      "target": "${checkSchedule} <= document.getElementById('schedule-template').childElementCount",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "b6ffd1a6-aa41-48b0-9409-91be4bebc2f1",
+      "comment": "",
+      "command": "executeScript",
+      "target": "document.getElementById('schedule-template').value = document.getElementById('schedule-template').children[${checkShedule}].value; let event = new Event('input'); document.getElementById('schedule-template').dispatchEvent(event);",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "f4b310b7-680b-4062-8a36-b91d0040e9a9",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return ${checkShedule} + 1",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "da1c1d15-fabb-46ad-b4b1-eb08c15afc0b",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "8fb8cde6-2bbe-468d-8684-9afa79a5fdfd",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-info",
+      "targets": [
+        ["css=.btn-outline-info", "css:finder"],
+        ["xpath=//div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Выделить')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "4c6c935f-0d9f-42cd-ab89-425f68c26fe8",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-xl-auto > .btn",
+      "targets": [
+        ["css=.col-xl-auto > .btn", "css:finder"],
+        ["xpath=(//button[@type='button'])[9]", "xpath:attributes"],
+        ["xpath=//template_toolbox/div/div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Применить')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }]
+  }, {
+    "id": "ea0a803c-4fb1-4d31-a6ec-5202bba9c456",
+    "name": "Новое расписание доступа #02 - Установка интервалов прохода",
+    "commands": [{
+      "id": "b77721fa-8d9d-4af7-a7d6-0d3163f5b7e3",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "26f005da-1774-43c0-bcc5-2a54f9382e3f",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "aada69c4-e8bc-47b0-972e-79a9b640c1ce",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Администрирование доступа",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "150a3873-7180-4d78-97f3-4b1824f098bf",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Расписания",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "20d6aed1-1403-4fa0-b416-601c50445085",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success",
+      "targets": [
+        ["css=.btn-outline-success", "css:finder"],
+        ["xpath=(//button[@type='button'])[4]", "xpath:attributes"],
+        ["xpath=//schedule_list/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "fdc521bf-46b8-4693-96fb-97d97468eca6",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_1_0 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_1_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[4]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_1_0']/input", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "a80d1885-047e-456e-badf-dc7c941056ab",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_1_0.show time_picker .clock .clock-hour:nth-child(9)",
+      "targets": [
+        ["css=#clock_45048660-54cf-11eb-ab2a-f913d355850d > .clock-hour:nth-child(9)", "css:finder"],
+        ["xpath=//div[@id='clock_45048660-54cf-11eb-ab2a-f913d355850d']/div[8]", "xpath:idRelative"],
+        ["xpath=//div[8]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "70277720-8eb1-435b-9e16-0b4ac5503e6d",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_1_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_45048660-54cf-11eb-ab2a-f913d355850d']/div", "xpath:idRelative"],
+        ["xpath=//time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "c021d266-fa9a-40f8-b5e9-2820fa868ed6",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "2362d68d-296d-4fdf-a426-d9eb93cf4d48",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_1_0 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_1_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[5]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_1_0']/input", "xpath:idRelative"],
+        ["xpath=//div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f8137002-07e3-4160-b0b8-266335aae87f",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_1_0.show time_picker .clock .clock-hour:nth-child(13)",
+      "targets": [
+        ["css=#clock_4504ad70-54cf-11eb-ab2a-f913d355850d > .clock-hour:nth-child(13)", "css:finder"],
+        ["xpath=//div[@id='clock_4504ad70-54cf-11eb-ab2a-f913d355850d']/div[12]", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/time_picker/div/div[2]/div/div[12]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "205b8b9f-cb11-4269-a794-544a9300c63c",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_1_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_4504ad70-54cf-11eb-ab2a-f913d355850d']/div", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "d502ef47-8083-4e8e-8ddb-58b2c08ff61f",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e242a45f-0d46-4e70-921a-8d585c64d705",
+      "comment": "",
+      "command": "click",
+      "target": "css=div:nth-child(1) > .btn-outline-dark",
+      "targets": [
+        ["css=div:nth-child(1) > .btn-outline-dark", "css:finder"],
+        ["xpath=(//button[@type='button'])[19]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_intervals_1_card']/div/button", "xpath:idRelative"],
+        ["xpath=//div[2]/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "7b47ab9f-f4f0-4694-941d-0fcb7d6f394a",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_1_1 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_1_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[6]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_1_1']/input", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "0b4f0fa4-8a61-4171-9064-573872b8492c",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_1_1.show time_picker .clock .clock-hour:nth-child(14)",
+      "targets": [
+        ["css=#clock_52259410-54cf-11eb-ab2a-f913d355850d > .clock-hour:nth-child(14)", "css:finder"],
+        ["xpath=//div[@id='clock_52259410-54cf-11eb-ab2a-f913d355850d']/div[13]", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/div/time_picker/div/div[2]/div/div[13]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "eecf32c9-7878-40ee-90ca-2e2b7f7e6a64",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_1_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_52259410-54cf-11eb-ab2a-f913d355850d']/div", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "78e281eb-c0af-4342-ac4a-d5a5377b6e1b",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "85a2f5df-4198-4288-b99e-5457e1c3f9e2",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_1_1 > .form-control",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "c34484e1-6ee7-45b1-9654-8e5c030ee94d",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_1_1.show time_picker .clock .clock-hour:nth-child(19)",
+      "targets": [
+        ["css=#clock_52259410-54cf-11eb-ab2a-f913d355850d > .clock-hour:nth-child(17)", "css:finder"],
+        ["xpath=//div[@id='clock_52259410-54cf-11eb-ab2a-f913d355850d']/div[16]", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/div/time_picker/div/div[2]/div/div[16]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "3ed86731-4bda-4491-88f6-48b552d8160a",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_1_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_52259410-54cf-11eb-ab2a-f913d355850d']/div", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "59e92aa3-bd3a-42c5-8222-0bbd48db3c58",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "c6c8cf71-b6b0-447c-8cec-878787bb7b56",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_2_0 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_1_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[4]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_1_0']/input", "xpath:idRelative"],
+        ["xpath=//div[2]/div/div/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "1819089b-1567-4357-913c-12c3c2ff11ff",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_2_0.show time_picker .clock .clock-hour:nth-child(9)",
+      "targets": [
+        ["css=#clock_45048660-54cf-11eb-ab2a-f913d355850d > .clock-hour:nth-child(9)", "css:finder"],
+        ["xpath=//div[@id='clock_45048660-54cf-11eb-ab2a-f913d355850d']/div[8]", "xpath:idRelative"],
+        ["xpath=//div[8]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e58dc528-d77a-43cb-8c89-32ed49605334",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_2_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_45048660-54cf-11eb-ab2a-f913d355850d']/div", "xpath:idRelative"],
+        ["xpath=//time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "d003e2be-ead7-4e14-8caf-9057f4ee95f0",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-4", "css:finder"],
+        ["xpath=//div[3]/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e3111cc5-7d0f-43bf-95f4-fd2fc5bff41d",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_2_0 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_2_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[9]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_2_0']/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "b6ad69e8-f8f2-417b-bb28-c1c8ea03056b",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_2_0.show time_picker .clock .clock-hour:nth-child(13)",
+      "targets": [
+        ["css=#clock_7a7915f0-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(13)", "css:finder"],
+        ["xpath=//div[@id='clock_7a7915f0-54e2-11eb-b424-8bc027c3dc80']/div[12]", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div/div[2]/div/div/time_picker/div/div[2]/div/div[12]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "50785992-e75a-4972-88fb-8a6c40c5f729",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_2_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_7a7915f0-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div/div[2]/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "d6738fe9-fb4b-496b-97af-248c7ea95cde",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "adee778c-8799-417a-b2c7-099ce4df83df",
+      "comment": "",
+      "command": "click",
+      "target": "id=schedule_intervals_2_card",
+      "targets": [
+        ["id=schedule_intervals_2_card", "id"],
+        ["css=#schedule_intervals_2_card", "css:finder"],
+        ["xpath=//div[@id='schedule_intervals_2_card']", "xpath:attributes"],
+        ["xpath=//div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "920d587f-4417-46a3-8a3a-85c472dcd16d",
+      "comment": "",
+      "command": "click",
+      "target": "css=div > .btn-block:nth-child(2)",
+      "targets": [
+        ["css=div > .btn-block:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='button'])[36]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_intervals_2_card']/div/button", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "1a071931-c30e-4e34-b62c-25015a8ffee8",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_2_1 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_2_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[10]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_2_1']/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div[2]/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "a0fe7c59-40c8-491b-ba16-6ddfe0ccaaf5",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_2_1.show time_picker .clock .clock-hour:nth-child(14)",
+      "targets": [
+        ["css=#clock_89946d00-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(14)", "css:finder"],
+        ["xpath=//div[@id='clock_89946d00-54e2-11eb-b424-8bc027c3dc80']/div[13]", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div[2]/div/div/div/time_picker/div/div[2]/div/div[13]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "8eb1b379-8fb3-4fe3-ac20-191f5ceb6eb2",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_2_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_89946d00-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div[2]/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "ca0345df-e195-4e47-9a1a-9018835ed431",
+      "comment": "",
+      "command": "click",
+      "target": "id=schedule_intervals_2_card",
+      "targets": [
+        ["id=schedule_intervals_2_card", "id"],
+        ["css=#schedule_intervals_2_card", "css:finder"],
+        ["xpath=//div[@id='schedule_intervals_2_card']", "xpath:attributes"],
+        ["xpath=//div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "3d0a9fa6-a9a6-4e2e-95a8-34491665c8f7",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_2_1 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_2_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[11]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_2_1']/input", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div[2]/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "573c448c-86f9-4d3c-8cdb-e445346592ac",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_2_1.show time_picker .clock .clock-hour:nth-child(19)",
+      "targets": [
+        ["css=#clock_89957e70-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(19)", "css:finder"],
+        ["xpath=//div[@id='clock_89957e70-54e2-11eb-b424-8bc027c3dc80']/div[18]", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div[2]/div[2]/div/div/time_picker/div/div[2]/div/div[18]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "5e4496f0-5817-40a3-ae0a-ab1011ecfb01",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_2_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_89957e70-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div[2]/div[2]/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "6d333df4-c328-4512-b81e-c3c5a244a4e5",
+      "comment": "",
+      "command": "click",
+      "target": "id=schedule_intervals_2_card",
+      "targets": [
+        ["id=schedule_intervals_2_card", "id"],
+        ["css=#schedule_intervals_2_card", "css:finder"],
+        ["xpath=//div[@id='schedule_intervals_2_card']", "xpath:attributes"],
+        ["xpath=//div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "ce98ba1e-3fe2-41bb-b0c0-5c8c90259876",
+      "comment": "",
+      "command": "click",
+      "target": "id=#schedule_side_ctl",
+      "targets": [
+        ["id=#schedule_side_ctl", "id"],
+        ["css=#\\#schedule_side_ctl", "css:finder"],
+        ["xpath=//button[@id='#schedule_side_ctl']", "xpath:attributes"],
+        ["xpath=//div[3]/div/button", "xpath:position"],
+        ["xpath=//button[contains(.,' Дополнительные параметры ')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "07adc77c-3569-4a2e-893d-3cc225cda15a",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-danger:nth-child(1)",
+      "targets": [
+        ["css=.btn-outline-danger:nth-child(1)", "css:finder"],
+        ["xpath=(//button[@type='button'])[45]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_intervals_0_card']/div/button", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "07cd3134-83f8-4ce2-b4ee-4ec30993522d",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_0_0 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_0_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[12]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_0_0']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "b5ab529f-6fc8-4876-96df-0ec71c500621",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_0_0.show time_picker .clock .clock-hour:nth-child(9)",
+      "targets": [
+        ["css=#clock_93d34250-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(9)", "css:finder"],
+        ["xpath=//div[@id='clock_93d34250-54e2-11eb-b424-8bc027c3dc80']/div[8]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div/div/div/time_picker/div/div[2]/div/div[8]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "51c73e0f-b364-4ccf-87cd-94ebc0cb2ca9",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_0_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_93d34250-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "ba336474-122e-4909-ae9c-10238ce10c3d",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e4c2a2d2-b82f-490a-be13-f09efa54221b",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_0_0 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_0_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[13]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_0_0']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "8eae9414-9f52-4435-a4da-dc18ccc32a63",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_0_0.show time_picker .clock .clock-hour:nth-child(13)",
+      "targets": [
+        ["css=#clock_93d453c0-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(13)", "css:finder"],
+        ["xpath=//div[@id='clock_93d453c0-54e2-11eb-b424-8bc027c3dc80']/div[12]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div[2]/div/div/time_picker/div/div[2]/div/div[12]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f3b0bdda-dc8e-47b5-9e13-31f5e43aeaee",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_0_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_93d453c0-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div[2]/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "1c9b9be9-3f53-447b-b4a4-e06d535555fa",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "c3791112-6e12-489b-babd-08271631f9fa",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-danger:nth-child(2)",
+      "targets": [
+        ["css=.btn-outline-danger:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='button'])[53]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_intervals_0_card']/div/button", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "0453b350-0a7d-45b9-b19b-93ca6c707839",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_0_1 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_0_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[14]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_0_1']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f8f81376-9bb0-4af3-af6d-7b21ec32aca9",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_0_1.show time_picker .clock .clock-hour:nth-child(14)",
+      "targets": [
+        ["css=#clock_9c6c08c0-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(14)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6c08c0-54e2-11eb-b424-8bc027c3dc80']/div[13]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div/div/div/time_picker/div/div[2]/div/div[13]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "6e36de7b-afa0-444a-a0b4-f314d1ddbae5",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_0_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6c08c0-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "26559f0f-947a-4e92-b320-8e55909e8953",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e3b26571-a018-4e33-b2d2-2296d670c596",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_0_1 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_0_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[15]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_0_1']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "bae00379-208b-4605-8ab8-d79da4f6359b",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_0_1.show time_picker .clock .clock-hour:nth-child(19)",
+      "targets": [
+        ["css=#clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(19)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80']/div[18]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div[2]/div/div/time_picker/div/div[2]/div/div[18]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "396568a9-a1c3-46a2-b0b5-225430f3b24a",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_0_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=#clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(19)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80']/div[18]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div[2]/div/div/time_picker/div/div[2]/div/div[18]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "5f6ecee0-49d6-416b-9baf-dbe222a79e81",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "ab6a2194-3882-424f-ae63-f092a4d01e5f",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-primary",
+      "targets": [
+        ["css=.btn-outline-primary", "css:finder"],
+        ["xpath=(//button[@type='button'])[62]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_intervals_3_card']/div/button", "xpath:idRelative"],
+        ["xpath=//div[4]/div[2]/div[2]/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "87e653e0-e56d-41f5-b5a5-190a4d141393",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_3_0 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_0_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[12]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_0_0']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "1ad75810-27e8-4705-aec4-50efc2039b18",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_3_0.show time_picker .clock .clock-hour:nth-child(9)",
+      "targets": [
+        ["css=#clock_93d34250-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(9)", "css:finder"],
+        ["xpath=//div[@id='clock_93d34250-54e2-11eb-b424-8bc027c3dc80']/div[8]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div/div/div/time_picker/div/div[2]/div/div[8]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "3d20ed2a-a40e-4644-b8eb-1a99da59af39",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_3_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_93d34250-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e602a704-cd45-426e-b0af-9c91db1fa3f8",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-4", "css:finder"],
+        ["xpath=//div[3]/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "9c8e5d0b-d48c-4140-8466-bf4c5767de05",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_3_0 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_0_0 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[13]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_0_0']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "7ab9e503-2d51-40ac-9991-80daf7575a14",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_3_0.show time_picker .clock .clock-hour:nth-child(13)",
+      "targets": [
+        ["css=#clock_7a7915f0-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(13)", "css:finder"],
+        ["xpath=//div[@id='clock_7a7915f0-54e2-11eb-b424-8bc027c3dc80']/div[12]", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div/div[2]/div/div/time_picker/div/div[2]/div/div[12]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "66097f5c-c6b2-470d-8190-b82db20a83ae",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_3_0.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_7a7915f0-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[3]/div[2]/div/div/div[2]/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "e53fdcec-fd05-415a-9e78-1c2a466cfa3e",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-4", "css:finder"],
+        ["xpath=//div[3]/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "0d7b8410-5ec4-4af7-97d9-01a7d1ae1a5e",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-primary:nth-child(2)",
+      "targets": [
+        ["css=.btn-outline-danger:nth-child(2)", "css:finder"],
+        ["xpath=(//button[@type='button'])[53]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_intervals_0_card']/div/button", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "51e86b2b-850b-4118-8c58-b1954187b759",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_3_1 > .form-control",
+      "targets": [
+        ["css=#schedule_from_input_0_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[14]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_from_input_0_1']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "047fe061-8d92-43d0-ae29-4f9c79e1b2c2",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_3_1.show time_picker .clock .clock-hour:nth-child(14)",
+      "targets": [
+        ["css=#clock_9c6c08c0-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(14)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6c08c0-54e2-11eb-b424-8bc027c3dc80']/div[13]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div/div/div/time_picker/div/div[2]/div/div[13]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "92a99722-ae70-41bb-9924-4bd84604b122",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_from_input_3_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=.bg-dark:nth-child(2)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6c08c0-54e2-11eb-b424-8bc027c3dc80']/div", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div/div/div/time_picker/div/div[2]/div/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "1a7e66bd-9cc6-4d3d-bd00-836f39ecfe80",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_3_1 > .form-control",
+      "targets": [
+        ["css=#schedule_to_input_0_1 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[15]", "xpath:attributes"],
+        ["xpath=//div[@id='schedule_to_input_0_1']/input", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div[2]/div/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "8f9ada40-175b-433b-bda2-be583411c34d",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_3_1.show time_picker .clock .clock-hour:nth-child(19)",
+      "targets": [
+        ["css=#clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(19)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80']/div[18]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div[2]/div/div/time_picker/div/div[2]/div/div[18]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "79cd09a8-02a0-432d-a5d9-1e6c028074da",
+      "comment": "",
+      "command": "click",
+      "target": "css=#schedule_to_input_3_1.show time_picker .clock .clock-hour:nth-child(2)",
+      "targets": [
+        ["css=#clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80 > .clock-hour:nth-child(19)", "css:finder"],
+        ["xpath=//div[@id='clock_9c6d8f60-54e2-11eb-b424-8bc027c3dc80']/div[18]", "xpath:idRelative"],
+        ["xpath=//div[4]/div/div[2]/div/div[2]/div[2]/div/div/time_picker/div/div[2]/div/div[18]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "5905c418-4639-4a21-b952-389e079a774c",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-4", "css:finder"],
+        ["xpath=//div[3]/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "ccceed06-d3c5-4a75-97d5-a5c9d0a58a67",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_1_0 > .form-control",
+      "targets": [],
+      "value": "8:00"
+    }, {
+      "id": "41f2b0d8-39a8-4a0d-a921-e8f3cf5485cf",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_1_0 > .form-control",
+      "targets": [],
+      "value": "12:00"
+    }, {
+      "id": "d476a067-6254-4a22-9db3-c03c5674ef8f",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_1_1 > .form-control",
+      "targets": [],
+      "value": "13:00"
+    }, {
+      "id": "ca2f3b8f-d1e0-4fcc-bd39-699fbe6bbe86",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_1_1 > .form-control",
+      "targets": [],
+      "value": "18:00"
+    }, {
+      "id": "f7c727c4-d9b0-4e2e-83ca-b9c706fa4feb",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_2_0 > .form-control",
+      "targets": [],
+      "value": "8:00"
+    }, {
+      "id": "07484b52-8573-4991-a1f1-c3a7ed904484",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_2_0 > .form-control",
+      "targets": [],
+      "value": "12:00"
+    }, {
+      "id": "0416ab17-f0eb-4b96-b934-7ede08dfa7f9",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_2_1 > .form-control",
+      "targets": [],
+      "value": "13:00"
+    }, {
+      "id": "fbbc7bd1-c97c-48a8-b43d-b677c51ef632",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_2_1 > .form-control",
+      "targets": [],
+      "value": "18:00"
+    }, {
+      "id": "5646544f-83be-40ee-83f2-da9fbc429fb7",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_0_0 > .form-control",
+      "targets": [],
+      "value": "8:00"
+    }, {
+      "id": "cadef531-3c32-4ac0-bd46-b7f93a458622",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_0_0 > .form-control",
+      "targets": [],
+      "value": "12:00"
+    }, {
+      "id": "0e4eb619-19c9-4f7e-a620-15777c11d085",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_0_1 > .form-control",
+      "targets": [],
+      "value": "13:00"
+    }, {
+      "id": "e8a142e5-fe8b-4633-953c-19a4297df911",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_0_1 > .form-control",
+      "targets": [],
+      "value": "18:00"
+    }, {
+      "id": "37b0528d-7e4a-4687-9332-90fe914f6953",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_3_0 > .form-control",
+      "targets": [],
+      "value": "8:00"
+    }, {
+      "id": "1ef711a8-93af-439c-b867-6a74a9d19908",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_3_0 > .form-control",
+      "targets": [],
+      "value": "12:00"
+    }, {
+      "id": "3a152c06-9aea-4d02-a8bd-7cdbd5e67ae9",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_from_input_3_1 > .form-control",
+      "targets": [],
+      "value": "13:00"
+    }, {
+      "id": "04773c80-3c62-4d51-bb0c-b44728724d3b",
+      "comment": "",
+      "command": "assertValue",
+      "target": "css=#schedule_to_input_3_1 > .form-control",
+      "targets": [],
+      "value": "18:00"
+    }, {
+      "id": "3c386413-4ce5-4f97-bab6-a1589390384f",
+      "comment": "",
+      "command": "",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }]
+  }, {
+    "id": "4e15548c-6219-4418-bb80-e7b965731a07",
+    "name": "Новое расписание доступа #00 - шаблоны рабочих дней",
+    "commands": [{
+      "id": "fa7b8fd6-d376-4499-9a23-0da9297133d2",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "175d8237-d776-4c76-ab04-75314554f098",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "a4a5d4aa-30e6-4f48-8854-df2a747ffeb8",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Администрирование доступа",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "a284953a-4f19-428b-8e8a-8fbce0c44d8c",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Расписания",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "ac05678f-c272-4723-ada8-5e5860d1619f",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success",
+      "targets": [
+        ["css=.btn-outline-success", "css:finder"],
+        ["xpath=(//button[@type='button'])[4]", "xpath:attributes"],
+        ["xpath=//schedule_list/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "76ec4c68-bc73-4acb-8a2c-d27db896ee09",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return document.getElementById('schedule-template').children",
+      "targets": [],
+      "value": "optionsArray"
+    }, {
+      "id": "14716f03-4ac0-411a-96a5-b44dfed7d1b9",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return document.getElementById('schedule-template').childElementCount",
+      "targets": [],
+      "value": "countOptions"
+    }, {
+      "id": "e400e2e4-9d34-4341-a9a2-e7ea1206566a",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return true",
+      "targets": [],
+      "value": "checkSchedule"
+    }, {
+      "id": "1926a672-b067-4f3f-97a0-9b357d38a909",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return 0",
+      "targets": [],
+      "value": "currentTemplate"
+    }, {
+      "id": "fff204b7-37b8-43ec-a4f3-5638cb594b6b",
+      "comment": "",
+      "command": "while",
+      "target": "${currentTemplate} < ${countOptions} && ${checkSchedule}",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "4cc6a19c-ad44-4f06-9561-7ca0b92a0a65",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log(${optionsArray})",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "c22b6c96-a91c-43a6-b1dd-15ae03d1449a",
+      "comment": "",
+      "command": "executeScript",
+      "target": "document.getElementById('schedule-template').value = document.getElementById('schedule-template').children[${currentTemplate}].value; let event = new Event('input'); document.getElementById('schedule-template').dispatchEvent(event);",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "2517d655-1093-44ad-9d42-64a57bf29e67",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn.btn-outline-info",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "00cbd0b9-0633-42ce-ad4f-02cc9ed962d9",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-xl-auto > .btn",
+      "targets": [
+        ["css=.col-xl-auto > .btn", "css:finder"],
+        ["xpath=(//button[@type='button'])[9]", "xpath:attributes"],
+        ["xpath=//template_toolbox/div/div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Применить')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "ccb87ef3-9e8a-4bf6-81f8-251b7835b643",
+      "comment": "",
+      "command": "if",
+      "target": "document.querySelectorAll('td.text-danger').length > 0",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "6ab0dba2-a7d0-4192-a526-104b4c95d039",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return ${currentTemplate} + 1",
+      "targets": [],
+      "value": "currentTemplate"
+    }, {
+      "id": "80e2038a-d0bb-48da-bcff-3b572660ed4a",
+      "comment": "",
+      "command": "else",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "763d356c-6cf1-4bb6-8cb6-5270faec283e",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return = false",
+      "targets": [],
+      "value": "checkSchedule"
+    }, {
+      "id": "080ed545-9a3f-4817-9665-2c9b957ae0dd",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "2ecc5ca4-3fc5-4d5a-9f8f-4ff0f13ff230",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "68ac4564-0a1c-4cda-b217-8ab2ca134c7d",
+      "comment": "",
+      "command": "if",
+      "target": "!${checkSchedule}",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "6985313c-7b4a-42b3-a258-56c7014b3aa5",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log('%c'+ ${optionsArray[${currentTemplate, 'color: #ff0000'}]})",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "aaf7a5d4-9747-4efd-a418-45d7b748f910",
+      "comment": "",
+      "command": "else",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "10c5a029-6cd4-4151-83f4-f9e474867f6e",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log('%cВсе хорошо', 'color: #00FF00')",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "0a022a91-50a1-4e39-8d76-60d242c498c3",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "aac1df20-e95b-420d-bdc6-ebedb53e2363",
+      "comment": "",
+      "command": "",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }]
+  }, {
+    "id": "34f91cd7-21d0-4651-b1da-05aa1726297e",
+    "name": "Новое расписание доступа #01 - Установка интервала даты",
+    "commands": [{
+      "id": "91726463-6966-4ad9-bb4e-a5e7d1c897c0",
+      "comment": "",
+      "command": "open",
+      "target": "/",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "4881c4a4-7ef3-4cea-b72e-57089f63e95e",
+      "comment": "",
+      "command": "setWindowSize",
+      "target": "1280x705",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "cb5cdec0-7875-4f60-938d-3378c8f69641",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Администрирование доступа",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "acbba8a5-04a7-4dc8-9006-2edca65d42f4",
+      "comment": "",
+      "command": "click",
+      "target": "linkText=Расписания",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "642e43f6-9d59-4df1-8c2a-3d56b424e9f9",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-success",
+      "targets": [
+        ["css=.btn-outline-success", "css:finder"],
+        ["xpath=(//button[@type='button'])[4]", "xpath:attributes"],
+        ["xpath=//schedule_list/button", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "efe614b6-66f1-4b9a-994c-708e7e2e237c",
+      "comment": "",
+      "command": "click",
+      "target": "css=#date-from .form-control",
+      "targets": [
+        ["css=#e2f9a710-54e8-11eb-996b-f12093958cb9 > .form-control", "css:finder"],
+        ["xpath=//input[@type='text']", "xpath:attributes"],
+        ["xpath=//dropdown[@id='e2f9a710-54e8-11eb-996b-f12093958cb9']/input", "xpath:idRelative"],
+        ["xpath=//input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "6c416cf7-b160-482e-8180-db344591574b",
+      "comment": "",
+      "command": "click",
+      "target": "css=#date-from tr:nth-child(2) > .text-center:nth-child(1)",
+      "targets": [
+        ["css=#e2f9a710-54e8-11eb-996b-f12093958cb9 tr:nth-child(2) > .text-center:nth-child(1)", "css:finder"],
+        ["xpath=//dropdown[@id='e2f9a710-54e8-11eb-996b-f12093958cb9']/div/date_picker/div/div[2]/table/tbody/tr[2]/td", "xpath:idRelative"],
+        ["xpath=//tr[2]/td", "xpath:position"],
+        ["xpath=//td[contains(.,'4')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "5ed09fe6-fd54-4468-9e06-11cc371f01f4",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-md-8",
+      "targets": [
+        ["css=.col-md-8", "css:finder"],
+        ["xpath=//schedule_create/div[3]/div[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "f4d58f82-cc4b-4398-b81e-db519021be51",
+      "comment": "",
+      "command": "click",
+      "target": "css=#date-to .form-control",
+      "targets": [
+        ["css=#e2fa1c40-54e8-11eb-996b-f12093958cb9 > .form-control", "css:finder"],
+        ["xpath=(//input[@type='text'])[2]", "xpath:attributes"],
+        ["xpath=//dropdown[@id='e2fa1c40-54e8-11eb-996b-f12093958cb9']/input", "xpath:idRelative"],
+        ["xpath=//div[2]/div/dropdown/input", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "47dfe01f-d60e-4cba-9776-daaeaba9adee",
+      "comment": "",
+      "command": "click",
+      "target": "css=#date-to tr:nth-child(2) > .text-center:nth-child(2)",
+      "targets": [
+        ["css=#e2fa1c40-54e8-11eb-996b-f12093958cb9 tr:nth-child(2) > .text-center:nth-child(2)", "css:finder"],
+        ["xpath=//dropdown[@id='e2fa1c40-54e8-11eb-996b-f12093958cb9']/div/date_picker/div/div[2]/table/tbody/tr[2]/td[2]", "xpath:idRelative"],
+        ["xpath=//div[2]/div/dropdown/div/date_picker/div/div[2]/table/tbody/tr[2]/td[2]", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "341e256d-ed47-489c-b207-9ddcfee8051b",
+      "comment": "",
+      "command": "click",
+      "target": "css=.container > .row",
+      "targets": [
+        ["css=.container > .row", "css:finder"],
+        ["xpath=//div[3]/div[2]/div[2]/div", "xpath:position"]
+      ],
+      "value": ""
+    }, {
+      "id": "9c59b990-86e9-4244-97de-b868bf91bda5",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn-outline-info",
+      "targets": [
+        ["css=.btn-outline-info", "css:finder"],
+        ["xpath=//div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Выделить')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "436464d7-105a-405b-bc48-fa5e5fd1c05a",
+      "comment": "",
+      "command": "",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "a06b8b51-2b12-40c0-97e1-71db01a49ace",
+      "comment": "",
+      "command": "",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "dd6210f8-4a70-4f36-93e8-7196bc6638b8",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return document.getElementById('schedule-template').children",
+      "targets": [],
+      "value": "optionsArray"
+    }, {
+      "id": "be6d5806-8b3f-42f7-b5ee-3e436f7fea0f",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return document.getElementById('schedule-template').childElementCount",
+      "targets": [],
+      "value": "countOptions"
+    }, {
+      "id": "f1171160-ee04-4132-af04-c7c86a833afe",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return true",
+      "targets": [],
+      "value": "checkSchedule"
+    }, {
+      "id": "ecd1e977-e2ff-41ea-a094-5d3521aceb49",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return 0",
+      "targets": [],
+      "value": "currentTemplate"
+    }, {
+      "id": "34a244f5-6017-46ae-abed-d53125f66af2",
+      "comment": "",
+      "command": "while",
+      "target": "${currentTemplate} < ${countOptions} && ${checkSchedule}",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "6999870c-4ada-4c14-b08e-73e70796679d",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log(${optionsArray})",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "49f3fe8d-8a07-4930-9601-e385e4a48ddb",
+      "comment": "",
+      "command": "executeScript",
+      "target": "document.getElementById('schedule-template').value = document.getElementById('schedule-template').children[${currentTemplate}].value; let event = new Event('input'); document.getElementById('schedule-template').dispatchEvent(event);",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "c12f4379-0010-4d57-bea7-ee2fbb97650b",
+      "comment": "",
+      "command": "click",
+      "target": "css=.btn.btn-outline-info",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "60a777cb-e07d-4852-84b8-8551f6b9854e",
+      "comment": "",
+      "command": "click",
+      "target": "css=.col-xl-auto > .btn",
+      "targets": [
+        ["css=.col-xl-auto > .btn", "css:finder"],
+        ["xpath=(//button[@type='button'])[9]", "xpath:attributes"],
+        ["xpath=//template_toolbox/div/div[3]/button", "xpath:position"],
+        ["xpath=//button[contains(.,'Применить')]", "xpath:innerText"]
+      ],
+      "value": ""
+    }, {
+      "id": "d9323658-9c1d-42b6-b8b8-d83d5daf7dab",
+      "comment": "",
+      "command": "if",
+      "target": "document.querySelectorAll('td.text-danger').length > 0",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "5480375d-fed3-4c62-baa3-49d160ead9a1",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return ${currentTemplate} + 1",
+      "targets": [],
+      "value": "currentTemplate"
+    }, {
+      "id": "25e96b0a-90b8-478e-a91a-f5857c66e813",
+      "comment": "",
+      "command": "else",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "c8e26178-4608-4267-a354-df7bb167c6c5",
+      "comment": "",
+      "command": "executeScript",
+      "target": "return = false",
+      "targets": [],
+      "value": "checkSchedule"
+    }, {
+      "id": "9c08a3c8-e99b-40bd-bc4e-47c90cf71cf7",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "d6636390-bbd5-473e-912d-40cc80f7152b",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "9323bf2a-672b-4e3b-ac1f-d727375f6b8b",
+      "comment": "",
+      "command": "if",
+      "target": "!${checkSchedule}",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "bd46094e-a405-4d74-acb9-230e55c27f50",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log('%c'+ ${optionsArray[${currentTemplate, 'color: #ff0000'}]})",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "d7e6b652-d2b0-4a9a-bec1-967d42940e22",
+      "comment": "",
+      "command": "else",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "8834f685-c653-4a07-ba1f-e1e628e4b100",
+      "comment": "",
+      "command": "executeScript",
+      "target": "console.log('%cВсе хорошо', 'color: #00FF00')",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "3e549f33-8083-44fd-9170-0d61ef6a4927",
+      "comment": "",
+      "command": "end",
+      "target": "",
+      "targets": [],
+      "value": ""
+    }, {
+      "id": "3546870b-330f-4844-8e5f-b5ae45a581c9",
+      "comment": "",
+      "command": "",
+      "target": "",
+      "targets": [],
       "value": ""
     }]
   }],
