@@ -139,8 +139,11 @@ class SwaggerGenerator {
     for (const key in newStaff.properties) {
       if (!(key in oldStaff.properties)) { return true }
 
+      const oldProperty = oldStaff.properties[key]
+      const newProperty = newStaff.properties[key]
+
       for (const property of usersProperties) {
-        if (property in oldStaff.properties[key] && property in newStaff.properties[key] && oldStaff.properties[key][property] !== newStaff.properties[key][property]) {
+        if (property in oldProperty && property in newProperty && oldProperty[property] !== newProperty[property]) {
           return true
         }
       }
