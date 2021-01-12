@@ -1,4 +1,5 @@
 import m from 'mithril'
+import jquery from 'jquery'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
@@ -22,6 +23,7 @@ import SelectInput from '../common/controls/select-input'
 import CustomDialog from '../common/custom-dialog'
 import CheckListInput from '../common/controls/checklist-input'
 import PieTimer from '../common/pie-timer'
+import ProgressBar from '../progress-bar'
 
 export default class Employee {
   constructor() {
@@ -100,6 +102,8 @@ export default class Employee {
 
   oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+
+    jquery('[data-toggle="tooltip"]').tooltip()
 
     listener.subscribe('staff_biometry', this.onSSE_)
 
@@ -584,25 +588,7 @@ export default class Employee {
           ]),
 
           // biometry reader
-          m('.mb-2', [
-            m(TextInput, {
-              name: 'Модели считывателей биометрии',
-              model: { text: this.employee_.biometry_models.join(', ') },
-              model_prop: 'text',
-              disabled: true
-            })
-          ]),
-          m('.d-flex.mb-4', [
-            m('button.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
-            m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
-              onclick: () => { this.biometry_.dialog.displayType = 'delete' },
-              disabled: !this.employee_.biometry_models.length
-            }, 'Удалить биометрию'),
-            m('button.btn.btn-outline-danger.flex-fill', {
-              onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' },
-              disabled: !this.employee_.biometry_models.length
-            }, 'Удалить все биометрии'),
-          ]),
+          this.createBiometryView(),
 
           // Ban button
           this.employee_.banned
@@ -682,6 +668,44 @@ export default class Employee {
     }
 
     return null
+  }
+
+  createBiometryView() {
+    const disabled = !this.employee_.biometry_models.length
+
+    return m('.mb-4', [
+      m('.d-flex.mb-2', [
+        m(TextInput, {
+          name: 'Модели считывателей биометрии',
+          model: { text: this.employee_.biometry_models.join(', ') },
+          model_prop: 'text',
+          disabled: true
+        }),
+        m('', {
+          'data-toggle': 'tooltip',
+          'data-placement': 'bottom',
+          title: 'Обновление баз данных пользователей на биометрических считывателях'
+        }, m('button.btn.btn-outline-secondary.ml-1', {
+          type: 'button',
+          onclick: () => {
+            this.biometry_.dialog.displayType = 'controllerUpdate'
+          },
+          disabled
+        }, m('i.fas.fa-sync-alt')))
+      ]),
+
+      m('.d-flex', [
+        m('button.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
+        m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
+          onclick: () => { this.biometry_.dialog.displayType = 'delete' },
+          disabled
+        }, 'Удалить биометрию'),
+        m('button.btn.btn-outline-danger.flex-fill', {
+          onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' },
+          disabled
+        }, 'Удалить все биометрии'),
+      ])
+    ])
   }
 
   createBiometryDialog() {
@@ -820,6 +844,41 @@ export default class Employee {
                 this.status_.error = `Ошибка при удалении биометрии: ${err.message}`
               })
           }
+        })
+
+      case 'controllerUpdate':
+        return m(CustomDialog, {
+          header: 'Обновление баз данных пользователей на биометрических считывателях',
+          showConfirmBtn: false,
+          showCancelBtn: false,
+          showCancelCross: false,
+          cancelCb,
+          body: [
+            dialog.status === 'inProcess'
+              ? m(
+                '', { style: { height: '36px' } },
+                [
+                  m(ProgressBar, {
+                    progress: 42,
+                    stage: 'Идет обновлеие, не покидайте страницу'
+                  })
+                ]
+              )
+              : m('', { style: { height: '36px' } }, 'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
+          ],
+          footer: [
+            m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+            m(
+              'button.btn.btn-outline-primary.ml-2',
+              {
+                type: 'button',
+                onclick: () => {
+                  dialog.status = 'inProcess'
+                },
+              },
+              'Обновить'
+            )
+          ]
         })
 
       default:

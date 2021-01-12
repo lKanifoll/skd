@@ -94,9 +94,9 @@ class CustomDialog {
       m('.custom-modal-content.card', [
 
         vnode.attrs.header
-          ? m('.card-header.d-flex.justify-content-between.align-items-center.bg-white.px-4.pt-4.pb-4', [
+          ? m('.card-header.d-flex.justify-content-between.align-items-center.bg-white.px-4.pt-4', [
             // this.header_,
-            m('.font-weight-bold', vnode.attrs.header),
+            m('.h5  .font-weight-bold', vnode.attrs.header),
             this.showCancelCross_
               ? m('i.fas.fa-times.custom-close-cross.ml-4', { onclick: () => this.handleCancel() })
               : null,
