@@ -120,25 +120,27 @@ class SwaggerGenerator {
     const oldStaff = oldYaml.staff
     const newStaff = await SwaggerGenerator.getStaffYaml()
 
+    for (const key of unverifiableKeys) {
+      delete oldStaff.properties[key]
+      delete newStaff.properties[key]
+    }
+
     const oldKeys = [...Object.keys(oldStaff), ...Object.keys(oldStaff.properties)]
     const newKeys = [...Object.keys(newStaff), ...Object.keys(newStaff.properties)]
 
-    for (const key of unverifiableKeys) {
-      const oldIndex = oldKeys.indexOf(key)
-      if (oldIndex !== -1) {
-        oldKeys.splice(oldIndex, 1)
-      }
+    if (oldKeys.length !== newKeys.length) { return true }
+    if (oldStaff.required.length !== newStaff.required.length)
 
-    const newIndex = newKeys.indexOf(key)
-      if (newIndex !== -1) {
-        oldKeys.splice(newIndex, 1)
-      }
+    for (const key in newStaff) {
+      if (!(key in oldStaff)) { return true }
     }
 
-    if (oldKeys.length !== newKeys.length) { return true }
+    for (const required of newStaff.required) {
+      if (oldStaff.required.indexOf(required) === -1) { return true }
+    }
 
-    for (const key in newKeys) {
-      if (!(key in oldKeys)) { return true }
+    for (const key in newStaff.properties) {
+      if (!(key in oldStaff.properties)) { return true }
     }
 
     return false
