@@ -55,7 +55,7 @@ properties:
     description: "Work end time in format: HH:mm"
   work_day_length_min:
     type: integer
-    min: 1
+    minimum: 1
     description: Work day lenght in minutes
   time_zone_offset:
     type: integer

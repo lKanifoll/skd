@@ -48,9 +48,11 @@ client.on('message', (_topic, message) => {
     if (event.type === 'STATUS' && currentSearch !== null) {
       if (event.if1) {
         currentSearch.if1_status = event.if1.status
+        currentSearch.if1.progress = event.if1.progress
       }
       if (event.if2) {
         currentSearch.if2_status = event.if2.status
+        currentSearch.if2.progress = event.if2.progress
       }
       if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED' ) {
         clearTimeout(currentSearch.timer)
@@ -133,8 +135,8 @@ router.post('/', (req, res) => {
   const ts = Date.now()
   currentSearch = {
     timestamp: ts,
-    if1: req.body.if1,
-    if2: req.body.if2,
+    if1: req.body.if1 ? { progress: 0, ...req.body.if1 } : undefined,
+    if2: req.body.if2 ? { progress: 0, ...req.body.if2 } : undefined,
     if1_status: req.body.if1 ? 'STARTED' : 'STOPPED',
     if2_status: req.body.if2 ? 'STARTED' : 'STOPPED',
     timer: null
@@ -146,7 +148,7 @@ router.post('/', (req, res) => {
     // Setup search timeout
     currentSearch.timer = setTimeout(() => {
       currentSearch = null
-    }, 60000)
+    }, 120000)
 
     const command = {
       type: req.body.command,

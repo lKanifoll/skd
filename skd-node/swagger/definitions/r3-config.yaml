@@ -24,7 +24,7 @@ items:
             properties:
               address:
                 type: integer
-                min: 0
+                minimum: 0
               deviceType:
                 type: integer
               description:
@@ -48,11 +48,11 @@ items:
                   properties:
                     address:
                       type: integer
-                      min: 0
+                      minimum: 0
                     zone:
                       type: integer
               address:
                 type: integer
-                min: 0
+                minimum: 0
               description:
                 type: string
