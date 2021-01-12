@@ -120,11 +120,6 @@ class SwaggerGenerator {
     const oldStaff = oldYaml.staff
     const newStaff = await SwaggerGenerator.getStaffYaml()
 
-    for (const key of unverifiableKeys) {
-      delete oldStaff.properties[key]
-      delete newStaff.properties[key]
-    }
-
     const oldKeys = Object.keys(oldStaff.properties)
     const newKeys = Object.keys(newStaff.properties)
 
@@ -138,6 +133,8 @@ class SwaggerGenerator {
     const usersProperties = ['display_name', 'show_in_search', 'type']
     for (const key in newStaff.properties) {
       if (!(key in oldStaff.properties)) { return true }
+
+      if (unverifiableKeys.has(key)) { continue }
 
       const oldProperty = oldStaff.properties[key]
       const newProperty = newStaff.properties[key]
