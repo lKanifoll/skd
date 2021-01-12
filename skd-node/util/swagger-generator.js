@@ -125,22 +125,25 @@ class SwaggerGenerator {
       delete newStaff.properties[key]
     }
 
-    const oldKeys = [...Object.keys(oldStaff), ...Object.keys(oldStaff.properties)]
-    const newKeys = [...Object.keys(newStaff), ...Object.keys(newStaff.properties)]
+    const oldKeys = Object.keys(oldStaff.properties)
+    const newKeys = Object.keys(newStaff.properties)
 
     if (oldKeys.length !== newKeys.length) { return true }
     if (oldStaff.required.length !== newStaff.required.length)
-
-    for (const key in newStaff) {
-      if (!(key in oldStaff)) { return true }
-    }
 
     for (const required of newStaff.required) {
       if (oldStaff.required.indexOf(required) === -1) { return true }
     }
 
+    const usersProperties = ['display_name', 'show_in_search', 'type']
     for (const key in newStaff.properties) {
       if (!(key in oldStaff.properties)) { return true }
+
+      for (const property of usersProperties) {
+        if (property in oldStaff.properties && property in newStaff.properties && oldStaff.properties[property] !== newStaff.properties[property]) {
+          return true
+        }
+      }
     }
 
     return false
