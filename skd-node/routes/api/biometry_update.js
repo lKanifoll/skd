@@ -47,7 +47,7 @@ client.on('message', (_topic, message) => {
         }
       }
 
-      sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+      sseEmitter.sendMessage('biometry_update', JSON.stringify({
         status, devices: Object.keys(devicesStats).map(uuid => {
           const stat = devicesStats[uuid]
           const ret = {
