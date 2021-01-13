@@ -35,7 +35,7 @@ properties:
             properties:
               id:
                 type: number
-                min: 1
+                minimum: 1
                 description: Security zone in R3
               access_points:
                 type: array
