@@ -11,6 +11,7 @@
     "skd-dispatcher",
     "skd-executor/node-red",
     "skd-executor/node-red-contrib-skd",
-    "skd-executor"
+    "skd-executor",
+    "skd-app"
   ]
 }
