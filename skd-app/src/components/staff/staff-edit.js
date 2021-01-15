@@ -362,6 +362,7 @@ export default class Employee {
     const biometry = this.biometry_
     const dialog = biometry.dialog
 
+    if (dialog.displayType !== 'add') { dialog.displayType = 'add' }
     biometry.sseData = JSON.parse(data)
 
     switch (biometry.sseData.status) {
