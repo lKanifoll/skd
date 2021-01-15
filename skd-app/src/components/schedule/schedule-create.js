@@ -250,7 +250,7 @@ export default class ScheduleCreate {
           m('.form-row', [
             m('label.label-xxl.col-form-label', ['Установка рабочих/выходных дней']),
             m('.col-xl.mb-2.mb-xl-0',
-              m('select.custom-select', {
+              m('select#schedule-template.custom-select', {
                 value: this.template_,
                 oninput: m.withAttr('value', value => { this.template_ = value })
               }, [
@@ -267,7 +267,7 @@ export default class ScheduleCreate {
             m('label.label-xxl.col-form-label', ['Выделить']),
             m('.col-md.mb-2.mb-xl-0', [
               // Date from
-              m('.input-group.with-prepend', [
+              m('#date-from.input-group.with-prepend', [
                 m('.input-group-prepend', m('span.input-group-text', 'с')),
                 m(DateTimeInput, {
                   date_time: this.start_,
@@ -281,7 +281,7 @@ export default class ScheduleCreate {
             ]),
             m('.col-md.mb-2.mb-xl-0', [
               // Date to
-              m('.input-group.with-prepend', [
+              m('#date-to.input-group.with-prepend', [
                 m('.input-group-prepend', m('span.input-group-text', 'с')),
                 m(DateTimeInput, {
                   date_time: this.stop_,
