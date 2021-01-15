@@ -19,6 +19,7 @@ class TextInput extends BasicControl {
    * @property {object} model      - Экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимое значение
    * @property {string} model_prop - Имя свойства model
    * @property {string} css_class  - css class to apply on top wrapper div
+   * @property {string} css_id  - css id to apply on input
    */
 
   constructor() {
@@ -65,7 +66,7 @@ class TextInput extends BasicControl {
 
     return [
       this.opt_.name ? m('.input-group-prepend', m('span.input-group-text', this.opt_.name)) : null,
-      m('input.form-control', {
+      m(`input.form-control${this.opt_.css_id ? `#${this.opt_.css_id}` : ''}`, {
         class: this.isInputValid(value) ? '' : 'is-invalid',
         type: this.opt_.type ? this.opt_.type : 'text',
         value,

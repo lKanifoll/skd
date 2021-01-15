@@ -14,6 +14,7 @@ export default class CardForm extends BasicComponent {
       header: 'Точно удалить?',
       body: null
     }
+    this.operationSuccess_ = false
   }
 
   oninit(vnode) {
@@ -35,12 +36,15 @@ export default class CardForm extends BasicComponent {
   }
 
   async onSubmit() {
+    this.operationSuccess_ = false
     if (!this.model_ || !this.model_.valid) { return }
 
     this.saving_ = true
     if (this.edit_) {
       try {
-        await this.model_.save()
+        await this.model_.save().then(() => {
+          this.operationSuccess_ = true
+        })
       } catch (err) {
         this.onError(err, 'Не удалось сохранить')
       }
@@ -84,6 +88,7 @@ export default class CardForm extends BasicComponent {
   view(vnode) {
     this.oninit(vnode)
     return m(this.componentName_, [
+      this.operationSuccess_ ? m('#operation_success') : null,
       m('form.card.shadow', { onsubmit: event => { event.preventDefault(); this.onSubmit() } }, [
         m('.card-header.d-flex.align-items-center', [
           m('h4.mr-1.flex-grow-1', this.name_),
