@@ -5,8 +5,11 @@
  */
 
 import { v1 as genUuid } from 'uuid'
+import m from 'mithril'
 import BasicModel from './basic-model'
 import Validations from '../utils/validations'
+import AuthService from '../services/auth'
+import Util from '../utils/util'
 
 /**
  * @class BiometryModel represents biometry
@@ -24,6 +27,18 @@ class BiometryModel extends BasicModel {
 
   static get availableReaderModels() {
     return ['BioSmart 5M', 'BioSmart Quasar']
+  }
+
+  static updateAllSubdevices() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: '/api/v1/biometry_update',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .catch(err => reject(err))
+    })
   }
 
   constructor(data) {

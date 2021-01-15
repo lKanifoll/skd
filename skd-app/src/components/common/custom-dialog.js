@@ -15,43 +15,43 @@ import genUuid from 'uuid/v1'
  * */
 class CustomDialog {
   /**
-   * @property {*} header                       - строка с текстом заголовка или массив из mithril компонент. Если не задан, то отсутствует весь header диалога.
-   * @property {*} body                         - строка с текстом или массив из mithril компонент. Если не задан, то отсутствует body диалога.
-   * @property {*} footer                       - строка с текстом (хотя казалось бы зачем) или массив из mithril компонент. Предполагается что будет использоваться для добавления кнопок, чекбоксов и тд. Если не задан, то отображаются только стандартные кнопки.
-   * @property {function} confirmCb             - callback функция, вызываемая при нажатии на кнопку "Принять".
-   * @property {function} cancelCb              - callback функция, вызываемая при нажатии на кнопку "Отмена".
-   * @property {string} confirmRedirect         - путь (без префикса), куда перейти после выполнения confirmCb. Если не задан, останется на странице.
-   * @property {string} cancelRedirect          - путь (без префикса), куда перейти после выполнения cancelCb (клик по кнопке "Отмена" или крестику). Если не задан, останется на странице.
-   * @property {boolean} [showConfirmBtn=true]  - показывать ли кнопку "Принять".
-   * @property {boolean} [showCancelBtn=true]   - показывать ли кнопку "Отмена".
-   * @property {boolean} [showCancelCross=true] - показывать ли крестик в header.
-   * @property {boolean} [showFooter=true]      - показывать ли footer.
+   * @property {*} header                            - строка с текстом заголовка или массив из mithril компонент. Если не задан, то отсутствует весь header диалога.
+   * @property {*} body                              - строка с текстом или массив из mithril компонент. Если не задан, то отсутствует body диалога.
+   * @property {*} footer                            - строка с текстом (хотя казалось бы зачем) или массив из mithril компонент. Предполагается что будет использоваться для добавления кнопок, чекбоксов и тд. Если не задан, то отображаются только стандартные кнопки.
+   * @property {function} confirmCb                  - callback функция, вызываемая при нажатии на кнопку "Принять".
+   * @property {function} cancelCb                   - callback функция, вызываемая при нажатии на кнопку "Отмена".
+   * @property {string} confirmRedirect              - путь (без префикса), куда перейти после выполнения confirmCb. Если не задан, останется на странице.
+   * @property {string} cancelRedirect               - путь (без префикса), куда перейти после выполнения cancelCb (клик по кнопке "Отмена" или крестику). Если не задан, останется на странице.
+   * @property {string} [cancelBtnText=Отмена]       - текст кнопки отмены.
+   * @property {string} [confirmBtnText=Ок]          - текст кнопки подтверждения.
+   * @property {boolean} [cancelBtnDisabled=false]   - заблокирована ли кнопка отмены.
+   * @property {boolean} [confirmBtnDisabled=false]  - заблокирована ли кнопка подтверждения.
+   * @property {boolean} [showConfirmBtn=true]       - показывать ли кнопка подтверждения.
+   * @property {boolean} [showCancelBtn=true]        - показывать ли кнопку отмены.
+   * @property {boolean} [showCancelCross=true]      - показывать ли крестик в header.
+   * @property {boolean} [showFooter=true]           - показывать ли footer.
    */
   constructor() {
     this.id_ = genUuid()
-    this.handleKeys = e => {
-      if (e.key === 'Escape') this.handleCancel()
-      if (e.key === 'Enter') this.handleConfirm()
-    }
+    this.focusableElements_ = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
   }
 
   oninit(vnode) {
-    this.confirmCb_ = vnode.attrs.confirmCb || (() => {})
-    this.cancelCb_ = vnode.attrs.cancelCb || (() => {})
+    // TODO отрефакторить по объектам
     this.confirmRedirect_ = vnode.attrs.confirmRedirect
     this.cancelRedirect_ = vnode.attrs.cancelRedirect
-    this.showConfirmBtn_ = typeof vnode.attrs.showConfirmBtn === 'boolean' ? vnode.attrs.showConfirmBtn : true
-    this.showCancelBtn_ = typeof vnode.attrs.showCancelBtn === 'boolean' ? vnode.attrs.showCancelBtn : true
-    this.showCancelCross_ = typeof vnode.attrs.showCancelCross === 'boolean' ? vnode.attrs.showCancelCross : true
     this.showFooter_ = typeof vnode.attrs.showFooter === 'boolean' ? vnode.attrs.showFooter : true
   }
 
   oncreate() {
-    window.addEventListener('keyup', this.handleKeys)
+    const modal = document.getElementById(this.id_).querySelector('.custom-modal-content')
+    document.addEventListener('keydown', (e) => { this.handleKeyDown(e, modal) })
+    modal.querySelectorAll(this.focusableElements_)[0].focus()
   }
 
   onremove() {
-    window.removeEventListener('keyup', this.handleKeys)
+    const modal = document.getElementById(this.id_).querySelector('.custom-modal-content')
+    document.removeEventListener('keydown', (e) => { this.handleKeyDown(e, modal) })
   }
 
   /**
@@ -79,26 +79,50 @@ class CustomDialog {
     // content.style.animation = 'none'
   }
 
-  handleConfirm() {
-    (this.confirmCb_)()
+  handleKeyDown(e, modalElement) {
+    const isTabPressed = e.key === 'Tab' || e.keyCode === 9
+    if (!isTabPressed) { return }
+
+    const focusableElements = this.focusableElements_
+    const focusableContent = modalElement.querySelectorAll(focusableElements)
+    const firstFocusableElement = focusableContent[0]
+    const lastFocusableElement = focusableContent[focusableContent.length - 1]
+
+    if (e.shiftKey) { // if shift key pressed for shift + tab combination
+      if (document.activeElement === firstFocusableElement) {
+        lastFocusableElement.focus() // add focus for the last focusable element
+        e.preventDefault()
+      }
+    } else if (document.activeElement === lastFocusableElement) { // if focused has reached to last focusable element then focus first focusable element after pressing tab
+      firstFocusableElement.focus() // add focus for the first focusable element
+      e.preventDefault()
+    }
+  }
+
+  handleConfirm(vnode) {
+    (vnode.attrs.confirmCb || (() => {}))()
     if (this.confirmRedirect_) this.redirect(this.confirmRedirect_)
   }
 
-  handleCancel() {
-    (this.cancelCb_)()
+  handleCancel(vnode) {
+    (vnode.attrs.cancelCb || (() => {}))()
     if (this.cancelRedirect_) this.redirect(this.cancelRedirect_)
   }
 
   view(vnode) {
+    const showConfirmBtn = typeof vnode.attrs.showConfirmBtn === 'boolean' ? vnode.attrs.showConfirmBtn : true
+    const showCancelBtn = typeof vnode.attrs.showCancelBtn === 'boolean' ? vnode.attrs.showCancelBtn : true
+    const showCancelCross = typeof vnode.attrs.showCancelCross === 'boolean' ? vnode.attrs.showCancelCross : true
+
     return m(`#${this.id_}.custom-modal`, { onclick: e => this.handleWrapperClick(e) }, [
       m('.custom-modal-content.card', [
 
         vnode.attrs.header
-          ? m('.card-header.d-flex.justify-content-between.align-items-center.bg-white.px-4.pt-4.pb-4', [
+          ? m('.card-header.d-flex.justify-content-between.align-items-center.bg-white.px-4.pt-4', [
             // this.header_,
-            m('.font-weight-bold', vnode.attrs.header),
-            this.showCancelCross_
-              ? m('i.fas.fa-times.custom-close-cross.ml-4', { onclick: () => this.handleCancel() })
+            m('.h5  .font-weight-bold', vnode.attrs.header),
+            showCancelCross
+              ? m('button.btn.custom-close-cross.ml-4', { onclick: () => this.handleCancel(vnode) }, m('i.fas.fa-times'))
               : null,
           ])
           : null,
@@ -113,18 +137,20 @@ class CustomDialog {
               ? m('', vnode.attrs.footer)
               : null,
 
-            this.showCancelBtn_
+            showCancelBtn
               ? m('button.btn.btn-outline-secondary.ml-2', {
                 type: 'button',
-                onclick: () => this.handleCancel(),
-              }, 'Отмена')
+                onclick: () => this.handleCancel(vnode),
+                disabled: typeof vnode.attrs.cancelBtnDisabled === 'boolean' ? vnode.attrs.cancelBtnDisabled : false
+              }, vnode.attrs.cancelBtnText || 'Отмена')
               : null,
 
-            this.showConfirmBtn_
+            showConfirmBtn
               ? m('button.btn.btn-outline-primary.ml-2', {
                 type: 'button',
-                onclick: () => this.handleConfirm(),
-              }, 'Принять')
+                onclick: () => this.handleConfirm(vnode),
+                disabled: typeof vnode.attrs.confirmBtnDisabled === 'boolean' ? vnode.attrs.confirmBtnDisabled : false
+              }, vnode.attrs.confirmBtnText || 'Ок')
               : null,
           ])
           : null,
