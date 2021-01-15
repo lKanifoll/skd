@@ -568,11 +568,15 @@
     }
 
     &:hover {
-      transform: scale(1.2);
-      transition: all .1s ease-in-out;
+      &>i {
+        transform: scale(1.2);
+        transition: all .1s ease-in-out;
+      }
     }
     &:active {
-      animation: pulse .2s ease-in-out;
+      &>i {
+        animation: pulse .2s ease-in-out;
+      }
     }
   }
 }
