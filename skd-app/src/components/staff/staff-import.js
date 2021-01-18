@@ -624,7 +624,6 @@ export default class StaffImport {
           await this.handleCards(employee)
 
           if (await this.importEmployee(employee) && !this.stop_) {
-            this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
             ++state.imported
           }
           if (!this.stop_) { this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1 }
@@ -634,7 +633,7 @@ export default class StaffImport {
 
         if (!this.stop_ && !this.pause_) {
           this.progress_ = 100
-          this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них с заменой: ${state.replaced}`)
+          this.log_.addSuccess(`Успешно импортировано сотрудников: ${state.imported}, из них с заменой: ${state.replaced}`)
         }
 
         // return
@@ -736,6 +735,9 @@ export default class StaffImport {
           employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
           // Cards
+          if (this.cardsMapping_ > -1 && params[this.cardsMapping_]) {
+            params[this.cardsMapping_].split(', ').forEach(cardCode => { employee.addCard(cardCode) })
+          }
           await this.handleCards(employee)
 
           // Check for duplicates
@@ -769,7 +771,6 @@ export default class StaffImport {
 
           if (await this.importEmployee(employee) && !this.stop_) {
             ++state.imported
-            // this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
           }
 
           // Photo
@@ -800,7 +801,7 @@ export default class StaffImport {
 
     if (!this.stop_ && !this.pause_) {
       this.progress_ = 100
-      this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них заменено: ${state.replaced}`)
+      this.log_.addSuccess(`Успешно импортировано сотрудников: ${state.imported}, из них заменено: ${state.replaced}`)
     }
 
     if (!this.pause_) { this.importing_ = false }

@@ -202,10 +202,7 @@ class StaffModel {
   /** @type {string} */
   get access_point() { return this.data_.access_point }
 
-  /**
-   * @type {CardModel[]}
-   * @see CardModel
-   */
+  /** @type {string[]} */
   get cards() { return this.data_.cards }
 
   /** @type {boolean} */
@@ -429,6 +426,7 @@ class StaffModel {
 
   /**
    * Add card to employee
+   * @param {string} card code
    * @param {CardModel} card
    * @see CardModel
    */
