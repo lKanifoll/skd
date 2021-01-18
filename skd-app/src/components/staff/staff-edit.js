@@ -54,6 +54,7 @@ export default class Employee {
         readerUuid: '',
         cardCode: '',
         readerModels: [],
+        errors: [],
         status: '',
         progress: 0,
         readersUpdateStatus: {}
@@ -152,6 +153,7 @@ export default class Employee {
     dialog.cardCode = ''
     dialog.readerUuid = ''
     dialog.status = ''
+    dialog.errors = []
     dialog.progress = 0
     dialog.showSpinner = false
     dialog.readerModels = []
@@ -402,6 +404,9 @@ export default class Employee {
     const biometry = this.biometry_
     const dialog = biometry.dialog
 
+    // console.log(JSON.parse(data))
+    // console.log(dialog.progress, '%')
+    // console.log('length', Object.keys(dialog.readersUpdateStatus).length)
     if (dialog.progress < 100) {
       const parsedData = JSON.parse(data)
 
@@ -415,10 +420,30 @@ export default class Employee {
         readerStatus.progress = device.progress
         readerStatus.stage = device.stage
         readerStatus.status = device.status
+
+        if (device.error) {
+          // console.log(device)
+          readerStatus.error = device.error
+          dialog.errors.push(device.error)
+        }
       })
 
-      dialog.progress = biometry.models.reduce((accum, model) => accum + dialog.readersUpdateStatus[model.uuid].progress, 0) / biometry.models.length
-      if (dialog.progress === 100) { dialog.status = 'finished' }
+      let sumWithoutErr = 0
+      let numWithoutErr = 0
+      biometry.models.forEach(model => {
+        const readerStatus = dialog.readersUpdateStatus[model.uuid]
+        if (readerStatus.error) {
+          // console.log(dialog.readersUpdateStatus)
+          return
+        }
+        sumWithoutErr += readerStatus.progress
+        numWithoutErr += 1
+      })
+
+      // dialog.progress = biometry.models.reduce((accum, model) => accum + dialog.readersUpdateStatus[model.uuid].progress, 0) / biometry.models.length
+      dialog.progress = sumWithoutErr / numWithoutErr
+      if (dialog.progress >= 100) { dialog.status = 'finished' }
+      // console.log('redraw')
       m.redraw()
     }
   }
@@ -724,7 +749,9 @@ export default class Employee {
         }, m('button.btn.btn-outline-secondary.ml-1', {
           type: 'button',
           onclick: () => {
-            this.biometry_.dialog.displayType = 'subdevicesUpdate'
+            const dialog = this.biometry_.dialog
+            dialog.status = 'opened'
+            dialog.displayType = 'subdevicesUpdate'
           },
           disabled
         }, m('i.fas.fa-upload')))
@@ -762,6 +789,7 @@ export default class Employee {
     const cancelCb = () => {
       this.closeBiometryDialog()
     }
+    let body = []
 
     switch (dialog.displayType) {
       case 'add':
@@ -883,6 +911,42 @@ export default class Employee {
         })
 
       case 'subdevicesUpdate':
+        switch (dialog.status) {
+          case 'opened':
+            body = m('.mx-5', { style: { height: '48px' } },
+              'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
+            break
+          case 'inProcess':
+            body = [
+              m(
+                '',
+                // { style: { height: '48px' } },
+                [
+                  m('.mb-2', m(ProgressBar, {
+                    progress: dialog.progress.toFixed(2),
+                    stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
+                  })),
+                  this.createBiometryUpdateAccordion(),
+                ]
+              )
+            ]
+            break
+          case 'finished':
+            if (dialog.errors.length) {
+              const status = new Status()
+              body = [
+                m('.mx-5', 'Обновление завершено с ошибками'),
+                status.error = dialog.errors.join('\n')
+              ]
+            } else {
+              body = m('.mx-5', { style: { height: '48px' } }, 'Обновление успешно завершено!')
+            }
+            break
+          default:
+            body = []
+            break
+        }
+
         return m(CustomDialog, {
           header: 'Обновление баз данных пользователей на биометрических считывателях',
           showCancelBtn: dialog.progress !== 100,
@@ -897,23 +961,24 @@ export default class Employee {
               BiometryModel.updateAllSubdevices()
             },
           cancelCb,
-          body: [
-            dialog.status === 'inProcess'
-              ? m(
-                '',
-                // { style: { height: '48px' } },
-                [
-                  m('.mb-2', m(ProgressBar, {
-                    progress: dialog.progress.toFixed(2),
-                    stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
-                  })),
-                  this.createBiometryUpdateAccordion(),
-                ]
-              )
-              : m('.mx-5', { style: { height: '48px' } }, dialog.progress === 100
-                ? 'Обновление завершено!'
-                : 'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
-          ]
+          body
+          // body: [
+          //   dialog.status === 'inProcess'
+          //     ? m(
+          //       '',
+          //       // { style: { height: '48px' } },
+          //       [
+          //         m('.mb-2', m(ProgressBar, {
+          //           progress: dialog.progress.toFixed(2),
+          //           stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
+          //         })),
+          //         this.createBiometryUpdateAccordion(),
+          //       ]
+          //     )
+          //     : m('.mx-5', { style: { height: '48px' } }, dialog.progress === 100
+          //       ? 'Обновление завершено!'
+          //       : 'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
+          // ]
         })
 
       default:
@@ -957,10 +1022,14 @@ export default class Employee {
         '#biometryAccordionCollapse.collapse.card.overflow-auto-y.pt-2[aria-labelledby=biometryAccordionHeader][data-parent=#biometryAccordion]',
         { style: 'max-height: 640px' },
         [
-          biometry.models.map(biometryModel => m('.mb-2.mx-2', m(ProgressBar, {
-            progress: dialog.readersUpdateStatus[biometryModel.uuid].progress,
-            stage: biometryModel.name
-          })))
+          biometry.models.map(biometryModel => {
+            const readerStatus = dialog.readersUpdateStatus[biometryModel.uuid]
+            return m('.mb-2.mx-2', m(ProgressBar, {
+              progress: readerStatus.progress,
+              stage: biometryModel.name,
+              styleClass: readerStatus.error ? '.bg-danger' : ''
+            }))
+          })
         ]
       )
     ])
