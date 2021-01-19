@@ -109,6 +109,7 @@ class StaffModel {
   /**
    * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
+   * @param  {number} set_page_size
    * @return {Promise<StaffModel[]>}         array of found employees
    */
   static search(options, set_page_size = StaffModel.PAGE_SIZE) {
@@ -168,7 +169,8 @@ class StaffModel {
       access_profile: '',
       access_point: '',
       cards: [],
-      pin: ''
+      pin: '',
+      biometry: {}
     }
 
     this.data_.surname = capFirst(this.data_.surname)
@@ -200,10 +202,7 @@ class StaffModel {
   /** @type {string} */
   get access_point() { return this.data_.access_point }
 
-  /**
-   * @type {CardModel[]}
-   * @see CardModel
-   */
+  /** @type {string[]} */
   get cards() { return this.data_.cards }
 
   /** @type {boolean} */
@@ -223,6 +222,15 @@ class StaffModel {
 
   /** @type {string} */
   get car_number() { return this.data_.car_number }
+
+  /** @type {object} */
+  get biometry() { return this.data_.biometry }
+
+  /** @type {string} */
+  get biometry_card_code() { return this.data_.biometry.card_code || '' }
+
+  /** @type {array} */
+  get biometry_models() { return this.data_.biometry.models || [] }
 
   // Setters
 
@@ -263,6 +271,12 @@ class StaffModel {
     }
   }
 
+  /** @type {string} */
+  set biometry_card_code(value) { this.data_.biometry.card_code = value }
+
+  /** @type {array} */
+  set biometry_models(value) { this.data_.biometry.models = [] }
+
   /**
    * Get staff property (one of properties defined by user)
    * @param  {string} name - property name (id)
@@ -283,6 +297,53 @@ class StaffModel {
     }
 
     this.data_[name] = value
+  }
+
+  createBiometry(biometryUuid, cardCode) {
+    const data = {
+      user_uuid: this.data_.uuid,
+      biometry_uuid: biometryUuid
+    }
+    if (cardCode) data.card_code = cardCode
+
+    return new Promise((resolve, reject) => m.request({
+      method: 'POST',
+      url: '/api/v1/staff/biometry',
+      data,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => resolve())
+      .catch(err => reject(err)))
+  }
+
+  deleteBiometry(readerModel) {
+    return new Promise((resolve, reject) => m.request({
+      method: 'DELETE',
+      url: `/api/v1/staff/${this.data_.uuid}/biometry${readerModel ? `/${readerModel}` : ''}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => resolve())
+      .catch(err => reject(err)))
+  }
+
+  changeBiometryCardCode(cardCode) {
+    return new Promise((resolve, reject) => m.request({
+      method: 'POST',
+      url: `/api/v1/staff/${this.data_.uuid}/biometry_card/${cardCode}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => resolve())
+      .catch(err => reject(err)))
+  }
+
+  deleteBiometryCardCode() {
+    return new Promise((resolve, reject) => m.request({
+      method: 'DELETE',
+      url: `/api/v1/staff/${this.data_.uuid}/biometry_card`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(() => resolve())
+      .catch(err => reject(err)))
   }
 
   /**
@@ -365,6 +426,7 @@ class StaffModel {
 
   /**
    * Add card to employee
+   * @param {string} card code
    * @param {CardModel} card
    * @see CardModel
    */
@@ -382,11 +444,12 @@ class StaffModel {
    * @param  {CardModel} card - card to remove
    */
   removeCard(card) {
-    if (typeof card === 'number') {
+    if (typeof card === 'string') {
       this.data_.cards = this.data_.cards.filter(code => code !== card)
+    } else {
+      this.data_.cards = this.data_.cards.filter(code => code !== card.code)
+      card.user_uuid = ''
     }
-    this.data_.cards = this.data_.cards.filter(code => code !== card.code)
-    card.user_uuid = ''
   }
 
   /**

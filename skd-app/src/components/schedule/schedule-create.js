@@ -245,12 +245,12 @@ export default class ScheduleCreate {
 
   createToolbox() {
     return m('template_toolbox', { schedule_calendar: true }, [
-      m('.row', [
+      m('.row.align-items-end', [
         m('.col-lg-5 col-xl-4', [
           m('.form-row', [
-            m('label.col-xl-auto.col-form-label', ['Установка рабочих/выходных дней']),
+            m('label.label-xxl.col-form-label', ['Установка рабочих/выходных дней']),
             m('.col-xl.mb-2.mb-xl-0',
-              m('select.custom-select', {
+              m('select#schedule-template.custom-select', {
                 value: this.template_,
                 oninput: m.withAttr('value', value => { this.template_ = value })
               }, [
@@ -264,10 +264,10 @@ export default class ScheduleCreate {
         ]),
         m('.col-lg-7.col-xl', [
           m('.form-row', [
-            m('label.col-xl-2.col-form-label', ['Выделить']),
+            m('label.label-xxl.col-form-label', ['Выделить']),
             m('.col-md.mb-2.mb-xl-0', [
               // Date from
-              m('.input-group', [
+              m('#date-from.input-group.with-prepend', [
                 m('.input-group-prepend', m('span.input-group-text', 'с')),
                 m(DateTimeInput, {
                   date_time: this.start_,
@@ -281,7 +281,7 @@ export default class ScheduleCreate {
             ]),
             m('.col-md.mb-2.mb-xl-0', [
               // Date to
-              m('.input-group', [
+              m('#date-to.input-group.with-prepend', [
                 m('.input-group-prepend', m('span.input-group-text', 'с')),
                 m(DateTimeInput, {
                   date_time: this.stop_,
@@ -641,6 +641,7 @@ export default class ScheduleCreate {
                 'data-toggle': 'dropdown',
                 readonly: true
               }),
+
               m('.dropdown-menu.py-0', {
                 onclick: event => event.stopPropagation()
               }, m(TimePicker, {

@@ -36,7 +36,27 @@ const testEmployee = {
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',
-  car_number: '123456'
+  car_number: '123456',
+  biometry: {
+    models: [],
+    card_code: '111111'
+  }
+}
+
+const testBiometry = {
+  uuid: genUuid(),
+  serial: '1111',
+  name: 'First',
+  controller: genUuid(),
+  ip: '198.100.255.255',
+  type: 'fingers',
+  identification_method: 'bio',
+  subdevice: ''
+}
+
+const testGetBiometry = {
+  user_uuid: testEmployee.uuid,
+  biometry_uuid: testBiometry.uuid
 }
 
 const testEmployee2 = {
@@ -50,7 +70,8 @@ const testEmployee2 = {
   access_point: '',
   cards: [],
   image_hash: '',
-  car_number: '123456'
+  car_number: '123456',
+  biometry: {}
 }
 
 const modifiedEmployee = {
@@ -63,7 +84,10 @@ const modifiedEmployee = {
   access_profile: genUuid(),
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
-  image_hash: ''
+  image_hash: '',
+  biometry: {
+    models: []
+  }
 }
 
 // Get dynamic staff parameters
@@ -77,10 +101,6 @@ Object.keys(props).forEach(key => {
     testEmployee[key] = 123
     testEmployee2[key] = 123
     modifiedEmployee[key] = 321
-  } else {
-    if (!(key in testEmployee)) { testEmployee[key] = 'test_string' }
-    if (!(key in testEmployee2)) { testEmployee2[key] = 'test_string' }
-    modifiedEmployee[key] = 'updated_test_string'
   }
 })
 testEmployee.pin = '1233'
@@ -102,6 +122,13 @@ describe('staff', () => {
         else { resolve() }
       })
     }))
+
+    await new Promise((resolve, reject) => {
+      db.hmset(`biometry:${testBiometry.uuid}`, testBiometry, err => {
+        if (err) { reject(new Error(`Error adding biometry ${testBiometry.uuid} to db: ${err}`)) }
+        else { resolve() }
+      })
+    })
 
     return Promise.all(promises)
   })
@@ -130,12 +157,24 @@ describe('staff', () => {
     })
   })
 
-
   it('should add new employee on /api/v1/staff POST', done => {
     chai.request(server).post('/api/v1/staff').send(testEmployee).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should add new biometry to staff on /api/v1/staff/biometry POST', done => {
+    chai.request(server).post('/api/v1/staff/biometry').send(testGetBiometry).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('success')
@@ -157,6 +196,19 @@ describe('staff', () => {
     })
   })
 
+  it('should add biometry card code on /api/v1/staff/<user_uuid>/biometry_card/<card_code> POST', done => {
+    chai.request(server).post(`/api/v1/staff/${testEmployee.uuid}/biometry_card/${testEmployee.cards[0]}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
       testEmployee.pin = '********'
@@ -170,6 +222,29 @@ describe('staff', () => {
       res.body.cards.should.have.members(testEmployee.cards)
       res.body.cards = testEmployee.cards
       res.body.should.deep.equal(testEmployee)
+      done()
+    })
+  })
+
+  it('should get biometry statuses on /api/v1/staff/biometry/status GET', done => {
+    chai.request(server).get(`/api/v1/staff/biometry/status`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('readers_in_use')
+      done()
+    })
+  })
+
+  it('should get biometry statuses on /api/v1/staff/<user_uuid>/last_access GET', done => {
+    chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}/last_access`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
       done()
     })
   })
@@ -340,6 +415,45 @@ describe('staff', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('count')
       res.body.count.should.equal(2)
+      done()
+    })
+  })
+
+  it('should delete biometry card on /api/v1/staff/<user_uuid>/biometry_card DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry_card`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should delete biometry on /api/v1/staff/<user_uuid>/biometry/<biometry_model> DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry/BioSmart 5M`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should delete biometry on /api/v1/staff/<user_uuid>/biometry DELETE', done => {
+    chai.request(server).delete(`/api/v1/staff/${testEmployee.uuid}/biometry`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
       done()
     })
   })

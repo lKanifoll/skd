@@ -102,7 +102,7 @@ class LogView extends BasicLogView {
         m('', vnode.attrs.children),
         m('.form-inline.mt-2', [
           // clear button
-          m('.btn.btn-light.mr-2', { type: 'button', onclick: () => state.clear() }, 'Очистить'),
+          m('.btn.btn-outline-secondary.mr-2', { type: 'button', onclick: () => state.clear() }, 'Очистить'),
 
           // checkbox
           state.pauseFunc_ && state.showExceptionCheckbox_

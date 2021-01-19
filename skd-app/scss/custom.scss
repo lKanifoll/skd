@@ -24,6 +24,12 @@
 
 }
 
+.label-xxl {
+  @include media((
+    width: (all: 100%, xxl: auto)
+  ));
+}
+
 .input-group {
   & > div:not(:first-child) {
     & > .custom-select, & > .form-control {
@@ -167,14 +173,26 @@
   & th {
     @include media((
       font-size: (all: .85rem, md: 1rem)
-    ))
-  }
-  & th, & td {
-    @include media((
-      padding-left: (all: .35rem, md: .75rem),
-      padding-right: (all: .35rem, md: .75rem),
     ));
   }
+  &.table-device-search {
+    text-align: center;
+
+    & tbody tr:hover {
+      @include hover() {
+        color: $table-hover-color;
+        background-color: $table-hover-bg;
+      }
+    }
+
+    & thead th, & tbody td {
+      @include media((
+        padding-left: (all: .35rem, md: .75rem),
+        padding-right: (all: .35rem, md: .75rem),
+      ));
+    }
+  }
+
 }
 
 .clock {
@@ -550,11 +568,83 @@
     }
 
     &:hover {
-      transform: scale(1.2);
-      transition: all .1s ease;
+      &>i {
+        transform: scale(1.2);
+        transition: all .1s ease-in-out;
+      }
     }
     &:active {
-      animation: pulse .1s ease;
+      &>i {
+        animation: pulse .2s ease-in-out;
+      }
+    }
+  }
+}
+
+.active-pulse {
+  @keyframes backgroundPulse {
+    from {
+      opacity: 1;
+    }
+    50% {
+      opacity: .5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  &:active {
+    animation: backgroundPulse .6s ease-in-out;
+  }
+}
+
+.pie-timer {
+  $size: 2rem;
+  $rotate-color: #a1ceff;
+  $dots-color: #007bff;
+  $dots-length: 20%;
+  $dots-width: 7%;
+
+  width: $size;
+  height: $size;
+  overflow: hidden;
+  position: relative;
+  border-radius: 50%;
+  display: inline-block;
+  .rotate {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: relative;
+    #pie-timer-loader {
+      fill: $rotate-color;
+      transform: translate($size/2, $size/2);
+    }
+  }
+  .dots {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    .time {
+      height: 100%;
+      width: $dots-width;
+      display: block;
+      background-image: linear-gradient($dots-color, $dots-color $dots-length, rgba(0, 0, 0, 0) $dots-length, rgba(0, 0, 0, 0) 100-$dots-length, $dots-color 100-$dots-length, $dots-color);
+      margin-left: -3%;
+      left: 50%;
+      position: absolute;
+      &.deg45 {
+        transform: rotate(45deg);
+      }
+      &.deg90 {
+        transform: rotate(90deg);
+      }
+      &.deg135 {
+        transform: rotate(135deg);
+      }
     }
   }
 }

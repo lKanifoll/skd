@@ -41,7 +41,7 @@ class CheckListInput extends BasicControl {
     super.view(vnode)
 
     return m('.', [
-      m('span.input-group-text.rounded-0', this.opt_.name),
+      this.opt_.name ? m('span.input-group-text.rounded-0', this.opt_.name) : null,
       m('.card.rounded-0', [
         m('.card-body.p-2.border-top-0', [
           // m('.card-title', m('h5', this.opt_.name)),

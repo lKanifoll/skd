@@ -1,6 +1,14 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/biometry:
+  $ref: './staff/staff-biometry.yaml'
+/staff/biometry/status:
+  $ref: './staff/staff-biometry-status.yaml'
+/staff/{uuid}/biometry:
+  $ref: './staff/staff-uuid-biometry.yaml'
+/staff/{uuid}/biometry/{biometry_model}:
+  $ref: './staff/staff-uuid-biometry.yaml'
 /staff/banned:
   $ref: './staff/staff_banned.yaml'
 /staff/ban/{uuid}:
@@ -13,6 +21,12 @@
   $ref: './staff/staff-search.yaml'
 /staff/{uuid}:
   $ref: './staff/staff-uuid.yaml'
+/staff/{uuid}/last_access:
+  $ref: './staff/staff-uuid-last_access.yaml'
+/staff/{uuid}/biometry_card:
+  $ref: './staff/staff-uuid-biometry_card.yaml'
+/staff/{uuid}/biometry_card/{card_code}:
+  $ref: './staff/staff-uuid-biometry_card-card.yaml'
 /staff_properties:
   $ref: './staff/staff_properties.yaml'
 /staff_properties/{name}:
@@ -83,6 +97,8 @@
   $ref: './access_points/access_points-barrier-uuid.yaml'
 /access_points/ext_parameters:
   $ref: './access_points/access_points-ext_parameters.yaml'
+/access_points/ext_parameters/sections:
+  $ref: './access_points/access_points-ext_parameters-sections.yaml'
 /access_points/{uuid}/state/{state}:
   $ref: './access_points/access_points-uuid-state.yaml'
 /access_points/{uuid}:
@@ -256,8 +272,10 @@
 /license_plate_recognition/{id}:
   $ref: './license_plate_recognition/license_plate_recognition-id.yaml'
 /biometry:
-  $ref: './biometry.yaml'
+  $ref: './biometry/biometry.yaml'
 /biometry/{id}:
-  $ref: './biometry-id.yaml'
+  $ref: './biometry/biometry-id.yaml'
 /biometry/models:
-  $ref: './biometry-models.yaml'
+  $ref: './biometry/biometry-models.yaml'
+/biometry_update:
+  $ref: './biometry/biometry_update.yaml'

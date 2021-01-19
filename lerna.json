@@ -1,0 +1,17 @@
+{
+  "version": "1.19.1",
+  "npmClient": "npm",
+  "command": {
+	  "bootstrap": {
+      "npmClientArgs": ["--no-package-lock"]
+	  }
+  },
+  "packages": [
+    "skd-node",
+    "skd-dispatcher",
+    "skd-executor/node-red",
+    "skd-executor/node-red-contrib-skd",
+    "skd-executor",
+    "skd-app"
+  ]
+}

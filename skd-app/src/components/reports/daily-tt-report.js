@@ -120,8 +120,8 @@ export default class DailyTtReport {
   view() {
     return m('daily_tt_report', [
       m('#daily_apb_status'),
-      m('nav.navbar.navbar-expand-lg.navbar-ligth.bg-light', [
-        m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
+        m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onCreateReport() } }, [
           m('.form-row',
             // Date
             m('.col-xl-4',
