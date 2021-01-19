@@ -404,9 +404,6 @@ export default class Employee {
     const biometry = this.biometry_
     const dialog = biometry.dialog
 
-    // console.log(JSON.parse(data))
-    // console.log(dialog.progress, '%')
-    // console.log('length', Object.keys(dialog.readersUpdateStatus).length)
     if (dialog.progress < 100) {
       const parsedData = JSON.parse(data)
 
@@ -421,10 +418,8 @@ export default class Employee {
         readerStatus.stage = device.stage
         readerStatus.status = device.status
 
-        if (device.error) {
-          // console.log(device)
-          readerStatus.error = device.error
-          dialog.errors.push(device.error)
+        if (device.error_status) {
+          readerStatus.error = device.error_status
         }
       })
 
@@ -432,18 +427,22 @@ export default class Employee {
       let numWithoutErr = 0
       biometry.models.forEach(model => {
         const readerStatus = dialog.readersUpdateStatus[model.uuid]
-        if (readerStatus.error) {
-          // console.log(dialog.readersUpdateStatus)
-          return
-        }
+        if (readerStatus.error) { return }
         sumWithoutErr += readerStatus.progress
         numWithoutErr += 1
       })
 
-      // dialog.progress = biometry.models.reduce((accum, model) => accum + dialog.readersUpdateStatus[model.uuid].progress, 0) / biometry.models.length
       dialog.progress = sumWithoutErr / numWithoutErr
-      if (dialog.progress >= 100) { dialog.status = 'finished' }
-      // console.log('redraw')
+
+      if (dialog.progress >= 100) {
+        biometry.models.forEach(model => {
+          const readerStatus = dialog.readersUpdateStatus[model.uuid]
+          if (readerStatus.error) { dialog.errors.push(readerStatus.error) }
+        })
+
+        dialog.status = 'finished'
+      }
+
       m.redraw()
     }
   }
@@ -920,7 +919,6 @@ export default class Employee {
             body = [
               m(
                 '',
-                // { style: { height: '48px' } },
                 [
                   m('.mb-2', m(ProgressBar, {
                     progress: dialog.progress.toFixed(2),
@@ -933,10 +931,13 @@ export default class Employee {
             break
           case 'finished':
             if (dialog.errors.length) {
-              const status = new Status()
               body = [
-                m('.mx-5', 'Обновление завершено с ошибками'),
-                status.error = dialog.errors.join('\n')
+                m('.mx-2.mb-2', 'Обновление завершено с ошибками:'),
+                m(
+                  '.overflow-auto-y',
+                  { style: 'max-height: 640px' },
+                  dialog.errors.map(err => m('.alert.alert-danger.alert-dismissable.fade.show', err))
+                ),
               ]
             } else {
               body = m('.mx-5', { style: { height: '48px' } }, 'Обновление успешно завершено!')
@@ -962,23 +963,6 @@ export default class Employee {
             },
           cancelCb,
           body
-          // body: [
-          //   dialog.status === 'inProcess'
-          //     ? m(
-          //       '',
-          //       // { style: { height: '48px' } },
-          //       [
-          //         m('.mb-2', m(ProgressBar, {
-          //           progress: dialog.progress.toFixed(2),
-          //           stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
-          //         })),
-          //         this.createBiometryUpdateAccordion(),
-          //       ]
-          //     )
-          //     : m('.mx-5', { style: { height: '48px' } }, dialog.progress === 100
-          //       ? 'Обновление завершено!'
-          //       : 'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
-          // ]
         })
 
       default:
@@ -1025,7 +1009,7 @@ export default class Employee {
           biometry.models.map(biometryModel => {
             const readerStatus = dialog.readersUpdateStatus[biometryModel.uuid]
             return m('.mb-2.mx-2', m(ProgressBar, {
-              progress: readerStatus.progress,
+              progress: readerStatus.progress.toFixed(2),
               stage: biometryModel.name,
               styleClass: readerStatus.error ? '.bg-danger' : ''
             }))

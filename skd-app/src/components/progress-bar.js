@@ -9,7 +9,6 @@ export default class ProgressBar {
   oninit(vnode) {
     this.progress_ = vnode.attrs.progress
     this.stage_ = vnode.attrs.stage
-    this.styleClass_ = vnode.attrs.styleClass || ''
   }
 
   onupdate(vnode) {
@@ -21,9 +20,9 @@ export default class ProgressBar {
     }
   }
 
-  view() {
+  view(vnode) {
     return m('.progress', { style: 'position: relative' }, [
-      m(`.progress-bar${this.styleClass_}`, {
+      m(`.progress-bar${vnode.attrs.styleClass || ''}`, {
         role: 'progressbar',
         class: this.progress_ === 100 ? 'bg-success' : 'process',
         style: `width: ${this.progress_}%`
