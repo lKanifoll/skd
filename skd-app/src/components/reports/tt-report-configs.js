@@ -37,7 +37,7 @@ export default class TtReportTemplates extends BasicComponent {
       .then(configs => {
         this.configs_ = configs
         this.configs_.forEach(config => this.updateUnusedTerras(config))
-        this.newConfig_.unused_terras = this.terras_.splice(0)
+        this.newConfig_.unused_terras = this.terras_.slice(0)
       })
       .catch(this.onError.bind(this))
   }
