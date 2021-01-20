@@ -33,6 +33,7 @@ class Biometry extends BasicComponent {
       displayType: 'none',
       status: '',
       progress: 0,
+      errors: [],
       subdevicesUpdateStatus: {}
     }
 
@@ -243,10 +244,30 @@ class Biometry extends BasicComponent {
         subdeviceStatus.progress = subdevice.progress
         subdeviceStatus.stage = subdevice.stage
         subdeviceStatus.status = subdevice.status
+
+        if (subdevice.error_status) {
+          subdeviceStatus.error = subdevice.error_status
+        }
       })
 
-      dialog.progress = this.cardsOrder_.reduce((accum, cardUuid) => accum + dialog.subdevicesUpdateStatus[cardUuid].progress, 0) / this.cardsOrder_.length
-      if (dialog.progress === 100) { dialog.status = 'finished' }
+      let sumWithoutErr = 0
+      let numWithoutErr = 0
+      this.cardsOrder_.forEach(cardUuid => {
+        const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]
+        if (subdeviceStatus.error) { return }
+        sumWithoutErr += subdeviceStatus.progress
+        numWithoutErr += 1
+      })
+
+      dialog.progress = sumWithoutErr / numWithoutErr
+      if (dialog.progress === 100) {
+        this.cardsOrder_.forEach(cardUuid => {
+          const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]
+          if (subdeviceStatus.error) { dialog.errors.push(subdeviceStatus.error) }
+        })
+
+        dialog.status = 'finished'
+      }
       m.redraw()
     }
   }
@@ -257,6 +278,7 @@ class Biometry extends BasicComponent {
     dialog.displayType = 'none'
     dialog.status = ''
     dialog.progress = 0
+    dialog.errors = []
     dialog.subdevicesUpdateStatus = {}
     Object.keys(this.cardsState_).forEach(biometryUuid => { dialog.subdevicesUpdateStatus[biometryUuid] = { progress: 0, stage: '', status: '' } })
   }
@@ -267,9 +289,48 @@ class Biometry extends BasicComponent {
     const cancelCb = () => {
       this.closeBiometryDialog()
     }
+    let body = []
 
     switch (dialog.displayType) {
       case 'subdevicesUpdate':
+        switch (dialog.status) {
+          case 'opened':
+            body = m('.mx-5', { style: { height: '48px' } },
+              'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
+            break
+          case 'inProcess':
+            body = [
+              m(
+                '',
+                [
+                  m('.mb-2', m(ProgressBar, {
+                    progress: dialog.progress.toFixed(2),
+                    stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
+                  })),
+                  this.createBiometryUpdateAccordion(),
+                ]
+              )
+            ]
+            break
+          case 'finished':
+            if (dialog.errors.length) {
+              body = [
+                m('.mx-2.mb-2', 'Обновление завершено с ошибками:'),
+                m(
+                  '.overflow-auto-y',
+                  { style: 'max-height: 640px' },
+                  dialog.errors.map(err => m('.alert.alert-danger.alert-dismissable.fade.show', err))
+                ),
+              ]
+            } else {
+              body = m('.mx-5', { style: { height: '48px' } }, 'Обновление успешно завершено!')
+            }
+            break
+          default:
+            body = []
+            break
+        }
+
         return m(CustomDialog, {
           header: 'Обновление баз данных пользователей на биометрических считывателях',
           showCancelBtn: dialog.progress !== 100,
@@ -284,22 +345,7 @@ class Biometry extends BasicComponent {
               BiometryModel.updateAllSubdevices()
             },
           cancelCb,
-          body: [
-            dialog.status === 'inProcess'
-              ? m(
-                '',
-                [
-                  m('.mb-2', m(ProgressBar, {
-                    progress: dialog.progress.toFixed(2),
-                    stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
-                  })),
-                  this.createBiometryUpdateAccordion(),
-                ]
-              )
-              : m('.mx-5', { style: { height: '48px' } }, dialog.progress === 100
-                ? 'Обновление завершено!'
-                : 'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
-          ]
+          body
         })
 
       default:
@@ -342,10 +388,14 @@ class Biometry extends BasicComponent {
         '#biometryAccordionCollapse.collapse.card.overflow-auto-y.pt-2[aria-labelledby=biometryAccordionHeader][data-parent=#biometryAccordion]',
         { style: 'max-height: 640px' },
         [
-          this.cardsOrder_.map(cardUuid => m('.mb-2.mx-2', m(ProgressBar, {
-            progress: dialog.subdevicesUpdateStatus[cardUuid].progress,
-            stage: this.cardsState_[cardUuid].model.name
-          })))
+          this.cardsOrder_.map(cardUuid => {
+            const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]
+            return m('.mb-2.mx-2', m(ProgressBar, {
+              progress: subdeviceStatus.progress.toFixed(2),
+              stage: this.cardsState_[cardUuid].model.name,
+              styleClass: subdeviceStatus.error ? '.bg-danger' : ''
+            }))
+          })
         ]
       )
     ])
@@ -359,6 +409,7 @@ class Biometry extends BasicComponent {
           {
             type: 'button',
             onclick: () => {
+              this.dialog_.status = 'opened'
               this.dialog_.displayType = 'subdevicesUpdate'
             },
             disabled: !Object.keys(this.cardsState_).length
