@@ -351,7 +351,7 @@ async function getCarNumbers(address, log, node, device, db) {
           identification_method: getIdentificationMethod(device.uuid, access_point),
           device_uuid: device.uuid,
           car_number: car_number,
-          access_point: access_point,
+          access_point_uuid: access_point.uuid,
           user_uuid: await getUserUuidByCarNumber(car_number, db)
         }
         const msg = { payload: event }
