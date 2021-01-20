@@ -86,7 +86,14 @@ export default class SkdR3 extends BasicComponent {
     const reader = new FileReader()
     reader.onload = event => {
       try {
-        conn.config = new R3ConfigModel({ controller: conn.controller, configuration: JSON.parse(event.target.result) })
+        const configuration = JSON.parse(event.target.result)
+
+        if (configuration.sec_zones?.length) {
+          conn.zones = configuration.sec_zones.map(zone => ({ id: zone.address, access_points: [] }))
+          m.redraw()
+        }
+
+        conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
       } catch (err) {
         conn.config = null
         this.onError(err, 'Ошибка загрузки файла конфигурации: Неверный формат файла')
