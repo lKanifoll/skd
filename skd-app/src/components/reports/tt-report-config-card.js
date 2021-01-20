@@ -59,14 +59,12 @@ export default class TtReportConfigCard {
     m.render(document.getElementById(`${this.config_.uuid}_save_btn`), m('.spinner-grow.spinner-grow-sm'))
 
     this.config_.save()
-      .then(() => {
-        const element = document.getElementById(`${this.config_.uuid}_save_btn`)
-        if (element) { m.render(element, m('i.far.fa-save')) }
-      })
       .catch(err => {
+        this.onError(err, 'Ошибка при сохранении конфигурации')
+      })
+      .finally(() => {
         const element = document.getElementById(`${this.config_.uuid}_save_btn`)
         if (element) { m.render(element, m('i.far.fa-save')) }
-        this.onError(err, 'Ошибка при сохранении конфигурации')
       })
   }
 

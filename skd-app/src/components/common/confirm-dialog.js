@@ -7,6 +7,7 @@ export default class ConfirmDialog {
     this.callback_ = (() => {})
     this.cancelCb_ = (() => {})
     this.id_ = ''
+    this.closed_ = false
   }
 
   oninit(vnode) {
@@ -14,6 +15,7 @@ export default class ConfirmDialog {
     this.callback_ = vnode.attrs.on_confirm_cb || (() => {})
     this.cancelCb_ = vnode.attrs.on_cancel_cb || (() => {})
     this.id_ = vnode.attrs.id
+    this.closed_ = false
   }
 
   onupdate(vnode) {
@@ -22,6 +24,7 @@ export default class ConfirmDialog {
     if (this.id_ !== vnode.attrs.id || this.question_ !== vnode.attrs.question) {
       this.oninit(vnode)
       jquery(`#${this.id_}`).modal('show')
+      this.closed_ = false
       m.redraw()
     }
   }
@@ -29,11 +32,16 @@ export default class ConfirmDialog {
   oncreate() {
     const dialog = jquery(`#${this.id_}`)
     dialog.on('shown.bs.modal', () => m.redraw())
-    dialog.on('hidden.bs.modal', () => jquery(`#${this.id_}`).modal('dispose'))
+    dialog.on('hidden.bs.modal', () => {
+      jquery(`#${this.id_}`).modal('dispose')
+      if (!this.closed_) { this.cancelCb_(); this.closed_ = true }
+      m.redraw()
+    })
     dialog.modal('show')
   }
 
   pass() {
+    this.closed_ = true
     jquery(`#${this.id_}`).modal('hide')
     this.callback_.apply()
     document.querySelectorAll(`#${this.id_}`).forEach(element => element.remove())
@@ -41,6 +49,7 @@ export default class ConfirmDialog {
   }
 
   cancel() {
+    this.closed_ = true
     jquery(`#${this.id_}`).modal('hide')
     document.querySelectorAll(`#${this.id_}`).forEach(element => element.remove())
     document.querySelectorAll('.modal-backdrop').forEach(element => element.remove())
