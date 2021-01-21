@@ -277,8 +277,8 @@ export default class HomePage {
   }
 
   async createWeekAccessChart() {
-    let cursor = DateTime.local().minus({ days: 6 }).startOf('day')
-    const end = DateTime.local().endOf('day')
+    let cursor = DateTime.local().startOf('week')
+    const end = DateTime.local().endOf('week')
     const labels = []
     const data = []
     const colors = []
@@ -301,8 +301,8 @@ export default class HomePage {
   }
 
   async createDayAccessChart() {
-    let cursor = DateTime.local().minus({ hours: 23 }).startOf('hour')
-    const end = DateTime.local().endOf('hour')
+    let cursor = DateTime.local().startOf('day')
+    const end = DateTime.local().endOf('day')
     const labels = []
     const data = []
     const colors = []
@@ -348,7 +348,7 @@ export default class HomePage {
             ])),
             m('.col-lg-6', m('.card.shadow', [
               m('.card-header', [
-                m('span.h4', 'Статистика проходов за сутки'),
+                m('span.h4', 'Статистика проходов за день'),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'day_access_btn',
                   type: 'button',
