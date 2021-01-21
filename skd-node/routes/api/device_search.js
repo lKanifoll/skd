@@ -65,6 +65,7 @@ client.on('message', (_topic, message) => {
         currentSearch.if2.progress = event.if2.progress
       }
       if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED' ) {
+        clearTimeout(currentSearch.timer)
         currentSearch = null
       }
     }
