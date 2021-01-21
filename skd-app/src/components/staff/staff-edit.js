@@ -133,6 +133,9 @@ export default class Employee {
           return false
         })
       })
+      .then(() => {
+        if (this.editForm_) { this.validate() }
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
@@ -218,16 +221,6 @@ export default class Employee {
         }
       }),
     })
-  }
-
-  onRequiredInputs() {
-    const input_requierd = Array.prototype.filter.call(document.getElementsByTagName('input'), elem => elem.required && elem.value.length === 0 && elem.id !== 'cards_select_input')
-    if (input_requierd.length > 0) {
-      input_requierd.forEach(elem => {
-        elem.classList.add('is-invalid')
-      })
-    }
-    return input_requierd.length === 0
   }
 
   validate() {
@@ -525,9 +518,7 @@ export default class Employee {
   }
 
   onSubmit() {
-    if (!this.editForm_ || (this.editForm_ && this.onRequiredInputs)) {
-      if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
-    }
+    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
   }
 
   createEmployeeView() {
