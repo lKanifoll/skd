@@ -727,7 +727,7 @@ class CardImport extends BasicComponent {
     return m('card_import', [
       m('#card_import_status'),
       // header
-      m('nav.navbar.navbar-ligth.bg-light.mb-4.shadow', [
+      m('nav.navbar.navbar-light.bg-light.mb-4.shadow', [
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format
