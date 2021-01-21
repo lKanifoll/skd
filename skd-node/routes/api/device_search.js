@@ -13,6 +13,8 @@ const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
 
+const SEARCH_TIMEOUT = 60000
+
 // Search state
 let currentSearch = null
 
@@ -37,6 +39,14 @@ client.on('message', (_topic, message) => {
     log.verbose(`Got new device search event: ${message}`)
     const event = JSON.parse(message)
 
+    // Update search timeout
+    if (currentSearch) {
+      clearTimeout(currentSearch.timer)
+      currentSearch.timer = setTimeout(() => {
+        currentSearch = null
+      }, SEARCH_TIMEOUT)
+    }
+
     // Add new found device
     if (event.type === 'FOUND') {
       DeviceSearchModel.addFoundDevice(event.timestamp, event.device)
@@ -55,7 +65,6 @@ client.on('message', (_topic, message) => {
         currentSearch.if2.progress = event.if2.progress
       }
       if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED' ) {
-        clearTimeout(currentSearch.timer)
         currentSearch = null
       }
     }
@@ -148,7 +157,7 @@ router.post('/', (req, res) => {
     // Setup search timeout
     currentSearch.timer = setTimeout(() => {
       currentSearch = null
-    }, 120000)
+    }, SEARCH_TIMEOUT)
 
     const command = {
       type: req.body.command,
