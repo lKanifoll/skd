@@ -110,6 +110,7 @@ export default class SkdR3 extends BasicComponent {
           model: conn,
           model_prop: 'controller',
           options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
+          onchange: () => { conn.config.controller = conn.controller },
           css_class: 'mb-1'
         }),
 
