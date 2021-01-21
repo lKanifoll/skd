@@ -175,7 +175,7 @@ export default class Employee {
         if (dir && dir.values.length) {
           if (prop.required) {
             if (!this.employee_.getProperty(prop.name)) {
-              this.employee_.setProperty(prop.name, dir.values[0])
+              this.employee_.setProperty(prop.name, '')
             }
           } else if (!dir.values.find(value => value === '')) {
             dir.values.unshift('')
@@ -218,6 +218,16 @@ export default class Employee {
         }
       }),
     })
+  }
+
+  onRequiredInputs() {
+    const input_requierd = Array.prototype.filter.call(document.getElementsByTagName('input'), elem => elem.required && elem.value.length === 0 && elem.id !== 'cards_select_input')
+    if (input_requierd.length > 0) {
+      input_requierd.forEach(elem => {
+        elem.classList.add('is-invalid')
+      })
+    }
+    return input_requierd.length === 0
   }
 
   validate() {
@@ -496,7 +506,7 @@ export default class Employee {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_employee_btn')),
+        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'button', onclick: () => this.onSubmit() }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_employee_btn')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
           onclick: () => {
@@ -515,7 +525,9 @@ export default class Employee {
   }
 
   onSubmit() {
-    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
+    if (!this.editForm_ || (this.editForm_ && this.onRequiredInputs)) {
+      if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
+    }
   }
 
   createEmployeeView() {
