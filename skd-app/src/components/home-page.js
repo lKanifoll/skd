@@ -242,7 +242,7 @@ export default class HomePage {
     ])
   }
 
-  drawAccessChart(element, labels, data, colors, eventsCount, varName) {
+  drawAccessChart(element, labels, data, colors, eventsCount, varName, legend_title = 'Всего проходов') {
     if (this[varName]) { this[varName].destroy() }
 
     m.render(element, null)
@@ -266,7 +266,7 @@ export default class HomePage {
               display: true,
               fontSize: 16,
               position: 'bottom',
-              text: [`Всего проходов: ${eventsCount}`]
+              text: [`${legend_title}: ${eventsCount}`]
             },
             scales: { yAxes: [{ ticks: { min: 0, precision: 0 } }] },
             legend: { display: false }
@@ -277,13 +277,13 @@ export default class HomePage {
   }
 
   async createWeekAccessChart() {
-    let cursor = DateTime.local().startOf('week')
-    const end = DateTime.local().endOf('week')
+    let cursor = DateTime.local().minus({ days: 6 }).startOf('day')
+    const end = DateTime.local().endOf('day')
     const labels = []
     const data = []
     const colors = []
 
-    let allCount = 0
+    const allCount = await AccessEventModel.count(new Date(DateTime.local().startOf('week').toMillis()), new Date(DateTime.local().endOf('day').toMillis()))
     const now = DateTime.local()
     while (cursor < end) {
       const dayEnd = cursor.endOf('day')
@@ -292,12 +292,11 @@ export default class HomePage {
       data.push(count)
       if (now.hasSame(cursor, 'week')) { colors.push('rgba(15, 150, 200, 0.4)') } else { colors.push('rgba(150, 150, 150, 0.4)') }
       cursor = cursor.plus({ days: 1 })
-      allCount += count
     }
 
     const element = document.getElementById('week_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_', 'Всего проходов за текущую неделю')
   }
 
   async createDayAccessChart() {
