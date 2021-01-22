@@ -652,7 +652,7 @@ export default class Employee {
 
           // Ban button
           this.employee_.banned
-            ? m('button.btn.btn ])\n-block.btn-outline-success', {
+            ? m('button.btn.btn-block.btn-outline-success', {
               type: 'button',
               onclick: () => {
                 this.employee_.banned = false
