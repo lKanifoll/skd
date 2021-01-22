@@ -9,6 +9,7 @@ import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
 import R3ZonesInput from './r3-zones-input'
 import R3ConfigModel from '../../models/r3/r3-config'
+import CustomDialog from '../common/custom-dialog'
 
 const BAUDS = [9600, 19200, 38400, 57600, 115200]
 
@@ -23,6 +24,11 @@ export default class SkdR3 extends BasicComponent {
     this.controllers_ = []
     this.newConn_ = new R3ConnectionModel()
     this.configsMap_ = new Map()
+    this.deleteZonesDialog_ = {
+      shown: false,
+      conn: null,
+      zonesToDelete: [] // [{ id: 1, access_points: [] }, ...]
+    }
   }
 
   oninit(vnode) {
@@ -82,15 +88,45 @@ export default class SkdR3 extends BasicComponent {
 
   loadConfigFile(conn) {
     if (!conn.config_file) { return }
-
     const reader = new FileReader()
+
     reader.onload = event => {
       try {
         const configuration = JSON.parse(event.target.result)
 
         if (configuration.sec_zones?.length) {
-          conn.zones = configuration.sec_zones.map(zone => ({ id: zone.address, access_points: [] }))
-          m.redraw()
+          // merge existing and imorting zones
+          if (conn.zones.length) {
+            const mergingZones = conn.zones
+            const zonesToDelete = []
+
+            configuration.sec_zones.forEach(importingZone => {
+              if (conn.zones.every(existingZone => existingZone.id !== importingZone.address)) {
+                // add new zone
+                mergingZones.push({ id: importingZone.address, access_points: [] })
+              }
+            })
+
+            conn.zones.forEach(existingZone => {
+              if (configuration.sec_zones.every(importingZone => existingZone.id !== importingZone.address)) {
+                // zone to ask to delete
+                zonesToDelete.push(existingZone)
+              }
+            })
+
+            if (zonesToDelete.length) {
+              const dialog = this.deleteZonesDialog_
+              dialog.conn = conn
+              dialog.zonesToDelete = zonesToDelete
+              dialog.shown = true
+              m.redraw()
+            } else {
+              this.sortZones(conn, mergingZones)
+            }
+          } else {
+            conn.zones = configuration.sec_zones.map(importingZone => ({ id: importingZone.address, access_points: [] }))
+            m.redraw()
+          }
         }
 
         conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
@@ -101,6 +137,60 @@ export default class SkdR3 extends BasicComponent {
     }
 
     reader.readAsText(conn.config_file)
+  }
+
+  sortZones(conn, zones) {
+    zones.sort((a, b) => {
+      // not sure there are only nums
+      if (a.id > b.id) { return 1 }
+      if (a.id < b.id) { return -1 }
+      return 0
+    })
+
+    conn.zones = zones
+    m.redraw()
+  }
+
+  closeDeleteZonesDialog() {
+    const dialog = this.deleteZonesDialog_
+
+    dialog.shown = false
+    dialog.conn = null
+    dialog.zonesToDelete = []
+  }
+
+  createDeleteZonesDialog() {
+    const dialog = this.deleteZonesDialog_
+
+    if (!dialog.shown) { return null }
+
+    const confirmCb = () => {
+      const newZones = dialog.conn.zones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
+      this.sortZones(dialog.conn, newZones)
+      this.closeDeleteZonesDialog()
+    }
+    const cancelCb = () => { this.closeDeleteZonesDialog() }
+
+    return m(CustomDialog, {
+      confirmCb,
+      cancelCb,
+      header: 'Обнаружен конфликт',
+      body: [
+        m('', [
+          m('', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. В случае сохранения изменений эти зоны будут удалены.'),
+          m('', 'Список удаляемых зон:'),
+          m('.overflow-auto-y.mx-2', { style: 'max-height: 640px' }, dialog.zonesToDelete.map(zone => m(
+            '',
+            // zone.id
+            `${zone.id} ${zone.access_points.length
+              ? `(точки прохода: ${zone.access_points
+                .map(zonePointUuid => this.points_.find(point => point.uuid === zonePointUuid).name)
+                .join(', ')})`
+              : ''}`
+          )))
+        ])
+      ]
+    })
   }
 
   createConnectionCard(conn, idx) {
@@ -172,6 +262,8 @@ export default class SkdR3 extends BasicComponent {
           ])
           : m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar
+
+      this.createDeleteZonesDialog(),
 
       this.integration_
         ? [
