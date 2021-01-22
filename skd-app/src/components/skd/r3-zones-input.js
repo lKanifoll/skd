@@ -160,7 +160,7 @@ export default class R3ZonesInput {
         m('ul.list-group', this.points_.map(point => m('li.list-group-item', {
           key: point.uuid,
           draggable: true,
-          style: 'cursor: pointer;',
+          style: 'cursor: move;',
           ondrag: () => { this.dragPoint_ = point.uuid },
           ondragend: () => { this.dragPoint_ = null }
         }, point.name))),
