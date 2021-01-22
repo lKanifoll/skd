@@ -499,7 +499,7 @@ export default class Employee {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'button', onclick: () => this.onSubmit() }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_employee_btn')),
+        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_employee_btn')),
         m('button.btn.btn-outline-danger#delete_employee_btn', {
           type: 'button',
           onclick: () => {
