@@ -133,6 +133,9 @@ export default class Employee {
           return false
         })
       })
+      .then(() => {
+        if (this.editForm_) { this.validate() }
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
@@ -175,7 +178,7 @@ export default class Employee {
         if (dir && dir.values.length) {
           if (prop.required) {
             if (!this.employee_.getProperty(prop.name)) {
-              this.employee_.setProperty(prop.name, dir.values[0])
+              this.employee_.setProperty(prop.name, '')
             }
           } else if (!dir.values.find(value => value === '')) {
             dir.values.unshift('')
