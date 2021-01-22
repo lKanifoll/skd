@@ -9,16 +9,25 @@ import BasicControl from './basic-control'
  */
 class SelectInput extends BasicControl {
   /**
+   * On model value changed callback
+   * @callback SelectInput.onChangeCallback
+   * @param {object} model           - model object ref
+   * @param {string|number} value    - new value (already set to model)
+   * @param {string|number} oldValue - old value
+   */
+
+  /**
    * @typedef SelectInput.Options
    * @type {object}
-   * @property {string} name       - Имя поля, необязательный параметр
-   * @property {array} options     - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
-   * @property {boolean} required  - обязательное ли поле, по умолчанию false
-   * @property {boolean} disabled  - Недоступность для редактирования, необязательный параметр
-   * @property {object} model      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
-   * @property {string} model_prop - Имя свойства model, в которое будет записана выбранная опция
-   * @property {string} css_class  - css class to apply on top wrapper div
-   * @property {string} value_type  - если integer, то вернет число, необязательный параметр
+   * @property {string} name                           - Имя поля, необязательный параметр
+   * @property {array} options                         - опции, доступные для выбора. Каждая опция представляет собой объект со свойствами value - значением, и name - отображаемым именем
+   * @property {boolean} required                      - обязательное ли поле, по умолчанию false
+   * @property {boolean} disabled                      - Недоступность для редактирования, необязательный параметр
+   * @property {object} model                          - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
+   * @property {string} model_prop                     - Имя свойства model, в которое будет записана выбранная опция
+   * @property {string} css_class                      - css class to apply on top wrapper div
+   * @property {string} value_type                     - если integer, то вернет число, необязательный параметр
+   * @property {SelectInput.onChangeCallback} onchange - on model value changed callback
    */
 
   constructor() {
@@ -34,8 +43,9 @@ class SelectInput extends BasicControl {
   onChange(event) {
     let value = event.target.value
     if (this.opt_.value_type === 'integer') { value = Number.parseInt(value, 10) }
+    const oldValue = this.opt_.model[this.opt_.model_prop]
     this.opt_.model[this.opt_.model_prop] = value
-    if (this.opt_.onchange) { this.opt_.onchange(this.opt_.model, value) }
+    if (this.opt_.onchange) { this.opt_.onchange(this.opt_.model, value, oldValue) }
   }
 
   inputView() {

@@ -7,6 +7,7 @@ required:
   - state
   - side_a_reader
   - side_inner_reader
+  - access_confirmed_relay
   - side_b_reader
   - side_a_terra
   - side_b_terra
@@ -46,6 +47,8 @@ properties:
   side_a_reader:
     $ref: '#/subdevice'
   side_inner_reader:
+    $ref: '#/subdevice'
+  access_confirmed_relay:
     $ref: '#/subdevice'
   side_b_reader:
     $ref: '#/subdevice'
@@ -135,15 +138,15 @@ properties:
     description: Open sensor normally closed
   apb_cancel_timeout:
     type: integer
-    min: 1
+    minimum: 1
     description: Timeout to ignore zone control rules
   max_forbidden_attempts:
     type: integer
-    min: 0
+    minimum: 0
     description: Maximum number of access forbidden events in a row before door block
   bruteforce_block_timeout_min:
     type: integer
-    min: 1
+    minimum: 1
     description: Timeout of bruteforce prevention block in minutes
   disposable_forbidden_on_side_a:
     type: boolean
@@ -177,7 +180,7 @@ properties:
     description: Auto confirm access after external system response timeout expired
   turnstile_block_timeout_ms:
     type: integer
-    min: 0
+    minimum: 0
     description: Timeout before turnstile blocks after open sensor signal in milliseconds
   low_privilege_access_confirmation:
     type: boolean

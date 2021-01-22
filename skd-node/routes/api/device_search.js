@@ -13,6 +13,8 @@ const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
 
+const SEARCH_TIMEOUT = 60000
+
 // Search state
 let currentSearch = null
 
@@ -37,6 +39,14 @@ client.on('message', (_topic, message) => {
     log.verbose(`Got new device search event: ${message}`)
     const event = JSON.parse(message)
 
+    // Update search timeout
+    if (currentSearch) {
+      clearTimeout(currentSearch.timer)
+      currentSearch.timer = setTimeout(() => {
+        currentSearch = null
+      }, SEARCH_TIMEOUT)
+    }
+
     // Add new found device
     if (event.type === 'FOUND') {
       DeviceSearchModel.addFoundDevice(event.timestamp, event.device)
@@ -48,9 +58,11 @@ client.on('message', (_topic, message) => {
     if (event.type === 'STATUS' && currentSearch !== null) {
       if (event.if1) {
         currentSearch.if1_status = event.if1.status
+        currentSearch.if1.progress = event.if1.progress
       }
       if (event.if2) {
         currentSearch.if2_status = event.if2.status
+        currentSearch.if2.progress = event.if2.progress
       }
       if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED' ) {
         clearTimeout(currentSearch.timer)
@@ -133,8 +145,8 @@ router.post('/', (req, res) => {
   const ts = Date.now()
   currentSearch = {
     timestamp: ts,
-    if1: req.body.if1,
-    if2: req.body.if2,
+    if1: req.body.if1 ? { progress: 0, ...req.body.if1 } : undefined,
+    if2: req.body.if2 ? { progress: 0, ...req.body.if2 } : undefined,
     if1_status: req.body.if1 ? 'STARTED' : 'STOPPED',
     if2_status: req.body.if2 ? 'STARTED' : 'STOPPED',
     timer: null
@@ -146,7 +158,7 @@ router.post('/', (req, res) => {
     // Setup search timeout
     currentSearch.timer = setTimeout(() => {
       currentSearch = null
-    }, 60000)
+    }, SEARCH_TIMEOUT)
 
     const command = {
       type: req.body.command,
