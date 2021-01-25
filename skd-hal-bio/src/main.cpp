@@ -16,6 +16,7 @@
 
 #include <ctime>
 
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -50,60 +51,118 @@ int main(int argc, char** argv)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
 
-  std::list<std::unique_ptr<Biosmart::Terminal>> terminals;
+  Redis::Client rcli;
+  rcli.SELECT(0);
 
-  if (1)
+  using TerminalUUID = std::string;
+  struct TerminalConfiguration
   {
-    Redis::Client rcli;
-    rcli.SELECT(0);
+    std::string uuid;
+    std::string serial;
+    std::string ip;
+    std::string port = "20002";
+    std::string model;
+  };
 
-    rcli.LRANGE("biometry_all", 0, -1, [&](const std::string& biometryUuid) {
-      std::string uuid;
-      std::string serial;
-      std::string ip;
-      std::string port = "20002";
-      std::string model;
-
-      rcli.HGETALL("biometry:" + biometryUuid, [&](const std::string& key, const std::string& val) {
-        if (key == "uuid")
-          uuid = val;
-        if (key == "serial")
-          serial = val;
-        if (key == "ip")
-          ip = val;
-        if (key == "port")
-          port = val;
-        if (key == "model")
-          model = val;
-        return false;
-      });
-
-      try
-      {
-        auto iPort = std::stoll(port);
-        auto iSerial = std::stoll(serial);
-
-        if (uuid.empty())
-          throw std::invalid_argument("Bad uuid");
-
-        if (model == "BioSmart 5M")
-          terminals.push_back(std::make_unique<Biosmart::_5M>(uuid, ip, iPort, iSerial));
-        if (model == "BioSmart Quasar")
-          terminals.push_back(std::make_unique<Biosmart::_Quasar>(uuid, ip, iPort, iSerial));
-      }
-      catch (std::exception& e)
-      {
-        Message(ml::error, "Exception %s\n", e.what());
-      }
-
-      return false;
-    });
-  }
-
-  Message(ml::info, "terminals = %zu\n", terminals.size());
+  std::map<TerminalUUID, TerminalConfiguration> terminalConfiguration;
+  std::list<std::unique_ptr<Biosmart::Terminal>> terminals;
 
   while (RootEntry::Instance()->TaskOn())
   {
+    if (1)
+    {
+      std::map<TerminalUUID, TerminalConfiguration> newConfiguration;
+      rcli.LRANGE("biometry_all", 0, -1, [&](const std::string& biometryUuid) {
+        TerminalConfiguration terminal;
+
+        rcli.HGETALL("biometry:" + biometryUuid, [&](const std::string& key, const std::string& val) {
+          if (key == "uuid")
+            terminal.uuid = val;
+          if (key == "serial")
+            terminal.serial = val;
+          if (key == "ip")
+            terminal.ip = val;
+          if (key == "port")
+            terminal.port = val;
+          if (key == "model")
+            terminal.model = val;
+          return false;
+        });
+
+        if (!terminal.uuid.empty())
+          newConfiguration[terminal.uuid] = terminal;
+        else
+          Message(ml::error, "Bad UUID\n");
+
+        return false;
+      });
+
+      int numberOfChanges = terminals.size();
+
+      /* 1. Check for deleted terminals and free conforming handlers
+       */
+      terminals.remove_if([&](auto& e) {
+        return !newConfiguration.count(e->Uuid);
+        ;
+      });
+
+      /* 2. Check for modified terminal settings and free conforming handlers
+       */
+      terminals.remove_if([&](auto& e) {
+        if (!terminalConfiguration.count(e->Uuid))
+          return false;
+        if (!newConfiguration.count(e->Uuid))
+          return false;
+
+        if (newConfiguration[e->Uuid].serial != terminalConfiguration[e->Uuid].serial)
+          return true;
+        if (newConfiguration[e->Uuid].port != terminalConfiguration[e->Uuid].port)
+          return true;
+        if (newConfiguration[e->Uuid].ip != terminalConfiguration[e->Uuid].ip)
+          return true;
+        if (newConfiguration[e->Uuid].model != terminalConfiguration[e->Uuid].model)
+          return true;
+
+        return false;
+      });
+
+      numberOfChanges -= terminals.size();
+
+      /* 3. Check for unhandled terminals and create conforming handlers
+       */
+      auto localConfig = newConfiguration;
+      for (const auto& x : terminals)
+      {
+        localConfig.erase(x->Uuid);
+      }
+      for (const auto& x : localConfig)
+      {
+        const auto& terminal = x.second;
+        try
+        {
+          auto iPort = std::stoll(terminal.port);
+          auto iSerial = std::stoll(terminal.serial);
+
+          if (terminal.model == "BioSmart 5M")
+            terminals.push_back(std::make_unique<Biosmart::_5M>(terminal.uuid, terminal.ip, iPort, iSerial));
+          if (terminal.model == "BioSmart Quasar")
+            terminals.push_back(std::make_unique<Biosmart::_Quasar>(terminal.uuid, terminal.ip, iPort, iSerial));
+
+          numberOfChanges++;
+        }
+        catch (std::exception& e)
+        {
+          Message(ml::error, "Exception %s\n", e.what());
+        }
+      }
+
+      terminalConfiguration = newConfiguration;
+      if (numberOfChanges)
+      {
+        Message(ml::info, "terminals = %zu\n", terminals.size());
+      }
+    }
+
     auto delay = std::chrono::milliseconds(1000);
     std::this_thread::sleep_for(delay);
   }

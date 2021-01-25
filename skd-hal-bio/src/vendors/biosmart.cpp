@@ -10,7 +10,6 @@
 
 #include "mqtt_client.hpp"
 #include "redis_client.hpp"
-#include "runtime/task_config.h"
 
 #include <list>
 
@@ -22,6 +21,10 @@ namespace Biosmart
 
 void Terminal::BackgroundProcess()
 {
+  /* This function is called in a thread from the class constructor.
+  Also, it uses virtual functions. Call a little delay to prevent pure virtual function calls*/
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
   std::list<std::pair<std::string, Json::Value>> inputMessages;
   std::mutex inputMessagesMutex;
 
@@ -411,6 +414,11 @@ void Terminal::BackgroundProcess()
                 }
               }
 
+              if (!init)
+              {
+                hdev.Init();
+              }
+
               makeUserList.join();
 
               initTerminalStatus.Progress = 100;
@@ -590,8 +598,9 @@ void Terminal::BackgroundProcess()
                   }
                   else
                   {
-                    Message(ml::info, "[%03u%%] User %s %s (%zu/%zu) is added\n", progressIndicator(), DSDK_USER_DATA(user).name,
-                            DSDK_USER_DATA(user).surname, DSDK_USER_DATA(user).uid, DSDK_USER_DATA(user).card);
+                    Message(ml::info, "[%03u%%] User %s %s (%zu/%zu) is added\n", progressIndicator(),
+                            DSDK_USER_DATA(user).name, DSDK_USER_DATA(user).surname, DSDK_USER_DATA(user).uid,
+                            DSDK_USER_DATA(user).card);
                   }
 
                   biosmartUsers.pop_front();
@@ -602,6 +611,11 @@ void Terminal::BackgroundProcess()
                 {
                   std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 }
+              }
+
+              if (!init)
+              {
+                hdev.Init();
               }
 
               makeUserList.join();

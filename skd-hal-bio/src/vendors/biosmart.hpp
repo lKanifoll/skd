@@ -11,6 +11,8 @@
 //-------------------------------------------------------------------------------------------------
 #include "bio_common.h"
 
+#include "runtime/task_config.h"
+
 #include <devicesdk.h>
 #include <proxe_cdefs.h>
 
@@ -41,6 +43,21 @@ struct Handle
   operator DSDK_HANDLE()
   {
     return _Handle;
+  }
+
+  std::list<DSDK_DEVICE> Search(int count = 255)
+  {
+    std::list<DSDK_DEVICE> out;
+    std::vector<DSDK_DEVICE> devices(count);
+    int res = dsdk_search_devices(_Handle, &devices[0], &count);
+    if (0 == res || DSDK_ERR_TOO_BIG == res)
+    {
+      for (int i = 0; i < count; i++)
+      {
+        out.push_back(devices[i]);
+      }
+    }
+    return out;
   }
 
 private:
@@ -445,13 +462,20 @@ public:
 
   virtual ~Terminal()
   {
-    StopBackgroundThread();
+    Message(ml::info, "Destroy terminal handler %s\n", Uuid.c_str());
+    /* Call the function in a derived class destructor to prevent pure virtual function calls
+    StopBackgroundThread();*/
   }
 
   virtual DSDKTypes DeviceType() = 0;
   virtual std::string DeviceTypeStr() = 0;
 
-private:
+  const std::string Uuid;
+  const std::string Host;
+  const uint16_t Port;
+  const uint32_t Serial;
+
+protected:
   void StartBackgroundThread()
   {
     StopBackgroundThread();
@@ -475,11 +499,6 @@ private:
   std::thread BackgroundThread;
   int BackgroundThreadRun = 0;
 
-  const std::string Uuid;
-  const std::string Host;
-  const uint16_t Port;
-  const uint32_t Serial;
-
 private:
   __disallow_copy_and_move(Terminal);
 };
@@ -488,6 +507,11 @@ class _5M : public Terminal
 {
 public:
   using Terminal::Terminal;
+
+  ~_5M()
+  {
+    StopBackgroundThread();
+  }
 
   virtual DSDKTypes DeviceType() override
   {
@@ -504,6 +528,11 @@ class _Quasar : public Terminal
 {
 public:
   using Terminal::Terminal;
+
+  ~_Quasar()
+  {
+    StopBackgroundThread();
+  }
 
   virtual DSDKTypes DeviceType() override
   {

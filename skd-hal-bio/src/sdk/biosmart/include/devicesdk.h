@@ -116,8 +116,8 @@ typedef struct _DSDK_USER_TEMPLATE {
     int size;
     void *data;
     int finger_id;
-/*    int format;
-    int id;*/
+    int format;
+    int id;
 } DSDK_USER_TEMPLATE;
 
 typedef struct _DSDK_USER_ACCESS {
