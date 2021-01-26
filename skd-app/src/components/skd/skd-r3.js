@@ -177,17 +177,24 @@ export default class SkdR3 extends BasicComponent {
       header: 'Обнаружен конфликт',
       body: [
         m('', [
-          m('', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. В случае сохранения изменений эти зоны будут удалены.'),
-          m('', 'Список удаляемых зон:'),
-          m('.overflow-auto-y.mx-2', { style: 'max-height: 640px' }, dialog.zonesToDelete.map(zone => m(
-            '',
-            // zone.id
-            `${zone.id} ${zone.access_points.length
-              ? `(точки прохода: ${zone.access_points
-                .map(zonePointUuid => this.points_.find(point => point.uuid === zonePointUuid).name)
-                .join(', ')})`
-              : ''}`
-          )))
+          m('.mb-4', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. В случае сохранения изменений эти зоны будут удалены.'),
+          m('.font-weight-bold.mb-2', 'Список удаляемых зон:'),
+          m('.overflow-auto-y.mx-2', { style: 'max-height: 640px' }, [
+            m('ul.list-group', dialog.zonesToDelete.map(zone => {
+              const configZone = dialog.conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
+              return m(
+                'li.list-group-item.text-break', m('.d-flex', [
+                  m('strong.mr-4', zone.id),
+                  m('.mr-4', configZone ? configZone.description : 'Отсутствует в конфигурации'),
+                  m('', zone.access_points.length
+                    ? `Точки прохода: ${zone.access_points
+                      .map(zonePointUuid => this.points_.find(point => point.uuid === zonePointUuid).name)
+                      .join(', ')}`
+                    : '')
+                ])
+              )
+            }))
+          ])
         ])
       ]
     })
@@ -202,50 +209,52 @@ export default class SkdR3 extends BasicComponent {
           : m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
       ]),
       m('.card-body', [
-        m(SelectInput, {
-          name: 'Контроллер',
-          model: conn,
-          model_prop: 'controller',
-          options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
-          onchange: () => { conn.config.controller = conn.controller },
-          css_class: 'mb-1'
-        }),
+        m('', [
+          m(SelectInput, {
+            name: 'Контроллер',
+            model: conn,
+            model_prop: 'controller',
+            options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
+            onchange: () => { conn.config.controller = conn.controller },
+            css_class: 'mb-1'
+          }),
 
-        m(TextInput, {
-          name: 'Адрес модуля МС-1',
-          model: conn,
-          model_prop: 'ms1_address',
-          required: true,
-          css_class: 'mb-1',
-          min_length: 1
-        }),
+          m(TextInput, {
+            name: 'Адрес модуля МС-1',
+            model: conn,
+            model_prop: 'ms1_address',
+            required: true,
+            css_class: 'mb-1',
+            min_length: 1
+          }),
 
-        m(SelectInput, {
-          name: 'Скорость шины МС-1',
-          model: conn,
-          model_prop: 'ms1_baud_rate',
-          options: BAUDS.map(baud => ({ name: baud, value: baud })),
-          value_type: 'integer',
-          css_class: 'mb-1',
-        }),
+          m(SelectInput, {
+            name: 'Скорость шины МС-1',
+            model: conn,
+            model_prop: 'ms1_baud_rate',
+            options: BAUDS.map(baud => ({ name: baud, value: baud })),
+            value_type: 'integer',
+            css_class: 'mb-1',
+          }),
 
-        m(FileInput, {
-          model: conn,
-          disabled: !conn.controller,
-          model_prop: 'config_file',
-          css_class: 'mb-4',
-          name: 'Файл конфигурации МС-1',
-          on_change: this.loadConfigFile.bind(this, conn)
-        }),
+          m(FileInput, {
+            model: conn,
+            disabled: !conn.controller,
+            model_prop: 'config_file',
+            css_class: 'mb-4',
+            name: 'Файл конфигурации МС-1',
+            on_change: this.loadConfigFile.bind(this, conn)
+          }),
+        ]),
 
-        m(R3ZonesInput, { zones: conn.zones, points: this.points_ })
+        m(R3ZonesInput, { zones: conn.zones, points: this.points_, connectionModel: conn })
       ])
     ])
   }
 
   componentView() {
-    return m('.container', [
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-3.mb-3.shadow', [
+    return m('', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.sticky-top.bg-light.p-3.mb-3.shadow', [
         this.integration_
           ? m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onSave() } }, [
             m('.mr-2', m(SelectInput, {
@@ -265,12 +274,14 @@ export default class SkdR3 extends BasicComponent {
 
       this.createDeleteZonesDialog(),
 
-      this.integration_
-        ? [
-          this.integration_.connections.map(conn => this.createConnectionCard(conn)),
-          this.createConnectionCard(this.newConn_)
-        ]
-        : null
+      m('.col-10', [
+        this.integration_
+          ? [
+            this.integration_.connections.map(conn => this.createConnectionCard(conn)),
+            this.createConnectionCard(this.newConn_)
+          ]
+          : null
+      ]),
     ])
   }
 }
