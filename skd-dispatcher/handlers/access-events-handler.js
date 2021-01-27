@@ -392,10 +392,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param {string} uuid      - user UUID
    * @param {string} terra     - user territory to set
    * @param {number} timestamp - access timestamp
+   * @param {string} access_point_uuid - access point uuid
    */
-  setUserTerra(uuid, terra, timestamp) {
+  setUserTerra(uuid, terra, timestamp, access_point_uuid) {
     return new Promise((resolve, reject) => {
-      this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, err => {
+      this.mainDb_.hmset(`token:${uuid}:apb`, 'terra', terra, 'ts', timestamp, 'access_point_uuid', access_point_uuid, err => {
         if (err) { reject(new Error(`Error setting user ${uuid} current territory: ${err}`)) }
         else { resolve() }
       })
@@ -631,7 +632,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    await this.setUserTerra(event.user_uuid, event.to, event.timestamp)
+    await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
 
     this.recordEvent(event, true)
   }

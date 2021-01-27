@@ -20,9 +20,9 @@ export default class ProgressBar {
     }
   }
 
-  view() {
+  view(vnode) {
     return m('.progress', { style: 'position: relative' }, [
-      m('.progress-bar', {
+      m(`.progress-bar${vnode.attrs.styleClass || ''}`, {
         role: 'progressbar',
         class: this.progress_ === 100 ? 'bg-success' : 'process',
         style: `width: ${this.progress_}%`

@@ -54,6 +54,10 @@ class StaffList {
     this.confirmDialog_ = null
   }
 
+  oninit() {
+    this.removed_ = false
+  }
+
   oncreate() {
     m.mount(document.getElementById('staff_list_status'), this.status_)
     document.getElementById('fio_search_input').focus()
@@ -95,6 +99,7 @@ class StaffList {
 
   onremove() {
     clearTimeout(this.imageTimer_)
+    this.removed_ = true
   }
 
   async loadStaffCount() {
@@ -384,6 +389,7 @@ class StaffList {
           this.loading_ = true
           if (!this.pages_[1].length) { break }
           for (const employee of this.pages_[1]) {
+            if (this.removed_) { return }
             await employee.delete()
             m.redraw()
           }
@@ -396,6 +402,7 @@ class StaffList {
         for (let page = 1; page < this.pages_.length; ++page) {
           if (!this.pages_[page]) { continue }
           for (const employee of this.pages_[page]) {
+            if (this.removed_) { return }
             if (employee.checked) {
               await employee.delete()
               m.redraw()

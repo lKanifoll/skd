@@ -44,6 +44,8 @@ class CardAdd {
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
     this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
+
+    this.operationSuccess_ = false
   }
 
   async oninit() {
@@ -118,6 +120,7 @@ class CardAdd {
   }
 
   onAddManualCard() {
+    this.operationSuccess_ = false
     if (!this.validate(this.manualCard_, 'manual_card')) {
       return
     }
@@ -132,6 +135,7 @@ class CardAdd {
     this.manualCard_.expire = this.defaultExpire_
     this.manualCard_.comment = this.defaultComment_
     this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
+    this.operationSuccess_ = true
   }
 
   createCardForm(card) {
@@ -366,6 +370,7 @@ class CardAdd {
       ]),
 
       m('.row.mb-4', [
+        this.operationSuccess_ ? m('#operation_success') : null,
         m('.col-lg-4.mb-2', this.createCardForm(this.manualCard_)),
         this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card))),
       ])

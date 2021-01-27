@@ -242,7 +242,7 @@ export default class HomePage {
     ])
   }
 
-  drawAccessChart(element, labels, data, colors, eventsCount, varName) {
+  drawAccessChart(element, labels, data, colors, eventsCount, varName, legend = 'Всего проходов') {
     if (this[varName]) { this[varName].destroy() }
 
     m.render(element, null)
@@ -266,7 +266,7 @@ export default class HomePage {
               display: true,
               fontSize: 16,
               position: 'bottom',
-              text: [`Всего проходов: ${eventsCount}`]
+              text: [`${legend}: ${eventsCount}`]
             },
             scales: { yAxes: [{ ticks: { min: 0, precision: 0 } }] },
             legend: { display: false }
@@ -283,7 +283,7 @@ export default class HomePage {
     const data = []
     const colors = []
 
-    let allCount = 0
+    const allCount = await AccessEventModel.count(new Date(DateTime.local().startOf('week').toMillis()))
     const now = DateTime.local()
     while (cursor < end) {
       const dayEnd = cursor.endOf('day')
@@ -292,12 +292,11 @@ export default class HomePage {
       data.push(count)
       if (now.hasSame(cursor, 'week')) { colors.push('rgba(15, 150, 200, 0.4)') } else { colors.push('rgba(150, 150, 150, 0.4)') }
       cursor = cursor.plus({ days: 1 })
-      allCount += count
     }
 
     const element = document.getElementById('week_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_', 'Проходов за текущую неделю')
   }
 
   async createDayAccessChart() {
@@ -308,7 +307,7 @@ export default class HomePage {
     const colors = []
 
     const now = DateTime.local()
-    let allCount = 0
+    const allCount = await AccessEventModel.count(new Date(DateTime.local().startOf('day').toMillis()))
     while (cursor <= end) {
       const hourEnd = cursor.endOf('hour')
       const count = await AccessEventModel.count(new Date(cursor.toMillis()), new Date(hourEnd.toMillis()))
@@ -316,12 +315,11 @@ export default class HomePage {
       data.push(count)
       if (now.hasSame(cursor, 'day')) { colors.push('rgba(15, 150, 200, 0.4)') } else { colors.push('rgba(150, 150, 150, 0.4)') }
       cursor = cursor.plus({ hours: 1 })
-      allCount += count
     }
 
     const element = document.getElementById('day_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, colors, allCount, 'dayChart_')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'dayChart_', 'Проходов за сегодня')
   }
 
   view() {

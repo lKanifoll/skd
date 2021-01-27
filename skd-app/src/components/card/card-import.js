@@ -613,7 +613,6 @@ class CardImport extends BasicComponent {
             // Extra privileges
             CardModel.EXT_PRIVILEGES.length ? m('.mb-4', [
               m(CheckListInput, {
-
                 name: this.params_.ext_privileges.display_name,
                 options: CardModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description })),
                 model: this.params_.ext_privileges,
@@ -728,7 +727,7 @@ class CardImport extends BasicComponent {
     return m('card_import', [
       m('#card_import_status'),
       // header
-      m('nav.navbar.navbar-ligth.bg-light.mb-4.shadow', [
+      m('nav.navbar.navbar-light.bg-light.mb-4.shadow', [
         m('form.form-inline.mt-2', { onsubmit: event => { event.preventDefault(); this.onUpload() } }, [
 
           // Select format

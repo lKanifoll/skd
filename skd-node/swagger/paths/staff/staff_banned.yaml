@@ -1,6 +1,6 @@
 get:
   tags:
-    - 'staff banned'
+    - staff
   description: Returns staff page
   parameters: []
   responses:

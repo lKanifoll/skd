@@ -2,7 +2,6 @@
   "name": "skd-app",
   "version": "1.19.1",
   "description": "",
-  "private": true,
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "webpack --config webpack.dev.js --watch",

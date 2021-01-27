@@ -22,8 +22,8 @@ properties:
     type: string
   code:
     type: integer
-    min: 10
-    max: 99
+    minimum: 10
+    maximum: 99
   sensor_type:
     type: string
     enum: [NC, NO]
