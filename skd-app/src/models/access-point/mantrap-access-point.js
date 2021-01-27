@@ -14,10 +14,15 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
       this.data_.side_b_card_box_sensor = ''
       this.data_.card_box_type = 'taking'
     }
+
+    this.data_.access_confirmed_relay = this.data_.access_confirmed_relay || ''
   }
 
   /** @type {string} */
   get side_inner_reader() { return this.data_.side_inner_reader }
+
+  /** @type {string} */
+  get access_confirmed_relay() { return this.data_.access_confirmed_relay }
 
   /** @type {string} */
   get side_inner_open_sensor() { return this.data_.side_inner_open_sensor }
@@ -41,6 +46,9 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
 
   /** @type {string} */
   set side_inner_reader(value) { this.data_.side_inner_reader = value }
+
+  /** @type {string} */
+  set access_confirmed_relay(value) { this.data_.access_confirmed_relay = value }
 
   /** @type {string} */
   set side_inner_open_sensor(value) { this.data_.side_inner_open_sensor = value }
