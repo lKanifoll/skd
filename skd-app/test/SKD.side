@@ -2,7 +2,7 @@
   "id": "e7e3b4cc-46d5-4b89-8df0-44dd11ff71ad",
   "version": "2.0",
   "name": "SKD",
-  "url": "https://172.16.29.107/#!/",
+  "url": "https://172.16.29.57:5000/#!/",
   "tests": [{
     "id": "355c89dd-9d97-4bbc-a1b6-a9dec45fb46d",
     "name": "Добавление сотрудника",
@@ -4021,7 +4021,7 @@
       "id": "a15675c6-501d-43c8-996a-f4e3d11c5b4b",
       "comment": "",
       "command": "click",
-      "target": "linkText=100002 уровень 1: Добавлена admin 15.01.2021",
+      "target": "css=#cards_select_dropdown_menu .dropdown-item:nth-child(1)",
       "targets": [
         ["linkText=100002 уровень 1: Добавлена admin 15.01.2021", "linkText"],
         ["css=#cards_select_dropdown_menu > .dropdown-item:nth-child(4)", "css:finder"],
