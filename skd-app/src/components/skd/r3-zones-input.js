@@ -1,4 +1,6 @@
 import m from 'mithril'
+import genUuid from 'uuid/v1'
+
 // import NumberInput from '../common/controls/number-input'
 // import TextInput from '../common/controls/text-input'
 
@@ -15,6 +17,7 @@ export default class R3ZonesInput {
     this.dragPoint_ = null
     this.pointsMap_ = new Map()
     this.dragging_ = null
+    this.uuid_ = genUuid()
   }
 
   oninit(vnode) {
@@ -101,14 +104,14 @@ export default class R3ZonesInput {
       }
     }
 
-    return m('.card.shadow-sm.mb-2', {
+    return m(`.card.shadow-sm.mb-2#zone${zone.id}`, {
       style,
       ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
       ondragleave: () => { this.dragging_ = null },
       ondrop: this.onDropPoint.bind(this, zone)
     }, [
       m('.card-body.d-flex', {
-        style: 'cursor:pointer;',
+        style: `cursor:pointer;${this.dragging_ ? 'pointer-events: none;' : ''}`,
       }, [
         m('.d-flex.flex-column.justify-content-start.w-25.pr-3.mr-1', [
           m('strong', zone.id),
@@ -255,7 +258,9 @@ export default class R3ZonesInput {
           key: point.uuid,
           draggable: true,
           style: 'cursor: move;',
-          ondrag: () => { this.dragPoint_ = point.uuid },
+          onmousedown: event => { if (event.button === 0) { this.dragPoint_ = point.uuid } },
+          onmouseup: () => { this.dragPoint_ = null },
+          // ondrag: () => { this.dragPoint_ = point.uuid },
           ondragend: () => { this.dragPoint_ = null }
         }, m('.d-flex.align-items-center', m('i.fas.fa-ellipsis-v'), m('.mx-3', point.name))))),
       ])
