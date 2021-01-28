@@ -1,6 +1,4 @@
 import m from 'mithril'
-import genUuid from 'uuid/v1'
-
 // import NumberInput from '../common/controls/number-input'
 // import TextInput from '../common/controls/text-input'
 
@@ -17,7 +15,6 @@ export default class R3ZonesInput {
     this.dragPoint_ = null
     this.pointsMap_ = new Map()
     this.dragging_ = null
-    this.uuid_ = genUuid()
   }
 
   oninit(vnode) {
@@ -98,20 +95,21 @@ export default class R3ZonesInput {
     const configZone = conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
 
     if (this.dragPoint_) {
-      style = 'border-style: dashed; border-width: 6px;'
+      // style = 'border-style: dashed; border-width: 6px;'
       if (this.dragging_ === zone.id) {
-        style = `${style} ${zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7;' : 'background-color:#c3e6cb;'}`
+        style = zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7;' : 'background-color:#c3e6cb;'
       }
     }
 
-    return m(`.card.shadow-sm.mb-2#zone${zone.id}`, {
+    return m('.card.shadow-sm.mb-2', {
       style,
+      key: `zone${zone.id}`,
       ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
       ondragleave: () => { this.dragging_ = null },
       ondrop: this.onDropPoint.bind(this, zone)
     }, [
-      m('.card-body.d-flex', {
-        style: `cursor:pointer;${this.dragging_ ? 'pointer-events: none;' : ''}`,
+      m('.card-body.d-flex.rounded', {
+        style: `cursor:pointer; padding: 1rem; border: 6px dashed transparent;${this.dragPoint_ ? 'pointer-events: none; border-color: rgb(108,117,125, .4);' : ''}`,
       }, [
         m('.d-flex.flex-column.justify-content-start.w-25.pr-3.mr-1', [
           m('strong', zone.id),
@@ -285,8 +283,16 @@ export default class R3ZonesInput {
   view() {
     return m('', [
       m('.btn-group.w-100.mb-2', [
-        m('button.btn.btn-outline-primary.w-50', { class: this.zonesTab_ ? 'active' : '', onclick: this.onZonesTab.bind(this) }, 'Распределение точек по зонам'),
-        m('button.btn.btn-outline-primary.w-50', { class: !this.zonesTab_ ? 'active' : '', onclick: this.onPointsTab.bind(this) }, 'Распределение зон по точкам')
+        m('button.btn.btn-outline-primary.w-50', {
+          class: this.zonesTab_ ? 'active' : '',
+          style: 'border-right-color: #006FE6;',
+          onclick: this.onZonesTab.bind(this)
+        }, 'Распределение точек по зонам'),
+        m('button.btn.btn-outline-primary.w-50', {
+          class: !this.zonesTab_ ? 'active' : '',
+          style: 'border-left-color: #006FE6;',
+          onclick: this.onPointsTab.bind(this)
+        }, 'Распределение зон по точкам')
       ]),
       // m('ul.nav.nav-pills.nav-justified.mb-2', [
       //   m('li.nav-item', m('a.nav-link', { class: this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onZonesTab.bind(this) }, 'Распределение точек по зонам')),

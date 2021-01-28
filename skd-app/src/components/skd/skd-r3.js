@@ -27,6 +27,7 @@ export default class SkdR3 extends BasicComponent {
     this.deleteZonesDialog_ = {
       shown: false,
       conn: null,
+      mergedZones: [],
       zonesToDelete: [] // [{ id: 1, access_points: [] }, ...]
     }
   }
@@ -87,18 +88,23 @@ export default class SkdR3 extends BasicComponent {
   }
 
   loadConfigFile(conn) {
+    debugger
     if (!conn.config_file) { return }
     const reader = new FileReader()
 
     reader.onload = event => {
       try {
         const configuration = JSON.parse(event.target.result)
+        console.log('configuration', configuration)
 
         if (configuration.sec_zones?.length) {
           // merge existing and imorting zones
           if (conn.zones.length) {
-            const mergingZones = conn.zones
+            const mergingZones = [...conn.zones]
+            // const mergingZones = conn.zones
             const zonesToDelete = []
+
+            console.log(mergingZones)
 
             configuration.sec_zones.forEach(importingZone => {
               if (conn.zones.every(existingZone => existingZone.id !== importingZone.address)) {
@@ -106,6 +112,8 @@ export default class SkdR3 extends BasicComponent {
                 mergingZones.push({ id: importingZone.address, access_points: [] })
               }
             })
+
+            console.log(conn)
 
             conn.zones.forEach(existingZone => {
               if (configuration.sec_zones.every(importingZone => existingZone.id !== importingZone.address)) {
@@ -117,11 +125,14 @@ export default class SkdR3 extends BasicComponent {
             if (zonesToDelete.length) {
               const dialog = this.deleteZonesDialog_
               dialog.conn = conn
+              dialog.mergedZones = mergingZones
               dialog.zonesToDelete = zonesToDelete
               dialog.shown = true
               m.redraw()
+              return
             } else {
-              this.sortZones(conn, mergingZones)
+              conn.zones = this.sortZones(mergingZones)
+              m.redraw()
             }
           } else {
             conn.zones = configuration.sec_zones.map(importingZone => ({ id: importingZone.address, access_points: [] }))
@@ -139,16 +150,16 @@ export default class SkdR3 extends BasicComponent {
     reader.readAsText(conn.config_file)
   }
 
-  sortZones(conn, zones) {
-    zones.sort((a, b) => {
+  sortZones(zones) {
+    return zones.sort((a, b) => {
       // not sure there are only nums
       if (a.id > b.id) { return 1 }
       if (a.id < b.id) { return -1 }
       return 0
     })
 
-    conn.zones = zones
-    m.redraw()
+    // conn.zones = zones
+    // m.redraw()
   }
 
   closeDeleteZonesDialog() {
@@ -157,6 +168,8 @@ export default class SkdR3 extends BasicComponent {
     dialog.shown = false
     dialog.conn = null
     dialog.zonesToDelete = []
+    dialog.mergedZones = []
+    m.redraw()
   }
 
   createDeleteZonesDialog() {
@@ -165,11 +178,19 @@ export default class SkdR3 extends BasicComponent {
     if (!dialog.shown) { return null }
 
     const confirmCb = () => {
-      const newZones = dialog.conn.zones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
-      this.sortZones(dialog.conn, newZones)
+      const newZones = dialog.mergedZones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
+      dialog.conn.zones = this.sortZones(newZones)
+      this.closeDeleteZonesDialog()
+      // const reader = new FileReader()
+      // reader.readAsText(conn.config_file)
+    }
+    const cancelCb = () => {
+      const conn = dialog.conn
+      const config = this.configsMap_.get(conn.controller)
+
+      if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config }
       this.closeDeleteZonesDialog()
     }
-    const cancelCb = () => { this.closeDeleteZonesDialog() }
 
     return m(CustomDialog, {
       confirmCb,
