@@ -108,7 +108,7 @@ class AccessPointReader {
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
-      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
+      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay', 'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                     'side_b_remote_button']; break
