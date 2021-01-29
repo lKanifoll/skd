@@ -93,6 +93,8 @@ export default class R3ZonesInput {
     let style = ''
     const conn = this.connectionModel_
     const configZone = conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
+    // console.log('zone', zone)
+    // console.log('conn.config?.configuration', conn.config?.configuration)
 
     if (this.dragPoint_) {
       // style = 'border-style: dashed; border-width: 6px;'

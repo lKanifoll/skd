@@ -27,6 +27,7 @@ export default class SkdR3 extends BasicComponent {
     this.deleteZonesDialog_ = {
       shown: false,
       conn: null,
+      configuration: null,
       mergedZones: [],
       zonesToDelete: [] // [{ id: 1, access_points: [] }, ...]
     }
@@ -88,66 +89,66 @@ export default class SkdR3 extends BasicComponent {
   }
 
   loadConfigFile(conn) {
-    debugger
     if (!conn.config_file) { return }
     const reader = new FileReader()
+
+    reader.readAsText(conn.config_file)
 
     reader.onload = event => {
       try {
         const configuration = JSON.parse(event.target.result)
-        console.log('configuration', configuration)
 
         if (configuration.sec_zones?.length) {
-          // merge existing and imorting zones
           if (conn.zones.length) {
-            const mergingZones = [...conn.zones]
-            // const mergingZones = conn.zones
-            const zonesToDelete = []
-
-            console.log(mergingZones)
-
-            configuration.sec_zones.forEach(importingZone => {
-              if (conn.zones.every(existingZone => existingZone.id !== importingZone.address)) {
-                // add new zone
-                mergingZones.push({ id: importingZone.address, access_points: [] })
-              }
-            })
-
-            console.log(conn)
-
-            conn.zones.forEach(existingZone => {
-              if (configuration.sec_zones.every(importingZone => existingZone.id !== importingZone.address)) {
-                // zone to ask to delete
-                zonesToDelete.push(existingZone)
-              }
-            })
-
-            if (zonesToDelete.length) {
-              const dialog = this.deleteZonesDialog_
-              dialog.conn = conn
-              dialog.mergedZones = mergingZones
-              dialog.zonesToDelete = zonesToDelete
-              dialog.shown = true
-              m.redraw()
-              return
-            } else {
-              conn.zones = this.sortZones(mergingZones)
-              m.redraw()
-            }
+            // merge existing and imorting zones
+            this.mergeConfigurations(conn, configuration)
           } else {
             conn.zones = configuration.sec_zones.map(importingZone => ({ id: importingZone.address, access_points: [] }))
+            conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
             m.redraw()
           }
+        } else {
+          conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
         }
-
-        conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
       } catch (err) {
         conn.config = null
+        this.status_.error = 'Ошибка загрузки файла конфигурации: Неверный формат файла'
         this.onError(err, 'Ошибка загрузки файла конфигурации: Неверный формат файла')
       }
     }
+  }
 
-    reader.readAsText(conn.config_file)
+  mergeConfigurations(conn, configuration) {
+    const mergingZones = [...conn.zones]
+    const zonesToDelete = []
+
+    configuration.sec_zones.forEach(importingZone => {
+      if (conn.zones.every(existingZone => existingZone.id !== importingZone.address)) {
+        // add new zone
+        mergingZones.push({ id: importingZone.address, access_points: [] })
+      }
+    })
+
+    conn.zones.forEach(existingZone => {
+      if (configuration.sec_zones.every(importingZone => existingZone.id !== importingZone.address)) {
+        // zone to ask to delete
+        zonesToDelete.push(existingZone)
+      }
+    })
+
+    if (zonesToDelete.length) {
+      const dialog = this.deleteZonesDialog_
+      dialog.conn = conn
+      dialog.mergedZones = mergingZones
+      dialog.zonesToDelete = zonesToDelete
+      dialog.shown = true
+      dialog.configuration = configuration
+      m.redraw()
+    } else {
+      conn.zones = this.sortZones(mergingZones)
+      conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
+      m.redraw()
+    }
   }
 
   sortZones(zones) {
@@ -157,9 +158,6 @@ export default class SkdR3 extends BasicComponent {
       if (a.id < b.id) { return -1 }
       return 0
     })
-
-    // conn.zones = zones
-    // m.redraw()
   }
 
   closeDeleteZonesDialog() {
@@ -169,6 +167,7 @@ export default class SkdR3 extends BasicComponent {
     dialog.conn = null
     dialog.zonesToDelete = []
     dialog.mergedZones = []
+    dialog.configuration = null
     m.redraw()
   }
 
@@ -178,17 +177,26 @@ export default class SkdR3 extends BasicComponent {
     if (!dialog.shown) { return null }
 
     const confirmCb = () => {
+      const conn = dialog.conn
       const newZones = dialog.mergedZones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
-      dialog.conn.zones = this.sortZones(newZones)
+
+      conn.zones = this.sortZones(newZones)
+      conn.config = new R3ConfigModel({ controller: conn.controller, configuration: dialog.configuration })
       this.closeDeleteZonesDialog()
-      // const reader = new FileReader()
-      // reader.readAsText(conn.config_file)
     }
     const cancelCb = () => {
+      // debugger
       const conn = dialog.conn
+      // TODO разумно ли искать по uuid контроллера
       const config = this.configsMap_.get(conn.controller)
 
-      if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config }
+      // console.log(this.integration_)
+      // conn.config_file = { name: 'Файл загружен' }
+      if (config) { conn.config_file = { name: 'Файл загружен' } } else {
+      // if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config } else {
+        conn.config_file = {}
+      }
+
       this.closeDeleteZonesDialog()
     }
 
@@ -264,7 +272,8 @@ export default class SkdR3 extends BasicComponent {
             model_prop: 'config_file',
             css_class: 'mb-4',
             name: 'Файл конфигурации МС-1',
-            on_change: this.loadConfigFile.bind(this, conn)
+            on_change: this.loadConfigFile.bind(this, conn),
+            uploadSameFile: true
           }),
         ]),
 
@@ -292,6 +301,8 @@ export default class SkdR3 extends BasicComponent {
           ])
           : m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar
+
+      m('#r3_integration_status'),
 
       this.createDeleteZonesDialog(),
 
