@@ -9,6 +9,7 @@ import SelectInput from '../common/controls/select-input'
 import VpnMemberModel from '../../models/vpn-members'
 import R3ZonesInput from './r3-zones-input'
 import R3ConfigModel from '../../models/r3/r3-config'
+import CustomDialog from '../common/custom-dialog'
 
 const BAUDS = [9600, 19200, 38400, 57600, 115200]
 
@@ -23,6 +24,13 @@ export default class SkdR3 extends BasicComponent {
     this.controllers_ = []
     this.newConn_ = new R3ConnectionModel()
     this.configsMap_ = new Map()
+    this.deleteZonesDialog_ = {
+      shown: false,
+      conn: null,
+      configuration: null,
+      mergedZones: [],
+      zonesToDelete: [] // [{ id: 1, access_points: [] }, ...]
+    }
   }
 
   oninit(vnode) {
@@ -82,18 +90,160 @@ export default class SkdR3 extends BasicComponent {
 
   loadConfigFile(conn) {
     if (!conn.config_file) { return }
-
     const reader = new FileReader()
+
+    reader.readAsText(conn.config_file)
+
     reader.onload = event => {
       try {
-        conn.config = new R3ConfigModel({ controller: conn.controller, configuration: JSON.parse(event.target.result) })
+        const configuration = JSON.parse(event.target.result)
+
+        if (configuration.sec_zones?.length) {
+          if (conn.zones.length) {
+            // merge existing and imorting zones
+            this.mergeConfigurations(conn, configuration)
+          } else {
+            conn.zones = configuration.sec_zones.map(importingZone => ({ id: importingZone.address, access_points: [] }))
+            conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
+            m.redraw()
+          }
+        } else {
+          conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
+        }
       } catch (err) {
         conn.config = null
+        this.status_.error = 'Ошибка загрузки файла конфигурации: Неверный формат файла'
         this.onError(err, 'Ошибка загрузки файла конфигурации: Неверный формат файла')
       }
     }
+  }
 
-    reader.readAsText(conn.config_file)
+  mergeConfigurations(conn, configuration) {
+    const mergingZones = [...conn.zones]
+    const zonesToDelete = []
+
+    configuration.sec_zones.forEach(importingZone => {
+      if (conn.zones.every(existingZone => existingZone.id !== importingZone.address)) {
+        // add new zone
+        mergingZones.push({ id: importingZone.address, access_points: [] })
+      }
+    })
+
+    conn.zones.forEach(existingZone => {
+      if (configuration.sec_zones.every(importingZone => existingZone.id !== importingZone.address)) {
+        // zone to ask to delete
+        zonesToDelete.push(existingZone)
+      }
+    })
+
+    if (zonesToDelete.length) {
+      const dialog = this.deleteZonesDialog_
+      dialog.conn = conn
+      dialog.mergedZones = mergingZones
+      dialog.zonesToDelete = zonesToDelete
+      dialog.shown = true
+      dialog.configuration = configuration
+      m.redraw()
+    } else {
+      conn.zones = this.sortZones(mergingZones)
+      conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
+      m.redraw()
+    }
+  }
+
+  sortZones(zones) {
+    return zones.sort((a, b) => {
+      // not sure there are only nums
+      if (a.id > b.id) { return 1 }
+      if (a.id < b.id) { return -1 }
+      return 0
+    })
+  }
+
+  closeDeleteZonesDialog() {
+    const dialog = this.deleteZonesDialog_
+
+    dialog.shown = false
+    dialog.conn = null
+    dialog.zonesToDelete = []
+    dialog.mergedZones = []
+    dialog.configuration = null
+    m.redraw()
+  }
+
+  createDeleteZonesDialog() {
+    const dialog = this.deleteZonesDialog_
+
+    if (!dialog.shown) { return null }
+
+    const addExtraZones = () => {
+      const conn = dialog.conn
+
+      conn.zones = this.sortZones(dialog.mergedZones)
+      conn.config = new R3ConfigModel({ controller: conn.controller, configuration: dialog.configuration })
+      this.closeDeleteZonesDialog()
+    }
+    const removeExtraZones = () => {
+      const conn = dialog.conn
+      const newZones = dialog.mergedZones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
+
+      conn.zones = this.sortZones(newZones)
+      conn.config = new R3ConfigModel({ controller: conn.controller, configuration: dialog.configuration })
+      this.closeDeleteZonesDialog()
+    }
+    const cancelCb = () => {
+      const conn = dialog.conn
+      const config = this.configsMap_.get(conn.controller)
+
+      if (config) { conn.config_file = { name: 'Файл загружен' } } else {
+        conn.config_file = {}
+      }
+
+      this.closeDeleteZonesDialog()
+    }
+
+    return m(CustomDialog, {
+      showConfirmBtn: false,
+      showCancelBtn: false,
+      cancelCb,
+      header: 'Обнаружен конфликт',
+      body: [
+        m('', [
+          m('.mb-4', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. Что сделать c ними в случае сохранения изменений?'),
+          m('.font-weight-bold.mb-2', 'Отсутствующие в конфигурации зоны:'),
+          m('.overflow-auto-y.mx-2', { style: 'max-height: 640px' }, [
+            m('ul.list-group', dialog.zonesToDelete.map(zone => {
+              const configZone = dialog.conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
+              return m(
+                'li.list-group-item.text-break', m('.d-flex', [
+                  m('strong.mr-4', zone.id),
+                  m('.mr-4', configZone ? configZone.description : 'Отсутствует в конфигурации'),
+                  m('', zone.access_points.length
+                    ? `Точки прохода: ${zone.access_points
+                      .map(zonePointUuid => this.points_.find(point => point.uuid === zonePointUuid).name)
+                      .join(', ')}`
+                    : '')
+                ])
+              )
+            }))
+          ])
+        ])
+      ],
+      footer: [
+        m('button.btn.btn-outline-secondary.ml-2', {
+          type: 'button',
+          onclick: () => cancelCb(),
+        }, 'Отмена'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          onclick: () => removeExtraZones(),
+        }, 'Убрать'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          onclick: () => addExtraZones(),
+        }, 'Добавить')
+      ]
+    })
   }
 
   createConnectionCard(conn, idx) {
@@ -105,50 +255,53 @@ export default class SkdR3 extends BasicComponent {
           : m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
       ]),
       m('.card-body', [
-        m(SelectInput, {
-          name: 'Контроллер',
-          model: conn,
-          model_prop: 'controller',
-          options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
-          onchange: () => { conn.config.controller = conn.controller },
-          css_class: 'mb-1'
-        }),
+        m('', [
+          m(SelectInput, {
+            name: 'Контроллер',
+            model: conn,
+            model_prop: 'controller',
+            options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
+            onchange: () => { conn.config.controller = conn.controller },
+            css_class: 'mb-1'
+          }),
 
-        m(TextInput, {
-          name: 'Адрес модуля МС-1',
-          model: conn,
-          model_prop: 'ms1_address',
-          required: true,
-          css_class: 'mb-1',
-          min_length: 1
-        }),
+          m(TextInput, {
+            name: 'Адрес модуля МС-1',
+            model: conn,
+            model_prop: 'ms1_address',
+            required: true,
+            css_class: 'mb-1',
+            min_length: 1
+          }),
 
-        m(SelectInput, {
-          name: 'Скорость шины МС-1',
-          model: conn,
-          model_prop: 'ms1_baud_rate',
-          options: BAUDS.map(baud => ({ name: baud, value: baud })),
-          value_type: 'integer',
-          css_class: 'mb-1',
-        }),
+          m(SelectInput, {
+            name: 'Скорость шины МС-1',
+            model: conn,
+            model_prop: 'ms1_baud_rate',
+            options: BAUDS.map(baud => ({ name: baud, value: baud })),
+            value_type: 'integer',
+            css_class: 'mb-1',
+          }),
 
-        m(FileInput, {
-          model: conn,
-          disabled: !conn.controller,
-          model_prop: 'config_file',
-          css_class: 'mb-4',
-          name: 'Файл конфигурации МС-1',
-          on_change: this.loadConfigFile.bind(this, conn)
-        }),
+          m(FileInput, {
+            model: conn,
+            disabled: !conn.controller,
+            model_prop: 'config_file',
+            css_class: 'mb-4',
+            name: 'Файл конфигурации МС-1',
+            on_change: this.loadConfigFile.bind(this, conn),
+            uploadSameFile: true
+          }),
+        ]),
 
-        m(R3ZonesInput, { zones: conn.zones, points: this.points_ })
+        m(R3ZonesInput, { zones: conn.zones, points: this.points_, connectionModel: conn })
       ])
     ])
   }
 
   componentView() {
-    return m('.container', [
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.p-3.mb-3.shadow', [
+    return m('', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.sticky-top.bg-light.p-3.mb-3.shadow', [
         this.integration_
           ? m('form.form-inline', { onsubmit: event => { event.preventDefault(); this.onSave() } }, [
             m('.mr-2', m(SelectInput, {
@@ -166,12 +319,18 @@ export default class SkdR3 extends BasicComponent {
           : m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar
 
-      this.integration_
-        ? [
-          this.integration_.connections.map(conn => this.createConnectionCard(conn)),
-          this.createConnectionCard(this.newConn_)
-        ]
-        : null
+      m('#r3_integration_status'),
+
+      this.createDeleteZonesDialog(),
+
+      m('.col-10', [
+        this.integration_
+          ? [
+            this.integration_.connections.map(conn => this.createConnectionCard(conn)),
+            this.createConnectionCard(this.newConn_)
+          ]
+          : null
+      ]),
     ])
   }
 }
