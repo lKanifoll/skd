@@ -59,11 +59,10 @@ export default class DeviceSearch {
       .then(res => {
         this.search_ = res.status === 'STARTED'
         if (this.search_) {
-          this.if1_ = res.if1 || { start_addr: null, stop_addr: null }
+          this.if1_ = res.if1 || { progress: 0, start_addr: null, stop_addr: null }
           this.useIf1_ = !!res.if1
-          this.if2_ = res.if2 || { start_addr: null, stop_addr: null }
+          this.if2_ = res.if2 || { progress: 0, start_addr: null, stop_addr: null }
           this.useIf2_ = !!res.if2
-          this.progress_search_ = this.if1_.progress || 0
         } else {
           this.onSearchStopped()
         }
@@ -345,8 +344,17 @@ export default class DeviceSearch {
       ]),
       m('.col-md-4.col-xl-auto.my-2', this.createAddrSelect(iface, 'start_addr', 'Начальный адрес', this.search_ || !this[flag])),
       m('.col-md-4.col-xl-auto.my-2', this.createAddrSelect(iface, 'stop_addr', 'Конечный адрес', this.search_ || !this[flag])),
-      this.createBaudRateSelect(id)
+      this.createBaudRateSelect(id),
+      this.createProgressBar(iface.progress)
     ])
+  }
+
+  createProgressBar(pgrogress_val) {
+    return m('.col-xl', this.search_
+      ? m('.progress.mt-xl-3', [
+        m('.progress-bar.process.bg-success', { role: 'progressbar', style: `width: ${pgrogress_val}%` })
+      ])
+      : null)
   }
 
   createSearchBtn() {
@@ -473,11 +481,6 @@ export default class DeviceSearch {
             m('li.list-group-item', this.createInterfaceForm(2))
           ]),
           m('.card-footer', [
-            m('.row', m('.col-12', this.search_
-              ? m('.progress.mb-4', [
-                m('.progress-bar.progress.bg-success', { role: 'progressbar', style: `width: ${this.progress_search_}%` })
-              ])
-              : null)),
             this.createSearchBtn(),
             m('button.btn.btn-outline-danger.my-2#stop_btn', {
               onclick: () => { this.stopSearch() },
