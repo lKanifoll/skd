@@ -39,6 +39,7 @@ export default class DeviceSearch {
     this.controller_ = ''
 
     this.status_ = new Status()
+    this.progress_search_ = 0
 
     this.onClick_ = event => {
       if (this.selectedRow_ !== null && event.target.closest('[device_table]') === null) {
@@ -62,6 +63,7 @@ export default class DeviceSearch {
           this.useIf1_ = !!res.if1
           this.if2_ = res.if2 || { start_addr: null, stop_addr: null }
           this.useIf2_ = !!res.if2
+          this.progress_search_ = this.if1_.progress || 0
         } else {
           this.onSearchStopped()
         }
