@@ -165,7 +165,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
         name: 'Реле подтверждения прохода',
         model: this.point_,
         model_prop: 'access_confirmed_relay',
-        options: this.locks_.filter(lock => !this.controller_ || this.controller_ === lock.controller).map(lock => ({ value: lock.id, name: lock.description })),
+        options: [{ value: '', name: '' }, ...this.locks_.filter(lock => !this.controller_ || this.controller_ === lock.controller).map(lock => ({ value: lock.id, name: lock.description }))],
         onchange: (_model, value) => { this.onConfirmRelayInput(value) },
         css_class: 'mb-1'
       }),

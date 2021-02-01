@@ -341,7 +341,7 @@ export default class DeviceList {
             id: `${subdev.id}_error_status`,
             readonly: true,
             class: statusClass,
-            value: (typeof subdev.error_status !== 'undefined') ? subdev.error_status || 'Не работает' : 'Работает'
+            value: subdev.error_status || 'Работает'
           })),
         ])
       }), // subdevices
