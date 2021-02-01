@@ -176,7 +176,14 @@ export default class SkdR3 extends BasicComponent {
 
     if (!dialog.shown) { return null }
 
-    const confirmCb = () => {
+    const addExtraZones = () => {
+      const conn = dialog.conn
+
+      conn.zones = this.sortZones(dialog.mergedZones)
+      conn.config = new R3ConfigModel({ controller: conn.controller, configuration: dialog.configuration })
+      this.closeDeleteZonesDialog()
+    }
+    const removeExtraZones = () => {
       const conn = dialog.conn
       const newZones = dialog.mergedZones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
 
@@ -185,15 +192,10 @@ export default class SkdR3 extends BasicComponent {
       this.closeDeleteZonesDialog()
     }
     const cancelCb = () => {
-      // debugger
       const conn = dialog.conn
-      // TODO разумно ли искать по uuid контроллера
       const config = this.configsMap_.get(conn.controller)
 
-      // console.log(this.integration_)
-      // conn.config_file = { name: 'Файл загружен' }
       if (config) { conn.config_file = { name: 'Файл загружен' } } else {
-      // if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config } else {
         conn.config_file = {}
       }
 
@@ -201,13 +203,14 @@ export default class SkdR3 extends BasicComponent {
     }
 
     return m(CustomDialog, {
-      confirmCb,
+      showConfirmBtn: false,
+      showCancelBtn: false,
       cancelCb,
       header: 'Обнаружен конфликт',
       body: [
         m('', [
-          m('.mb-4', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. В случае сохранения изменений эти зоны будут удалены.'),
-          m('.font-weight-bold.mb-2', 'Список удаляемых зон:'),
+          m('.mb-4', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. Что сделать c ними в случае сохранения изменений?'),
+          m('.font-weight-bold.mb-2', 'Отсутствующие в конфигурации зоны:'),
           m('.overflow-auto-y.mx-2', { style: 'max-height: 640px' }, [
             m('ul.list-group', dialog.zonesToDelete.map(zone => {
               const configZone = dialog.conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
@@ -225,6 +228,20 @@ export default class SkdR3 extends BasicComponent {
             }))
           ])
         ])
+      ],
+      footer: [
+        m('button.btn.btn-outline-secondary.ml-2', {
+          type: 'button',
+          onclick: () => cancelCb(),
+        }, 'Отмена'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          onclick: () => removeExtraZones(),
+        }, 'Убрать'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          onclick: () => addExtraZones(),
+        }, 'Добавить')
       ]
     })
   }

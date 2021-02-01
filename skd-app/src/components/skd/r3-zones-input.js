@@ -8,10 +8,6 @@ export default class R3ZonesInput {
     this.zones_ = []
     this.points_ = []
     this.newZone_ = 1
-    // this.newZone_ = {
-    //   id: 1,
-    //   description: ''
-    // }
     this.dragPoint_ = null
     this.pointsMap_ = new Map()
     this.dragging_ = null
@@ -93,11 +89,8 @@ export default class R3ZonesInput {
     let style = ''
     const conn = this.connectionModel_
     const configZone = conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
-    // console.log('zone', zone)
-    // console.log('conn.config?.configuration', conn.config?.configuration)
 
     if (this.dragPoint_) {
-      // style = 'border-style: dashed; border-width: 6px;'
       if (this.dragging_ === zone.id) {
         style = zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7;' : 'background-color:#c3e6cb;'
       }
@@ -116,9 +109,6 @@ export default class R3ZonesInput {
         m('.d-flex.flex-column.justify-content-start.w-25.pr-3.mr-1', [
           m('strong', zone.id),
           m('.overflow-auto.font-size-13.text-break.mb-2', configZone ? configZone.description : 'Отсутствует в конфигурации'),
-          // configZones
-          //   ? m('.overflow-auto.font-size-13.text-break.mb-2', configZone ? configZone.description : 'Отсутствует в конфигурации')
-          //   : null,
           m('button.btn.btn-sm.btn-outline-danger.mb-2', {
             type: 'button',
             onclick: () => this.zones_.splice(idx, 1)
@@ -135,59 +125,6 @@ export default class R3ZonesInput {
         ])
       ])
     ])
-
-    // return m('.card.shadow-sm.mb-2', {
-    //   style,
-    //   ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-    //   ondragleave: () => { this.dragging_ = null },
-    //   ondrop: this.onDropPoint.bind(this, zone)
-    // }, [
-    //   m('.card-header.d-flex.justify-content-between.align-items-center', [
-    //     m('.d-flex', [
-    //       m('strong', zone.id),
-    //       m('.mx-2', 'Description')
-    //     ]),
-    //     m('button.btn.btn-sm.btn-outline-danger', {
-    //       type: 'button',
-    //       onclick: () => this.zones_.splice(idx, 1)
-    //     }, m('i.far.fa-trash-alt'))
-    //   ]),
-    //   m('.card-body', {
-    //     style: 'cursor:pointer;',
-    //   }, m('ul.list-group.mb-2', [
-    //     zone.access_points.map(point => m('li.list-group-item', {
-    //       key: point,
-    //       style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
-    //       ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-    //     }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
-    //       onclick: () => { zone.access_points = zone.access_points.filter(item => item !== point) }
-    //     }, m('i.fa.fa-times'))))),
-    //   ]))
-    // ])
-
-    // return m('.row.pt-2.px-2.mb-2', {
-    //   style,
-    //   ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-    //   ondragleave: () => { this.dragging_ = null },
-    //   ondrop: this.onDropPoint.bind(this, zone)
-    // }, [
-    //   m('.col-lg-2.d-flex.align-items-center.justify-content-center', m('strong', zone.id)),
-    //   m('.col-lg-8', {
-    //     style: 'cursor:pointer;',
-    //   }, m('ul.list-group.mb-2', [
-    //     zone.access_points.map(point => m('li.list-group-item', {
-    //       key: point,
-    //       style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
-    //       ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-    //     }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
-    //       onclick: () => { zone.access_points = zone.access_points.filter(item => item !== point) }
-    //     }, m('i.fa.fa-times'))))),
-    //   ])),
-    //   m('.col-lg-2.d-flex.align-items-stretch.text-center', m('button.btn.btn-sm.btn-outline-danger.mb-2', {
-    //     type: 'button',
-    //     onclick: () => this.zones_.splice(idx, 1)
-    //   }, m('i.far.fa-trash-alt')))
-    // ])
   }
 
   onNewZone() {
@@ -222,19 +159,7 @@ export default class R3ZonesInput {
       m('.w-50.mr-3', [
         m('.mb-2', { style: this.zones_.length ? `display: block; max-height: ${mheight_L}; overflow: hidden auto` : 'display: none' }, this.zones_.map(this.createZoneInput.bind(this))),
         m('.input-group', [
-        // m('.d-inline-flex.w-100', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
-          // m(NumberInput, {
-          //   required: true,
-          //   model: this.newZone_,
-          //   model_prop: 'id'
-          // }),
-          // m(TextInput, {
-          //   required: false,
-          //   model: this.newZone_,
-          //   model_prop: 'description',
-          //   placeholder: 'Описание'
-          // })
           m('input.form-control', {
             type: 'text',
             value: this.newZone_,
@@ -296,10 +221,6 @@ export default class R3ZonesInput {
           onclick: this.onPointsTab.bind(this)
         }, 'Распределение зон по точкам')
       ]),
-      // m('ul.nav.nav-pills.nav-justified.mb-2', [
-      //   m('li.nav-item', m('a.nav-link', { class: this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onZonesTab.bind(this) }, 'Распределение точек по зонам')),
-      //   m('li.nav-item', m('a.nav-link', { class: !this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onPointsTab.bind(this) }, 'Распределение зон по точкам'))
-      // ]),
 
       this.zonesTab_ ? this.createZonesTab() : this.createPointsTab()
     ])
