@@ -120,7 +120,7 @@ class CustomDialog {
         vnode.attrs.header
           ? m('.card-header.d-flex.justify-content-between.align-items-center.bg-white.px-4.pt-4', [
             // this.header_,
-            m('.h5  .font-weight-bold', vnode.attrs.header),
+            m('.h5.font-weight-bold', vnode.attrs.header),
             showCancelCross
               ? m('button.btn.custom-close-cross.ml-4', { onclick: () => this.handleCancel(vnode) }, m('i.fas.fa-times'))
               : null,
