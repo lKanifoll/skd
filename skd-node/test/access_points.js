@@ -238,7 +238,8 @@ const testMantrapPoint = {
   side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card',
-  side_inner_identification_method: 'card_or_pin'
+  side_inner_identification_method: 'card_or_pin',
+  access_confirmed_relay: ''
 }
 
 const updateMantrapPoint = {
@@ -267,7 +268,8 @@ const updateMantrapPoint = {
   side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card_and_pin',
-  side_inner_identification_method: 'card_or_pin'
+  side_inner_identification_method: 'card_or_pin',
+  access_confirmed_relay: ''
 }
 
 const testBoxPoint = {
