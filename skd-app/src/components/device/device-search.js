@@ -473,6 +473,11 @@ export default class DeviceSearch {
             m('li.list-group-item', this.createInterfaceForm(2))
           ]),
           m('.card-footer', [
+            m('.row', m('.col-12', this.search_
+              ? m('.progress.mb-4', [
+                m('.progress-bar.progress.bg-success', { role: 'progressbar', style: `width: ${this.progress_search_}%` })
+              ])
+              : null)),
             this.createSearchBtn(),
             m('button.btn.btn-outline-danger.my-2#stop_btn', {
               onclick: () => { this.stopSearch() },
