@@ -79,6 +79,7 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_reader'),
       redis.call('hget', key, 'side_b_reader'),
       redis.call('hget', key, 'side_inner_reader'),
+      redis.call('hget', key, 'access_confirmed_relay'),
       redis.call('hget', key, 'side_a_lock'),
       redis.call('hget', key, 'side_b_lock'),
       redis.call('hget', key, 'side_a_open_sensor'),

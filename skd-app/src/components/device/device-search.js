@@ -39,6 +39,7 @@ export default class DeviceSearch {
     this.controller_ = ''
 
     this.status_ = new Status()
+    this.progress_search_ = 0
 
     this.onClick_ = event => {
       if (this.selectedRow_ !== null && event.target.closest('[device_table]') === null) {
@@ -58,9 +59,9 @@ export default class DeviceSearch {
       .then(res => {
         this.search_ = res.status === 'STARTED'
         if (this.search_) {
-          this.if1_ = res.if1 || { start_addr: null, stop_addr: null }
+          this.if1_ = res.if1 || { progress: 0, start_addr: null, stop_addr: null }
           this.useIf1_ = !!res.if1
-          this.if2_ = res.if2 || { start_addr: null, stop_addr: null }
+          this.if2_ = res.if2 || { progress: 0, start_addr: null, stop_addr: null }
           this.useIf2_ = !!res.if2
         } else {
           this.onSearchStopped()
@@ -343,8 +344,17 @@ export default class DeviceSearch {
       ]),
       m('.col-md-4.col-xl-auto.my-2', this.createAddrSelect(iface, 'start_addr', 'Начальный адрес', this.search_ || !this[flag])),
       m('.col-md-4.col-xl-auto.my-2', this.createAddrSelect(iface, 'stop_addr', 'Конечный адрес', this.search_ || !this[flag])),
-      this.createBaudRateSelect(id)
+      this.createBaudRateSelect(id),
+      this.createProgressBar(iface.progress)
     ])
+  }
+
+  createProgressBar(pgrogress_val) {
+    return m('.col-xl', this.search_
+      ? m('.progress.mt-xl-3', [
+        m('.progress-bar.process.bg-success', { role: 'progressbar', style: `width: ${pgrogress_val}%` })
+      ])
+      : null)
   }
 
   createSearchBtn() {

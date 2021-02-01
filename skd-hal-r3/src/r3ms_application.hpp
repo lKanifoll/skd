@@ -457,7 +457,7 @@ protected:
 
         R3ms::Packet newPacket = DelayedCommands.List[address].front();
         newPacket.CtrlPrms().SeqNo = packet.CtrlPrms().SeqNo;
-        DelayedCommands.List[address].pop_back();
+        DelayedCommands.List[address].pop_front();
 
         LastSeqNo = newPacket.CtrlPrms().SeqNo;
         return ExternalWriterCallback(newPacket);

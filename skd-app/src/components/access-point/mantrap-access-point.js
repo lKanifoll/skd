@@ -1,5 +1,6 @@
 import m from 'mithril'
 import TurnstileAccessPoint from './turnstile-access-point'
+import SelectInput from '../common/controls/select-input'
 
 export default class MantrapAccessPoint extends TurnstileAccessPoint {
   constructor(vnode) {
@@ -34,7 +35,17 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
   onLockInupt(side, event) {
     super.onLockInupt(side, event)
     const value = event.target.value
-    if (value && this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
+    if (!value) { return }
+    if (this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
+    if (this.point_.access_confirmed_relay === value) { this.point_.access_confirmed_relay = '' }
+  }
+
+  onConfirmRelayInput(value) {
+    if (!value) { return }
+
+    if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
+    if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' }
+    if (this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
   }
 
   onOpenSensorInput(side, event) {
@@ -149,6 +160,16 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
       m('.card-title.mt-2', m('span.text-muted', 'Внутри кабинки')),
       this.createReader('side_inner'),
       this.createOpenSensor('side_inner'),
+
+      m(SelectInput, {
+        name: 'Реле подтверждения прохода',
+        model: this.point_,
+        model_prop: 'access_confirmed_relay',
+        options: [{ value: '', name: '' }, ...this.locks_.filter(lock => !this.controller_ || this.controller_ === lock.controller).map(lock => ({ value: lock.id, name: lock.description }))],
+        onchange: (_model, value) => { this.onConfirmRelayInput(value) },
+        css_class: 'mb-1'
+      }),
+
       this.createIdentificationMethod('side_inner'),
 
       m('h6.card-title.mt-3', 'Сторона B'),

@@ -631,6 +631,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         this.log_.error(`Script detach-card.lua was not found!`)
       }
     }
+    event.detached_card = event.card_code
 
     await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
 

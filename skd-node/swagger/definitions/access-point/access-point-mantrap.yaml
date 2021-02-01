@@ -7,6 +7,7 @@ required:
   - state
   - side_a_reader
   - side_inner_reader
+  - access_confirmed_relay
   - side_b_reader
   - side_a_terra
   - side_b_terra
@@ -46,6 +47,8 @@ properties:
   side_a_reader:
     $ref: '#/subdevice'
   side_inner_reader:
+    $ref: '#/subdevice'
+  access_confirmed_relay:
     $ref: '#/subdevice'
   side_b_reader:
     $ref: '#/subdevice'
