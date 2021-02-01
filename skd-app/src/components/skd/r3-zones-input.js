@@ -1,4 +1,6 @@
 import m from 'mithril'
+// import NumberInput from '../common/controls/number-input'
+// import TextInput from '../common/controls/text-input'
 
 export default class R3ZonesInput {
   constructor() {
@@ -14,6 +16,7 @@ export default class R3ZonesInput {
   oninit(vnode) {
     this.zones_ = vnode.attrs.zones || []
     this.points_ = vnode.attrs.points || []
+    this.connectionModel_ = vnode.attrs.connectionModel || []
 
     this.points_.sort((a, b) => {
       if (a.name < b.name) { return -1 }
@@ -84,32 +87,43 @@ export default class R3ZonesInput {
 
   createZoneInput(zone, idx) {
     let style = ''
-    if (this.dragging_ === zone.id && this.dragPoint_) {
-      style = zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7' : 'background-color:#c3e6cb'
+    const conn = this.connectionModel_
+    const configZone = conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
+
+    if (this.dragPoint_) {
+      if (this.dragging_ === zone.id) {
+        style = zone.access_points.some(item => item === this.dragPoint_) ? 'background-color:#f1b0b7;' : 'background-color:#c3e6cb;'
+      }
     }
 
-    return m('.row.pt-2.px-2.mb-2', {
+    return m('.card.shadow-sm.mb-2', {
       style,
+      key: `zone${zone.id}`,
       ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
       ondragleave: () => { this.dragging_ = null },
       ondrop: this.onDropPoint.bind(this, zone)
     }, [
-      m('.col-lg-2.d-flex.align-items-center.justify-content-center', m('strong', zone.id)),
-      m('.col-lg-8', {
-        style: 'cursor:pointer;',
-      }, m('ul.list-group.mb-2', [
-        zone.access_points.map(point => m('li.list-group-item', {
-          key: point,
-          style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
-          ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-        }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
-          onclick: () => { zone.access_points = zone.access_points.filter(item => item !== point) }
-        }, m('i.fa.fa-times'))))),
-      ])),
-      m('.col-lg-2.d-flex.align-items-stretch.text-center', m('button.btn.btn-sm.btn-outline-danger.mb-2', {
-        type: 'button',
-        onclick: () => this.zones_.splice(idx, 1)
-      }, m('i.far.fa-trash-alt')))
+      m('.card-body.d-flex.rounded', {
+        style: `cursor:pointer; padding: 1rem; border: 6px dashed transparent;${this.dragPoint_ ? 'pointer-events: none; border-color: rgb(108,117,125, .4);' : ''}`,
+      }, [
+        m('.d-flex.flex-column.justify-content-start.w-25.pr-3.mr-1', [
+          m('strong', zone.id),
+          m('.overflow-auto.font-size-13.text-break.mb-2', configZone ? configZone.description : 'Отсутствует в конфигурации'),
+          m('button.btn.btn-sm.btn-outline-danger.mb-2', {
+            type: 'button',
+            onclick: () => this.zones_.splice(idx, 1)
+          }, m('i.far.fa-trash-alt'))
+        ]),
+        m('ul.list-group.w-75.mb-2', [
+          zone.access_points.map(point => m('li.list-group-item', {
+            key: point,
+            style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
+            ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
+          }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
+            onclick: () => { zone.access_points = zone.access_points.filter(item => item !== point) }
+          }, m('i.fa.fa-times'))))),
+        ])
+      ])
     ])
   }
 
@@ -141,8 +155,8 @@ export default class R3ZonesInput {
       mheight_L = '298px'
       mheight_R = '344px'
     }
-    return m('.row.mt-2', [
-      m('.col-lg-6', [
+    return m('.d-flex.mt-2', [
+      m('.w-50.mr-3', [
         m('.mb-2', { style: this.zones_.length ? `display: block; max-height: ${mheight_L}; overflow: hidden auto` : 'display: none' }, this.zones_.map(this.createZoneInput.bind(this))),
         m('.input-group', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
@@ -152,18 +166,28 @@ export default class R3ZonesInput {
             oninput: event => this.onNewZoneInput(event)
           })
         ])
-      ]), // col
+      ]),
 
-      m('.col-lg-6', {
+      (this.zones_.length && this.pointsMap_.size)
+        ? m('.d-flex.flex-column.align-items-center', [
+          m('.border-secondary.flex-fill', { style: 'border: 1px solid; width: 0; opacity: .4' }),
+          m('', { style: 'opacity: .6' }, m('i.fas.fa-long-arrow-alt-left')),
+          m('.border-secondary.flex-fill', { style: 'border: 1px solid; width: 0; opacity: .4' }),
+        ])
+        : null,
+
+      m('.w-50.ml-3', {
         style: `max-height: ${mheight_R}; overflow: hidden auto`
       }, [
         m('ul.list-group', this.points_.map(point => m('li.list-group-item', {
           key: point.uuid,
           draggable: true,
-          style: 'cursor: pointer;',
-          ondrag: () => { this.dragPoint_ = point.uuid },
+          style: 'cursor: move;',
+          onmousedown: event => { if (event.button === 0) { this.dragPoint_ = point.uuid } },
+          onmouseup: () => { this.dragPoint_ = null },
+          // ondrag: () => { this.dragPoint_ = point.uuid },
           ondragend: () => { this.dragPoint_ = null }
-        }, point.name))),
+        }, m('.d-flex.align-items-center', m('i.fas.fa-ellipsis-v'), m('.mx-3', point.name))))),
       ])
     ])
   }
@@ -185,9 +209,17 @@ export default class R3ZonesInput {
 
   view() {
     return m('', [
-      m('ul.nav.nav-pills.nav-justified.mb-2', [
-        m('li.nav-item', m('a.nav-link', { class: this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onZonesTab.bind(this) }, 'Распределение точек по зонам')),
-        m('li.nav-item', m('a.nav-link', { class: !this.zonesTab_ ? 'active' : '', href: '#', onclick: this.onPointsTab.bind(this) }, 'Распределение зон по точкам'))
+      m('.btn-group.w-100.mb-2', [
+        m('button.btn.btn-outline-primary.w-50', {
+          class: this.zonesTab_ ? 'active' : '',
+          style: 'border-right-color: #006FE6;',
+          onclick: this.onZonesTab.bind(this)
+        }, 'Распределение точек по зонам'),
+        m('button.btn.btn-outline-primary.w-50', {
+          class: !this.zonesTab_ ? 'active' : '',
+          style: 'border-left-color: #006FE6;',
+          onclick: this.onPointsTab.bind(this)
+        }, 'Распределение зон по точкам')
       ]),
 
       this.zonesTab_ ? this.createZonesTab() : this.createPointsTab()
