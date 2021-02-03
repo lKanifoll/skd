@@ -6,6 +6,7 @@ export default class DropdownInputSearch {
   constructor() {
     this.optVal_ = ''
     this.optTitle_ = ''
+    this.optSegregation_ = ''
     this.initList_ = []
     this.optionsList_ = []
     this.searchValue_ = ''
@@ -31,11 +32,12 @@ export default class DropdownInputSearch {
   oninit(vnode) {
     this.optVal_ = vnode.attrs.val_cell || ''
     this.optTitle_ = vnode.attrs.title_cell || ''
+    this.optSegregation_ = vnode.attrs.segregate_cell || ''
     this.initList_ = vnode.attrs.optionsList || []
     if (this.optVal_ && this.optTitle_) {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_] })) : []
+      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_], segr: this.optSegregation_ ? item[this.optSegregation_] : 0 })) : []
     } else {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item })) : []
+      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item, segr: 0 })) : []
     }
 
     this.maxShowItems_ = this.onWindowResize()
@@ -213,7 +215,7 @@ export default class DropdownInputSearch {
               values,
               (this.funcMode_.multiselect && (this.filtered_.length > 0 && this.value_.length > 0)) ? m('.mb-2') : null,
               (!this.funcMode_.multiselect)
-                ? this.filtered_.map(item => this.drawItemSingle(item))
+                ? this.filtered_.map((item, idx) => { if (idx > 0 && this.filtered_[idx].segr !== this.filtered_[idx - 1].segr) { return m('hr.my-1') } return this.drawItemSingle(item) })
                 : this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
             ]),
             (this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mt-0') : null,
