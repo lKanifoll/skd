@@ -113,7 +113,7 @@ public:
     }
   }
 
-  template <typename __Fn> void KEYS(const std::string& pattern, __Fn fn)
+  void KEYS(const std::string& pattern, auto fn)
   {
     redisReply* rReply = nullptr;
     try
@@ -140,7 +140,7 @@ public:
     }
   }
 
-  template <typename __Fn> void HGETALL(const std::string& key, __Fn fn)
+  void HGETALL(const std::string& key, auto fn)
   {
     redisReply* rReply = nullptr;
     try
@@ -168,7 +168,7 @@ public:
     }
   }
 
-  template <typename __Fn> void LRANGE(const std::string& key, int start, int stop, __Fn fn)
+  void LRANGE(const std::string& key, int start, int stop, auto fn)
   {
     redisReply* rReply = nullptr;
     try
@@ -207,6 +207,56 @@ public:
         throw std::runtime_error(rReply->str);
 
       out = std::string(rReply->str, rReply->len);
+
+      freeReplyObject(rReply);
+    }
+    catch (std::exception& e)
+    {
+      if (rReply)
+        freeReplyObject(rReply);
+      throw;
+    }
+
+    return out;
+  }
+
+  std::string HGET(const std::string& var, const std::string& key)
+  {
+    std::string out;
+    redisReply* rReply = nullptr;
+    try
+    {
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(Context, "HGET %s %s", var.c_str(), key.c_str()))))
+        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
+      if (REDIS_REPLY_ERROR == rReply->type)
+        throw std::runtime_error(rReply->str);
+
+      out = std::string(rReply->str, rReply->len);
+
+      freeReplyObject(rReply);
+    }
+    catch (std::exception& e)
+    {
+      if (rReply)
+        freeReplyObject(rReply);
+      throw;
+    }
+
+    return out;
+  }
+
+  long long LLEN(const std::string& key)
+  {
+    long long out = 0;
+    redisReply* rReply = nullptr;
+    try
+    {
+      if (!(rReply = reinterpret_cast<redisReply*>(redisCommand(Context, "LLEN %s", key.c_str()))))
+        throw std::runtime_error("can't execute redis command: " + std::string(strerror(errno)));
+      if (REDIS_REPLY_ERROR == rReply->type)
+        throw std::runtime_error(rReply->str);
+
+      out = rReply->integer;
 
       freeReplyObject(rReply);
     }
