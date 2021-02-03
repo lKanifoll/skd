@@ -61,6 +61,7 @@ class AbstractAccessPoint {
     this.locks_ = (vnode.attrs.locks || []).filter(checkDevice)
 
     this.extParams_ = vnode.attrs.ext_params
+    this.extParams_.descriptions.sort((dsc1, dsc2) => dsc1.sectionID - dsc2.sectionID)
     this.usedExtParams_ = this.point_.getUsedExtParams(this.extParams_)
     this.unusedExtParams_ = []
     this.extParams_.descriptions.forEach(dsc => {
@@ -542,6 +543,7 @@ class AbstractAccessPoint {
                 this.unusedExtParams_ = this.unusedExtParams_.filter(item => item.name !== this.selectedExtParam_)
                 this.usedExtParams_.push(param)
                 this.selectedExtParam_ = ''
+                this.usedExtParams_.sort((dsc1, dsc2) => dsc1.sectionID - dsc2.sectionID)
               }
             }
           }, m('i.fa.fa-plus'))),
