@@ -19,6 +19,16 @@
 namespace Biosmart
 {
 
+DSDKTypes Terminal::DeviceType()
+{
+  throw std::runtime_error("pure virtual function DeviceType() called");
+}
+
+std::string Terminal::DeviceTypeStr()
+{
+  throw std::runtime_error("pure virtual function DeviceTypeStr() called");
+}
+
 void Terminal::BackgroundProcess()
 {
   /* This function is called in a thread from the class constructor.
@@ -151,6 +161,11 @@ void Terminal::BackgroundProcess()
 
       hdev.SyncTime();
 
+      /*if (hdev.Reset()) {
+        Message(ml::error, "RESET failed\n");
+        std::this_thread::sleep_for(std::chrono::seconds(10));
+      }*/
+
       auto sysparams = hdev.GetSystemParamaters();
       /*if (!sysparams.empty())
       {
@@ -160,7 +175,7 @@ void Terminal::BackgroundProcess()
         }
       }*/
 
-      hdev.SetSystemParamaters({{PROXE_SYS_KEY_IDENT_MODE, 0}});
+      // hdev.SetSystemParamaters({{PROXE_SYS_KEY_IDENT_MODE, 0}});
 
       Message(ml::info, "Configuration is complete [%s]\n", Uuid.c_str());
 
@@ -208,7 +223,7 @@ void Terminal::BackgroundProcess()
               if (bio.empty())
               {
                 sendReply("ERROR");
-                Message(ml::info, "Biometric templates does not scanned (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
+                Message(ml::info, "Biometric templates were not scanned (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
                         bio.FingerId, bio.Quality);
               }
               else if (bio.Quality < 85)
@@ -555,7 +570,7 @@ void Terminal::BackgroundProcess()
                       }
 
                       biosmartUser.uid = biosmartCardCode;
-                      biosmartUser.card = biosmartCardCode << 1;
+                      biosmartUser.card = biosmartCardCode;
                       biosmartUsers.emplace_back(biosmartUser, biometrics);
 
                       Message(ml::debug, "[%03u%%] User %s %s is selected\n", progressIndicator(),
