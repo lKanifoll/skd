@@ -63,6 +63,7 @@ class AbstractAccessPoint {
 
     this.extParams_ = vnode.attrs.ext_params
     this.extParams_.descriptions.sort((dsc1, dsc2) => dsc1.sectionID - dsc2.sectionID)
+    this.extParamsTitle_ = vnode.attrs.ext_params_title
     this.usedExtParams_ = this.point_.getUsedExtParams(this.extParams_)
     this.unusedExtParams_ = []
     this.extParams_.descriptions.forEach(dsc => {
@@ -577,17 +578,25 @@ class AbstractAccessPoint {
       ])
     })
 
-    if (this.unusedExtParams_.length && !this.selectedExtParam_) {
-      this.selectedExtParam_ = this.unusedExtParams_[0].name
+    let ind = -1, cur_val = []
+
+    if (this.unusedExtParams_.length) {
+      if (this.selectedExtParam_) {
+        ind = this.unusedExtParams_.findIndex(param => param.name === this.selectedExtParam_)
+      } else {
+        ind = 0
+        this.selectedExtParam_ = this.unusedExtParams_[0].name
+      }
     }
 
-    let ind = this.unusedExtParams_.findIndex(param => param.name === this.selectedExtParam_)
-    ind = ind > -1 ? ind : 0
-    let v = this.unusedExtParams_[ind].default_value
-    if (typeof this.unusedExtParams_[ind].default_value === 'boolean') { v = v ? 'Да' : 'Нет' }
-    if (typeof this.unusedExtParams_[ind].default_value === 'string') { v = `"${v}"` }
-
-    const cur_val = [{ value: this.unusedExtParams_[ind].name, title: `${this.unusedExtParams_[ind].description} (по умолчанию: ${v})` }]
+    if (ind > -1) {
+      let v = this.unusedExtParams_[ind].default_value
+      if (typeof this.unusedExtParams_[ind].default_value === 'boolean') { v = v ? 'Да' : 'Нет' }
+      if (typeof this.unusedExtParams_[ind].default_value === 'string') { v = `"${v}"` }
+      cur_val = [{ value: this.unusedExtParams_[ind].name, title: `${this.unusedExtParams_[ind].description} (по умолчанию: ${v})` }]
+    } else {
+      cur_val = [{ value: '', title: '' }]
+    }
 
     return m('.mt-2', [
       m('button.btn.btn-link.btn-block.text-dark', {
@@ -663,6 +672,7 @@ class AbstractAccessPoint {
             val_cell: 'value',
             title_cell: 'title',
             segregate_cell: 'sectionID',
+            title_group: this.extParamsTitle_,
             filter_dropdown: false,
             optionsList: this.unusedExtParams_.map(param => {
               let value = param.default_value
@@ -675,30 +685,6 @@ class AbstractAccessPoint {
               this.selectedExtParam_ = value[0].val
             },
           }),
-          // m(DropdownInputSearch, {
-          //   val_cell: 'value',
-          //   title_cell: 'title',
-          //   optionsList: this.unusedExtParams_.map(param => {
-          //     let value = param.default_value
-          //     if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
-          //     if (typeof param.default_value === 'string') { value = `"${value}"` }
-          //     return { value: param.name, title: `${param.description} (по умолчанию: ${value})` }
-          //   }),
-          //   current_value: this.selectedExtParam_,
-          //   // search_value: this[prop.search_value],
-          //   // func_mode_: prop.func_mode,
-          //   // input_label_: prop.label,
-          //   on_input_cb: () => {
-          //     // this[prop.search_value] = value
-          //     // if (prop.funcSearch && this[prop.search_value]) {
-          //     //   this[prop.funcSearch]()
-          //     // }
-          //   },
-          //   on_input_cb_2: () => {
-          //     // this[prop.filterName] = value
-          //   },
-          //   accept_new_values: false
-          // }),
 
           // m('select.custom-select', {
           //   value: this.selectedExtParam_,
