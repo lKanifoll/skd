@@ -569,12 +569,12 @@ class AbstractAccessPoint {
   createExtParamsInputs_cust() {
     jquery(`#${this.point_.uuid}_ext_collapse_cust`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_cust_ctl`), [
-        m('i.fa.fa-angle-double-up'), ' Дополнительные параметры (cust) ', m('i.fa.fa-angle-double-up')
+        m('i.fa.fa-angle-double-up'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-up')
       ])
     })
     jquery(`#${this.point_.uuid}_ext_collapse_cust`).on('hide.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_cust_ctl`), [
-        m('i.fa.fa-angle-double-down'), ' Дополнительные параметры (cust) ', m('i.fa.fa-angle-double-down')
+        m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')
       ])
     })
 
@@ -607,7 +607,7 @@ class AbstractAccessPoint {
         'aria-controls': `${this.point_.uuid}_ext_collapse_cust`,
         'aria-expanded': 'false',
         onclick: () => { jquery(`#${this.point_.uuid}_ext_collapse_cust`).collapse('toggle') }
-      }, m('i.fa.fa-angle-double-down'), ' Дополнительные параметры (cust) ', m('i.fa.fa-angle-double-down')),
+      }, m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')),
       m(`.collapse#${this.point_.uuid}_ext_collapse_cust`, [
         // Used ext parameters
         this.usedExtParams_.map(dsc => {

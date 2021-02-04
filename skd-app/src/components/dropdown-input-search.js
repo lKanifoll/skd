@@ -144,8 +144,8 @@ export default class DropdownInputSearch {
 
   drawSegregate(id_section) {
     if (this.titleGroup_.length > 0) {
-      if (id_section === 0) { return m('h6.dropdown-header', this.titleGroup_[id_section]) }
-      return [m('.dropdown-divider'), m('h6.dropdown-header', this.titleGroup_[id_section])]
+      if (id_section === 0) { return m('h6.dropdown-header.light-style', this.titleGroup_[id_section]) }
+      return [m('.dropdown-divider.mb-0'), m('h6.dropdown-header.light-style', this.titleGroup_[id_section])]
     }
     return m('.dropdown-divider')
   }
