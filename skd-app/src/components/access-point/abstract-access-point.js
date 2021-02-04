@@ -618,6 +618,7 @@ class AbstractAccessPoint {
               onclick: () => {
                 this.point_.removeExtParam(dsc.name)
                 this.unusedExtParams_.push(dsc)
+                this.unusedExtParams_.sort((dsc1, dsc2) => dsc1.sectionID - dsc2.sectionID)
                 this.usedExtParams_ = this.usedExtParams_.filter(item => item.name !== dsc.name)
               }
             }, m('i.fas.fa-trash-alt'))),
