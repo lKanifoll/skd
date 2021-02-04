@@ -5,6 +5,13 @@
 @import '_skd-directories';
 @import '_list-group';
 
+.flex-full-width {
+  display: flex;
+  & > .dropdown.multifunc {
+    flex-grow: 1;
+  }  
+}
+
 .dropdown.multifunc {
 
   .dropdown-item label {width: 100%}
