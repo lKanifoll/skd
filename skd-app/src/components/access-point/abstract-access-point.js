@@ -654,9 +654,10 @@ class AbstractAccessPoint {
           ])
         }),
         // Unused ext parameters select
-        m('.input-group.mt-2', [
+        m('.input-group.mt-2.flex-full-width', [
           m('.input-group-prepend', m('button.btn.btn-outline-success', {
             type: 'button',
+            disabled: this.unusedExtParams_.length === 0,
             onclick: () => {
               if (this.selectedExtParam_) {
                 const param = this.unusedExtParams_.find(item => item.name === this.selectedExtParam_)
@@ -684,20 +685,7 @@ class AbstractAccessPoint {
             on_input_cb_2: value => {
               this.selectedExtParam_ = value[0].val
             },
-          }),
-
-          // m('select.custom-select', {
-          //   value: this.selectedExtParam_,
-          //   onchange: m.withAttr('value', value => { this.selectedExtParam_ = value })
-          // }, [
-          //   m('option', { value: '', selected: !this.selectedExtParam_ }, ''),
-          //   this.unusedExtParams_.map(param => {
-          //     let value = param.default_value
-          //     if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
-          //     if (typeof param.default_value === 'string') { value = `"${value}"` }
-          //     return m('option', { value: param.name, selected: this.selectedExtParam_ === param.name }, `${param.description} (по умолчанию: ${value})`)
-          //   })
-          // ])
+          })
         ])
       ])
     ])
