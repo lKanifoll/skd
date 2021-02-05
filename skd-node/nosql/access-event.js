@@ -41,6 +41,16 @@ class AccessEventModel extends EventModel
       { reason: 'TEMPORARY ACCESS', type: 'EXECUTED', description: 'Совершён проход по временному пропуску'},
       { reason: 'EXTERNAL RESOLUTION', type: 'EXECUTED', description: 'Совершён проход по разрешению внешней системы' },
 
+      { reason: 'ACCESS POINT', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход через личную точку прохода' },
+      { reason: 'ACCESS PROFILE', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по профилю доступа' },
+      { reason: 'PIN CODE', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по пин коду точки прохода' },
+      { reason: 'BUTTON PRESSED', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по нажатию кнопки' },
+      { reason: 'REMOTE BUTTON PRESSED', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по нажатию кнопки удалённого открытия' },
+      { reason: 'ACCESS POINT UNBLOCKED', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход через разблокированную точку прохода' },
+      { reason: 'DURESS PIN CODE', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по пин коду под принуждением' },
+      { reason: 'TEMPORARY ACCESS', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по временному пропуску'},
+      { reason: 'EXTERNAL RESOLUTION', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по разрешению внешней системы' },
+
       { reason: 'ACCESS POINT', type: 'UNEXECUTED', description: 'Несовершённый проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'UNEXECUTED', description: 'Несовершённый проход по профилю доступа' },
       { reason: 'PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду точки прохода' },
