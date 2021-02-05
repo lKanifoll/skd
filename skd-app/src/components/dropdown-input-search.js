@@ -8,6 +8,8 @@ export default class DropdownInputSearch {
     this.optTitle_ = ''
     this.initList_ = []
     this.optionsList_ = []
+    this.optSegregation_ = ''
+    this.titleGroup_ = []
     this.searchValue_ = ''
     this.value_ = []
     this.filtered_ = []
@@ -33,10 +35,12 @@ export default class DropdownInputSearch {
     this.optTitle_ = vnode.attrs.title_cell || ''
     this.initList_ = vnode.attrs.optionsList || []
     if (this.optVal_ && this.optTitle_) {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_] })) : []
+      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_], segr: this.optSegregation_ ? item[this.optSegregation_] : 0 })) : []
     } else {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item })) : []
+      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item, segr: 0 })) : []
     }
+    this.optSegregation_ = vnode.attrs.segregate_cell || ''
+    this.titleGroup_ = vnode.attrs.title_group || []
 
     this.maxShowItems_ = this.onWindowResize()
     if (this.optionsList_.length > this.maxShowItems_) {
@@ -138,6 +142,14 @@ export default class DropdownInputSearch {
     this.filtered_ = this.filtered_.filter(item => (this.value_ || '').findIndex(it => it.title === item.title) === -1)
   }
 
+  drawSegregate(id_section) {
+    if (this.titleGroup_.length > 0) {
+      if (id_section === 0) { return m('h6.dropdown-header.light-style', this.titleGroup_[id_section]) }
+      return [m('.dropdown-divider.mb-0'), m('h6.dropdown-header.light-style', this.titleGroup_[id_section])]
+    }
+    return m('.dropdown-divider')
+  }
+
   drawItemSingle(item, selected = false) {
     return m('a.dropdown-item[href=#]', {
       onclick: event => {
@@ -176,9 +188,9 @@ export default class DropdownInputSearch {
   view() {
     let values = null
     if (this.value_.length > 0) {
-      values = (!this.funcMode_.multiselect)
-        ? this.value_.map(val => this.drawItemSingle(val, true))
-        : this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+      values = (this.funcMode_.multiselect)
+        ? this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+        : null
     }
 
     return m(`.dropdown.multifunc#dropdown${this.id_}`, [
@@ -211,9 +223,13 @@ export default class DropdownInputSearch {
 
             m('div', { style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : '' }, [
               values,
-              (this.funcMode_.multiselect && (this.filtered_.length > 0 && this.value_.length > 0)) ? m('.mb-2') : null,
+              (this.funcMode_.multiselect && values && values.length > 0) ? m('.dropdown-divider') : null,
               (!this.funcMode_.multiselect)
-                ? this.filtered_.map(item => this.drawItemSingle(item))
+                ? this.filtered_.map((item, idx) => {
+                  const item_selected = (this.value_[0].value === item.val)
+                  if ((idx === 0 && this.titleGroup_.length > 0) || (idx > 0 && this.filtered_[idx].segr !== this.filtered_[idx - 1].segr)) { return [this.drawSegregate(item.segr), this.drawItemSingle(item, item_selected)] }
+                  return this.drawItemSingle(item, item_selected)
+                })
                 : this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
             ]),
             (this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mt-0') : null,

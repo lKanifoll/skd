@@ -45,6 +45,7 @@ export default class AccessPointList {
     this.inputs_ = []
     this.locks_ = []
     this.apExtParams_ = new ApExtParams()
+    this.extParamsTitle_ = []
     this.floors_ = []
     this.filterFloor_ = null
     this.buildings_ = []
@@ -193,6 +194,10 @@ export default class AccessPointList {
         if (lprDevices?.length) { this.license_plate_recognition_devices_ = lprDevices }
 
         this.loading_ = false
+        return ApExtParams.load_sections()
+      })
+      .then((titles) => {
+        this.extParamsTitle_ = titles
         m.redraw()
       })
       .catch(err => {
@@ -292,6 +297,7 @@ export default class AccessPointList {
                   zones_dir: this.zonesDir_,
                   buildings_dir: this.buildingsDir_,
                   ext_params: this.apExtParams_,
+                  ext_params_title: this.extParamsTitle_,
                   controllers: this.controllers_,
                   license_plate_recognition_devices: this.license_plate_recognition_devices_,
                   on_clone_callback: newPoint => { this.newPoint_ = newPoint; this.selectedPoint_ = newPoint.uuid; m.redraw() },
@@ -344,6 +350,7 @@ export default class AccessPointList {
                 zones_dir: this.zonesDir_,
                 buildings_dir: this.buildingsDir_,
                 ext_params: this.apExtParams_,
+                ext_params_title: this.extParamsTitle_,
                 controllers: this.controllers_,
                 license_plate_recognition_devices: this.license_plate_recognition_devices_
               }))

@@ -1,0 +1,30 @@
+.flex-full-width {
+    display: flex;
+    & > .dropdown.multifunc {
+      flex-grow: 1;
+    }  
+  }
+  
+.dropdown.multifunc {
+
+    .dropdown-item label {width: 100%}
+
+    .badge {
+        font-size: 1rem; font-weight: normal;
+        & + .badge {
+        margin-left: 2px;
+        }
+    }
+    .badge-more {
+        position: absolute;
+        top: 0; right: 0; bottom: 0;
+        padding: 6px 10px 6px 20px;
+        background: linear-gradient(to right, rgba(255,255,255,0) 0, rgba(255,255,255,1) 15px)
+    }
+
+    .dropdown-header {
+        &.light-style {
+            background: #e9ecef;
+        }
+    }
+}
