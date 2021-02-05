@@ -46,7 +46,7 @@ export default class SkdR3 extends BasicComponent {
       })
       .then(res => {
         this.controllers_.push(...res.members.map(item => item.serial))
-        this.newConn_.controller = res.self
+        this.newConn_.controller = ''
 
         // If deleted controllers have setups
         this.integration_.connections.forEach(conn => {
@@ -83,9 +83,23 @@ export default class SkdR3 extends BasicComponent {
     this.saving_ = false
   }
 
-  onAddConnection() {
+  onAddConnection(conn) {
+    const config = conn.config
+
     this.integration_.connections.push(this.newConn_)
     this.newConn_ = new R3ConnectionModel()
+    if (config) {
+      this.configsMap_.set(config.controller, config.configuration)
+    }
+  }
+
+  onDeleteConnection(conn, idx) {
+    const config = conn.config
+
+    this.integration_.connections.splice(idx, 1)
+    if (config) {
+      this.configsMap_.delete(config.controller)
+    }
   }
 
   loadConfigFile(conn) {
@@ -247,12 +261,17 @@ export default class SkdR3 extends BasicComponent {
   }
 
   createConnectionCard(conn, idx) {
-    return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection() } }, [
+    const controllerOptions = this.controllers_
+      .filter(ctl => (ctl === conn.controller || !this.integration_.connections.some(connection => connection.controller === ctl)))
+      .map(ctl => ({ value: ctl, name: ctl }))
+    if (this.newConn_ === conn) { controllerOptions.unshift({ name: '', value: '' }) }
+
+    return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection(conn) } }, [
       m('.card-header.d-flex.justify-content-between.align-items-center', [
         conn.controller || m(''),
         this.newConn_ === conn
           ? m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus'))
-          : m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.integration_.connections.splice(idx, 1) }, m('i.far.fa-trash-alt'))
+          : m('button.btn.btn-outline-danger', { type: 'button', onclick: () => { this.onDeleteConnection(conn, idx) } }, m('i.far.fa-trash-alt'))
       ]),
       m('.card-body', [
         m('', [
@@ -260,9 +279,10 @@ export default class SkdR3 extends BasicComponent {
             name: 'Контроллер',
             model: conn,
             model_prop: 'controller',
-            options: this.controllers_.map(ctl => ({ value: ctl, name: ctl })),
-            onchange: () => { conn.config.controller = conn.controller },
-            css_class: 'mb-1'
+            options: controllerOptions,
+            onchange: () => { if (conn.config) { conn.config.controller = conn.controller; m.redraw() } },
+            css_class: 'mb-1',
+            required: true
           }),
 
           m(TextInput, {
