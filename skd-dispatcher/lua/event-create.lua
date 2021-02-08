@@ -22,7 +22,7 @@ params.detach_card = nil
 -- On access ALLOWED can only rewrite REQUEST
 if replace and type == 'access' and params.type == 'ALLOWED' then
   local type = redis.call('hget', key, 'type')
-  if type == 'EXECUTED' or type == 'UNEXECUTED' then return 'ok' end
+  if type == 'EXECUTED' or type == 'UNEXECUTED' or type == 'PARTIALLY EXECUTED' then return 'ok' end
 end
 
 local args = {}

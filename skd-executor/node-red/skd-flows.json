@@ -9691,7 +9691,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nif (point.ctx.from === 'b') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\n\nconst type = point.ctx.access_response_a && (point.ctx.access_response_a.reason === 'BY SECURITY') ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  msg.payload.access_execution = {\n    type: type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
+        "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nif (point.ctx.from === 'b') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\n\nlet type = point.ctx.access_response_a && (point.ctx.access_response_a.reason === 'BY SECURITY') ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  \n  if (point.ctx.from === 'a' && type === 'EXECUTED') {\n    type = 'PARTIALLY EXECUTED'\n  }\n  \n  msg.payload.access_execution = {\n    type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
         "outputs": 1,
         "noerr": 0,
         "x": 2340,
@@ -9719,7 +9719,7 @@
         "type": "function",
         "z": "30fce729.311b58",
         "name": "Регистрация прохода",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nconst type = point.ctx.access_response_b && (point.ctx.access_response_b.reason === 'BY SECURITY') ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.from === 'a') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\n\nif (point.ctx.access_response_b) {\n  msg.payload.access_response = point.ctx.access_response_b\n  msg.payload.access_execution = {\n    type: type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    detach_card: point.ctx.detach_card,\n    detached_card: point.ctx.detach_card ? msg.payload.access_response.card_code : undefined\n  }\n  delete point.ctx.access_response_b\n  delete point.ctx.detach_card\n  \n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  global.set('ap_inner:' + point.uuid, false)\n\n  return msg\n}",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nlet type = point.ctx.access_response_b && (point.ctx.access_response_b.reason === 'BY SECURITY') ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.from === 'a') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\n\nif (point.ctx.access_response_b) {\n  msg.payload.access_response = point.ctx.access_response_b\n  \n  if (point.ctx.from === 'b' && type === 'EXECUTED') {\n    const noconfirm = point.ctx.last_response && point.ctx.last_response.card_privilege >= point.privilege\n    if (!noconfirm) {\n        type = 'PARTIALLY EXECUTED'\n    }\n  }\n  \n  msg.payload.access_execution = {\n    type: type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    detach_card: point.ctx.detach_card,\n    detached_card: point.ctx.detach_card ? msg.payload.access_response.card_code : undefined\n  }\n  delete point.ctx.access_response_b\n  delete point.ctx.detach_card\n  \n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  global.set('ap_inner:' + point.uuid, false)\n\n  return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 2340,
@@ -11383,7 +11383,8 @@
         "wires": [
             [
                 "54b1d1eb.acef7",
-                "3316291e.6a7c06"
+                "3316291e.6a7c06",
+                "902bd182.ed85e"
             ]
         ]
     },
@@ -11456,7 +11457,8 @@
         "wires": [
             [
                 "3316291e.6a7c06",
-                "54b1d1eb.acef7"
+                "54b1d1eb.acef7",
+                "2b8e76f3.b49d0a"
             ]
         ]
     },

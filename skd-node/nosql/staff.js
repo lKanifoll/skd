@@ -292,11 +292,14 @@ class StaffModel {
     return Promise.all(promises)
   }
 
+  /**
+   *
+   */
   static getLastAccess(user_uuid) {
     return new Promise((resolve, reject) => {
       db.hgetall(`token:${user_uuid}:apb`,(err, res) => {
         if (err) {
-          reject(new Error(`Error reading last access point from db: ${err}`)) }
+          reject(new Error(`Error reading last access for user: ${err.message}`)) }
         else {
           resolve(res)
         }
