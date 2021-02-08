@@ -26,6 +26,9 @@ std::string GetUuid();
 
 void PrintBufferedData(const char* data, size_t size, const char* prefix = "");
 
+std::string decode64(const std::string &val);
+std::string encode64(const std::string &val);
+
 //-------------------------------------------------------------------------------------------------
 inline std::string ToBigEndian(uint16_t value)
 {
