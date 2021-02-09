@@ -630,11 +630,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
         this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
           if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
         })
+        event.detached_card = event.card_code
       } else {
         this.log_.error(`Script detach-card.lua was not found!`)
       }
     }
-    event.detached_card = event.card_code
 
     if (event.type === 'EXECUTED') {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
