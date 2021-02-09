@@ -13,10 +13,12 @@ const path = require('path')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const EventEmitter = require('events')
 const pinger = require(path.join(__dirname, './pinger'))
+const ReplicaQueueCleaner = require(path.join(__dirname, './replica-queue-cleaner.lua'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 const MAX_REPLICATIONS = config.max_replications_sends
 
+const queueCleaner = new ReplicaQueueCleaner()
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('DISPATCHER.REPLICA')
 const cmdTopic = config.replica_cmd
@@ -276,6 +278,7 @@ class Replicator extends EventEmitter {
 
     // Skip retry if no one is available
     if (pinger.available_count === 0) {
+      await queueCleaner.startCleanup()
       this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
       return
     }
