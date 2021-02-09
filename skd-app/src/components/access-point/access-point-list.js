@@ -286,9 +286,9 @@ export default class AccessPointList {
           this.filteredPoints_.map((point, idx) => {
             if (this.selectedPoint_ === point.uuid) {
               return m('tr', { key: point.uuid, class: point.table_class }, [
-                m(`td#selected_card_${point.uuid}`, {
+                m(`td#selected_card_${point.uuid}.scale-in`, {
                   colspan: 9,
-                  oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+                  oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) },
                 }, m(getViewClass(point), {
                   access_point: point,
                   readers: this.readers_,
@@ -312,6 +312,7 @@ export default class AccessPointList {
             }
 
             return m('tr', {
+              key: point.uuid,
               onclick: event => {
                 this.selectedPoint_ = point.uuid
                 event.stopPropagation()
