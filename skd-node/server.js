@@ -336,7 +336,7 @@ async function startServer() {
       request({ url: url, rejectUnauthorized: false }, (err, res, body) => {
         if (!err && res.statusCode === 200) {
           log.info('Starting api docs UI')
-          app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(body))
+          app.use('/api-docs/ui', swaggerUi.serve, swaggerUi.setup(yamljs.parse(body)))
         } else {
           if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
           else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
