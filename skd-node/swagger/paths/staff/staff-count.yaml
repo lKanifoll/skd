@@ -10,6 +10,7 @@ get:
       required: false
   responses:
     200:
+      description: Successfull got staff count
       schema:
         type: object
         required:

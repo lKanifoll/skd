@@ -65,7 +65,20 @@ properties:
   descriptions:
     type: array
     items:
-      $ref: '#/parameter'
+      type: object
+      required:
+        - name
+        - type
+        - value
+        - description
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [string, integer, boolean]
+        description:
+          type: string
   barrier_up_lock_impulse:
     type: boolean
     description: Barrier up relay is impulse
@@ -115,19 +128,3 @@ properties:
   confirm_access_after_external_timeout:
     type: boolean
     description: Auto confirm access after external system response timeout expired
-
-parameter:
-  type: object
-  required:
-    - name
-    - type
-    - value
-    - description
-  properties:
-    name:
-      type: string
-    type:
-      type: string
-      enum: [string, integer, boolean]
-    description:
-      type: string
