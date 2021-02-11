@@ -306,7 +306,7 @@ protected:
       try
       {
         std::string type = message["type"].asString();
-        if (type == "RELOAD R3 CONFIG")
+        if (type == "RELOAD HAL BIOMETRY LIST")
         {
           this->Init();
         }
