@@ -7,8 +7,10 @@
   $ref: './staff/staff-biometry-status.yaml'
 /staff/{uuid}/biometry:
   $ref: './staff/staff-uuid-biometry.yaml'
-/staff/{uuid}/biometry/{biometry_model}:
+/staff/{uuid}/biometry/:
   $ref: './staff/staff-uuid-biometry.yaml'
+/staff/{uuid}/biometry/{biometry_model}:
+  $ref: './staff/staff-uuid-biometry-model.yaml'
 /staff/banned:
   $ref: './staff/staff_banned.yaml'
 /staff/ban/{uuid}:
@@ -48,7 +50,7 @@
 /devices:
   $ref: './devices/devices.yaml'
 /devices/count:
-  $ref: './devices/devices_count.yaml'
+  $ref: './devices/devices-count.yaml'
 /devices/controllers_list:
   $ref: './devices/devices-controllers_list.yaml'
 /devices/by_controller/{controller}:

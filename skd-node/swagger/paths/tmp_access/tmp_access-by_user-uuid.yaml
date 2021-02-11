@@ -1,7 +1,7 @@
 get:
   tags:
     - "temporary access"
-  definitions: Get specified temporary-access
+  description: Get specified temporary-access
   parameters:
   - in: path
     name: user_uuid

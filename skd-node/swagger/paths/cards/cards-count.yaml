@@ -7,10 +7,11 @@ get:
       description: Successfully got cards overall count
       schema:
         type: object
+        required:
+          - count
         properties:
           count:
             type: integer
-            required: true
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:

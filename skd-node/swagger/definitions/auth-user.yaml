@@ -11,7 +11,6 @@ properties:
   password:
     type: string
     minLength: 8
-    writeOnly: true
   user:
     description: UUID of user, owninig this login
     type: string
@@ -21,6 +20,5 @@ properties:
     enum: [admin, manager, user, installer]
   exp:
     type: integer
-    required: false
     minimum: 5
     description: token life time

@@ -17,17 +17,17 @@ properties:
   interval_from:
     type: string
     description: 'Interval to give access from in format: "h:mm". For example: 9:00'
-    minLingth: 4
+    minLength: 4
     maxLength: 5
   interval_to:
     type: string
     description: 'Interval to give access to in format: "h:mm". For example: 17:00'
-    minLingth: 4
+    minLength: 4
     maxLength: 5
   date:
     type: string
     description: 'Access date in format: "dd.MM.yyyy"'
-    minLingth: 10
+    minLength: 10
     maxLength: 10
   access_points:
     type: array
