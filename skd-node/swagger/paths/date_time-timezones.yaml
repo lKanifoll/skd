@@ -5,7 +5,7 @@ get:
   responses:
     200:
       description: Successfully received timezones
-      schma:
+      schema:
         type: array
         items:
           type: object
@@ -13,7 +13,7 @@ get:
             - name
             - offset
             - offset_string
-          parameters:
+          properties:
             name:
               type: string
             offset:

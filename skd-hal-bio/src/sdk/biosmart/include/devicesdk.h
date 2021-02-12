@@ -53,6 +53,7 @@ enum DSDKTypes {
     DSDK_Type_Biosmart_UniPass2,
     DSDK_Type_Biosmart_ProxE,
     DSDK_Type_Biosmart_Quasar,
+    DSDK_Type_Biosmart_IS,
 };
 
 enum DSDKReaderTypes {
@@ -61,6 +62,14 @@ enum DSDKReaderTypes {
     DSDK_Type_Biosmart_PVWM,
 //    DSDK_Type_Biosmart_RFID_Wiegand
 };
+
+typedef struct _DSDK_DEVICE {
+    DSDKTypes type;
+    uint32_t  serial;
+    char      firmware[DSDK_MAX_FIRMWARE_NAME_SIZE];
+    char      addr[DSDK_MAX_HOST_ADDR_SIZE];
+    uint16_t  port;
+} DSDK_DEVICE;
 
 typedef struct _DSDK_SYS_PARAMETER {
     uint32_t id;
@@ -98,11 +107,22 @@ typedef struct _DSDK_USER_DATA {
 #define DSDK_PALM_RIGHT     (101)
 #define DSDK_FACE           (200)
 
+
+#define DSDK_TF_UNKNOWN (0)
+#define DSDK_TF_PB_PVS  (2)
+#define DSDK_TF_FINGER  (2001)
+
 typedef struct _DSDK_USER_TEMPLATE {
     int size;
     void *data;
     int finger_id;
+    int format;
+    int id;
 } DSDK_USER_TEMPLATE;
+
+typedef struct _DSDK_USER_ACCESS {
+    uint32_t serial;
+} DSDK_USER_ACCESS;
 
 typedef struct _DSDK_TIME {
     uint16_t year;
@@ -194,6 +214,27 @@ DSDK_HANDLE DEVICESDK5SHARED_EXPORT dsdk_create();
  * @param handle instance
  */
 void DEVICESDK5SHARED_EXPORT dsdk_release(DSDK_HANDLE *handle);
+
+/**
+ * Search devices
+ *
+ * int count = 100;
+ * DSDK_DEVICE devices[100];
+ *
+ * result = dsdk_search_devices(handle, devices, &count);
+ * if (result != DSDK_ERR_OK)
+ *   return;
+ *
+ * for (int i = 0; i < count; i++) {
+ *   ...
+ * }
+ *
+ * @return DSDK_ERR_OK on succeed
+ * @return DSDK_ERR_TOO_BIG if found moredevices than *count
+ * @return other error on fail
+ *
+ */
+int DEVICESDK5SHARED_EXPORT dsdk_search_devices( DSDK_HANDLE handle, DSDK_DEVICE *devices, int *count );
 
 /**
   * Add new device by type
@@ -364,8 +405,16 @@ int DEVICESDK5SHARED_EXPORT dsdk_get_user_count(DSDK_HANDLE handle, DSDK_HDEVICE
 
 /**
   * Add user to device
+  *
+  * Arguments access and acount are used only for Biosmart Identification Server
+  * For other devices it can be set to access=NULL and acount=0.
+  *
   */
-int DEVICESDK5SHARED_EXPORT dsdk_add_user(DSDK_HANDLE handle, DSDK_HDEVICE id, const DSDK_USER_DATA *userdata, int tcount, const DSDK_USER_TEMPLATE *templates );
+int DEVICESDK5SHARED_EXPORT dsdk_add_user(DSDK_HANDLE handle, DSDK_HDEVICE id,
+                                          const DSDK_USER_DATA *userdata, int tcount,
+                                          const DSDK_USER_TEMPLATE *templates,
+                                          int acount,
+                                          const DSDK_USER_ACCESS *access);
 
 /**
   * Remove user from device

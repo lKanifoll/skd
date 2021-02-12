@@ -56,7 +56,7 @@ AS_CASE([$target_os],
   [AC_MSG_ERROR([*** Invalid os type ***])])
 
 AC_LANG_PUSH([C])
-  AC_CHECK_HEADERS([devicesdk.h], , [AC_MSG_ERROR([unable to find libdevicesdk headers])])
+  AC_CHECK_HEADERS([devicesdk_global.h], , [AC_MSG_ERROR([unable to find libdevicesdk headers])])
   AC_CHECK_LIB(protobuf, __bss_start, , [AC_MSG_ERROR([*** libprotobuf is missing ***])])
   AC_CHECK_LIB(devicesdk5, __bss_start, , [AC_MSG_ERROR([*** libdevicesdk5 is missing ***])])
 AC_LANG_POP([C])

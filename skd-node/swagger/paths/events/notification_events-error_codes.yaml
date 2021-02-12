@@ -24,7 +24,7 @@ get:
             description:
               type: string
               description: Error code description
-      500:
-        description: Server error
-        schema:
-          $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

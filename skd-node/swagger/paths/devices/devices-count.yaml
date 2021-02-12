@@ -13,7 +13,6 @@ get:
           count:
             type: integer
             minimum: 0
-            reqiured: true
     500:
       description: Server error
       schema:
