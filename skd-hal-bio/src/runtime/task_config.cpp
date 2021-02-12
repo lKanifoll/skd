@@ -379,11 +379,11 @@ int TaskConfig::CheckInputArgs() const
     exit(1);
   }
 
-  if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile).good())
+  /*if (!this->UserConfig.MainConfigFile.size() || !std::ifstream(this->UserConfig.MainConfigFile).good())
   {
     Message(ml::error, "Configuration file not found\n");
     exit(1);
-  }
+  }*/
 
   return 0;
 }

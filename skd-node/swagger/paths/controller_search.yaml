@@ -35,6 +35,7 @@ post:
   description: Start/stop controllers search
   parameters:
     - in: body
+      name: command
       required: true
       schema:
         type: object

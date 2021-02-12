@@ -420,7 +420,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
       } else {
         this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
+    }
 
+    if (event.type === 'EXECUTED' || event.type === 'PARTIALLY EXECUTED') {
       // Detach disposable card from user after turnstile card box
       if (event.detach_card) {
         const sha = LuaLoader.getScriptSha('detach-card.lua')
@@ -431,6 +433,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         }
       }
     }
+
     super.onReplica(cmd)
 
     if (event.event_to_delete) {
@@ -627,12 +630,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
         this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
           if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
         })
+        event.detached_card = event.card_code
       } else {
         this.log_.error(`Script detach-card.lua was not found!`)
       }
     }
 
-    await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+    if (event.type === 'EXECUTED') {
+      await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+    }
 
     this.recordEvent(event, true)
   }
@@ -669,6 +675,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     switch (event.type) {
       case 'REQUEST': await this.handleRequest(event); break
+      case 'PARTIALLY EXECUTED':
       case 'EXECUTED': await this.handleExecution(event); break
       case 'UNEXECUTED': await this.handleUnExecution(event); break
       default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)
