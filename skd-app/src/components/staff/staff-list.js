@@ -1,4 +1,5 @@
 import m from 'mithril'
+import Util from '../../utils/util'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
@@ -9,11 +10,6 @@ import ConfirmDialog from '../common/confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
-
-function capFirst(string) {
-  if (!string) { return string }
-  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
-}
 
 class StaffList {
   constructor() {
@@ -647,7 +643,7 @@ class StaffList {
             value: this.search_,
             placeholder: 'Поиск по фамилии и/или имени',
             oninput: m.withAttr('value', value => {
-              this.search_ = value.split(' ').map(word => capFirst(word)).join(' ')
+              this.search_ = value.split(' ').map(word => Util.capFirst(word)).join(' ')
               if (!this.loading_) { this.onStartSearch() } else { this.needSearch_ = true }
             })
           })
