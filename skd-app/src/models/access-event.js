@@ -35,7 +35,8 @@ class AccessEventModel extends EventModel {
 
     switch (this.data_.type) {
       case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; break
-      case 'EXECUTED': this.rowClass_ = ''; this.textClass_ = 'text-success'; break
+      case 'PARTIALLY EXECUTED':
+      case 'EXECUTED':
       case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; break
       case 'UNEXECUTED': this.rowClass_ = 'table-warning'; this.textClass_ = 'text-warning'; break
       case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; break

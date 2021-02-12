@@ -69,20 +69,20 @@ delete:
       type: string
       pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
       required: true
-responses:
-  200:
-    description: Successfully deleted specified configuration
-    schema:
-      $ref: '../../definitions/status.yaml'
-  400:
-    description: Bad parameters
-    schema:
-      $ref: '../../definitions/status.yaml'
-  404:
-    description: Specified configuration does not exist
-    schema:
-      $ref: '../../definitions/status.yaml'
-  500:
-    description: Server error
-    schema:
-      $ref: '../../definitions/status.yaml'
+  responses:
+    200:
+      description: Successfully deleted specified configuration
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified configuration does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -18,6 +18,7 @@ post:
   description: Send search command
   parameters:
     - in: body
+      name: search_command
       required: true
       schema:
         type: object

@@ -37,6 +37,7 @@ class BiometryModel extends BasicModel {
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
+        .then(resolve())
         .catch(err => reject(err))
     })
   }

@@ -4,25 +4,7 @@
 @import '_mixin_component';
 @import '_skd-directories';
 @import '_list-group';
-
-.dropdown.multifunc {
-
-  .dropdown-item label {width: 100%}
-
-  .badge {
-    font-size: 1rem; font-weight: normal;
-    & + .badge {
-      margin-left: 2px;
-    }
-  }
-  .badge-more {
-    position: absolute;
-    top: 0; right: 0; bottom: 0;
-    padding: 6px 10px 6px 20px;
-    background: linear-gradient(to right, rgba(255,255,255,0) 0, rgba(255,255,255,1) 15px)
-  }
-
-}
+@import '_dropdown';
 
 .label-xxl {
   @include media((
@@ -659,4 +641,12 @@
 
 .font-size-16 {
   font-size: 16px;
+}
+
+.scale-in {
+  animation: scale-in-anim 1s;
+}
+@keyframes scale-in-anim {
+  from { transform: translateY(-50%) scaleY(0); opacity: 0 }
+  to { transform: translateY(0) scaleY(1); opacity: 1 }
 }

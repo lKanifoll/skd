@@ -1,7 +1,7 @@
 get:
   tags:
     - "access points"
-  definitions: Get specified access point
+  description: Get specified access point
   parameters:
   - in: path
     name: uuid
