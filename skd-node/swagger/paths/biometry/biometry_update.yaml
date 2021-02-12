@@ -40,9 +40,12 @@ post:
   tags:
     - biometry
   parameters:
-    - name: devices
-      in: formData
-      type: string
+    - in: body
+      name: models_list
+      schema:
+        type: array
+        items:
+          type: string
   description: Start biometry device firmware update
   responses:
     200:

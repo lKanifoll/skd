@@ -14,5 +14,5 @@ get:
           status:
             type: string
             enum: [DISCONNECTED, CONNECTING, CONNECTED, ERROR]
-        error_status:
-          type: string
+          error_status:
+            type: string

@@ -3,11 +3,11 @@ get:
     - devices
   description: Returns list of devices
   parameters:
-    - in: queue
+    - in: query
       name: controller
       type: string
       required: true
-    - in: queue
+    - in: query
       name: device_address
       type: string
       required: true

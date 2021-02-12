@@ -4,6 +4,7 @@ get:
   description: Get cards extended privileges description
   responses:
     200:
+      description: Successfully got cards ext privileges description
       schema:
         type: array
         items:

@@ -27,7 +27,9 @@ post:
         $ref: '../../definitions/tt-report-config.yaml'
   responses:
     201:
-      Successfully created new configuration
+      description: Successfully created new configuration
+      schema:
+        $ref: '../../definitions/status.yaml'
     400:
       description: Bad request parameters
       schema:

@@ -8,10 +8,8 @@ properties:
   uuid:
     type: string
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
-    required: true
   name:
     type: string
-    required: true
   access_points:
     type: array
     items:
@@ -33,12 +31,11 @@ properties:
   access_points_state:
     type: string
     enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
-    required: true
     description: State to which access points will be set on automation being triggered
   return_to_initial_state:
     type: boolean
     description: Return access points to initial by sensor back to normal or by timeout (if specified)
   state_return_timeout_sec:
     type: integer
-    minimal: 5
+    minimum: 5
     description: Timeout after which to return access points back to initial state
