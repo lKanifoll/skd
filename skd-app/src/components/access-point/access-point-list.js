@@ -266,6 +266,25 @@ export default class AccessPointList {
       })
   }
 
+  isInvalidPoint(point) {
+    return ((point.remote_button && this.inputs_.find(input => input.id === point.remote_button) === undefined) || (
+      point.lock && this.locks_.find(lock => lock.id === point.lock) === undefined) || (
+      point.open_sensor && this.inputs_.find(input => input.id === point.open_sensor) === undefined) || (
+      point.up_lock && this.locks_.find(lock => lock.id === point.up_lock) === undefined) || (
+      point.down_lock && this.locks_.find(lock => lock.id === point.down_lock) === undefined) || (
+      point.reader && this.readers_.find(reader => reader.id === point.reader) === undefined) || (
+      point.side_a_reader && this.readers_.find(reader => reader.id === point.side_a_reader) === undefined) || (
+      point.side_b_reader && this.readers_.find(reader => reader.id === point.side_b_reader) === undefined) || (
+      point.side_a_lock && this.locks_.find(lock => lock.id === point.side_a_lock) === undefined) || (
+      point.side_b_lock && this.locks_.find(lock => lock.id === point.side_b_lock) === undefined) || (
+      point.side_a_open_senlsor && this.inputs_.find(input => input.id === point.side_a_open_sensor) === undefined) || (
+      point.side_b_open_sensor && this.inputs_.find(input => input.id === point.side_b_open_sensor) === undefined) || (
+      point.side_b_card_box_reader && this.readers_.find(reader => reader.id === point.side_b_card_box_reader) === undefined) || (
+      point.side_b_card_box_lock && this.locks_.find(lock => lock.id === point.side_b_card_box_lock) === undefined) || (
+      point.side_b_card_box_sensor && this.inputs_.find(input => input.id === point.side_b_card_box_sensor) === undefined)
+    )
+  }
+
   createPointsTable() {
     return m('', [
       m('table.table.table-bordered.shadow', { access_points_table: true }, [
@@ -279,7 +298,7 @@ export default class AccessPointList {
             m('th', 'Этаж'),
             m('th', 'Территория А'),
             m('th', 'ЗК'),
-            m('th', 'Территория В'),
+            m('th', 'Территория В')
           ])
         ]),
         m('tbody', { style: 'cursor: pointer' }, [
@@ -319,7 +338,14 @@ export default class AccessPointList {
               class: point.table_class
             }, [
               m('th', idx + 1),
-              m('td', point.name),
+              m('td', [
+                m('span.status-label', this.isInvalidPoint(point) ? m('i.fas.fa-exclamation-triangle.text-danger', {
+                  'data-toggle': 'tooltip',
+                  'data-placement': 'top',
+                  title: 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
+                }) : null),
+                point.name
+              ]),
               m('td', point.human_type),
               m('td', point.privilege),
               m('td', point.building),
