@@ -13,7 +13,7 @@ const path = require('path')
 const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const EventEmitter = require('events')
 const pinger = require(path.join(__dirname, './pinger'))
-const ReplicaQueueCleaner = require(path.join(__dirname, './replica-queue-cleaner.lua'))
+const ReplicaQueueCleaner = require(path.join(__dirname, './replica-queue-cleaner'))
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 const MAX_REPLICATIONS = config.max_replications_sends
