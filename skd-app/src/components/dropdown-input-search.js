@@ -99,6 +99,9 @@ export default class DropdownInputSearch {
       }
       m.redraw()
     }
+    if (vnode.attrs.current_value.length !== this.value_.length) {
+      this.value_ = vnode.attrs.current_value
+    }
   }
 
   onWindowResize() {
