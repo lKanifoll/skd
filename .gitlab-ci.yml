@@ -60,7 +60,6 @@ test skd-node:
     - redis:latest
     - mosquitto:latest
   variables:
-    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   rules:
     - <<: *common-never-rule

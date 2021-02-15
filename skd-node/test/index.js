@@ -6,10 +6,10 @@ const tests = {}
 const tst = [
   'cards', 'staff', 'devices', 'access_points', 'access_profiles', 'schedules',
   'audit_events', 'access_events', 'notification_events', 'directories', 'staff_properties',
-  'images', 'network', 'date_time', 'device_search', 'auth_users', 'certificate',
+  'images', 'date_time', 'device_search', 'auth_users', 'certificate',
   'osdp', 'tt_export', 'tt_report', 'user_notifications', 'access_points_automations',
   'r3', 'tmp_access', 'roles', 'license_plate_recognition', 'check_access', 'biometry'
-]
+] // 'network'
 tst.forEach(item => tests[item] = () => require(path.join(__dirname, './' + item)))
 
 let server = null
