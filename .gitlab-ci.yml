@@ -71,9 +71,9 @@ test skd-node:
           - skd-node/**/*
   script:
     - cd skd-node
-    - echo "Install dependencies"
+    - echo "Installing dependencies"
     - npm install
-    - echo "Execute tests"
+    - echo "Executing tests"
     - npm run-script test
 
 lint skd-app:
@@ -93,9 +93,9 @@ lint skd-app:
           - skd-app/**/*
   script:
     - cd skd-app
-    - echo "Install dependencies"
+    - echo "Installing dependencies"
     - npm install
-    - echo "Execute tests"
+    - echo "Executing tests"
     - npm run-script lint
 
 build snap skd-node:

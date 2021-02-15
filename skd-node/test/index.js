@@ -1,6 +1,7 @@
 process.env.NODE_ENV = 'test'
 const path = require('path')
 const app = require(path.join(__dirname, '../server'))
+const SwaggerGenerator = require(path.join(__dirname, '../util/swagger-generator'))
 
 const tests = {}
 const tst = [
@@ -16,11 +17,14 @@ tst.forEach(item => tests[item] = () => require(path.join(__dirname, './' + item
 
 let server = null
 describe('all', () => {
-  before(done => {
-    app.on('SkdStarted', httpServer => {
-      server = httpServer
-      done()
+  before(async () => {
+    await new Promise(resolve => {
+      app.on('SkdStarted', httpServer => {
+        server = httpServer
+        resolve()
+      })
     })
+    return SwaggerGenerator.generateStaff()
   })
 
   if (process.env.EXEC_TEST) {
