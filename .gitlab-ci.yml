@@ -74,7 +74,7 @@ test skd-node:
     - echo "Install dependencies"
     - npm install
     - echo "Execute tests"
-    - npm test
+    - npm run-script test
 
 build snap skd-node:
   stage: triggers
