@@ -74,6 +74,7 @@ test skd-node:
     - echo "Installing dependencies"
     - npm install
     - echo "Configuring tests"
+    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/test-skd-node.json
     - sed -i 's/"port":\ 6677/"port":\ 6379/g' config/test-skd-node.json
     - echo "Executing tests"
     - npm run-script test
