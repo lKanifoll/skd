@@ -1,4 +1,6 @@
 stages:
+  - build
+  - test
   - start
   - triggers
 
@@ -20,8 +22,8 @@ start:
     GIT_DEPTH: 1
   script: |
     ALLOWED_BRANCHES="
-      master 
-      develop 
+      master
+      develop
       ra
       dn
       bvv
@@ -44,7 +46,7 @@ start:
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-dispatcher"
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-hal"
-    
+
     > start.env
     echo "TARGET_BRANCH=$TARGET_BRANCH" >> start.env
     echo "CI_EXTERNAL_COMMIT_INDEX=$CI_EXTERNAL_COMMIT_INDEX" >> start.env
@@ -52,6 +54,27 @@ start:
     reports:
       dotenv: start.env
   tags: [shell]
+
+test skd-node:
+  stage: test
+  services:
+    - redis:latest
+    - mosquitto:latest
+  variables:
+    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-node/**/*
+          - skd-app/**/*
+  script:
+    - echo "Install dependencies"
+    - npm install
+    - echo "Execute tests"
+    - npm test
 
 build snap skd-node:
   stage: triggers
