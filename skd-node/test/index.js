@@ -10,7 +10,6 @@ const tst = [
   'osdp', 'tt_export', 'tt_report', 'user_notifications', 'access_points_automations',
   'r3', 'tmp_access', 'roles', 'license_plate_recognition', 'check_access', 'biometry'
 ]
-
 // 'network' - skipped
 
 tst.forEach(item => tests[item] = () => require(path.join(__dirname, './' + item)))

@@ -69,12 +69,34 @@ test skd-node:
     - <<: *change-rule
       changes:
           - skd-node/**/*
-          - skd-app/**/*
   script:
+    - cd skd-node
     - echo "Install dependencies"
     - npm install
     - echo "Execute tests"
     - npm run-script test
+
+lint skd-app:
+  stage: test
+  image: node:12.18.2-stretch
+  tags: [docker]
+  services:
+    - redis:latest
+    - eclipse-mosquitto:latest
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-app/**/*
+  script:
+    - cd skd-app
+    - echo "Install dependencies"
+    - npm install
+    - echo "Execute tests"
+    - npm run-script lint
 
 build snap skd-node:
   stage: triggers
