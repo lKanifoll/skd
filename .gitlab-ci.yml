@@ -1,6 +1,6 @@
 stages:
-  - test
   - start
+  - test
   - triggers
 
 # ## ### Common anchors
