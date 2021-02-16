@@ -1,4 +1,5 @@
 stages:
+  - lint
   - start
   - test
   - triggers
@@ -14,6 +15,48 @@ stages:
 .common-changes-condition: &change-rule
   if: '($CI_PIPELINE_SOURCE == "merge_request_event") || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH)'
 # ## ###
+
+lint skd-node:
+  stage: lint
+  image: node:12.18.2-stretch
+  tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-node/**/*
+  script:
+    - cd skd-node
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Starting linter"
+    - npm run-script lint
+  cache:
+    key: "skd-node-cache"
+    paths:
+      - skd-node/node_modules/
+
+lint skd-app:
+  stage: lint
+  image: node:12.18.2-stretch
+  tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-app/**/*
+  script:
+    - cd skd-app
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Starting linter"
+    - npm run-script lint
 
 start:
   stage: start
@@ -43,7 +86,7 @@ start:
 
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-node"
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-dispatcher"
-    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
+    CI_EXTERNAL_COMMIT_INDlEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-hal"
 
     > start.env
@@ -69,6 +112,10 @@ test skd-node:
     - <<: *change-rule
       changes:
           - skd-node/**/*
+  cache:
+    key: "skd-node-cache"
+    paths:
+      - skd-node/node_modules/
   script:
     - cd skd-node
     - echo "Installing dependencies"
@@ -82,25 +129,6 @@ test skd-node:
   artifacts:
     reports:
       junit: skd-node/junit_report/junit.xml
-
-lint skd-app:
-  stage: test
-  image: node:12.18.2-stretch
-  tags: [docker]
-  variables:
-    GIT_DEPTH: 1
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-          - skd-app/**/*
-  script:
-    - cd skd-app
-    - echo "Installing dependencies"
-    - npm install
-    - echo "Starting linter"
-    - npm run-script lint
 
 build snap skd-node:
   stage: triggers
