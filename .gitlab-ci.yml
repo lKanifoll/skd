@@ -1,7 +1,7 @@
 stages:
   - lint
-  - start
   - test
+  - before_triggers
   - triggers
 
 # ## ### Common anchors
@@ -58,8 +58,8 @@ lint skd-app:
     - echo "Starting linter"
     - npm run-script lint
 
-start:
-  stage: start
+before firmware build:
+  stage: before_triggers
   variables:
     GIT_DEPTH: 1
   script: |
