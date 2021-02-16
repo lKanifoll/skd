@@ -12,6 +12,7 @@ const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 60 * 2000
 const RVI = 'RVI'
 
 let subscribePullAddresses = {}
+let subErrors = {}
 let nodeDevices = []
 let devicesRenewIntervals = {}
 let pullingIntervalsArray = {}
@@ -50,7 +51,7 @@ function request(url, data) {
 
     req.write(data)
     req.end()
-    req.on('error', err => { reject(err) })
+    req.on('error', reject)
   })
 }
 
@@ -101,37 +102,6 @@ function unsubscribeFromAllPullPointEvents(log, done = undefined) {
   })
 }
 
-async function renewSubscriptionToPullPointEvents(log, pullAddress) {
-  const xmlToRenew = '\
-    <?xml version="1.0" encoding="UTF-8"?>\
-    <SOAP-ENV:Envelope\
-      xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope"\
-      xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2"\
-      xmlns:wsa="http://www.w3.org/2005/08/addressing">\
-      <SOAP-ENV:Header>\
-        <wsa:Action>http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest</wsa:Action>\
-        <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
-        <wsa:To>' + pullAddress + '</wsa:To>\
-      </SOAP-ENV:Header>\
-      <SOAP-ENV:Body>\
-        <wsnt:Renew>\
-          <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</wsnt:TerminationTime>\
-        </wsnt:Renew>\
-      </SOAP-ENV:Body>\
-    </SOAP-ENV:Envelope>'
-
-  try {
-    const xml = await request(pullAddress, xmlToRenew)
-    if (parser.validate(xml) !== true) {
-      log.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
-      return
-    }
-    log.info(`Successfully renew subscription to ${pullAddress}`)
-  } catch (err) {
-    log.error(`Error in renewSubscriptionToPullPointEvents -> ${err}`)
-  }
-}
-
 async function subscribeToPullPointEvents(log, node, device, db) {
   const additionalNamespaces = device.type === RVI ?
     'xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2"'
@@ -173,9 +143,9 @@ async function subscribeToPullPointEvents(log, node, device, db) {
       log.warn(`Bad ONVIF CreatePullPointSubscriptionRequest message: ${xml}, skipping...`)
       return
     }
-    log.info(`Successfully subscription to ${onvif_url}`)
+    log.info(`Successfully subscribed to ${onvif_url}`)
   } catch (err) {
-    log.error(`Error in subscribeToPullPointEvents -> ${err}`)
+    log.error(`Error in subscribeToPullPointEvents -> ${err.message}`)
     return
   }
 
@@ -197,9 +167,19 @@ async function subscribeToPullPointEvents(log, node, device, db) {
   subscribePullAddresses[onvif_url] = address
   devicesRenewIntervals[onvif_url] = setInterval(() => renewSubscriptionToPullPointEvents(log, address), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
 
-  await getCarNumbers(address, log, node, device, db)
+  subErrors[onvif_url] = 0
+  await getCarNumbers(address, log, node, device, db, onvif_url)
+
   if (!pullingIntervalsArray[onvif_url]) {
-    pullingIntervalsArray[onvif_url] = setInterval(() => getCarNumbers(address, log, node, device, db), PULLING_TIMEOUT_IN_MILLISECONDS)
+    pullingIntervalsArray[onvif_url] = setInterval(() => {
+      if (subErrors[onvif_url] < 10) {
+        getCarNumbers(address, log, node, device, db, onvif_url)
+      } else {
+        unsubscribeFromPullPointEvents(log, subscribePullAddresses[onvif_url])
+          .finally(() => subscribeToPullPointEvents(log, node, device, db))
+          .catch(err => log.error(`Error resubscribing to pull point for ${onvif_url}: ${err}`))
+      }
+    }, PULLING_TIMEOUT_IN_MILLISECONDS)
   }
 }
 
@@ -257,7 +237,7 @@ function carNumberItemHandler(Item, deviceType) {
   }
 }
 
-async function getCarNumbers(address, log, node, device, db) {
+async function getCarNumbers(address, log, node, device, db, url) {
   const xmlToPull = '\
     <?xml version="1.0" encoding="UTF-8"?>\
     <SOAP-ENV:Envelope\
@@ -285,7 +265,8 @@ async function getCarNumbers(address, log, node, device, db) {
       return
     }
   } catch (err) {
-    log.error(`Error in getCarNumbers -> ${err}`)
+    ++subErrors[url]
+    log.error(`Error in getCarNumbers -> ${err.message}`)
     return
   }
 
@@ -299,7 +280,7 @@ async function getCarNumbers(address, log, node, device, db) {
   try {
     const error = !!data.Envelope.Body.Fault
     if (error) {
-      log.error(`Error in getCarNumbers -> try -> if (error) -> ${error}`)
+      log.error(`Error in getCarNumbers -> try -> if (error) -> ${data.Envelope.Body.Fault}`)
     } else {
       let car_number
       let currentStamp = 0
@@ -474,6 +455,143 @@ function main(db, serial, log, node) {
       })
     })
   })
+}
+
+// const EventEmitter = require('events')
+
+class CarNumbersListener {
+
+  constructor(device, db, node, log) {
+    // super()
+
+    this.device_ = device
+    this.db_ = db
+    this.node_ = node
+    this.log_ = log
+    this.disconnect_ = false
+    this.connnected_ = false
+
+    this.subAddress_
+  }
+
+  async start() {
+    this.disconnect_ = false
+
+    while (!this.disconnect_) {
+      try {
+        if (!this.connnected_) {
+          await this.subscribeToPullPointEvents()
+        }
+      } catch (err) {
+        this.log_.error(`Error subscribing on pull point events: ${err.message}`)
+      }
+    }
+
+    await this.unsubscribeFromPullPointEvents()
+  }
+
+  release() {
+    this.disconnect_ = true
+  }
+
+  async subscribeToPullPointEvents() {
+    const additionalNamespaces = this.device_.type === RVI ?
+      'xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2"'
+      :
+      'xmlns:tns1="http://www.onvif.org/ver10/topics"'
+
+    const filter = this.device_.type === RVI ?
+      '<wsnt:TopicExpression Dialect="http://docs.oasis-open.org/wsn/t-1/TopicExpression/Simple">tnsaxis:CameraApplicationPlatform/LPR</wsnt:TopicExpression>\
+      <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:SimpleItem[@Name="text"])</wsnt:MessageContent>'
+      :
+      '<wsnt:TopicExpression Dialect="http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet">tns1:RuleEngine/Recognition/LicensePlate</wsnt:TopicExpression>\
+      <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:ElementItem[@Name="LicensePlateInfo"])</wsnt:MessageContent>' // ONVIF TODO testing in ONVIF camera !!!
+
+    const onvifUrl = this.device_.onvifUrl
+
+    const xmlToSubscribe = '\
+      <?xml version="1.0" encoding="UTF-8"?>\
+      <SOAP-ENV:Envelope\
+        xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope"\
+        xmlns:wsa="http://www.w3.org/2005/08/addressing"' + additionalNamespaces + '\
+        xmlns:tet="http://www.onvif.org/ver10/events/wsdl">\
+        <SOAP-ENV:Header>\
+          <wsa:Action>http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest</wsa:Action>\
+          <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
+          <wsa:To>' + onvifUrl + '</wsa:To>\
+        </SOAP-ENV:Header>\
+        <SOAP-ENV:Body>\
+          <tet:CreatePullPointSubscription>\
+            <tet:Filter>' + filter + '</tet:Filter>\
+            <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</tet:InitialTerminationTime>\
+          </tet:CreatePullPointSubscription>\
+        </SOAP-ENV:Body>\
+      </SOAP-ENV:Envelope>'
+
+    const xml = await request(onvifUrl, xmlToSubscribe)
+    if (parser.validate(xml) !== true) {
+      throw new Error(`Bad ONVIF CreatePullPointSubscriptionRequest response message: ${xml}, skipping...`)
+    }
+
+    this.log_.info(`Successfully created pull point subscribtion to ${onvifUrl}`)
+
+    const data = parser.parse(xml, {
+      ignoreNameSpace: true,
+      ignoreAttributes: false,
+      attrNodeName: 'attributes',
+      attributeNamePrefix: ''
+    })
+
+    const address = data.Envelope.Body.CreatePullPointSubscriptionResponse.SubscriptionReference.Address // for RVI and ONVIF is the same
+    this.subAddress_ = address
+    this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(this.log_, address), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
+
+    subErrors[onvifUrl] = 0
+    await getCarNumbers(address, this.log_, this.node_, this.device_, this.db_, onvifUrl)
+
+    if (!pullingIntervalsArray[onvifUrl]) {
+      pullingIntervalsArray[onvifUrl] = setInterval(() => {
+        if (subErrors[onvifUrl] < 10) {
+          getCarNumbers(address, this.log_, this.node_, this.device_, this.db_, onvifUrl)
+        } else {
+          unsubscribeFromPullPointEvents(this.log_, subscribePullAddresses[onvifUrl])
+            .finally(() => subscribeToPullPointEvents(this.log_, this.node_, this.device_, this.db_))
+            .catch(err => this.log_.error(`Error resubscribing to pull point for ${onvifUrl}: ${err}`))
+        }
+      }, PULLING_TIMEOUT_IN_MILLISECONDS)
+    }
+  }
+
+  async renewSubscriptionToPullPointEvents(pullAddress) {
+    const xmlToRenew = '\
+      <?xml version="1.0" encoding="UTF-8"?>\
+      <SOAP-ENV:Envelope\
+        xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope"\
+        xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2"\
+        xmlns:wsa="http://www.w3.org/2005/08/addressing">\
+        <SOAP-ENV:Header>\
+          <wsa:Action>http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest</wsa:Action>\
+          <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
+          <wsa:To>' + pullAddress + '</wsa:To>\
+        </SOAP-ENV:Header>\
+        <SOAP-ENV:Body>\
+          <wsnt:Renew>\
+            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</wsnt:TerminationTime>\
+          </wsnt:Renew>\
+        </SOAP-ENV:Body>\
+      </SOAP-ENV:Envelope>'
+
+    try {
+      const xml = await request(pullAddress, xmlToRenew)
+      if (parser.validate(xml) !== true) {
+        this.log_.warn(`Bad ONVIF Renew message: ${xml}, skipping...`)
+        return
+      }
+      this.log_.info(`Successfully renew subscription to ${pullAddress}`)
+    } catch (err) {
+      this.log_.error(`Error in renewSubscriptionToPullPointEvents -> ${err}`)
+    }
+  }
 }
 
 function onvifListener(RED) {
