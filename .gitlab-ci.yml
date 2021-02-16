@@ -78,15 +78,15 @@ test skd-node:
     - sed -i 's/"port":\ 6677/"port":\ 6379/g' config/test-skd-node.json
     - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/test-skd-node.json
     - echo "Executing tests"
-    - npm run-script test
+    - npm run-script junit_test
+  artifacts:
+    reports:
+      junit: skd-node/junit_report/junit.xml
 
 lint skd-app:
   stage: test
   image: node:12.18.2-stretch
   tags: [docker]
-  services:
-    - redis:latest
-    - eclipse-mosquitto:latest
   variables:
     GIT_DEPTH: 1
   rules:
@@ -99,7 +99,7 @@ lint skd-app:
     - cd skd-app
     - echo "Installing dependencies"
     - npm install
-    - echo "Executing tests"
+    - echo "Starting linter"
     - npm run-script lint
 
 build snap skd-node:
