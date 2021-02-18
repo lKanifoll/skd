@@ -88,6 +88,9 @@ export default class AccessPointList {
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
     this.loadDevices()
+      .then(() => {
+        savedPoint.is_invalid_device = this.isInvalidPoint(savedPoint)
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
@@ -141,6 +144,25 @@ export default class AccessPointList {
       })
   }
 
+  isInvalidPoint(point) {
+    return ((point.remote_button && this.inputs_.find(input => input.id === point.remote_button) === undefined) || (
+      point.lock && this.locks_.find(lock => lock.id === point.lock) === undefined) || (
+      point.open_sensor && this.inputs_.find(input => input.id === point.open_sensor) === undefined) || (
+      point.up_lock && this.locks_.find(lock => lock.id === point.up_lock) === undefined) || (
+      point.down_lock && this.locks_.find(lock => lock.id === point.down_lock) === undefined) || (
+      point.reader && this.readers_.find(reader => reader.id === point.reader) === undefined) || (
+      point.side_a_reader && this.readers_.find(reader => reader.id === point.side_a_reader) === undefined) || (
+      point.side_b_reader && this.readers_.find(reader => reader.id === point.side_b_reader) === undefined) || (
+      point.side_a_lock && this.locks_.find(lock => lock.id === point.side_a_lock) === undefined) || (
+      point.side_b_lock && this.locks_.find(lock => lock.id === point.side_b_lock) === undefined) || (
+      point.side_a_open_senlsor && this.inputs_.find(input => input.id === point.side_a_open_sensor) === undefined) || (
+      point.side_b_open_sensor && this.inputs_.find(input => input.id === point.side_b_open_sensor) === undefined) || (
+      point.side_b_card_box_reader && this.readers_.find(reader => reader.id === point.side_b_card_box_reader) === undefined) || (
+      point.side_b_card_box_lock && this.locks_.find(lock => lock.id === point.side_b_card_box_lock) === undefined) || (
+      point.side_b_card_box_sensor && this.inputs_.find(input => input.id === point.side_b_card_box_sensor) === undefined)
+    )
+  }
+
   updateZonesAndBuildingsDirs() {
     this.zonesDir_ = []
     this.buildingsDir_ = []
@@ -184,10 +206,14 @@ export default class AccessPointList {
         if (!points.length) {
           this.status_.success = 'Нет точек прохода'
         }
-
         this.getFloorsAndBuildings()
         this.filterPoints()
         return this.loadDevices()
+      })
+      .then(() => {
+        if (this.points_.length) {
+          this.points_.forEach(point => { point.is_invalid_device = this.isInvalidPoint(point) })
+        }
       })
       .then(() => LicensePlateRecognitionModel.loadAll())
       .then(lprDevices => {
@@ -266,25 +292,6 @@ export default class AccessPointList {
       })
   }
 
-  isInvalidPoint(point) {
-    return ((point.remote_button && this.inputs_.find(input => input.id === point.remote_button) === undefined) || (
-      point.lock && this.locks_.find(lock => lock.id === point.lock) === undefined) || (
-      point.open_sensor && this.inputs_.find(input => input.id === point.open_sensor) === undefined) || (
-      point.up_lock && this.locks_.find(lock => lock.id === point.up_lock) === undefined) || (
-      point.down_lock && this.locks_.find(lock => lock.id === point.down_lock) === undefined) || (
-      point.reader && this.readers_.find(reader => reader.id === point.reader) === undefined) || (
-      point.side_a_reader && this.readers_.find(reader => reader.id === point.side_a_reader) === undefined) || (
-      point.side_b_reader && this.readers_.find(reader => reader.id === point.side_b_reader) === undefined) || (
-      point.side_a_lock && this.locks_.find(lock => lock.id === point.side_a_lock) === undefined) || (
-      point.side_b_lock && this.locks_.find(lock => lock.id === point.side_b_lock) === undefined) || (
-      point.side_a_open_senlsor && this.inputs_.find(input => input.id === point.side_a_open_sensor) === undefined) || (
-      point.side_b_open_sensor && this.inputs_.find(input => input.id === point.side_b_open_sensor) === undefined) || (
-      point.side_b_card_box_reader && this.readers_.find(reader => reader.id === point.side_b_card_box_reader) === undefined) || (
-      point.side_b_card_box_lock && this.locks_.find(lock => lock.id === point.side_b_card_box_lock) === undefined) || (
-      point.side_b_card_box_sensor && this.inputs_.find(input => input.id === point.side_b_card_box_sensor) === undefined)
-    )
-  }
-
   createPointsTable() {
     return m('', [
       m('table.table.table-bordered.shadow', { access_points_table: true }, [
@@ -340,7 +347,7 @@ export default class AccessPointList {
             }, [
               m('th', idx + 1),
               m('td', [
-                m('span.status-label', this.isInvalidPoint(point) ? m('i.fas.fa-exclamation-triangle.text-danger', {
+                m('span.status-label', point.is_invalid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
                   'data-toggle': 'tooltip',
                   'data-placement': 'top',
                   title: 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
