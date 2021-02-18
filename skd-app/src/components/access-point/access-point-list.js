@@ -68,6 +68,7 @@ export default class AccessPointList {
       }
     }
     this.loading_ = false
+    this.count_invalid_points = 0
   }
 
   onAccessPointDelete(point) {
@@ -89,7 +90,8 @@ export default class AccessPointList {
     this.updateZonesAndBuildingsDirs()
     this.loadDevices()
       .then(() => {
-        savedPoint.is_invalid_device = this.isInvalidPoint(savedPoint)
+        savedPoint.is_valid_device = this.isValidPoint(savedPoint)
+        --this.count_invalid_points
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
@@ -144,23 +146,14 @@ export default class AccessPointList {
       })
   }
 
-  isInvalidPoint(point) {
-    return ((point.remote_button && this.inputs_.find(input => input.id === point.remote_button) === undefined) || (
-      point.lock && this.locks_.find(lock => lock.id === point.lock) === undefined) || (
-      point.open_sensor && this.inputs_.find(input => input.id === point.open_sensor) === undefined) || (
-      point.up_lock && this.locks_.find(lock => lock.id === point.up_lock) === undefined) || (
-      point.down_lock && this.locks_.find(lock => lock.id === point.down_lock) === undefined) || (
-      point.reader && this.readers_.find(reader => reader.id === point.reader) === undefined) || (
-      point.side_a_reader && this.readers_.find(reader => reader.id === point.side_a_reader) === undefined) || (
-      point.side_b_reader && this.readers_.find(reader => reader.id === point.side_b_reader) === undefined) || (
-      point.side_a_lock && this.locks_.find(lock => lock.id === point.side_a_lock) === undefined) || (
-      point.side_b_lock && this.locks_.find(lock => lock.id === point.side_b_lock) === undefined) || (
-      point.side_a_open_senlsor && this.inputs_.find(input => input.id === point.side_a_open_sensor) === undefined) || (
-      point.side_b_open_sensor && this.inputs_.find(input => input.id === point.side_b_open_sensor) === undefined) || (
-      point.side_b_card_box_reader && this.readers_.find(reader => reader.id === point.side_b_card_box_reader) === undefined) || (
-      point.side_b_card_box_lock && this.locks_.find(lock => lock.id === point.side_b_card_box_lock) === undefined) || (
-      point.side_b_card_box_sensor && this.inputs_.find(input => input.id === point.side_b_card_box_sensor) === undefined)
-    )
+  isValidPoint(point) {
+    const checks = [
+      { prop: 'lock', array: 'locks_' }, { prop: 'up_lock', array: 'locks_' }, { prop: 'down_lock', array: 'locks_' }, { prop: 'side_a_lock', array: 'locks_' }, { prop: 'side_b_lock', array: 'locks_' }, { prop: 'side_b_card_box_lock', array: 'locks_' },
+      { prop: 'reader', array: 'readers_' }, { prop: 'side_a_reader', array: 'readers_' }, { prop: 'side_b_reader', array: 'readers_' }, { prop: 'side_b_card_box_reader', array: 'readers_' },
+      { prop: 'remote_button', array: 'inputs_' }, { prop: 'open_sensor', array: 'inputs_' }, { prop: 'side_a_open_senlsor', array: 'inputs_' }, { prop: 'side_b_open_senlsor', array: 'inputs_' }, { prop: 'side_b_card_box_sensor', array: 'inputs_' },
+    ]
+
+    return checks.every(check => !point[check.prop] || this[check.array].some(item => item.id === point[check.prop]))
   }
 
   updateZonesAndBuildingsDirs() {
@@ -212,7 +205,7 @@ export default class AccessPointList {
       })
       .then(() => {
         if (this.points_.length) {
-          this.points_.forEach(point => { point.is_invalid_device = this.isInvalidPoint(point) })
+          this.points_.forEach(point => { point.is_valid_device = this.isValidPoint(point); if (!point.is_valid_device) ++this.count_invalid_points })
         }
       })
       .then(() => LicensePlateRecognitionModel.loadAll())
@@ -347,11 +340,11 @@ export default class AccessPointList {
             }, [
               m('th', idx + 1),
               m('td', [
-                m('span.status-label', point.is_invalid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
+                this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
                   'data-toggle': 'tooltip',
                   'data-placement': 'top',
                   title: 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
-                }) : null),
+                }) : null) : null,
                 point.name
               ]),
               m('td', point.human_type),
