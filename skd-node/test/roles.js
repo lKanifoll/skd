@@ -29,7 +29,7 @@ const allPaths = [
   '/api/v1/info',
   '/api/v1/directories',
   '/api/v1/staff_properties',
-  '/api/v1/network',
+  // '/api/v1/network',
   '/api/v1/date_time',
   '/api/v1/device_search',
   '/api/v1/auth_users',
@@ -60,7 +60,7 @@ describe('roles', () => {
   for (let i=0; i<allPaths.length; i++) {
     const path = allPaths[i]
     for (const key in allRoles) {
-      it(`should return default authorization user on ${path} and role ${key} in GET`, done => {
+      it(`should authorize with user with role ${key} on ${path} in GET`, done => {
         process.env.USER_ROLE = key
         chai.request(server).get(path).end((err, res) => {
           should.not.exist(err)

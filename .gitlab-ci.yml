@@ -1,5 +1,7 @@
 stages:
-  - start
+  - lint
+  - test
+  - before_triggers
   - triggers
 
 # ## ### Common anchors
@@ -14,14 +16,56 @@ stages:
   if: '($CI_PIPELINE_SOURCE == "merge_request_event") || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH)'
 # ## ###
 
-start:
-  stage: start
+lint skd-node:
+  stage: lint
+  image: node:12.18.2-stretch
+  tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-node/**/*
+  script:
+    - cd skd-node
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Starting linter"
+    - npm run-script lint
+  cache:
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
+    paths:
+      - skd-node/node_modules/
+
+lint skd-app:
+  stage: lint
+  image: node:12.18.2-stretch
+  tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-app/**/*
+  script:
+    - cd skd-app
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Starting linter"
+    - npm run-script lint
+
+before firmware build:
+  stage: before_triggers
   variables:
     GIT_DEPTH: 1
   script: |
     ALLOWED_BRANCHES="
-      master 
-      develop 
+      master
+      develop
       ra
       dn
       bvv
@@ -42,9 +86,9 @@ start:
 
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-node"
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-dispatcher"
-    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
+    CI_EXTERNAL_COMMIT_INDlEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
     CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-hal"
-    
+
     > start.env
     echo "TARGET_BRANCH=$TARGET_BRANCH" >> start.env
     echo "CI_EXTERNAL_COMMIT_INDEX=$CI_EXTERNAL_COMMIT_INDEX" >> start.env
@@ -52,6 +96,39 @@ start:
     reports:
       dotenv: start.env
   tags: [shell]
+
+test skd-node:
+  stage: test
+  image: node:12.18.2-stretch
+  tags: [docker]
+  services:
+    - redis:latest
+    - eclipse-mosquitto:latest
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-node/**/*
+  cache:
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
+    paths:
+      - skd-node/node_modules/
+  script:
+    - cd skd-node
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Configuring tests"
+    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/test-skd-node.json
+    - sed -i 's/"port":\ 6677/"port":\ 6379/g' config/test-skd-node.json
+    - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/test-skd-node.json
+    - echo "Executing tests"
+    - npm run-script junit_test
+  artifacts:
+    reports:
+      junit: skd-node/junit_report/junit.xml
 
 build snap skd-node:
   stage: triggers

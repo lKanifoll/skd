@@ -10,4 +10,5 @@ cert/server.*
 cert/strazh.ext
 licence/*
 mocha_report/*
+junit_report/*
 swagger/definitions/staff.yaml
