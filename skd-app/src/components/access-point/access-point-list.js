@@ -77,6 +77,7 @@ export default class AccessPointList {
     this.status_.success = `Точка прохода ${point.name} успешно удалена`
 
     this.loadDevices()
+      .then(() => this.countValidPoint())
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
@@ -91,7 +92,7 @@ export default class AccessPointList {
     this.loadDevices()
       .then(() => {
         savedPoint.is_valid_device = this.isValidPoint(savedPoint)
-        --this.count_invalid_points
+        this.countValidPoint()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
@@ -144,6 +145,10 @@ export default class AccessPointList {
         this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
         m.redraw()
       })
+  }
+
+  countValidPoint() {
+    this.count_invalid_points = this.points_.reduce((count, point) => { if (!point.is_valid_device) count = (count || 0) + 1; return count }, 0)
   }
 
   isValidPoint(point) {
@@ -204,9 +209,8 @@ export default class AccessPointList {
         return this.loadDevices()
       })
       .then(() => {
-        if (this.points_.length) {
-          this.points_.forEach(point => { point.is_valid_device = this.isValidPoint(point); if (!point.is_valid_device) ++this.count_invalid_points })
-        }
+        this.points_.forEach(point => { point.is_valid_device = this.isValidPoint(point) })
+        this.countValidPoint()
       })
       .then(() => LicensePlateRecognitionModel.loadAll())
       .then(lprDevices => {
