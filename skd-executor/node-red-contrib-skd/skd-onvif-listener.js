@@ -3,7 +3,6 @@ const http = require('http')
 const redis = require('redis')
 const mqtt = require('mqtt')
 const genUuid = require('uuid/v1')
-const { resolve } = require('path')
 
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
 const PULLING_TIMEOUT_IN_MILLISECONDS = 3000
