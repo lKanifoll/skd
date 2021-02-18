@@ -35,7 +35,7 @@ lint skd-node:
     - echo "Starting linter"
     - npm run-script lint
   cache:
-    key: "skd-node-cache"
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
     paths:
       - skd-node/node_modules/
 
@@ -113,7 +113,7 @@ test skd-node:
       changes:
           - skd-node/**/*
   cache:
-    key: "skd-node-cache"
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
     paths:
       - skd-node/node_modules/
   script:
