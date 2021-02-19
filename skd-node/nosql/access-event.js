@@ -84,7 +84,8 @@ class AccessEventModel extends EventModel
       { reason: 'EXTERNAL RESOLUTION TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён: время ожидания подтверждения внешней системой истекло' },
       { reason: 'AMBIGUOUS IDENTIFIER', type: 'FORBIDDEN', description: 'Доступ запрещён: невозможно однозначно идентифицировать пользователя' },
       { reason: 'USER MISMATCH', type: 'FORBIDDEN', description: 'Доступ запрещён: несовпадение пользователя при верификации' },
-      { reason: 'MANTRAP BUSY', type: 'FORBIDDEN', description: 'Доступ запрещён: шлюз занят' }
+      { reason: 'MANTRAP BUSY', type: 'FORBIDDEN', description: 'Доступ запрещён: шлюз занят' },
+      { reason: 'UNKNOWN CAR NUMBER', type: 'FORBIDDEN', description: 'Доступ запрещён для неизвестного автомобильного номера' },
     ]
   }
 
