@@ -9,6 +9,7 @@ const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
 const { v1: genUuid } = require('uuid')
+const { DateTime } = require('luxon')
 
 chai.use(chaiHttp)
 
@@ -21,7 +22,7 @@ const testAccess = {
   user_uuid: genUuid(),
   interval_from: '9:00',
   interval_to: '9:00',
-  date: '21.07.2020',
+  date: DateTime.local().toFormat('dd.MM.yyyy'),
   access_points: [genUuid(), genUuid()]
 }
 
@@ -43,7 +44,7 @@ const update = {
   user_uuid: testAccess.user_uuid,
   interval_from: '10:00',
   interval_to: '18:00',
-  date: testAccess.date,
+  date: DateTime.local().plus({ days: 2 }).toFormat('dd.MM.yyyy'),
   access_points: [genUuid(), genUuid(), genUuid()]
 }
 
@@ -123,7 +124,7 @@ describe('tmp_access', () => {
   })
 
   it('should get temporary access on /api/v1/tmp_access/by_date/<DATE> GET', done => {
-    chai.request(server).get(`/api/v1/tmp_access/by_date/${testAccess.date}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/tmp_access/by_date/${update.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -137,7 +138,7 @@ describe('tmp_access', () => {
   })
 
   it('should get temporary access on /api/v1/tmp_access/by_user_and_date/<USER_UUID>/<DATE> GET', done => {
-    chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${testAccess.user_uuid}/${testAccess.date}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${update.user_uuid}/${update.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -151,7 +152,7 @@ describe('tmp_access', () => {
   })
 
   it('should delete temporary access on /api/v1/tmp_access/<UUID> DELETE', done => {
-    chai.request(server).delete(`/api/v1/tmp_access/${testAccess.uuid}`).end((err, res) => {
+    chai.request(server).delete(`/api/v1/tmp_access/${update.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -164,7 +165,7 @@ describe('tmp_access', () => {
   })
 
   it('should get temporary access on /api/v1/tmp_access/<UUID> GET', done => {
-    chai.request(server).get(`/api/v1/tmp_access/${testAccess.uuid}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/tmp_access/${update.uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(404)
@@ -177,7 +178,7 @@ describe('tmp_access', () => {
   })
 
   it('should get temporary access on /api/v1/tmp_access/by_user/<USER_UUID> GET', done => {
-    chai.request(server).get(`/api/v1/tmp_access/by_user/${testAccess.user_uuid}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user/${update.user_uuid}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -189,7 +190,7 @@ describe('tmp_access', () => {
   })
 
   it('should get temporary access on /api/v1/tmp_access/by_date/<DATE> GET', done => {
-    chai.request(server).get(`/api/v1/tmp_access/by_date/${testAccess.date}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/tmp_access/by_date/${update.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -201,7 +202,7 @@ describe('tmp_access', () => {
   })
 
   it('should get temporary access on /api/v1/tmp_access/by_date/<USER_UUID>/<DATE> GET', done => {
-    chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${testAccess.user_uuid}/${testAccess.date}`).end((err, res) => {
+    chai.request(server).get(`/api/v1/tmp_access/by_user_and_date/${update.user_uuid}/${update.date}`).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
