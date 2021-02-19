@@ -1,8 +1,47 @@
+import m from 'mithril'
 import { DateTime } from 'luxon'
 import BasicModel from './basic-model'
+import AuthService from '../services/auth'
+import Util from '../utils/util'
 
 class TemporaryAccessModel extends BasicModel {
   static get API_PATH() { return '/api/v1/tmp_access' }
+
+  static loadByUser(userUuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `${this.API_PATH}/by_user/${userUuid}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(models => resolve(models.map(model => new this(model))))
+        .catch(err => reject(err))
+    })
+  }
+
+  static loadByDate(date) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `${this.API_PATH}/by_date/${date}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(models => resolve(models.map(model => new this(model))))
+        .catch(err => reject(err))
+    })
+  }
+
+  static loadByUserAndDate(userUuid, date) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `${this.API_PATH}/by_user_and_date/${userUuid}/${date}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(models => resolve(models.map(model => new this(model))))
+        .catch(err => reject(err))
+    })
+  }
 
   constructor(data) {
     super(data)
