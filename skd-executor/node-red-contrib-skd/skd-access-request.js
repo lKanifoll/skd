@@ -250,7 +250,8 @@ class AccessRequestCreator {
       access_point_uuid: point.uuid,
       access_point_name: `ТП "${point.name}"`,
       access_point_privilege: point.privilege,
-      identification_method: event.identification_method
+      identification_method: event.identification_method,
+      car_number: event.car_number
     }
 
     if (event.type === 'CARD READ' && event.identification_method === 'lpr_and_card' && event.lpr_user_uuid !== user.uuid) {

@@ -43,9 +43,17 @@ export default class DateTimeInput {
     this.onChange_(this.dt_)
   }
 
-  view() {
+  view(vnode) {
+    let DT_from = null
+    let DT_to = null
+    let alert_class = ''
+
+    if (vnode.attrs.min_date_time) { DT_from = vnode.attrs.min_date_time }
+    if (vnode.attrs.max_date_time) { DT_to = vnode.attrs.max_date_time }
+    if (DT_from && DT_to && DT_from >= DT_to) { alert_class = '.is-invalid' }
+
     return m(`dropdown.flex-grow-1#${this.id_}`, [
-      m('input.form-control', {
+      m(`input.form-control${alert_class}`, {
         type: 'text',
         value: this.dt_.toFormat(this.format_),
         oninput: event => event.stopPropagation(),
@@ -54,7 +62,13 @@ export default class DateTimeInput {
         style: 'width: 100%'
       }),
       m('.dropdown-menu.py-0', { type: 'button', onclick: e => e.stopPropagation() }, [
-        m(this.Picker_, { date_time: this.dt_, on_selected_cb: dt => this.onChange(dt) })
+        m(this.Picker_, {
+          date_time: this.dt_,
+          on_selected_cb: dt => this.onChange(dt),
+          has_limit: vnode.attrs.has_limit,
+          min_date_time: DT_from,
+          max_date_time: DT_to
+        })
       ])
     ]) // dropdown
   }
