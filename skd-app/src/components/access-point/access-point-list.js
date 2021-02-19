@@ -68,6 +68,7 @@ export default class AccessPointList {
       }
     }
     this.loading_ = false
+    this.count_invalid_points = 0
   }
 
   onAccessPointDelete(point) {
@@ -76,6 +77,7 @@ export default class AccessPointList {
     this.status_.success = `Точка прохода ${point.name} успешно удалена`
 
     this.loadDevices()
+      .then(() => this.countInvalidPoints())
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
@@ -88,6 +90,10 @@ export default class AccessPointList {
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
     this.loadDevices()
+      .then(() => {
+        savedPoint.is_valid_device = this.isValidPoint(savedPoint)
+        this.countInvalidPoints()
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
@@ -141,6 +147,20 @@ export default class AccessPointList {
       })
   }
 
+  countInvalidPoints() {
+    this.count_invalid_points = this.points_.reduce((count, point) => { if (!point.is_valid_device) { ++count } return count }, 0)
+  }
+
+  isValidPoint(point) {
+    const checks = [
+      { prop: 'lock', array: 'locks_' }, { prop: 'up_lock', array: 'locks_' }, { prop: 'down_lock', array: 'locks_' }, { prop: 'side_a_lock', array: 'locks_' }, { prop: 'side_b_lock', array: 'locks_' }, { prop: 'side_b_card_box_lock', array: 'locks_' },
+      { prop: 'reader', array: 'readers_' }, { prop: 'side_a_reader', array: 'readers_' }, { prop: 'side_b_reader', array: 'readers_' }, { prop: 'side_b_card_box_reader', array: 'readers_' },
+      { prop: 'remote_button', array: 'inputs_' }, { prop: 'open_sensor', array: 'inputs_' }, { prop: 'side_a_open_senlsor', array: 'inputs_' }, { prop: 'side_b_open_senlsor', array: 'inputs_' }, { prop: 'side_b_card_box_sensor', array: 'inputs_' },
+    ]
+
+    return checks.every(check => !point[check.prop] || this[check.array].some(item => item.id === point[check.prop]))
+  }
+
   updateZonesAndBuildingsDirs() {
     this.zonesDir_ = []
     this.buildingsDir_ = []
@@ -184,10 +204,13 @@ export default class AccessPointList {
         if (!points.length) {
           this.status_.success = 'Нет точек прохода'
         }
-
         this.getFloorsAndBuildings()
         this.filterPoints()
         return this.loadDevices()
+      })
+      .then(() => {
+        this.points_.forEach(point => { point.is_valid_device = this.isValidPoint(point) })
+        this.countInvalidPoints()
       })
       .then(() => LicensePlateRecognitionModel.loadAll())
       .then(lprDevices => {
@@ -279,7 +302,7 @@ export default class AccessPointList {
             m('th', 'Этаж'),
             m('th', 'Территория А'),
             m('th', 'ЗК'),
-            m('th', 'Территория В'),
+            m('th', 'Территория В')
           ])
         ]),
         m('tbody', { style: 'cursor: pointer' }, [
@@ -320,7 +343,14 @@ export default class AccessPointList {
               class: point.table_class
             }, [
               m('th', idx + 1),
-              m('td', point.name),
+              m('td', [
+                this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
+                  'data-toggle': 'tooltip',
+                  'data-placement': 'top',
+                  title: 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
+                }) : null) : null,
+                point.name
+              ]),
               m('td', point.human_type),
               m('td', point.privilege),
               m('td', point.building),

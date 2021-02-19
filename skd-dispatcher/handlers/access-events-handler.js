@@ -248,6 +248,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         } else {
           return { access: false, reason: 'UNKNOWN CARD' }
         }
+      } else if (event.car_number) {
+        return { access: false, reason: 'UNKNOWN CAR NUMBER'}
       } else {
         // Access point pin code
         switch (event.pin) {
@@ -448,8 +450,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleRequest(event) {
-    const { from_side, user_notify, from_card_box, request_flag } = event
-    delete event.from_side
+    const { user_notify, from_card_box, request_flag } = event
     delete event.user_notify
     delete event.request_flag
     delete event.from_card_box
@@ -459,7 +460,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     this.recordEvent(event)
-    event.from_side = from_side
     event.user_notify = user_notify
     event.from_card_box = from_card_box
     event.request_flag = request_flag
@@ -475,6 +475,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       card_privilege: event.card_privilege,
       from: event.from,
       to: event.to,
+      from_side: event.from_side,
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
       access_point_privilege: event.access_point_privilege,
@@ -482,7 +483,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       detach_card: event.detach_card,
       timestamp: Date.now(),
       tz_offset: process.env.TZ_OFFSET,
-      api_request_from: event.api_request_from
+      api_request_from: event.api_request_from,
+      car_number: event.car_number
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)

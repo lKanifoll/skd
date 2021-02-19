@@ -89,7 +89,7 @@ export default class CardForm extends BasicComponent {
     this.oninit(vnode)
     return m(this.componentName_, [
       this.operationSuccess_ ? m('#operation_success') : null,
-      m('form.card.shadow', { onsubmit: event => { event.preventDefault(); this.onSubmit() } }, [
+      m('form.card.shadow-sm', { onsubmit: event => { event.preventDefault(); this.onSubmit() } }, [
         m('.card-header.d-flex.align-items-center', [
           m('h4.mr-1.flex-grow-1', this.name_),
           m('', [

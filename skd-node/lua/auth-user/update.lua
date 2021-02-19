@@ -42,7 +42,7 @@ if params.password == nil then
 end
 
 -- Delete default user on adding user with admin privileges
-if replica and params.role == 'admin' and redis.call('lrem', 'auth_users_all', 1, 'admin') == 1 then
+if replica and params.role == 'admin' and params.login ~= 'admin' and redis.call('lrem', 'auth_users_all', 1, 'admin') == 1 then
   redis.call('del', 'auth_user:admin')
 end
 
