@@ -650,3 +650,17 @@
   from { transform: translateY(-50%) scaleY(0); opacity: 0 }
   to { transform: translateY(0) scaleY(1); opacity: 1 }
 }
+
+.status-label {
+  display: inline-block;
+  width: 1.5em;
+  font-size: 1em;
+
+  &.before {
+    text-align: left;
+  }
+
+  &.after {
+    text-align: right;
+  }
+}
