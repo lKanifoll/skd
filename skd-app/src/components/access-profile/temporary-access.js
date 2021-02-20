@@ -11,6 +11,7 @@ import BasicComponent from '../common/basic-component'
 import DateTimeInput from '../date-time/date-time-input'
 import DropdownInputSearch from '../dropdown-input-search'
 import NoPhotoImage from '../../../images/no-photo.jpg'
+import TableViewToggle from '../common/table-view-toggle'
 
 const MAX_USERS_IN_LIST = 8
 
@@ -22,6 +23,7 @@ class TemporaryAccess extends BasicComponent {
 
     this.accessPointsList_ = []
     this.eventsType_ = AccessEventModel.TYPE
+    this.isTableView_ = false
 
     this.accessCards_ = []
     this.newAccessCard_ = {
@@ -202,85 +204,93 @@ class TemporaryAccess extends BasicComponent {
     dd.on('shown.bs.dropdown', m.redraw)
     dd.on('hidden.bs.dropdown', m.redraw)
 
-    return m('nav.navbar.sticky-top.justify-content-start.bg-light.p-3.mb-3.shadow-sm', [
-      m('.mr-3', m('i.fas.fa-filter')),
+    return m('nav.navbar.sticky-top.justify-content-between.bg-light.p-3.mb-3.shadow-sm', [
+      m('.d-flex.align-items-center', [
+        m('.mr-3', m('i.fas.fa-filter')),
 
-      m('form.mr-2', [
-        m('.input-group', [
-          m('#staff_filter_dropdown', [
-            m('input.form-control#staff_filter_input', {
-              type: 'text',
-              'aria-expanded': false,
-              'data-toggle': 'dropdown',
-              value: state.employeeName,
-              autocomplete: 'off',
-              placeholder: 'Фильтр по ФИО',
-              required: true,
-              oninput: event => {
-                state.employeeName = event.target.value.split(' ').map(word => Util.capFirst(word)).join(' ')
-                if (state.employeeName.length) {
-                  this.onUserSearch(state)
-                }
-              }
-            }),
-            m('.dropdown-menu.shadow#staff_filter_dropdown_menu', { type: 'button' }, [
-              searchState.staff.map(employee => m('a.dropdown-item[href=#]', {
-                class: employee.user_uuid ? 'disabled' : '',
-                onclick: event => {
-                  event.preventDefault()
-                  state.employeeUuid = employee.uuid
-                  state.employeeName = employee.full_name
-                  let promise
-                  if (state.date) {
-                    promise = TemporaryAccessModel.loadByUserAndDate(employee.uuid, state.date)
-                  } else {
-                    promise = TemporaryAccessModel.loadByUser(employee.uuid)
+        m('form.mr-2', [
+          m('.input-group', [
+            m('#staff_filter_dropdown', [
+              m('input.form-control#staff_filter_input', {
+                type: 'text',
+                'aria-expanded': false,
+                'data-toggle': 'dropdown',
+                value: state.employeeName,
+                autocomplete: 'off',
+                placeholder: 'Фильтр по сотруднику',
+                required: true,
+                oninput: event => {
+                  state.employeeName = event.target.value.split(' ').map(word => Util.capFirst(word)).join(' ')
+                  if (state.employeeName.length) {
+                    this.onUserSearch(state)
                   }
-                  promise.then(async models => {
-                    this.accessCards_ = []
-                    await this.addAccessCards(models)
-                  })
                 }
-              }, employee.full_name)),
-              searchState.count > MAX_USERS_IN_LIST
-                ? m('a.dropdown-item.disabled[href=#].text-center', {
-                  onclick: event => { event.preventDefault() }
-                }, '...')
-                : null,
-              searchState.isLoading
-                ? m('a.dropdown-item.[href=#].text-center', {
-                  onclick: event => event.preventDefault()
-                }, m('.spinner-border.spinner-border-sm.text-primary'))
-                : null
-            ])
-          ]) // dropdown
-        ]), // input-group
-      ]), // form
+              }),
+              m('.dropdown-menu.shadow#staff_filter_dropdown_menu', { type: 'button' }, [
+                searchState.staff.map(employee => m('a.dropdown-item[href=#]', {
+                  class: employee.user_uuid ? 'disabled' : '',
+                  onclick: event => {
+                    event.preventDefault()
+                    state.employeeUuid = employee.uuid
+                    state.employeeName = employee.full_name
+                    let promise
+                    if (state.date) {
+                      promise = TemporaryAccessModel.loadByUserAndDate(employee.uuid, state.date)
+                    } else {
+                      promise = TemporaryAccessModel.loadByUser(employee.uuid)
+                    }
+                    promise.then(async models => {
+                      this.accessCards_ = []
+                      await this.addAccessCards(models)
+                    })
+                  }
+                }, employee.full_name)),
+                searchState.count > MAX_USERS_IN_LIST
+                  ? m('a.dropdown-item.disabled[href=#].text-center', {
+                    onclick: event => { event.preventDefault() }
+                  }, '...')
+                  : null,
+                searchState.isLoading
+                  ? m('a.dropdown-item.[href=#].text-center', {
+                    onclick: event => event.preventDefault()
+                  }, m('.spinner-border.spinner-border-sm.text-primary'))
+                  : null
+              ])
+            ]) // dropdown
+          ]), // input-group
+        ]), // form
 
-      m('.mr-2', m(DateTimeInput, {
-        date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
-        mode: 'date',
-        placeholder: 'Фильтр по дате',
-        on_change: dt => {
-          state.date = dt.toFormat('dd.MM.yyyy')
-          let promise
-          if (state.employeeUuid) {
-            promise = TemporaryAccessModel.loadByUserAndDate(state.employeeUuid, state.date)
-          } else {
-            promise = TemporaryAccessModel.loadByDate(state.date)
+        m('.mr-2', m(DateTimeInput, {
+          date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
+          mode: 'date',
+          placeholder: 'Фильтр по дате',
+          on_change: dt => {
+            state.date = dt.toFormat('dd.MM.yyyy')
+            let promise
+            if (state.employeeUuid) {
+              promise = TemporaryAccessModel.loadByUserAndDate(state.employeeUuid, state.date)
+            } else {
+              promise = TemporaryAccessModel.loadByDate(state.date)
+            }
+            promise.then(async models => {
+              this.accessCards_ = []
+              await this.addAccessCards(models)
+            })
           }
-          promise.then(async models => {
-            this.accessCards_ = []
-            await this.addAccessCards(models)
-          })
-        }
-      })),
+        })),
 
-      m('button.btn.btn-outline-secondary.mr-2',
-        {
-          onclick: () => { this.clearFilters() },
-        },
-        'Убрать фильтры')
+        m('button.btn.btn-outline-secondary.mr-2',
+          {
+            onclick: () => { this.clearFilters() },
+          },
+          'Убрать фильтры'),
+      ]),
+
+      m(TableViewToggle, {
+        model: this,
+        model_prop: 'isTableView_',
+        storageKey: 'temporary_access_table_view'
+      }),
     ])
   }
 
@@ -335,27 +345,89 @@ class TemporaryAccess extends BasicComponent {
     ]) // form
   }
 
+  createDateInput(accessCard) {
+    const tmpAccess = accessCard.model
+
+    return m(DateTimeInput, {
+      date_time: DateTime.fromFormat(tmpAccess.date, 'dd.MM.yyyy'),
+      mode: 'date',
+      on_change: dt => {
+        tmpAccess.date = dt < DateTime.local()
+          ? DateTime.local().toFormat('dd.MM.yyyy')
+          : dt.toFormat('dd.MM.yyyy')
+      }
+    })
+  }
+
+  createTimeImport(accessCard) {
+    const tmpAccess = accessCard.model
+
+    return m('.d-flex', [
+      m(DateTimeInput, {
+        date_time: DateTime.fromFormat(tmpAccess.interval_from, 'H:mm'),
+        mode: 'time',
+        has_limit: true,
+        max_date_time: DateTime.fromFormat(tmpAccess.interval_to, 'H:mm'),
+        on_change: dt => { tmpAccess.interval_from = dt.toFormat('H:mm') }
+      }),
+      m('span.input-group-text.bg-light', { style: 'cursor: default' }, '-'),
+      m(DateTimeInput, {
+        date_time: DateTime.fromFormat(tmpAccess.interval_to, 'H:mm'),
+        mode: 'time',
+        has_limit: true,
+        min_date_time: DateTime.fromFormat(tmpAccess.interval_from, 'H:mm'),
+        on_change: dt => { tmpAccess.interval_to = dt.toFormat('H:mm') }
+      })
+    ])
+  }
+
+  createAccessPointsInput(accessCard) {
+    return m(
+      '',
+      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''} min-width: 300px;` },
+      [
+        m(DropdownInputSearch, {
+          input_label_: 'Точки прохода',
+          func_mode_: 'searchInput, multiselect',
+          optionsList: this.accessPointsList_,
+          val_cell: 'uuid',
+          title_cell: 'name',
+          current_value: accessCard.accessPoints,
+          on_input_cb_2: value => {
+            accessCard.accessPoints = value
+            accessCard.model.access_points = value.map(val => val.val)
+          },
+          accept_new_values: true
+        })
+      ]
+    )
+  }
+
+  createCardButtons(accessCard) {
+    const tmpAccess = accessCard.model
+
+    return accessCard.isNew
+      ? m('button.btn.btn-outline-success',
+        {
+          onclick: () => { this.onSaveAccessCard(accessCard) },
+          disabled: !tmpAccess.user_uuid
+        }, m('i.fa.fa-plus'))
+      : [
+        m('button.btn.btn-outline-secondary.mr-2',
+          {
+            onclick: () => { this.onUpdateAccessCard(accessCard) },
+            disabled: !tmpAccess.user_uuid
+          },
+          m('i.far.fa-save')),
+        m('button.btn.btn-outline-danger', { onclick: () => { this.onDeleteAccessCard(accessCard) } }, m('i.fa.fa-trash-alt')),
+      ]
+  }
+
   createAccessCard(accessCard) {
     const tmpAccess = accessCard.model
 
     return m('.card.shadow-sm', { style: 'min-width: 550px' }, [
-      m('.card-header.d-flex.justify-content-end', [
-        accessCard.isNew
-          ? m('button.btn.btn-outline-success',
-            {
-              onclick: () => { this.onSaveAccessCard(accessCard) },
-              disabled: !tmpAccess.user_uuid
-            }, m('i.fa.fa-plus'))
-          : [
-            m('button.btn.btn-outline-secondary.mr-2',
-              {
-                onclick: () => { this.onUpdateAccessCard(accessCard) },
-                disabled: !tmpAccess.user_uuid
-              },
-              m('i.far.fa-save')),
-            m('button.btn.btn-outline-danger', { onclick: () => { this.onDeleteAccessCard(accessCard) } }, m('i.fa.fa-trash-alt')),
-          ]
-      ]),
+      m('.card-header.d-flex.justify-content-end', this.createCardButtons(accessCard)),
       m('.card-body.d-flex', [
         m('.mr-3', {
           onclick: () => {
@@ -372,67 +444,58 @@ class TemporaryAccess extends BasicComponent {
 
         m('.d-flex.flex-column.justify-content-between', { style: 'min-width: 250px' }, [
           m('.mb-2', [
-            m('.mb-2', [
-              this.createUserImport(accessCard),
-            ]),
+            m('.mb-2', this.createUserImport(accessCard)),
 
             m('.mb-2.d-flex', [
-              m('.w-50.mr-2', m(DateTimeInput, {
-                date_time: DateTime.fromFormat(tmpAccess.date, 'dd.MM.yyyy'),
-                mode: 'date',
-                on_change: dt => {
-                  tmpAccess.date = dt < DateTime.local()
-                    ? DateTime.local().toFormat('dd.MM.yyyy')
-                    : dt.toFormat('dd.MM.yyyy')
-                }
-              })),
-              m('.d-flex.w-50', [
-                m(DateTimeInput, {
-                  date_time: DateTime.fromFormat(tmpAccess.interval_from, 'H:mm'),
-                  mode: 'time',
-                  has_limit: true,
-                  max_date_time: DateTime.fromFormat(tmpAccess.interval_to, 'H:mm'),
-                  on_change: dt => { tmpAccess.interval_from = dt.toFormat('H:mm') }
-                }),
-                m('span.input-group-text.bg-light', { style: 'cursor: default' }, '-'),
-                m(DateTimeInput, {
-                  date_time: DateTime.fromFormat(tmpAccess.interval_to, 'H:mm'),
-                  mode: 'time',
-                  has_limit: true,
-                  min_date_time: DateTime.fromFormat(tmpAccess.interval_from, 'H:mm'),
-                  on_change: dt => { tmpAccess.interval_to = dt.toFormat('H:mm') }
-                }),
-              ])
+              m('.w-50.mr-2', this.createDateInput(accessCard)),
+              m('.w-50', this.createTimeImport(accessCard))
             ]),
 
             // TODO если выбрать точку прохода, а потом сделать поиск по ней, она будет предложена на выбор еще раз и в случае выбора добавится еще раз
-            m('.mb-2', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, m(DropdownInputSearch, {
-              input_label_: 'Точки прохода',
-              func_mode_: 'searchInput, multiselect',
-              optionsList: this.accessPointsList_,
-              val_cell: 'uuid',
-              title_cell: 'name',
-              current_value: accessCard.accessPoints,
-              on_input_cb_2: value => {
-                accessCard.accessPoints = value
-                accessCard.model.access_points = value.map(val => val.val)
-              },
-              accept_new_values: true
-            })),
+            m('.mb-2', this.createAccessPointsInput(accessCard)),
           ])
         ]),
       ])
     ])
   }
 
+  createTable() {
+    return m('ul.list-group.list-group-flush.mb-4', [
+      this.accessCards_.map(accessCard => this.createTableRow(accessCard)),
+      this.createTableRow(this.newAccessCard_)
+    ])
+  }
+
+  createTableRow(accessCard) {
+    return m('li.list-group-item',
+      { key: `list-item-${accessCard.model.uuid}` }, [
+        m('.form-inline.justify-content-between', [
+          m('.form-inline.col', [
+            m('.form-group.mr-3.my-1', this.createUserImport(accessCard)),
+
+            m('.form-group.mr-3.my-1', this.createDateInput(accessCard)),
+
+            m('.form-group.mr-3.my-1', { style: 'width: 170px;' }, this.createTimeImport(accessCard)),
+
+            m('.form-group.mr-3.my-1', this.createAccessPointsInput(accessCard)),
+          ]),
+
+          m('.form-group.mr-3.my-1', this.createCardButtons(accessCard)),
+        ])
+      ])
+  }
+
   componentView() {
     return m('', [
       this.createHeader(),
+
       m('.col-11', [
-        m('.row', [
-          this.accessCards_.map(card => m('.col-6.mb-3', this.createAccessCard(card))),
-          m('.col-6.mb-3', this.createAccessCard(this.newAccessCard_)),
-        ]),
+        this.isTableView_
+          ? this.createTable()
+          : m('.row', [
+            this.accessCards_.map(card => m('.col-6.mb-3', this.createAccessCard(card))),
+            m('.col-6.mb-3', this.createAccessCard(this.newAccessCard_)),
+          ]),
       ])
     ])
   }
