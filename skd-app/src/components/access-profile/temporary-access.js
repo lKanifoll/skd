@@ -477,7 +477,7 @@ class TemporaryAccess extends BasicComponent {
 
             m('.form-group.mr-3.my-1', { style: 'width: 170px;' }, this.createTimeImport(accessCard)),
 
-            m('.form-group.mr-3.my-1', this.createAccessPointsInput(accessCard)),
+            m('.form-group.mr-3.my-1', { style: 'width: 300px;' }, this.createAccessPointsInput(accessCard)),
           ]),
 
           m('.form-group.mr-3.my-1', this.createCardButtons(accessCard)),
