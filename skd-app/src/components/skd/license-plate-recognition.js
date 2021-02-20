@@ -63,39 +63,41 @@ export default class LicensePlateRecognition extends BasicComponent {
   }
 
   componentView() {
-    return m('.row', [
-      this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
-        model: config,
-        name: config.name,
-        edit_form: true,
-        controls: config.link_to_access_point_uuid
-          ? [
-            ...this.controls_,
-            {
-              class: TextInput,
-              attrs: {
-                model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
-                model_prop: 'link_to_access_point_uuid',
-                name: 'Точка прохода',
-                disabled: true
+    return m('.col-md-11', [
+      m('.row', [
+        this.models_.map(config => m('.col-xl-6.mb-4', m(CardForm, {
+          model: config,
+          name: config.name,
+          edit_form: true,
+          controls: config.link_to_access_point_uuid
+            ? [
+              ...this.controls_,
+              {
+                class: TextInput,
+                attrs: {
+                  model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
+                  model_prop: 'link_to_access_point_uuid',
+                  name: 'Точка прохода',
+                  disabled: true
+                }
               }
-            }
-          ]
-          : this.controls_,
-        deleteDialog: {
-          header: 'Удалить устройство?',
-          redirect: this.componentPath_
-        },
-        on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
-      }))),
-      m('.col-xl-6.mb-4', m(CardForm, {
-        model: this.card_,
-        name: this.card_.name,
-        edit_form: false,
-        controls: this.controls_,
-        redirect: this.componentPath_,
-        on_created: this.onCreated.bind(this)
-      }))
-    ]) // row
+            ]
+            : this.controls_,
+          deleteDialog: {
+            header: 'Удалить устройство?',
+            redirect: this.componentPath_
+          },
+          on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }
+        }))),
+        m('.col-xl-6.mb-4', m(CardForm, {
+          model: this.card_,
+          name: this.card_.name,
+          edit_form: false,
+          controls: this.controls_,
+          redirect: this.componentPath_,
+          on_created: this.onCreated.bind(this)
+        }))
+      ]) // row
+    ])
   }
 }

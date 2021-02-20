@@ -282,7 +282,7 @@ export default class ScheduleCreate {
             m('.col-md.mb-2.mb-xl-0', [
               // Date to
               m('#date-to.input-group.with-prepend', [
-                m('.input-group-prepend', m('span.input-group-text', 'с')),
+                m('.input-group-prepend', m('span.input-group-text', 'по')),
                 m(DateTimeInput, {
                   date_time: this.stop_,
                   mode: 'date',
