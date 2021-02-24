@@ -25,11 +25,17 @@ export default class AdminView extends SideMenuView {
       return this.scheduleEditMenu_
     }
 
+    let menu = null
+
     switch (m.route.param('submenu')) {
-      case 'schedules': return this.menus_[1]
-      case 'schedule_create': return this.scheduleCreateMenu_
-      case 'tmp_access': return this.menus_.find(menu => menu.path === 'tmp_access')
-      default: return this.menus_[0]
+      case 'schedules': menu = this.menus_[1]; break
+      case 'schedule_create': menu = this.scheduleCreateMenu_; break
+      case 'tmp_access': menu = this.menus_.find(item => item.path === 'tmp_access'); break
+      default: menu = this.menus_[0]
     }
+
+    if (!menu) { m.route.set('login') }
+
+    return menu
   }
 }

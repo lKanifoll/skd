@@ -148,7 +148,7 @@ export default class AccessPointList {
   }
 
   countInvalidPoints() {
-    this.count_invalid_points = this.points_.reduce((count, point) => { if (!point.is_valid_device) {++count} return count }, 0)
+    this.count_invalid_points = this.points_.reduce((count, point) => { if (!point.is_valid_device) { ++count } return count }, 0)
   }
 
   isValidPoint(point) {
