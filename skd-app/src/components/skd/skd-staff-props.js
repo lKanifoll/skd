@@ -170,6 +170,7 @@ export default class SkdStaffProps {
           }))
           : m('.from-group.mr-2.my-1', m('button.btn.btn-outline-secondary.btn-sm', { onclick: () => { prop.show_api_name = true } }, m('i.fa.fa-ellipsis-h'))),
         m('.form-group.mr-2.my-1', m('select.custom-select', {
+          id: isNew ? 'type_prop_item' : '',
           value: prop.type,
           oninput: m.withAttr('value', value => {
             prop.type = value
@@ -188,6 +189,7 @@ export default class SkdStaffProps {
         // Value type directory
         prop.type === 'directory_entry'
           ? m('.form-group.mr-2.my-1', m('select.custom-select', {
+            id: isNew ? 'directory_prop_item' : '',
             value: prop.value_directory,
             oninput: m.withAttr('value', value => { prop.value_directory = value })
           }, this.dirs_.map(dir => m('option', {
