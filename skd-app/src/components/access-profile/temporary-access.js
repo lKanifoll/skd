@@ -23,7 +23,7 @@ class TemporaryAccess extends BasicComponent {
 
     this.accessPointsList_ = []
     this.eventsType_ = AccessEventModel.TYPE
-    this.isTableView_ = false
+    this.isTableView_ = TableViewToggle.getStorageValue('temporary_access_table_view')
 
     this.accessCards_ = []
     this.newAccessCard_ = {
@@ -468,7 +468,7 @@ class TemporaryAccess extends BasicComponent {
 
   createTableRow(accessCard) {
     return m('li.list-group-item',
-      { key: `list-item-${accessCard.model.uuid}` }, [
+      [
         m('.form-inline.justify-content-between', [
           m('.form-inline.col', [
             m('.form-group.mr-3.my-1', this.createUserImport(accessCard)),
