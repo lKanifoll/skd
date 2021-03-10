@@ -45,7 +45,7 @@ class TableViewToggle {
           }
         },
       }, [
-        m('i.fas.fa-th-list')
+        m('i.fas.fa-th-large')
       ]),
       m('button.btn.btn-outline-secondary', {
         class: this.model_[this.model_prop_] ? 'active' : '',
@@ -56,7 +56,7 @@ class TableViewToggle {
           }
         },
       }, [
-        m('i.fas.fa-table')
+        m('i.fas.fa-th-list')
       ])
     ])
   }

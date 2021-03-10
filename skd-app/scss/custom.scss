@@ -512,6 +512,18 @@
   }
 }
 
+@keyframes pulse {
+  from {
+    transform: scale(1.2);
+  }
+  50% {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1.2);
+  }
+}
+
 .custom-modal {
   //display: none;
   position: fixed;
@@ -536,19 +548,6 @@
   }
   .custom-close-cross {
     cursor: pointer;
-
-    @keyframes pulse {
-      from {
-        transform: scale(1.2);
-      }
-      50% {
-        transform: scale(0.8);
-      }
-      to {
-        transform: scale(1.2);
-      }
-    }
-
     &:hover {
       &>i {
         transform: scale(1.2);
@@ -662,5 +661,52 @@
 
   &.after {
     text-align: right;
+  }
+}
+
+
+@keyframes right-slide {
+  from {
+    right: -10%;
+    opacity: 0;
+  }
+  to {
+    right: 0;
+    opacity: 1;
+  }
+}
+
+.search-input-component {
+  .custom-slide-button {
+    display: none;
+    position: absolute;
+    cursor: pointer;
+    height: 95%;
+    width: 15%;
+
+    &:hover {
+      &>i {
+        transform: scale(1.2);
+        transition: all .1s ease-in-out;
+      }
+      &:active {
+        &>i {
+          animation: pulse .2s ease-in-out;
+        }
+      }
+    }
+  }
+  .hide-caret:focus {
+    color: transparent;
+    text-shadow: 0 0 0 #495057;
+  }
+  &:hover {
+    .custom-slide-button {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      background-image: linear-gradient(90deg, rgba(255, 255, 255, .4), rgba(233, 236, 239, .6) 50%);
+      animation: right-slide .1s ease-in-out;
+    }
   }
 }
