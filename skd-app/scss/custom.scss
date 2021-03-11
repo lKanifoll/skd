@@ -527,7 +527,7 @@
 .custom-modal {
   //display: none;
   position: fixed;
-  z-index: 1030;
+  z-index: 1040;
   left: 0;
   top: 0;
   width: 100%;
@@ -700,6 +700,9 @@
     &:focus{
       outline: none;
     }
+  }
+  .dropdown-menu {
+    z-index: 1030;
   }
   .hide-caret:focus {
     color: transparent;
