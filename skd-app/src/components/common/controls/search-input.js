@@ -45,6 +45,33 @@ class SearchInput extends BasicControl {
 
     this.editableTextMode_ = this.opt_.editableTextMode || false
     this.isEditable_ = !this.editableTextMode_
+    this.text_ = ''
+
+    this.onFocusOut_ = e => {
+      const relatedTarget = e.relatedTarget
+      let isRelatedElem = false
+
+      if (relatedTarget) {
+        if (relatedTarget.id === `clear-slide-button-${this.uuid_}`) { isRelatedElem = true }
+        if (relatedTarget.id === `edit-slide-button-${this.uuid_}`) { isRelatedElem = true }
+        if (relatedTarget.classList[0] === 'dropdown-item') { isRelatedElem = true }
+      }
+
+      if (this.editableTextMode_ && this.isEditable_ && !isRelatedElem) {
+        this.isEditable_ = false
+        this.text_model_[this.text_model_prop_] = this.text_
+        m.redraw()
+      }
+    }
+  }
+
+  oncreate() {
+    super.oncreate()
+    document.getElementById(`search_input_dropdown-${this.uuid_}`).addEventListener('focusout', this.onFocusOut_)
+  }
+
+  onremove() {
+    document.getElementById(`search_input_dropdown-${this.uuid_}`).removeEventListener('focusout', this.onFocusOut_)
   }
 
   onupdate(vnode) {
@@ -92,6 +119,7 @@ class SearchInput extends BasicControl {
     if (this.onclear_) {
       this.onclear_(searchState)
     }
+    // document.getElementById(`search_text_input-${this.uuid_}`).focus()
   }
 
   setValidClass() {
@@ -158,6 +186,7 @@ class SearchInput extends BasicControl {
   onOptionClick(event, option) {
     event.preventDefault()
     this.text_model_[this.text_model_prop_] = option[this.optionDisplayProp_]
+    this.text_ = option[this.optionDisplayProp_]
     this.model_[this.model_prop_] = option[this.optionValueProp_]
     if (this.editableTextMode_) { this.isEditable_ = false }
     if (this.onclick_) { this.onclick_(event, option) }
@@ -178,9 +207,11 @@ class SearchInput extends BasicControl {
     if (value && this.selectedStyle_) {
       style = this.selectedStyle_
     }
-    if (value && !this.isEditable_) {
+    if (!this.isEditable_) {
       style += 'border-width: 0px; box-shadow: none;'
     }
+
+    // console.log(this.text_model_[this.text_model_prop_], !this.isEditable_)
 
     return m('form.flex-grow-1.search-input-component', { onsubmit: this.onSubmit.bind(this) }, [
       m('.input-group', [
@@ -194,17 +225,17 @@ class SearchInput extends BasicControl {
               placeholder: this.placeholder_,
               autocomplete: 'off',
               required: true,
-              oninput: this.onInput.bind(this),
               class: value ? this.selectedStyleClass_ : '',
               style,
-              disabled: this.disabled_
+              disabled: this.disabled_,
+              oninput: this.onInput.bind(this),
             }),
 
             m(
               `.dropdown-menu.shadow#search_input_dropdown_menu-${this.uuid_}`,
               {
                 type: 'button',
-                style: `${(!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'}`
+                style: (!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'
               },
               [
                 searchState.options.map((option, i) => m('a.dropdown-item[href=#]', {
@@ -228,21 +259,31 @@ class SearchInput extends BasicControl {
           ]), // dropdown
 
           // edit buttom
-          (this.editableTextMode_ && !this.isEditable_)
-          && m(
-            '.custom-slide-button.text-secondary.pr-3',
+          m(
+            `.custom-slide-button.text-secondary.pr-3#edit-slide-button-${this.uuid_}`,
             {
               title: 'Редактировать',
-              onclick: () => { this.isEditable_ = true }
+              tabindex: 0,
+              style: (this.editableTextMode_ && !this.isEditable_) ? '' : 'display: none;',
+              onclick: () => {
+                this.text_ = this.text_model_[this.text_model_prop_]
+                this.isEditable_ = true
+                // console.log(!this.hideDropdown_ && !!this.searchState_.options.length && this.isEditable_)
+                // console.log(this.searchState_.options.length)
+                document.getElementById(`search_text_input-${this.uuid_}`).focus()
+              }
             },
             m('i.fas.fa-edit')
           ),
 
           // clear buttom
-          (value && this.isEditable_)
-          && m(
-            '.custom-slide-button.text-secondary.pr-3',
-            { onclick: this.clear.bind(this) },
+          m(
+            `.custom-slide-button.text-secondary.pr-3#clear-slide-button-${this.uuid_}`,
+            {
+              style: (value && this.isEditable_) ? '' : 'display: none;',
+              tabindex: 0,
+              onclick: this.clear.bind(this),
+            },
             m('i.fas.fa-times')
           ),
         ]),

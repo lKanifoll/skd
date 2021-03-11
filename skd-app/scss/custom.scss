@@ -683,6 +683,7 @@
     cursor: pointer;
     height: 95%;
     width: 15%;
+    border-radius: .25rem;
 
     &:hover {
       &>i {
@@ -694,6 +695,10 @@
           animation: pulse .2s ease-in-out;
         }
       }
+    }
+
+    &:focus{
+      outline: none;
     }
   }
   .hide-caret:focus {
