@@ -444,8 +444,8 @@ class AbstractAccessPoint {
         m('.col.d-flex.align-items-center',
           this.onCreated_
             ? m('h5', `Новая точка прохода "${this.point_.name}"`)
-            : m('h5', `Точка прохода "${this.point_.name}"`)),
-        m('.col-auto.text-right', this.createControlButtons()),
+            : m('h5', this.point_.name)),
+        m('.col.text-right', this.createControlButtons()),
       ])
     ])
   }

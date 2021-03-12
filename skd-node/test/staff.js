@@ -90,23 +90,6 @@ const modifiedEmployee = {
   }
 }
 
-// Get dynamic staff parameters
-const props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
-Object.keys(testEmployee).forEach(key => {
-  delete props[key]
-})
-Object.keys(props).forEach(key => {
-  const prop = props[key]
-  if (prop.type === 'integer') {
-    testEmployee[key] = 123
-    testEmployee2[key] = 123
-    modifiedEmployee[key] = 321
-  }
-})
-testEmployee.pin = '1233'
-testEmployee2.pin = '4321'
-modifiedEmployee.pin = '********'
-
 describe('staff', () => {
   before(async () => {
     await new Promise((resolve, reject) => {
@@ -130,7 +113,24 @@ describe('staff', () => {
       })
     })
 
-    return Promise.all(promises)
+    await Promise.all(promises)
+
+    // Get dynamic staff parameters
+    const props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
+    Object.keys(testEmployee).forEach(key => {
+      delete props[key]
+    })
+    Object.keys(props).forEach(key => {
+      const prop = props[key]
+      if (prop.type === 'integer') {
+        testEmployee[key] = 123
+        testEmployee2[key] = 123
+        modifiedEmployee[key] = 321
+      }
+    })
+    testEmployee.pin = '1233'
+    testEmployee2.pin = '4321'
+    modifiedEmployee.pin = '********'
   })
 
   after(done => {
