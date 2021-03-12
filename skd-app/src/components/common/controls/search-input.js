@@ -169,6 +169,7 @@ class SearchInput extends BasicControl {
     searchState.options = []
     searchState.count = 0
     searchState.isLoading = false
+    this.text_ = ''
 
     if (this.onclear_) {
       this.onclear_(searchState)
@@ -232,7 +233,7 @@ class SearchInput extends BasicControl {
     if (value) {
       this.onSearch()
     } else {
-      this.model_[this.model_prop_] = ''
+      this.clear()
     }
   }
 
