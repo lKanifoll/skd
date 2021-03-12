@@ -546,7 +546,7 @@ export default class Journal {
               class: event.row_class,
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
-              m('td.text-center', m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx)),
+              this.autoUpdate_ ? m('td.text-center', m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx)) : m('td'),
               ROW.map(col => m('td', event[col]))
             ])
           }), // map
