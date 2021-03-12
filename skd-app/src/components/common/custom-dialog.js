@@ -51,6 +51,7 @@ class CustomDialog {
 
   onremove() {
     const modal = document.getElementById(this.id_).querySelector('.custom-modal-content')
+    // TODO точно ли происходит remove?
     document.removeEventListener('keydown', (e) => { this.handleKeyDown(e, modal) })
   }
 

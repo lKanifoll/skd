@@ -4,7 +4,57 @@ import BasicControl from './basic-control'
 import StaffModel from '../../../models/staff'
 import Util from '../../../utils/util'
 
+/**
+ * Текстовый input для поиска. Результат представлен в выпадающем dropdown списком (можно отключить).
+ * Возвращает выбранное из списка значение и введенный текст. По умолчанию ищет сотрудников StaffModel.search()
+ * Есть режим работы editableTextMode в котором input замаскирован под текст с возможностью включить редактирование.
+ *
+ * Состояние поиска хранится во внутреннем объекте searchState_ =
+ *  {
+ *     options: [],
+ *     count: 0,
+ *     isLoading: false
+ *  }
+ * options - опции, отображаемые в dropdown. Ожидается массив объектов
+ * count - суммарное число результатов поиска. Нужно для отображения многоточия в dropdown.
+ * isLoading - находится ли поиск в процессе работы. Нужен для отображения лоадера.
+ * Доступ к этому объекту можно получить из параметров колбэков customSearchFunc, customValidateFunc, onclear.
+ * Также можно получить доступ к свойству options этого объекта через параметр options.
+ *
+ * @class SearchInput
+ * @extends BasicControl
+ * @alias SearchInput
+ */
 class SearchInput extends BasicControl {
+  /**
+   * @typedef SearchInput.Options
+   * @type {object}
+   * @property {object} model                           - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная из dropdown опция
+   * @property {string} model_prop                      - Имя свойства model, в которое будет записана выбранная опция
+   * @property {object} text_model                      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимый текст. Если не указана, используется model
+   * @property {string} text_model_prop                 - Имя свойства text_model, в которое будет записан введенный текст. Если не указана, используется model_prop. пустое значение не тестировалось
+   * @property {string} [placeholder='']                - текст, отображаемый в пустом поле ввоода
+   * @property {boolean} [disabled=false]               - доступен ли input для ввода.
+   * @property {boolean} [hideDropdown=false]           - не отображать dropdown
+   *
+   * @property {array} [options=[]]                     - опции, отображаемые в dropdown. Ожидается массив объектов. Свойство внутреннего объекта searchState_. Сделал доступ извне на всякий случай
+   * @property {string} [optionDisplayProp='full_name'] - имя свойства объекта, принадлежащего массиву опций, по которому берется значение для отображения в dropdown
+   * @property {string} [optionValueProp='uuid']        - имя свойства объекта, принадлежащего массиву опций, по которому берется значение для записи в model[model_prop]
+   * @property {number} [maxOptionsInList=15]           - максимальное число отображаемых опций. Если опций больше - добавляется троеточие
+   *
+   * @property {string} selectedStyleClass              - css класс когда опция выбрана. без точки
+   * @property {string} selectedStyle                   - css стиль когда опция выбрана. строкой через ;
+   * @property {string} css_class                       - css class to apply on top wrapper div
+   *
+   * @property {boolean} [editableTextMode=false]       - режим работы, при котором, если model[model_prop] не пустое, инпут отображается как текст, который можно редактировать по нажатию на специальную всплывающую кнопку. Если новое значение не было выбрано и фокус был сменен, то вернется старый текст.
+   *
+   * @property {function} oninput                       - колбэк события oninput, вызывается после введения нового текстаи перед поисковым запросом. Имеет единственный параметр event
+   * @property {function} onsubmit                      - колбэк события onsubmit. Имеет единственный параметр event. Не тестировался
+   * @property {function} onclick                       - колбэк события onclick. Вызывается после присвоения новых значений. Имеет параметр event и option - объект выбаной опции из searchState_.options
+   * @property {function} onclear                       - колбэк события очистки значений model[model_prop], text_model[text_model_prop] и searchState_. Вызывается после очистки. Имеет параметр searchState внутренний объект состояния поиска, куда можно что-нибудь записать.
+   * @property {function} customValidateFunc            - колбэк для кастомизации условий присвоения и снятия css класса is-invalid. Имеет параметры input - DOM элемент инпута - и searchState_ - внутренний объект состояния поиска. В случае если customValidateFunc truthy, то условие по умолчанию (is-invalid когда текст введен, а options.length нет) не проверяется
+   * @property {function} customSearchFunc              - колбэк для кастомизации поиска. Имеет параметр searchState_ - внутренний объект состояния поиска. В случае если customValidateFunc truthy, то поиск по умолчанию не проверяется. По умолчанию StaffModel.search()
+   */
   constructor(props) {
     super(props)
     this.uuid_ = genUuid()
@@ -19,13 +69,16 @@ class SearchInput extends BasicControl {
   oninit(vnode) {
     super.oninit(vnode)
 
+    // TODO добавить поле name
+    // TODO добавить поле required
+    // TODO добавить флаг нескрываемой кнопки редакции текста
+    // TODO при editableTextMode = true после начала редакции текста не отображается dropdown. Хотя опции находит. При нажатии стрелки вниз dropdown появляется
     this.model_ = this.opt_.model
     this.model_prop_ = this.opt_.model_prop
     this.text_model_ = this.opt_.text_model || this.opt_.model || {}
     this.text_model_prop_ = this.opt_.text_model_prop || this.opt_.model_prop_
     this.placeholder_ = this.opt_.placeholder || ''
     this.disabled_ = this.opt_.disabled || false
-
     this.hideDropdown_ = this.opt_.hideDropdown || false
 
     this.oninput_ = this.opt_.oninput
@@ -35,8 +88,8 @@ class SearchInput extends BasicControl {
     this.customValidateFunc_ = this.opt_.customValidateFunc
     this.customSearchFunc_ = this.opt_.customSearchFunc
 
-    this.options_ = this.opt_.options || []
-    this.optionDisplayProp_ = this.opt_.optionDisplayProp
+    this.searchState_.options = this.opt_.options || []
+    this.optionDisplayProp_ = this.opt_.optionDisplayProp || 'full_name'
     this.optionValueProp_ = this.opt_.optionValueProp || 'uuid'
     this.maxOptionsInList_ = Math.abs(this.opt_.maxOptionsInList) || 15
 
@@ -45,6 +98,33 @@ class SearchInput extends BasicControl {
 
     this.editableTextMode_ = this.opt_.editableTextMode || false
     this.isEditable_ = !this.editableTextMode_
+    this.text_ = ''
+
+    this.onFocusOut_ = e => {
+      const relatedTarget = e.relatedTarget
+      let isRelatedElem = false
+
+      if (relatedTarget) {
+        if (relatedTarget.id === `clear-slide-button-${this.uuid_}`) { isRelatedElem = true }
+        if (relatedTarget.id === `edit-slide-button-${this.uuid_}`) { isRelatedElem = true }
+        if (relatedTarget.classList[0] === 'dropdown-item') { isRelatedElem = true }
+      }
+
+      if (this.editableTextMode_ && this.isEditable_ && !isRelatedElem) {
+        this.isEditable_ = false
+        this.text_model_[this.text_model_prop_] = this.text_
+        m.redraw()
+      }
+    }
+  }
+
+  oncreate() {
+    super.oncreate()
+    document.getElementById(`search_input_dropdown-${this.uuid_}`).addEventListener('focusout', this.onFocusOut_)
+  }
+
+  onremove() {
+    document.getElementById(`search_input_dropdown-${this.uuid_}`).removeEventListener('focusout', this.onFocusOut_)
   }
 
   onupdate(vnode) {
@@ -63,8 +143,8 @@ class SearchInput extends BasicControl {
     if (attrs.text_model_prop && this.text_model_prop_ !== attrs.text_model_prop) {
       this.text_model_prop_ = attrs.text_model_prop
     }
-    if (attrs.options && this.options_ !== attrs.options) {
-      this.options_ = attrs.options
+    if (attrs.options && this.searchState_.options !== attrs.options) {
+      this.searchState_.options = attrs.options
     }
     if (attrs.selectedStyleClass && this.selectedStyleClass_ !== attrs.selectedStyleClass) {
       this.selectedStyleClass_ = attrs.selectedStyleClass
@@ -80,6 +160,7 @@ class SearchInput extends BasicControl {
     }
   }
 
+  /** Очистка model_[this.model_prop_], text_model_[this.text_model_prop_], this.searchState_ */
   clear() {
     const searchState = this.searchState_
 
@@ -100,7 +181,7 @@ class SearchInput extends BasicControl {
     const text = this.text_model_[this.text_model_prop_]
 
     if (this.customValidateFunc_) {
-      if (this.customValidateFunc_(searchState)) {
+      if (this.customValidateFunc_(input, searchState)) {
         input.classList.remove('is-invalid')
       } else {
         input.classList.add('is-invalid')
@@ -158,6 +239,7 @@ class SearchInput extends BasicControl {
   onOptionClick(event, option) {
     event.preventDefault()
     this.text_model_[this.text_model_prop_] = option[this.optionDisplayProp_]
+    this.text_ = option[this.optionDisplayProp_]
     this.model_[this.model_prop_] = option[this.optionValueProp_]
     if (this.editableTextMode_) { this.isEditable_ = false }
     if (this.onclick_) { this.onclick_(event, option) }
@@ -178,7 +260,7 @@ class SearchInput extends BasicControl {
     if (value && this.selectedStyle_) {
       style = this.selectedStyle_
     }
-    if (value && !this.isEditable_) {
+    if (!this.isEditable_) {
       style += 'border-width: 0px; box-shadow: none;'
     }
 
@@ -194,17 +276,17 @@ class SearchInput extends BasicControl {
               placeholder: this.placeholder_,
               autocomplete: 'off',
               required: true,
-              oninput: this.onInput.bind(this),
               class: value ? this.selectedStyleClass_ : '',
               style,
-              disabled: this.disabled_
+              disabled: this.disabled_,
+              oninput: this.onInput.bind(this),
             }),
 
             m(
               `.dropdown-menu.shadow#search_input_dropdown_menu-${this.uuid_}`,
               {
                 type: 'button',
-                style: `${(!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'}`
+                style: (!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'
               },
               [
                 searchState.options.map((option, i) => m('a.dropdown-item[href=#]', {
@@ -228,21 +310,29 @@ class SearchInput extends BasicControl {
           ]), // dropdown
 
           // edit buttom
-          (this.editableTextMode_ && !this.isEditable_)
-          && m(
-            '.custom-slide-button.text-secondary.pr-3',
+          m(
+            `.custom-slide-button.text-secondary.pr-3#edit-slide-button-${this.uuid_}`,
             {
               title: 'Редактировать',
-              onclick: () => { this.isEditable_ = true }
+              tabindex: 0,
+              style: (this.editableTextMode_ && !this.isEditable_) ? '' : 'display: none;',
+              onclick: () => {
+                this.text_ = this.text_model_[this.text_model_prop_]
+                this.isEditable_ = true
+                document.getElementById(`search_text_input-${this.uuid_}`).focus()
+              }
             },
             m('i.fas.fa-edit')
           ),
 
           // clear buttom
-          (value && this.isEditable_)
-          && m(
-            '.custom-slide-button.text-secondary.pr-3',
-            { onclick: this.clear.bind(this) },
+          m(
+            `.custom-slide-button.text-secondary.pr-3#clear-slide-button-${this.uuid_}`,
+            {
+              style: (value && this.isEditable_) ? '' : 'display: none;',
+              tabindex: 0,
+              onclick: this.clear.bind(this),
+            },
             m('i.fas.fa-times')
           ),
         ]),
