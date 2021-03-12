@@ -79,8 +79,7 @@ async function getUserUuidByCarNumber(carNumber, db) {
     })
   })
 
-  if (userUUID && userUUID.length) { return userUUID[0] }
-  else { return '' }
+  return userUUID && userUUID.length ? userUUID[0] : ''
 }
 
 function getCarNumberFromItemByDeviceType(item, deviceType) {
@@ -465,7 +464,7 @@ class CarNumbersListener {
           type: 'CAR NUMBER READ',
           identification_method: getIdentificationMethod(this.device_.uuid, access_point),
           device_uuid: this.device_.uuid,
-          carNumber: carNumber,
+          car_number: carNumber,
           access_point_uuid: access_point.uuid,
           user_uuid: await getUserUuidByCarNumber(carNumber, this.db_)
         }
