@@ -34,7 +34,7 @@ class TemporaryAccess extends BasicComponent {
     this.filters_ = {
       employeeName: '',
       employeeUuid: '',
-      date: DateTime.local().toFormat('dd.MM.yyyy'),
+      date: '',
     }
 
     this.leaveFilters = e => {
@@ -251,7 +251,7 @@ class TemporaryAccess extends BasicComponent {
         'data-toggle': 'dropdown',
         'aria-labelledby': 'dropdownMenuButton',
         'aria-haspopup': false,
-        onclick: () => { filtersDropdown.classList.add('show') }
+        onclick: () => { filtersDropdown.classList.add('show'); }
       }, [
         m('.mr-2', m('i.fas.fa-filter')),
         'Фильтры'
