@@ -36,6 +36,12 @@ class TemporaryAccess extends BasicComponent {
       employeeUuid: '',
       date: '',
     }
+
+    this.leaveFilters = e => {
+      if (this.filtersDropdown_.classList.contains('show') && !this.filtersDropdownContainer_.contains(e.target)) {
+        this.filtersDropdown_.classList.remove('show')
+      }
+    }
   }
 
   async oninit() {
@@ -52,6 +58,18 @@ class TemporaryAccess extends BasicComponent {
       .catch(err => {
         this.onError(err, 'Ошибка при загрузке')
       })
+  }
+
+  oncreate() {
+    super.oncreate()
+    this.filtersDropdownContainer_ = document.getElementById('filters-dropdown-container')
+    this.filtersDropdown_ = document.getElementById('filters-dropdown')
+    document.addEventListener('mouseup', this.leaveFilters)
+  }
+
+  onremove() {
+    super.onremove()
+    document.removeEventListener('mouseup', this.leaveFilters)
   }
 
   onUpdateAccessCard(accessCard) {
@@ -165,53 +183,53 @@ class TemporaryAccess extends BasicComponent {
   }
 
   createHeader() {
-    const state = this.filters_
+    // const state = this.filters_
 
     return m('nav.navbar.sticky-top.justify-content-between.bg-light.p-3.mb-3.shadow-sm', [
       m('.d-flex.align-items-center', [
-        m('.mr-3', m('i.fas.fa-filter')),
+        // m('.mr-3', m('i.fas.fa-filter')),
+        //
+        // m(
+        //   '.mr-2',
+        //   { style: 'min-width: 300px;' },
+        //   m(SearchInput, {
+        //     model: this.filters_,
+        //     model_prop: 'employeeUuid',
+        //     text_model_prop: 'employeeName',
+        //     placeholder: 'Фильтр по сотрудникам',
+        //     optionValueProp: 'uuid',
+        //     optionDisplayProp: 'full_name',
+        //     // selectedStyle: 'color: #495057; background-color: #e9ecef; border-color: #ced4da;',
+        //     onclick: () => { this.loadCardsByFilters() },
+        //     oninput: event => {
+        //       if (state.employeeUuid && !event.target.value.length) {
+        //         state.employeeUuid = ''
+        //         this.loadCardsByFilters()
+        //       }
+        //     },
+        //     onclear: () => {
+        //       state.employeeUuid = ''
+        //       state.employeeName = ''
+        //       this.loadCardsByFilters()
+        //     }
+        //   })
+        // ),
+        //
+        // m('.mr-2', m(DateTimeInput, {
+        //   date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
+        //   mode: 'date',
+        //   placeholder: 'Фильтр по дате',
+        //   on_change: dt => {
+        //     state.date = dt.toFormat('dd.MM.yyyy')
+        //     this.loadCardsByFilters()
+        //   }
+        // })),
+        //
+        // m('button.btn.btn-outline-secondary.mr-2',
+        //   { onclick: () => { this.clearFilters() } },
+        //   'Убрать фильтры'),
 
-        m(
-          '.mr-2',
-          { style: 'min-width: 300px;' },
-          m(SearchInput, {
-            model: this.filters_,
-            model_prop: 'employeeUuid',
-            text_model_prop: 'employeeName',
-            placeholder: 'Фильтр по сотрудникам',
-            optionValueProp: 'uuid',
-            optionDisplayProp: 'full_name',
-            // selectedStyle: 'color: #495057; background-color: #e9ecef; border-color: #ced4da;',
-            onclick: () => { this.loadCardsByFilters() },
-            oninput: event => {
-              if (state.employeeUuid && !event.target.value.length) {
-                state.employeeUuid = ''
-                this.loadCardsByFilters()
-              }
-            },
-            onclear: () => {
-              state.employeeUuid = ''
-              state.employeeName = ''
-              this.loadCardsByFilters()
-            }
-          })
-        ),
-
-        m('.mr-2', m(DateTimeInput, {
-          date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
-          mode: 'date',
-          placeholder: 'Фильтр по дате',
-          on_change: dt => {
-            state.date = dt.toFormat('dd.MM.yyyy')
-            this.loadCardsByFilters()
-          }
-        })),
-
-        m('button.btn.btn-outline-secondary.mr-2',
-          {
-            onclick: () => { this.clearFilters() },
-          },
-          'Убрать фильтры'),
+        this.createFiltersDropdown()
       ]),
 
       m(TableViewToggle, {
@@ -219,6 +237,90 @@ class TemporaryAccess extends BasicComponent {
         model_prop: 'isTableView_',
         storageKey: 'temporary_access_table_view'
       }),
+    ])
+  }
+
+  createFiltersDropdown() {
+    // TODO когда SearchInput пощен в dropdown-menu не работает переход в dropdown инпута через клавишу вниз
+    const state = this.filters_
+    const filtersDropdown = this.filtersDropdown_
+
+    return m('.dropdown#filters-dropdown-container', [
+      m('button.btn.btn-outline-secondary.d-flex', {
+        id: 'dropdownMenuButton',
+        'data-toggle': 'dropdown',
+        'aria-labelledby': 'dropdownMenuButton',
+        'aria-haspopup': false,
+        onclick: () => { filtersDropdown.classList.add('show') }
+      }, [
+        m('.mr-2', m('i.fas.fa-filter')),
+        'Фильтры'
+      ]),
+      m('.dropdown-menu.shadow#filters-dropdown', [
+        m('.col.my-2', { style: 'min-width: 450px;' }, [
+          m('.d-flex.align-items-center.justify-content-start', [
+            m('.font-weight-bolder.col-sm-4', 'Сотрудник'),
+            m(
+              '.col-sm-8',
+              m(SearchInput, {
+                model: this.filters_,
+                model_prop: 'employeeUuid',
+                text_model_prop: 'employeeName',
+                optionValueProp: 'uuid',
+                optionDisplayProp: 'full_name',
+                // selectedStyle: 'color: #495057; background-color: #e9ecef; border-color: #ced4da;',
+                // onclick: () => { this.loadCardsByFilters() },
+                oninput: event => {
+                  if (state.employeeUuid && !event.target.value.length) {
+                    state.employeeUuid = ''
+                    // this.loadCardsByFilters()
+                  }
+                },
+                onclear: () => {
+                  state.employeeUuid = ''
+                  state.employeeName = ''
+                  // this.loadCardsByFilters()
+                }
+              })
+            ),
+          ]),
+          m('.dropdown-divider'),
+
+          m('.d-flex.align-items-center.justify-content-start', [
+            m('.font-weight-bolder.col-sm-4', 'Дата'),
+            m('.col-sm-8', m(DateTimeInput, {
+              date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
+              mode: 'date',
+              on_change: dt => {
+                state.date = dt.toFormat('dd.MM.yyyy')
+                // this.loadCardsByFilters()
+              }
+            }))
+          ]),
+          m('.dropdown-divider'),
+
+          m('.d-flex.align-items-center.justify-content-between.mt-3', [
+            m('', m('button.btn.btn-outline-danger', {
+              onclick: () => {
+                this.clearFilters()
+                this.loadCardsByFilters()
+                filtersDropdown.classList.remove('show')
+              }
+            }, 'Очистить фильтры')),
+            m('.d-flex.align-items-center.justify-content-end', [
+              m('button.btn.btn-outline-secondary.mr-2', {
+                onclick: () => { filtersDropdown.classList.remove('show') }
+              }, 'Отмена'),
+              m('button.btn.btn-outline-primary', {
+                onclick: () => {
+                  this.loadCardsByFilters()
+                  filtersDropdown.classList.remove('show')
+                }
+              }, 'Принять'),
+            ]),
+          ])
+        ])
+      ])
     ])
   }
 
