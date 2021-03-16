@@ -2,6 +2,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import BasicControl from './basic-control'
 import StaffModel from '../../../models/staff'
+import CustomDropdown from '../custom-dropdown'
 import Util from '../../../utils/util'
 
 /**
@@ -271,8 +272,8 @@ class SearchInput extends BasicControl {
           m(`#search_input_dropdown-${this.uuid_}.flex-grow-1`, [
             m(`input.form-control.w-100${this.isEditable_ ? '' : '.hide-caret'}#search_text_input-${this.uuid_}`, {
               type: 'text',
-              'aria-expanded': false,
-              'data-toggle': 'dropdown',
+              // 'aria-expanded': false,
+              // 'data-toggle': 'dropdown',
               value: this.text_model_[this.text_model_prop_],
               placeholder: this.placeholder_,
               autocomplete: 'off',
@@ -283,13 +284,37 @@ class SearchInput extends BasicControl {
               oninput: this.onInput.bind(this),
             }),
 
-            m(
-              `.dropdown-menu.shadow#search_input_dropdown_menu-${this.uuid_}`,
-              {
-                type: 'button',
-                style: (!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'
-              },
-              [
+            // m(
+            //   `.dropdown-menu.shadow#search_input_dropdown_menu-${this.uuid_}`,
+            //   {
+            //     type: 'button',
+            //     style: (!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'
+            //   },
+            //   [
+            //     searchState.options.map((option, i) => m('a.dropdown-item[href=#]', {
+            //       key: `search-result-item-${i}-${this.uuid_}`,
+            //       onclick: (event) => this.onOptionClick.bind(this)(event, option),
+            //     }, option[this.optionDisplayProp_])),
+            //
+            //     searchState.count > this.maxOptionsInList_
+            //       ? m('a.dropdown-item.disabled[href=#].text-center', {
+            //         onclick: event => { event.preventDefault() }
+            //       }, '...')
+            //       : null,
+            //
+            //     searchState.isLoading
+            //       ? m('a.dropdown-item.[href=#].text-center', {
+            //         onclick: event => event.preventDefault()
+            //       }, m('.spinner-border.spinner-border-sm.text-primary'))
+            //       : null
+            //   ]
+            // )
+            m(CustomDropdown, {
+              id: `search_input_dropdown_menu-${this.uuid_}`,
+              // isOpened: !this.hideDropdown_ && !!searchState.options.length && this.isEditable_,
+              isOpened: !!this.text_model_[this.text_model_prop_],
+              // isOpened: true,
+              body: [
                 searchState.options.map((option, i) => m('a.dropdown-item[href=#]', {
                   key: `search-result-item-${i}-${this.uuid_}`,
                   onclick: (event) => this.onOptionClick.bind(this)(event, option),
@@ -307,7 +332,7 @@ class SearchInput extends BasicControl {
                   }, m('.spinner-border.spinner-border-sm.text-primary'))
                   : null
               ]
-            )
+            })
           ]), // dropdown
 
           // edit buttom

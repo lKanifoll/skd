@@ -245,7 +245,7 @@ class TemporaryAccess extends BasicComponent {
     const state = this.filters_
     const filtersDropdown = this.filtersDropdown_
 
-    return m('.dropdown#filters-dropdown-container', [
+    return m('.custom-list-dropdown.dropdown#filters-dropdown-container', [
       m('button.btn.btn-outline-secondary.d-flex', {
         id: 'dropdownMenuButton',
         'data-toggle': 'dropdown',
@@ -256,7 +256,7 @@ class TemporaryAccess extends BasicComponent {
         m('.mr-2', m('i.fas.fa-filter')),
         'Фильтры'
       ]),
-      m('.dropdown-menu.shadow#filters-dropdown', [
+      m('.custom-list-dropdown-menu.dropdown-menu.shadow#filters-dropdown', [
         m('.col.my-2', { style: 'min-width: 450px;' }, [
           m('.d-flex.align-items-center.justify-content-start', [
             m('.font-weight-bolder.col-sm-4', 'Сотрудник'),
