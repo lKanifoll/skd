@@ -247,6 +247,7 @@ class AccessRequestCreator {
       from: from,
       to: to,
       from_side: fromSide,
+      from_card_box: event.from_card_box,
       access_point_uuid: point.uuid,
       access_point_name: `ТП "${point.name}"`,
       access_point_privilege: point.privilege,
