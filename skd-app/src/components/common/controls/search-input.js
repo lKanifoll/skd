@@ -19,7 +19,7 @@ import Util from '../../../utils/util'
  * options - опции, отображаемые в dropdown. Ожидается массив объектов
  * count - суммарное число результатов поиска. Нужно для отображения многоточия в dropdown.
  * isLoading - находится ли поиск в процессе работы. Нужен для отображения лоадера.
- * Доступ к этому объекту можно получить из параметров колбэков customSearchFunc, customValidateFunc, onclear.
+ * Доступ к этому объекту можно получить из параметров колбэков customSearchFunc, customValidateFunc, onclear, oninput.
  * Также можно получить доступ к свойству options этого объекта через параметр options.
  *
  * @class SearchInput
@@ -49,7 +49,7 @@ class SearchInput extends BasicControl {
    *
    * @property {boolean} [editableTextMode=false]       - режим работы, при котором, если model[model_prop] не пустое, инпут отображается как текст, который можно редактировать по нажатию на специальную всплывающую кнопку. Если новое значение не было выбрано и фокус был сменен, то вернется старый текст.
    *
-   * @property {function} oninput                       - колбэк события oninput, вызывается после введения нового текстаи перед поисковым запросом. Имеет единственный параметр event
+   * @property {function} oninput                       - колбэк события oninput, вызывается после введения нового текстаи перед поисковым запросом. Имеет параметры event и searchState_
    * @property {function} onsubmit                      - колбэк события onsubmit. Имеет единственный параметр event. Не тестировался
    * @property {function} onclick                       - колбэк события onclick. Вызывается после присвоения новых значений. Имеет параметр event и option - объект выбаной опции из searchState_.options
    * @property {function} onclear                       - колбэк события очистки значений model[model_prop], text_model[text_model_prop] и searchState_. Вызывается после очистки. Имеет параметр searchState внутренний объект состояния поиска, куда можно что-нибудь записать.
@@ -64,6 +64,11 @@ class SearchInput extends BasicControl {
       options: [],
       count: 0,
       isLoading: false
+    }
+
+    this.oldState_ = {
+      textFull: '',
+      textPart: ''
     }
   }
 
@@ -99,7 +104,6 @@ class SearchInput extends BasicControl {
 
     this.editableTextMode_ = this.opt_.editableTextMode || false
     this.isEditable_ = !this.editableTextMode_
-    this.text_ = ''
 
     this.onFocusOut_ = e => {
       const relatedTarget = e.relatedTarget
@@ -112,8 +116,14 @@ class SearchInput extends BasicControl {
       }
 
       if (this.editableTextMode_ && this.isEditable_ && !isRelatedElem) {
+        const oldState = this.oldState_
+        const text = this.text_model_[this.text_model_prop_]
+
+        if (text !== oldState.textFull && !!this.model_[this.model_prop_]) {
+          oldState.textPart = text
+          this.text_model_[this.text_model_prop_] = oldState.textFull
+        }
         this.isEditable_ = false
-        this.text_model_[this.text_model_prop_] = this.text_
         m.redraw()
       }
     }
@@ -164,13 +174,15 @@ class SearchInput extends BasicControl {
   /** Очистка model_[this.model_prop_], text_model_[this.text_model_prop_], this.searchState_ */
   clear() {
     const searchState = this.searchState_
+    const oldState = this.oldState_
 
     this.text_model_[this.text_model_prop_] = ''
     this.model_[this.model_prop_] = ''
     searchState.options = []
     searchState.count = 0
     searchState.isLoading = false
-    this.text_ = ''
+    oldState.textFull = ''
+    oldState.textPart = ''
 
     if (this.onclear_) {
       this.onclear_(searchState)
@@ -226,22 +238,26 @@ class SearchInput extends BasicControl {
   }
 
   onInput(event) {
+    const value = event.target.value
+
     if (this.editableTextMode_ && !this.isEditable_) { return }
 
-    const value = event.target.value
     this.text_model_[this.text_model_prop_] = value
-    if (this.oninput_) { this.oninput_(event) }
     if (value) {
       this.onSearch()
-    } else {
+    } else if (!this.editableTextMode_) {
+      if (this.oninput_) { this.oninput_(event, this.searchState_) }
       this.clear()
     }
   }
 
   onOptionClick(event, option) {
     event.preventDefault()
+    const oldState = this.oldState_
+
     this.text_model_[this.text_model_prop_] = option[this.optionDisplayProp_]
-    this.text_ = option[this.optionDisplayProp_]
+    oldState.textFull = option[this.optionDisplayProp_]
+    oldState.textPart = ''
     this.model_[this.model_prop_] = option[this.optionValueProp_]
     if (this.editableTextMode_) { this.isEditable_ = false }
     if (this.onclick_) { this.onclick_(event, option) }
@@ -251,6 +267,23 @@ class SearchInput extends BasicControl {
     event.preventDefault()
     if (this.editableTextMode_ && !this.isEditable_) { return }
     if (this.onsubmit_) { this.onsubmit_(event) }
+  }
+
+  onEdit() {
+    const oldState = this.oldState_
+    const input = document.getElementById(`search_text_input-${this.uuid_}`)
+
+    oldState.textFull = this.text_model_[this.text_model_prop_]
+    this.isEditable_ = true
+    // if (oldState.textPart) {
+    //   this.text_model_[this.text_model_prop_] = oldState.textPart
+    //   input.setRangeText(oldState.textPart, undefined, undefined, 'select')
+    //   input.select()
+    // } else {
+    //   input.select()
+    // }
+    if (oldState.textPart) { this.text_model_[this.text_model_prop_] = oldState.textPart }
+    input.select()
   }
 
   inputView() {
@@ -342,11 +375,7 @@ class SearchInput extends BasicControl {
               title: 'Редактировать',
               tabindex: 0,
               style: (this.editableTextMode_ && !this.isEditable_) ? '' : 'display: none;',
-              onclick: () => {
-                this.text_ = this.text_model_[this.text_model_prop_]
-                this.isEditable_ = true
-                document.getElementById(`search_text_input-${this.uuid_}`).focus()
-              }
+              onclick: this.onEdit.bind(this)
             },
             m('i.fas.fa-edit')
           ),
