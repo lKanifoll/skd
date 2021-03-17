@@ -402,7 +402,7 @@ class Biometry extends BasicComponent {
   }
 
   createHeader() {
-    return m('nav.navbar.navbar-light.bg-light.shadow.mb-4', [
+    return m('nav.navbar.navbar-light.bg-light.shadow-sm.mb-4', [
       m('form.form-inline.mt-2', [
         m(
           'button.btn.btn-outline-dark.mb-2',
@@ -426,43 +426,45 @@ class Biometry extends BasicComponent {
   componentView() {
     return [
       this.createHeader(),
-      m('.row', [
-        this.cardsOrder_.map(cardUuid => {
-          const cardState = this.cardsState_[cardUuid]
-          const model = cardState.model
+      m('.col-11', [
+        m('.row', [
+          this.cardsOrder_.map(cardUuid => {
+            const cardState = this.cardsState_[cardUuid]
+            const model = cardState.model
 
-          return m(
+            return m(
+              '.col-xl-6.mb-4',
+              m(CardForm, {
+                model,
+                name: model.name,
+                edit_form: true,
+                controls: [
+                  ...this.controls_,
+                  this.getDoubleSelect(cardState)
+                ],
+                deleteDialog: {
+                  header: 'Удалить биометрию?',
+                  redirect: this.componentPath_
+                },
+                on_deleted: this.onDeleted.bind(this, cardState)
+              })
+            )
+          }),
+
+          m(
             '.col-xl-6.mb-4',
             m(CardForm, {
-              model,
-              name: model.name,
-              edit_form: true,
+              model: this.newCardState_.model,
+              name: this.newCardState_.model.name,
+              edit_form: false,
               controls: [
                 ...this.controls_,
-                this.getDoubleSelect(cardState)
+                this.getDoubleSelect(this.newCardState_)
               ],
-              deleteDialog: {
-                header: 'Удалить биометрию?',
-                redirect: this.componentPath_
-              },
-              on_deleted: this.onDeleted.bind(this, cardState)
+              on_created: this.onCreated.bind(this),
             })
-          )
-        }),
-
-        m(
-          '.col-xl-6.mb-4',
-          m(CardForm, {
-            model: this.newCardState_.model,
-            name: this.newCardState_.model.name,
-            edit_form: false,
-            controls: [
-              ...this.controls_,
-              this.getDoubleSelect(this.newCardState_)
-            ],
-            on_created: this.onCreated.bind(this),
-          })
-        ),
+          ),
+        ]),
       ]),
       this.createDialog()
     ]
