@@ -80,7 +80,8 @@ export default class DropdownInputSearch {
     jquery(`#dropdown${this.id_} .dropdown-menu`).on('click', event => {
       event.stopPropagation()
     })
-    jquery(`#toggleDD${this.id_}`).dropdown()
+    jquery(`#toggleDD${this.id_}`).dropdown('toggle')
+    jquery(`#inputToggleDD${this.id_}`).dropdown('toggle')
   }
 
   onupdate(vnode) {
@@ -200,7 +201,7 @@ export default class DropdownInputSearch {
       m('.btn-group.input-group.w-100', [
 
         this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
-        m('.form-control.overflow-hidden.text-nowrap', [
+        m(`#inputToggleDD${this.id_}.form-control.overflow-hidden.text-nowrap`, { 'data-toggle': 'dropdown' }, [
           this.value_.length > 0 ? this.value_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
           this.value_.length > 1 ? m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary', '...')) : null
         ]),
