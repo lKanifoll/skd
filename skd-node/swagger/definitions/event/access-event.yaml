@@ -11,8 +11,11 @@ required:
 - card_code
 - access_point_uuid
 - access_point_name
+- access_point_privilege
 - from
 - to
+- from_side
+- tz_offset
 properties:
   uuid:
     type: string
@@ -53,3 +56,22 @@ properties:
   to:
     type: string
     description: Name of the territory to which transition occurred
+  from_side:
+    type: string
+    enum: [a, b]
+    description: Side from which access occured
+  tz_offset:
+    type: integer
+    description: Event time zone offset in minutes
+  car_number:
+    type: string
+    description: User car number from licence plates recognition analytics from ONVIF device
+  pin:
+    type: string
+    description: If present, indicates that pin code was eneterd while access
+  request_ts:
+    type: number
+    description: Access request timestamp in milliseconds
+  access_point_privilege:
+    type: number
+    description: Access point privilege
