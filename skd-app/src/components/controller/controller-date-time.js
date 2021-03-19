@@ -129,7 +129,7 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = 'Настройки даты/времени успешно установлены'
+        this.status_.success = 'Настройки даты/времени успешно установлены...'
         this.timeStr_ = DateTime.fromFormat(dt, 'HH:mm:ss')
         this.clearSpinner(btnId)
         this.setupClock()
