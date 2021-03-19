@@ -133,6 +133,7 @@ export default class ControllerDateTime {
         this.timeStr_ = dt.toFormat('HH:mm:ss')
         console.log('===================')
         console.log(dt.toFormat('HH:mm:ss'))
+        console.log(this.config_)
         console.log('-------------------')
         this.clearSpinner(btnId)
         this.setupClock()
@@ -158,7 +159,6 @@ export default class ControllerDateTime {
     clearInterval(this.timer_)
     const diff = DateTime.local().toMillis() - this.config_.timestamp
     console.log(this.config_)
-    console.log(this.config_.timestamp.toFormat('HH:mm:ss'))
     console.log(DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone }))
 
     this.timer_ = setInterval(() => {
