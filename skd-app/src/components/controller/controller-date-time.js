@@ -117,7 +117,11 @@ export default class ControllerDateTime {
 
     this.config_.ntp = !this.manual_ && !dt
     dt = dt || DateTime.local()
+    console.log('=+===============+=')
+    console.log(this.config_.timestamp)
     this.config_.timestamp = dt.toMillis()
+    console.log(this.config_.timestamp)
+    console.log('=+===============+=')
     this.status_.clear()
 
     this.setSpinner(btnId)
@@ -133,6 +137,7 @@ export default class ControllerDateTime {
         this.timeStr_ = dt.toFormat('HH:mm:ss')
         console.log('===================')
         console.log(dt.toFormat('HH:mm:ss'))
+        console.log(dt.toMillis())
         console.log(this.config_)
         console.log('-------------------')
         this.clearSpinner(btnId)
@@ -180,7 +185,7 @@ export default class ControllerDateTime {
       m('#admin_date_time_status'),
       m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
-          m('span.h5', 'Настройки даты/времени'),
+          m('span.h5', 'Настройки даты/времени (1)'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
