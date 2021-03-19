@@ -133,11 +133,9 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = 'Настройки даты/времени успешно установлены...'
+        this.status_.success = 'Настройки даты/времени успешно установлены'
         this.timeStr_ = dt.toFormat('HH:mm:ss')
         console.log('===================')
-        console.log(dt.toFormat('HH:mm:ss'))
-        console.log(dt.toMillis())
         console.log(this.config_)
         console.log('-------------------')
         this.clearSpinner(btnId)
@@ -164,7 +162,6 @@ export default class ControllerDateTime {
     clearInterval(this.timer_)
     const diff = DateTime.local().toMillis() - this.config_.timestamp
     console.log(this.config_)
-    console.log(DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone }))
 
     this.timer_ = setInterval(() => {
       this.config_.timestamp = DateTime.local().toMillis() - diff
