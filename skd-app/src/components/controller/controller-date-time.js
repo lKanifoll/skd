@@ -144,6 +144,7 @@ export default class ControllerDateTime {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
+        console.log(`+--${this.config_}--+`)
         this.status_.error = `Не удалось установить настройки даты/времени: ${err.message}`
         this.clearSpinner(btnId)
       })
