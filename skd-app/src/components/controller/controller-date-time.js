@@ -46,7 +46,6 @@ export default class ControllerDateTime {
     })
       .then(config => {
         this.clearClock()
-        console.log('---start loadConfig()---')
         this.config_ = config
 
         const dt = DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone })
@@ -130,7 +129,7 @@ export default class ControllerDateTime {
     m.request({
       method: 'POST',
       url: '/api/v1/date_time',
-      data: this.config_,
+      data: () => { console.log(this.config_); return this.config_ },
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
@@ -185,7 +184,7 @@ export default class ControllerDateTime {
       m('#admin_date_time_status'),
       m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
-          m('span.h5', 'Настройки даты/времени (2)'),
+          m('span.h5', 'Настройки даты/времени (3)'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
