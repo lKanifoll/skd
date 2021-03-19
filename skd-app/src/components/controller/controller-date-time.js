@@ -46,6 +46,7 @@ export default class ControllerDateTime {
     })
       .then(config => {
         this.clearClock()
+        console.log('---start loadConfig()---')
         this.config_ = config
 
         const dt = DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone })
@@ -120,7 +121,8 @@ export default class ControllerDateTime {
     console.log('=+===============+=')
     console.log(this.config_.timestamp)
     this.config_.timestamp = dt.toMillis()
-    console.log(this.config_.timestamp)
+    console.log(`${dt.toMillis()} === ${this.config_.timestamp}`)
+    console.log(this.config_)
     console.log('=+===============+=')
     this.status_.clear()
 
@@ -183,7 +185,7 @@ export default class ControllerDateTime {
       m('#admin_date_time_status'),
       m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
-          m('span.h5', 'Настройки даты/времени (1)'),
+          m('span.h5', 'Настройки даты/времени (2)'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
