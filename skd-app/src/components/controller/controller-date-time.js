@@ -131,8 +131,12 @@ export default class ControllerDateTime {
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены...'
         this.timeStr_ = dt.toFormat('HH:mm:ss')
+        console.log('===================')
+        console.log(dt.toFormat('HH:mm:ss'))
+        console.log('-------------------')
         this.clearSpinner(btnId)
         this.setupClock()
+        console.log('===================')
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -153,6 +157,9 @@ export default class ControllerDateTime {
   setupClock() {
     clearInterval(this.timer_)
     const diff = DateTime.local().toMillis() - this.config_.timestamp
+    console.log(this.config_)
+    console.log(this.config_.timestamp.toFormat('HH:mm:ss'))
+    console.log(DateTime.fromMillis(this.config_.timestamp, { zone: this.config_.timezone }))
 
     this.timer_ = setInterval(() => {
       this.config_.timestamp = DateTime.local().toMillis() - diff
@@ -173,7 +180,7 @@ export default class ControllerDateTime {
       m('#admin_date_time_status'),
       m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
-          m('span.h5', 'Настройки даты/времени (!)'),
+          m('span.h5', 'Настройки даты/времени'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
