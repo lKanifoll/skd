@@ -129,13 +129,14 @@ export default class ControllerDateTime {
     m.request({
       method: 'POST',
       url: '/api/v1/date_time',
-      data: () => { console.log(this.config_); return this.config_ },
+      data: (() => { console.log(this.config_); return this.config_ })(),
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены'
         this.timeStr_ = dt.toFormat('HH:mm:ss')
+        this.config_.timestamp = dt.toMillis()
         console.log('===================')
         console.log(this.config_)
         console.log('-------------------')
@@ -184,7 +185,7 @@ export default class ControllerDateTime {
       m('#admin_date_time_status'),
       m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
-          m('span.h5', 'Настройки даты/времени (3)'),
+          m('span.h5', 'Настройки даты/времени (4)'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
