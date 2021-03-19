@@ -432,6 +432,7 @@ export default class Journal {
       m.redraw()
     })
 
+    this.notAppliedSubFilter_ = true
     this.autoFilter = []
     this.eventFilter = []
     this.accessPointFilter = []
@@ -449,6 +450,7 @@ export default class Journal {
     if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
       this.searchForEvents()
     }
+    this.notAppliedSubFilter_ = (this.eventFilter.length === 0 && this.accessPointFilter.length === 0 && this.staffFilter.length === 0 && !this.actionUserFilter && !this.controllersFilter)
   }
 
   applyAutoFilter(event) {
@@ -546,7 +548,9 @@ export default class Journal {
               class: event.row_class,
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
-              this.autoUpdate_ ? m('td.text-center', m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx)) : m('td'),
+              m('td', {
+                class: (this.autoUpdate_ || this.notAppliedSubFilter_) ? 'text-center' : ''
+              }, (this.autoUpdate_ || this.notAppliedSubFilter_) ? m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx) : ''),
               ROW.map(col => m('td', event[col]))
             ])
           }), // map
