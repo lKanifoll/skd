@@ -109,7 +109,7 @@ export default class ControllerDateTime {
         ok = false
       }
 
-      if (!ok) {return }
+      if (!ok) { return }
     } else if (!this.config_.ntp_server) {
       document.getElementById('ntp_server_input').classList.add('is-invalid')
       return
@@ -130,7 +130,7 @@ export default class ControllerDateTime {
     })
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены...'
-        this.timeStr_ = DateTime.fromFormat(dt, 'HH:mm:ss')
+        this.timeStr_ = dt.toFormat('HH:mm:ss')
         this.clearSpinner(btnId)
         this.setupClock()
       })
