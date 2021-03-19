@@ -117,36 +117,25 @@ export default class ControllerDateTime {
 
     this.config_.ntp = !this.manual_ && !dt
     dt = dt || DateTime.local()
-    console.log('=+===============+=')
-    console.log(this.config_.timestamp)
     this.config_.timestamp = dt.toMillis()
-    console.log(`${dt.toMillis()} === ${this.config_.timestamp}`)
-    console.log(this.config_)
-    console.log('=+===============+=')
     this.status_.clear()
 
     this.setSpinner(btnId)
     m.request({
       method: 'POST',
       url: '/api/v1/date_time',
-      data: (() => { console.log(this.config_); return this.config_ })(),
+      data: this.config_,
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     })
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены'
-        this.timeStr_ = dt.toFormat('HH:mm:ss')
         this.config_.timestamp = dt.toMillis()
-        console.log('===================')
-        console.log(this.config_)
-        console.log('-------------------')
         this.clearSpinner(btnId)
         this.setupClock()
-        console.log('===================')
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        console.log(`+--${this.config_}--+`)
         this.status_.error = `Не удалось установить настройки даты/времени: ${err.message}`
         this.clearSpinner(btnId)
       })
@@ -164,7 +153,6 @@ export default class ControllerDateTime {
   setupClock() {
     clearInterval(this.timer_)
     const diff = DateTime.local().toMillis() - this.config_.timestamp
-    console.log(this.config_)
 
     this.timer_ = setInterval(() => {
       this.config_.timestamp = DateTime.local().toMillis() - diff
@@ -185,7 +173,7 @@ export default class ControllerDateTime {
       m('#admin_date_time_status'),
       m('.card.shadow', { style: 'max-width: 720px' }, [
         m('.card-header', [
-          m('span.h5', 'Настройки даты/времени (4)'),
+          m('span.h5', 'Настройки даты/времени'),
           m('button.btn.btn-outline-dark.btn-sm.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
