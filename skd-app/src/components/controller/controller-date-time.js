@@ -130,7 +130,7 @@ export default class ControllerDateTime {
     })
       .then(() => {
         this.status_.success = 'Настройки даты/времени успешно установлены'
-        this.timeStr_ = dt.toFormat('HH:mm:ss')
+        this.config_.timestamp = dt.toMillis()
         this.clearSpinner(btnId)
         this.setupClock()
       })
