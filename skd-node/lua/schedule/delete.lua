@@ -22,10 +22,17 @@ if startYear ~= nil then
   end
 end
 
-redis.call('del', dataKey, 'schedule:int:0:'..uuid)
-redis.call('del', dataKey, 'schedule:int:1:'..uuid)
-redis.call('del', dataKey, 'schedule:int:2:'..uuid)
-redis.call('del', dataKey, 'schedule:int:3:'..uuid)
+local numInts = redis.call('hget', dataKey, 'num_intervals')
+if numInts == '' or numInts == nil or numInts == false then
+  numInts = 4
+else
+  numInts = tonumber(numInts)
+end
+
+redis.call('del', dataKey)
+for i = 0, numInts - 1 do
+  redis.call('del', 'schedule:int:'..i..':'..uuid)
+end
 redis.call('lrem', 'schedules_all', 1, uuid)
 
 -- Remove from access profiles
