@@ -22,10 +22,10 @@ export default class ReportBuilder {
     return report
   }
 
-  total(track) {
+  total(dt, track) {
     let sum = Duration.fromObject({ milliseconds: 0 })
-    let cursor = this.from_.startOf('month')
-    const end = this.to_.endOf('month')
+    let cursor = dt.startOf('month') > this.from_.startOf('month') ? dt.startOf('month') : this.from_.startOf('month')
+    const end = dt.endOf('month') < this.to_.endOf('month') ? dt.endOf('month') : this.to_.endOf('month')
 
     while (cursor <= end) {
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
@@ -95,7 +95,7 @@ export default class ReportBuilder {
   }
 
   createMonths(track) {
-    let cursor = this.from_.startOf('month')
+    let cursor = this.from_.startOf('day')
     const end = this.to_.endOf('month')
 
     const months = []
@@ -105,9 +105,10 @@ export default class ReportBuilder {
         m('.month-grid', this.createMonth(cursor, track)),
         m('.statistic-col', [
           m('.month-title', cursor.monthLong),
-          m('.total-val', this.total(track))
+          m('.total-val', this.total(cursor, track))
         ])
       ]))
+      if (cursor !== cursor.startOf('month')) cursor = cursor.startOf('month')
       cursor = cursor.plus({ months: 1 })
     }
 
