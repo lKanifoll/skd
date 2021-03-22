@@ -17,6 +17,14 @@ const sendAuditEvent = (reason, schedule, user) => {
   })
 }
 
+function validateIntervals(req, res, next) {
+  if (Object.keys(req.body.access_intervals).sort((a, b) => Number.parseInt(a) < Number.parseInt(b) ? -1 : 1 ).every((id, idx) => id == idx)) {
+    next()
+  } else {
+    res.status(400).json({ success: false, message: '"access_intervals" day types must be consecutive numbers' })
+  }
+}
+
 /**
  * Get all existing schedules
  */
@@ -65,11 +73,12 @@ router.get('/:uuid', (req, res) => {
 /**
  * Create new schedule
  */
-router.post('/', (req, res) => {
+router.post('/', validateIntervals, (req, res) => {
   const log = intel.getLogger('REST.API.SCHEDULES.POST')
 
   log.info(`Creating new schedule`)
   const schedule = new ScheduleModel(req.body)
+
   schedule.create()
     .then(() => {
       log.info(`Successfully created new schedule: ${schedule.name}`)
@@ -86,7 +95,7 @@ router.post('/', (req, res) => {
 /**
  * Update existing schedule
  */
-router.put('/:uuid', (req, res) => {
+router.put('/:uuid', validateIntervals, (req, res) => {
   const log = intel.getLogger(`REST.API.SCHEDULES.PUT.${req.params.uuid}`)
 
   log.info(`Updating schedule ${req.params.uuid}`)
