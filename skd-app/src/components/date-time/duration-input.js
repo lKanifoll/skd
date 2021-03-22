@@ -1,4 +1,6 @@
 import m from 'mithril'
+import genUuid from 'uuid/v1'
+import jquery from 'jquery'
 import { Duration } from 'luxon'
 
 export default class DurationInput {
@@ -7,12 +9,45 @@ export default class DurationInput {
     this.minDuration_ = Duration.fromObject({ minutes: 0 })
     this.invalid_ = false
     this.onChange_ = () => {}
+    this.uuid_ = genUuid()
   }
 
   oninit(vnode) {
     this.minDuration_ = vnode.attrs.minDuration || Duration.fromObject({ minutes: 0 })
     this.duration_ = vnode.attrs.duration || Duration.fromObject({ hours: 1 })
     this.onChange_ = vnode.attrs.on_change || (() => {})
+  }
+
+  oncreate() {
+    const keyListener = this.inputKeyboard.bind(this)
+    jquery(`#dd_${this.uuid_}`).on('show.bs.dropdown', () => {
+      document.addEventListener('keydown', keyListener)
+    })
+
+    jquery(`#dd_${this.uuid_}`).on('hide.bs.dropdown', () => {
+      document.removeEventListener('keydown', keyListener)
+    })
+  }
+
+  inputKeyboard(e) {
+    let current_durration = this.duration_.toFormat('h:mm').replace(':', '')
+
+    if (new RegExp(/\d+/).test(e.key)) {
+      current_durration = `${current_durration}${e.key}`
+      if (current_durration[0] === '0') current_durration = current_durration.replace('0', '')
+    }
+
+    if (e.key === 'Backspace') {
+      current_durration = current_durration.slice(0, current_durration.length - 1)
+    }
+
+    if (current_durration.length < 3) {
+      current_durration = '000'.slice(0, 3 - current_durration.length) + current_durration
+    }
+
+    this.duration_ = Duration.fromObject({ hours: current_durration.slice(0, current_durration.length - 2), minutes: current_durration.slice(-2) })
+    this.onChange_(this.duration_)
+    m.redraw()
   }
 
   onInc(unit) {
@@ -44,7 +79,7 @@ export default class DurationInput {
   view(vnode) {
     this.oninit(vnode)
 
-    return m('.dropdown.flex-grow-1', [
+    return m(`#dd_${this.uuid_}.dropdown.flex-grow-1`, [
       m('input.form-control', {
         type: 'text',
         'data-toggle': 'dropdown',
@@ -52,7 +87,9 @@ export default class DurationInput {
         value: this.duration_.toFormat('h:mm'),
         style: 'width: 100%'
       }),
-      m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
+      m('.dropdown-menu.p-2', {
+        onclick: event => event.stopPropagation()
+      }, [
         m('table.table.table-sm.table-borderless', { class: this.invalid_ ? 'is-invalid' : '' }, [
           m('tbody', [
 
