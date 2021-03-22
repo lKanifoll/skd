@@ -172,7 +172,7 @@ class SwaggerGenerator {
 
     const properties = {}
     propsToDsc(props.map(prop => prop.json()), properties)
-    propsToDsc(Object.keys(STAFF_INTERNAL).map(key => STAFF_INTERNAL[key]), properties)
+    propsToDsc(Object.keys(STAFF_INTERNAL).map(key => ({ ...STAFF_INTERNAL[key], name: key })), properties)
     Object.keys(properties).forEach(item => {
       const prop = properties[item]
       delete prop.display_name

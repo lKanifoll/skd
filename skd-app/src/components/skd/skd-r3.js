@@ -126,7 +126,6 @@ export default class SkdR3 extends BasicComponent {
         }
       } catch (err) {
         conn.config = null
-        this.status_.error = 'Ошибка загрузки файла конфигурации: Неверный формат файла'
         this.onError(err, 'Ошибка загрузки файла конфигурации: Неверный формат файла')
       }
     }

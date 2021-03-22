@@ -44,17 +44,19 @@ end
 redis.call('hmset', key, unpack(args))
 
 -- Update indexes
-if params.user_uuid ~= old[1] then
+local userChanged = params.user_uuid ~= old[1]
+local dateChanged = params.date ~= old[2]
+if userChanged then
   redis.call('lrem', 'tmp_access_by_user:'..old[1], 1, uuid)
   redis.call('rpush', 'tmp_access_by_user:'..params.user_uuid, uuid)
 end
-if params.date ~= old[2] then
+if dateChanged then
   redis.call('lrem', 'tmp_access_by_date:'..old[2], 1, uuid)
   redis.call('rpush', 'tmp_access_by_date:'..params.date, uuid)
   redis.call('zrem', 'tmp_access_by_ts', uuid)
   redis.call('zadd', 'tmp_access_by_ts', params.exp, uuid)
 end
-if params.date ~= old[2] and params.user_uuid ~= old[1] then
+if userChanged or dateChanged then
   redis.call('lrem', 'tmp_access_by_user_and_date:'..old[1]..':'..old[2], 1, uuid)
   redis.call('rpush', 'tmp_access_by_user_and_date:'..params.user_uuid..':'..params.date, uuid)
 end

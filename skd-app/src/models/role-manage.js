@@ -15,6 +15,7 @@ import PeriodTtReport from '../components/reports/period-tt-report'
 import TtReportConfigs from '../components/reports/tt-report-configs'
 import ScheduleList from '../components/schedule/schedule-list'
 import AccessProfileList from '../components/access-profile/access-profile-list'
+import TemporaryAccess from '../components/access-profile/temporary-access'
 import SkdAuthUsers from '../components/skd/skd-auth-users'
 import DeviceList from '../components/device/device-list'
 import SkdControllerSearch from '../components/skd/skd-controller-search'
@@ -133,7 +134,8 @@ const roleMenu = {
       name: 'Администрирование доступа',
       submenu: [
         { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
-        { path: 'schedules', name: 'Расписания', component: ScheduleList }
+        { path: 'schedules', name: 'Расписания', component: ScheduleList },
+        { path: 'tmp_access', name: 'Разовые пропуска', component: TemporaryAccess }
       ]
     },
     {
@@ -207,7 +209,8 @@ const roleMenu = {
       name: 'Администрирование доступа',
       submenu: [
         { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
-        { path: 'schedules', name: 'Расписания', component: ScheduleList }
+        { path: 'schedules', name: 'Расписания', component: ScheduleList },
+        { path: 'tmp_access', name: 'Разовые пропуска', component: TemporaryAccess }
       ]
     },
     {

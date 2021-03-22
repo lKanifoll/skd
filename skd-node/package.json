@@ -6,7 +6,8 @@
   "scripts": {
     "test": "mocha test/index.js -R mochawesome -O reportDir=mocha_report",
     "gen_docs": "jsdoc -a all -d ./docs ./nosql ./util",
-    "lint": "eslint test routes nosql server.js"
+    "lint": "eslint test routes nosql server.js",
+    "junit_test": "mocha test/index.js -R mocha-junit-reporter -O mochaFile=junit_report/junit.xml"
   },
   "keywords": [
     "SKD"
@@ -94,6 +95,7 @@
     "js-base64": "^2.6.4",
     "minimist": "^1.2.5",
     "mocha": "^8.2.1",
+    "mocha-junit-reporter": "^2.0.0",
     "mochawesome": "^6.2.1"
   },
   "resolutions": {
