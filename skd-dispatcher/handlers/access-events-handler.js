@@ -68,10 +68,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param  {string} uuid - schedule UUID
    * @return {Promise<boolean>}      yes or no
    */
-  checkInSchedule(uuid) {
+  async checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
     const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
     let dayType = '0'
+    let numIntervals = 4
     const intervals = {
       '0': [],
       '1': [],
@@ -82,6 +83,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (err) { this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`); return }
       dayType = res
     })
+    multi.hget(`schedule:data:${uuid}`, 'num_intervals', (err, res) => {
+      if (err) { this.log_.error(`Error getting schedule intervals number: ${err}`); return }
+      numIntervals = Number.parseInt(res || 4, 10)
+    })
     for (let i = 0; i < 4; ++i) {
       multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
         if (err) { this.log_.error(`Error getting schedule ${uuid} intervals for daytype ${i}: ${err}`); return }
@@ -91,7 +96,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         }
       })
     }
-    return new Promise((resolve, reject) => {
+
+    await new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) {
           reject(new Error(`Error getting schedule ${uuid} data: ${err}`))
@@ -104,25 +110,43 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         }
 
-        let hasAccess = false
-        const ints = intervals[dayType]
-
-        // Check now is in permitted interval
-        const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
-        for (let int of ints) {
-          const from = DateTime.fromFormat(int.from, 'h:mm', { zone })
-          const to = DateTime.fromFormat(int.to, 'h:mm', { zone })
-          if (!to.isValid || !from.isValid) { continue }
-
-          if (from <= now && now <= to) {
-            hasAccess = true
-            break
-          }
-        }
-
-        resolve(hasAccess)
+        resolve()
       })
     })
+
+    // Read additional intervals
+    const intDayType = Number.parseInt(dayType, 10)
+    if (Number.isNaN(intDayType) || (intDayType > 3 && numIntervals < intDayType + 1)) {
+      return false
+    }
+
+    await new Promise((resolve, reject) => {
+      this.mainDb_.lrange(`schedule:int:${dayType}:${uuid}`, 0, -1, (err, res) => {
+        if (err) { reject(new Error(`Error reading schedule ${uuid} additional interval ${dayType}: ${err}`)); return }
+        intervals[dayType] = []
+        for (let j = 0; j < res.length; j += 2) {
+          intervals[dayType].push({ from: res[j], to: res[j+1] })
+        }
+        resolve()
+      })
+    })
+
+    let hasAccess = false
+    const ints = intervals[dayType]
+
+    // Check now is in permitted interval
+    const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+    for (let int of ints) {
+      const from = DateTime.fromFormat(int.from, 'h:mm', { zone })
+      const to = DateTime.fromFormat(int.to, 'h:mm', { zone })
+      if (!to.isValid || !from.isValid) { continue }
+      if (from <= now && now <= to) {
+        hasAccess = true
+        break
+      }
+    }
+
+    return hasAccess
   }
 
   /**

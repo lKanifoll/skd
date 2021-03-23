@@ -243,8 +243,8 @@ class DataSyncMaster {
    * Send sync packet to slave
    * @param  {object} [packet={}] extra data to send
    */
-  sendSyncPacket(packet = {}) {
-    ++this.packetIdx_
+  sendSyncPacket(packet = {}, skipPacketInc = false) {
+    if (!skipPacketInc) { ++this.packetIdx_ }
 
     this.progress_ = Math.round(this.sentCount_*100/this.objectsCount_)
     if (this.progress_ > 100) { this.progress_ = 100 }
@@ -312,6 +312,9 @@ class DataSyncMaster {
     } else {
       this.Model_ = DataTypes.events[this.nextModel_]
     }
+
+    ++this.packetIdx_
+
     this.models_ = await this.Model_.readAllIds()
     log.info(`Starting syncing ${this.models_.length} "${this.Model_.TYPE}" objects`)
     this.nextIdx_ = 0
@@ -331,6 +334,7 @@ class DataSyncMaster {
 
         if (!models.length) {
           // Next DATA_SYNC
+          --this.packetIdx_
           this.sentCount_ += inc
           clearTimeout(this.timer_)
           this.onDataSyncResponse()
@@ -344,7 +348,7 @@ class DataSyncMaster {
           data_type: this.Model_.TYPE,
           data,
           revisions
-        })
+        }, true)
 
         this.sentCount_ += inc
         if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
@@ -361,6 +365,7 @@ class DataSyncMaster {
    */
   onDataSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
+      ++this.packetIdx_
       this.sendNextDataChunk()
     } else {
       if (this.nextModel_ >= DataTypes.DATA_MODELS.length - 1) {
@@ -399,6 +404,7 @@ class DataSyncMaster {
    */
   onEventsSyncResponse() {
     if (this.nextIdx_ < this.models_.length) {
+      ++this.packetIdx_
       this.sendNextEventsChunk()
     } else {
       if (this.nextModel_ >= DataTypes.events.length - 1) {

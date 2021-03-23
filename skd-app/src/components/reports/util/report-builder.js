@@ -1,4 +1,5 @@
 import m from 'mithril'
+import { Duration } from 'luxon'
 
 export default class ReportBuilder {
   constructor(from, to, staff) {
@@ -19,6 +20,22 @@ export default class ReportBuilder {
     }
 
     return report
+  }
+
+  total(dt, track) {
+    let sum = Duration.fromObject({ milliseconds: 0 })
+    let cursor = dt.startOf('month') > this.from_.startOf('month') ? dt.startOf('month') : this.from_.startOf('month')
+    const end = dt.endOf('month') < this.to_.endOf('month') ? dt.endOf('month') : this.to_.endOf('month')
+
+    while (cursor <= end) {
+      if (track[cursor.toFormat('dd.MM.yyyy')]) {
+        sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+      }
+      cursor = cursor.plus({ day: 1 })
+    }
+
+    sum = sum.shiftTo('hours', 'minutes', 'seconds')
+    return m('span', { style: 'font-size: .8rem' }, `рабочее время ${sum.hours}:${sum.minutes}`)
   }
 
   createWeek(dt, month, track) {
@@ -78,7 +95,7 @@ export default class ReportBuilder {
   }
 
   createMonths(track) {
-    let cursor = this.from_.startOf('month')
+    let cursor = this.from_.startOf('day')
     const end = this.to_.endOf('month')
 
     const months = []
@@ -86,8 +103,12 @@ export default class ReportBuilder {
     while (cursor <= end) {
       months.push(m('.month', [
         m('.month-grid', this.createMonth(cursor, track)),
-        m('.statistic-col', cursor.monthLong)
+        m('.statistic-col', [
+          m('.month-title', cursor.monthLong),
+          m('.total-val', this.total(cursor, track))
+        ])
       ]))
+      if (cursor !== cursor.startOf('month')) cursor = cursor.startOf('month')
       cursor = cursor.plus({ months: 1 })
     }
 

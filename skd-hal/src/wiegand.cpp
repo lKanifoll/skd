@@ -80,7 +80,7 @@ namespace N1002
 {
 uint32_t GetFullCode(const uint8_t* data)
 {
-  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (static_cast<uint64_t>(data[1]) << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
   res >>= 7;
   res &= 0x00000000FFFFFFFF;
   return res;
@@ -111,7 +111,7 @@ namespace H51644
 {
 uint64_t GetFullCode(const uint8_t* data)
 {
-  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (static_cast<uint64_t>(data[1]) << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
   res >>= 6;
   res &= 0x00000001FFFFFFFF;
   return res;
@@ -142,7 +142,7 @@ namespace H10302
 {
 uint64_t GetFullCode(const uint8_t* data)
 {
-  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (static_cast<uint64_t>(data[1]) << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
   res >>= 4;
   res &= 0x00000007FFFFFFFF;
   return res;
@@ -161,7 +161,7 @@ namespace H10304
 {
 uint64_t GetFullCode(const uint8_t* data)
 {
-  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (data[1] << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (static_cast<uint64_t>(data[1]) << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
   res >>= 4;
   res &= 0x00000007FFFFFFFF;
   return res;
@@ -336,3 +336,4 @@ std::string GetFullCodeWithoutBoundaryBits(const uint8_t* data, int count, const
 } // namespace Wiegand
 
 //-------------------------------------------------------------------------------------------------
+

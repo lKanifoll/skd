@@ -99,19 +99,21 @@ class ScheduleModel {
     const multi = db.multi()
 
     const data = {
-      'uuid': uuid,
+      uuid,
       name: '',
       start_year: 2019,
       calendars: [],
-      access_intervals: {}
+      access_intervals: {},
+      num_intervals: 4
     }
 
-    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', 'rev_id', (err, res) => {
+    multi.hmget(`schedule:data:${uuid}`, 'name', 'start_year', 'num_intervals', 'rev_id', (err, res) => {
       if (err) { log.error(`Error getting schedule ${uuid} name: ${err}`) }
       else {
         data.name = res[0]
         data.start_year = Number.parseInt(res[1], 10)
-        data.rev_id = res[2]
+        data.num_intervals = res[2]
+        data.rev_id = res[3]
       }
     })
 
@@ -150,6 +152,22 @@ class ScheduleModel {
     })
 
     if (!schedule) { return null }
+
+    for (let i = 4; i < schedule.num_intervals; ++i) {
+      await new Promise((resolve, reject) => {
+        db.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
+          if (err) { reject(new Error(`Error getting schedule ${uuid} additional time intervals: ${err}`)) }
+          else {
+            const tmp = []
+            for (let j = 0; j < res.length; j += 2) {
+              tmp.push({ from: res[j], to: res[j+1] })
+            }
+            schedule.access_intervals[i.toString()] = tmp
+            resolve()
+          }
+        })
+      })
+    }
 
     // Read calendars
     const promises = []
@@ -198,6 +216,9 @@ class ScheduleModel {
   /** @type {obejct[]} */
   get calendars() { return this.data_.calendars }
 
+  /** @type {number} */
+  get num_intervals() { return Number(this.data_.num_intervals || 4) }
+
   /** @type {obejct[]} */
   get access_intervals() { return this.data_.access_intervals }
 
@@ -238,6 +259,7 @@ class ScheduleModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/create.lua')
       if (sha) {
+        this.data_.num_intervals = Object.keys(this.access_intervals).length
         const dataStr = JSON.stringify(this.data_)
         db.evalsha(sha, 1, this.uuid, dataStr, (err, res) => {
           if (err) { reject(new Error(`Error creating schedule ${this.uuid}: ${err}`)); return }
@@ -262,6 +284,7 @@ class ScheduleModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('schedule/delete.lua')
       if (sha) {
+        this.data_.num_intervals = Object.keys(this.access_intervals).length
         db.evalsha(sha, 1, this.uuid, (err, res) => {
           if (err) { reject(new Error(`Error deleting schedule ${this.uuid}: ${err}`)); return }
           if (res) {
@@ -289,6 +312,7 @@ class ScheduleModel {
     this.access_intervals = data.access_intervals
     this.start_year = data.calendars[0].year
     this.calendars = data.calendars
+    this.data_.num_intervals = Object.keys(this.access_intervals).length
     this.data_.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
 
     return new Promise((resolve, reject) => {

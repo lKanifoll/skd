@@ -278,14 +278,14 @@ export default class DeviceList {
         let statusClass = 'text-secondary'
         if (subdev.is_in_use) { statusClass = subdev.error_status ? 'text-danger' : 'text-success' }
         const circle = device.controller_online
-          ? m('.col-auto.mb-1', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' }))
-          : m('.col-auto.mb-1', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
+          ? m('.col-auto', m('i.fas.fa-circle', { class: subdev.error_status ? 'text-danger' : 'text-success' }))
+          : m('.col-auto', m('i.fas.fa-circle.text-secondary', { style: 'opacity: .3' }))
 
         subdev.control = subdev.control === undefined || !!subdev.control
 
-        return m('.form-row.align-items-center', [
+        return m('.form-row.align-items-center.mb-2.mb-lg-1', [
           circle,
-          m('.col-lg.mb-1', [
+          m('.col', [
             m('input.form-control', {
               type: 'text',
               id: `${subdev.id}.name`,
@@ -295,7 +295,7 @@ export default class DeviceList {
             })
           ]),
 
-          m('.col-auto.mb-1', m('input.form-control', {
+          m('.col-6.col-lg', m('input.form-control', {
             type: 'text',
             class: 'form-control',
             id: `${subdev.id}.type`,
@@ -303,8 +303,10 @@ export default class DeviceList {
             value: subdev.type_name
           })),
 
+          m('.w-100.mb-1.d-lg-none'),
+
           // Line control notification
-          m('.col-auto.mb-1', m(BooleanSelect, {
+          m('.col.col-lg-3', m(BooleanSelect, {
             model: subdev,
             model_prop: 'control',
             true_name: 'Контроль линии включён',
@@ -314,7 +316,7 @@ export default class DeviceList {
           })),
 
           // User notification attachment
-          m('.col-auto.mb-1', m(SelectInput, {
+          m('.col.col-lg-3', m(SelectInput, {
             model: { notification: subdev.notification },
             model_prop: 'notification',
             options: [{ value: '', name: 'Без оповещения' }].concat(
@@ -329,14 +331,16 @@ export default class DeviceList {
             onchange: (_, uuid) => { this.onSetSubdevNotification(subdev, uuid) }
           })),
 
+          m('.w-100.mb-1.d-lg-none'),
+
           // Access point attachment
-          m('.col-lg.mb-1', m('input.form-control', {
+          m('.col.col-lg', m('input.form-control', {
             type: 'text',
             id: `${subdev.id}_access_point`,
             readonly: true,
             value: this.points_.get(subdev.access_point) ? this.points_.get(subdev.access_point) : ''
           })),
-          m('.col-md.mb-1', m('input.form-control', {
+          m('.col.col-lg', m('input.form-control', {
             type: 'text',
             id: `${subdev.id}_error_status`,
             readonly: true,
