@@ -36,12 +36,6 @@ class TemporaryAccess extends BasicComponent {
       employeeUuid: '',
       date: '',
     }
-
-    this.leaveFilters = e => {
-      if (this.filtersDropdown_.classList.contains('show') && !this.filtersDropdownContainer_.contains(e.target)) {
-        this.filtersDropdown_.classList.remove('show')
-      }
-    }
   }
 
   async oninit() {
@@ -58,18 +52,6 @@ class TemporaryAccess extends BasicComponent {
       .catch(err => {
         this.onError(err, 'Ошибка при загрузке')
       })
-  }
-
-  oncreate() {
-    super.oncreate()
-    this.filtersDropdownContainer_ = document.getElementById('filters-dropdown-container')
-    this.filtersDropdown_ = document.getElementById('filters-dropdown')
-    document.addEventListener('mouseup', this.leaveFilters)
-  }
-
-  onremove() {
-    super.onremove()
-    document.removeEventListener('mouseup', this.leaveFilters)
   }
 
   onUpdateAccessCard(accessCard) {
@@ -183,53 +165,49 @@ class TemporaryAccess extends BasicComponent {
   }
 
   createHeader() {
-    // const state = this.filters_
+    const state = this.filters_
 
     return m('nav.navbar.sticky-top.justify-content-between.bg-light.p-3.mb-3.shadow-sm', [
       m('.d-flex.align-items-center', [
-        // m('.mr-3', m('i.fas.fa-filter')),
-        //
-        // m(
-        //   '.mr-2',
-        //   { style: 'min-width: 300px;' },
-        //   m(SearchInput, {
-        //     model: this.filters_,
-        //     model_prop: 'employeeUuid',
-        //     text_model_prop: 'employeeName',
-        //     placeholder: 'Фильтр по сотрудникам',
-        //     optionValueProp: 'uuid',
-        //     optionDisplayProp: 'full_name',
-        //     // selectedStyle: 'color: #495057; background-color: #e9ecef; border-color: #ced4da;',
-        //     onclick: () => { this.loadCardsByFilters() },
-        //     oninput: event => {
-        //       if (state.employeeUuid && !event.target.value.length) {
-        //         state.employeeUuid = ''
-        //         this.loadCardsByFilters()
-        //       }
-        //     },
-        //     onclear: () => {
-        //       state.employeeUuid = ''
-        //       state.employeeName = ''
-        //       this.loadCardsByFilters()
-        //     }
-        //   })
-        // ),
-        //
-        // m('.mr-2', m(DateTimeInput, {
-        //   date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
-        //   mode: 'date',
-        //   placeholder: 'Фильтр по дате',
-        //   on_change: dt => {
-        //     state.date = dt.toFormat('dd.MM.yyyy')
-        //     this.loadCardsByFilters()
-        //   }
-        // })),
-        //
-        // m('button.btn.btn-outline-secondary.mr-2',
-        //   { onclick: () => { this.clearFilters() } },
-        //   'Убрать фильтры'),
+        m(
+          '.mr-2',
+          { style: 'min-width: 300px;' },
+          m(SearchInput, {
+            name: m('i.fa.fa-search'),
+            model: this.filters_,
+            model_prop: 'employeeUuid',
+            text_model_prop: 'employeeName',
+            placeholder: 'Поиск по сотрудникам',
+            optionValueProp: 'uuid',
+            optionDisplayProp: 'full_name',
+            onclick: () => { this.loadCardsByFilters() },
+            oninput: event => {
+              if (state.employeeUuid && !event.target.value.length) {
+                state.employeeUuid = ''
+                this.loadCardsByFilters()
+              }
+            },
+            onclear: () => {
+              state.employeeUuid = ''
+              state.employeeName = ''
+              this.loadCardsByFilters()
+            }
+          })
+        ),
 
-        this.createFiltersDropdown()
+        m('.mr-2', m(DateTimeInput, {
+          date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
+          mode: 'date',
+          placeholder: 'Поиск по дате',
+          on_change: dt => {
+            state.date = dt.toFormat('dd.MM.yyyy')
+            this.loadCardsByFilters()
+          }
+        })),
+
+        m('button.btn.btn-outline-secondary.mr-2',
+          { onclick: () => { this.clearFilters() } },
+          'Очистить поиск'),
       ]),
 
       m(TableViewToggle, {
@@ -237,90 +215,6 @@ class TemporaryAccess extends BasicComponent {
         model_prop: 'isTableView_',
         storageKey: 'temporary_access_table_view'
       }),
-    ])
-  }
-
-  createFiltersDropdown() {
-    // TODO когда SearchInput пощен в dropdown-menu не работает переход в dropdown инпута через клавишу вниз
-    const state = this.filters_
-    const filtersDropdown = this.filtersDropdown_
-
-    return m('.custom-list-dropdown.dropdown#filters-dropdown-container', [
-      m('button.btn.btn-outline-secondary.d-flex', {
-        id: 'dropdownMenuButton',
-        'data-toggle': 'dropdown',
-        'aria-labelledby': 'dropdownMenuButton',
-        'aria-haspopup': false,
-        onclick: () => { filtersDropdown.classList.add('show') }
-      }, [
-        m('.mr-2', m('i.fas.fa-filter')),
-        'Фильтры'
-      ]),
-      m('.custom-list-dropdown-menu.dropdown-menu.shadow#filters-dropdown', [
-        m('.col.my-2', { style: 'min-width: 450px;' }, [
-          m('.d-flex.align-items-center.justify-content-start', [
-            m('.font-weight-bolder.col-sm-4', 'Сотрудник'),
-            m(
-              '.col-sm-8',
-              m(SearchInput, {
-                model: this.filters_,
-                model_prop: 'employeeUuid',
-                text_model_prop: 'employeeName',
-                optionValueProp: 'uuid',
-                optionDisplayProp: 'full_name',
-                // selectedStyle: 'color: #495057; background-color: #e9ecef; border-color: #ced4da;',
-                // onclick: () => { this.loadCardsByFilters() },
-                oninput: event => {
-                  if (state.employeeUuid && !event.target.value.length) {
-                    state.employeeUuid = ''
-                    // this.loadCardsByFilters()
-                  }
-                },
-                onclear: () => {
-                  state.employeeUuid = ''
-                  state.employeeName = ''
-                  // this.loadCardsByFilters()
-                }
-              })
-            ),
-          ]),
-          m('.dropdown-divider'),
-
-          m('.d-flex.align-items-center.justify-content-start', [
-            m('.font-weight-bolder.col-sm-4', 'Дата'),
-            m('.col-sm-8', m(DateTimeInput, {
-              date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
-              mode: 'date',
-              on_change: dt => {
-                state.date = dt.toFormat('dd.MM.yyyy')
-                // this.loadCardsByFilters()
-              }
-            }))
-          ]),
-          m('.dropdown-divider'),
-
-          m('.d-flex.align-items-center.justify-content-between.mt-3', [
-            m('', m('button.btn.btn-outline-danger', {
-              onclick: () => {
-                this.clearFilters()
-                this.loadCardsByFilters()
-                filtersDropdown.classList.remove('show')
-              }
-            }, 'Очистить фильтры')),
-            m('.d-flex.align-items-center.justify-content-end', [
-              m('button.btn.btn-outline-secondary.mr-2', {
-                onclick: () => { filtersDropdown.classList.remove('show') }
-              }, 'Отмена'),
-              m('button.btn.btn-outline-primary', {
-                onclick: () => {
-                  this.loadCardsByFilters()
-                  filtersDropdown.classList.remove('show')
-                }
-              }, 'Принять'),
-            ]),
-          ])
-        ])
-      ])
     ])
   }
 
@@ -339,11 +233,6 @@ class TemporaryAccess extends BasicComponent {
         editableTextMode: true,
         selectedStyle: 'font-weight: bold;',
         onclick: () => { this.setPhoto(accessCard) },
-        oninput: event => {
-          if (accessCard.model.uuid && !event.target.value.length) {
-            accessCard.photo = ''
-          }
-        },
         onclear: () => { accessCard.photo = '' }
       })
     )
@@ -429,8 +318,8 @@ class TemporaryAccess extends BasicComponent {
 
   createCardView() {
     return m('.row', [
-      this.accessCards_.map(card => m('.col-6.mb-3', this.createAccessCard(card))),
-      m('.col-6.mb-3', this.createAccessCard(this.newAccessCard_)),
+      this.accessCards_.map(card => m('.col-xl-6.col-lg-12.mb-3', this.createAccessCard(card))),
+      m('.col-xl-6.col-lg-12.mb-3', this.createAccessCard(this.newAccessCard_)),
     ])
   }
 
@@ -462,7 +351,6 @@ class TemporaryAccess extends BasicComponent {
               m('.w-50', this.createTimeImport(accessCard))
             ]),
 
-            // TODO если выбрать точку прохода, а потом сделать поиск по ней, она будет предложена на выбор еще раз и в случае выбора добавится еще раз
             m('.mb-2', this.createAccessPointsInput(accessCard)),
           ])
         ]),
@@ -480,7 +368,7 @@ class TemporaryAccess extends BasicComponent {
   createTableRow(accessCard) {
     return m('li.list-group-item',
       [
-        m('.form-inline.justify-content-between', [
+        m('.form-inline.justify-content-between.align-items-start', [
           m('.form-inline.col', [
             m('.form-group.mr-3.my-1', this.createUserImport(accessCard)),
 
@@ -500,7 +388,7 @@ class TemporaryAccess extends BasicComponent {
     return m('', [
       this.createHeader(),
 
-      m('.col-11', [
+      m('.col-xl-11.col-lg-12', [
         this.isTableView_
           ? this.createTableView()
           : this.createCardView(),

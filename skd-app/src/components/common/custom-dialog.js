@@ -44,15 +44,35 @@ class CustomDialog {
   }
 
   oncreate() {
-    const modal = document.getElementById(this.id_).querySelector('.custom-modal-content')
-    document.addEventListener('keydown', (e) => { this.handleKeyDown(e, modal) })
-    modal.querySelectorAll(this.focusableElements_)[0].focus()
+    this.modalContent_ = document.getElementById(this.id_).querySelector('.custom-modal-content')
+
+    this.handleKeyDown = (e) => {
+      const modalElement = this.modalContent_
+      const isTabPressed = e.key === 'Tab' || e.keyCode === 9
+      if (!isTabPressed) { return }
+
+      const focusableElements = this.focusableElements_
+      const focusableContent = modalElement.querySelectorAll(focusableElements)
+      const firstFocusableElement = focusableContent[0]
+      const lastFocusableElement = focusableContent[focusableContent.length - 1]
+
+      if (e.shiftKey) { // if shift key pressed for shift + tab combination
+        if (document.activeElement === firstFocusableElement) {
+          lastFocusableElement.focus() // add focus for the last focusable element
+          e.preventDefault()
+        }
+      } else if (document.activeElement === lastFocusableElement) { // if focused has reached to last focusable element then focus first focusable element after pressing tab
+        firstFocusableElement.focus() // add focus for the first focusable element
+        e.preventDefault()
+      }
+    }
+
+    document.addEventListener('keydown', this.handleKeyDown)
+    this.modalContent_.querySelectorAll(this.focusableElements_)[0].focus()
   }
 
   onremove() {
-    const modal = document.getElementById(this.id_).querySelector('.custom-modal-content')
-    // TODO точно ли происходит remove?
-    document.removeEventListener('keydown', (e) => { this.handleKeyDown(e, modal) })
+    document.removeEventListener('keydown', this.handleKeyDown)
   }
 
   /**
@@ -78,26 +98,6 @@ class CustomDialog {
   handleWrapperClick() {
     // content.style.animation = 'pulse .1s ease'
     // content.style.animation = 'none'
-  }
-
-  handleKeyDown(e, modalElement) {
-    const isTabPressed = e.key === 'Tab' || e.keyCode === 9
-    if (!isTabPressed) { return }
-
-    const focusableElements = this.focusableElements_
-    const focusableContent = modalElement.querySelectorAll(focusableElements)
-    const firstFocusableElement = focusableContent[0]
-    const lastFocusableElement = focusableContent[focusableContent.length - 1]
-
-    if (e.shiftKey) { // if shift key pressed for shift + tab combination
-      if (document.activeElement === firstFocusableElement) {
-        lastFocusableElement.focus() // add focus for the last focusable element
-        e.preventDefault()
-      }
-    } else if (document.activeElement === lastFocusableElement) { // if focused has reached to last focusable element then focus first focusable element after pressing tab
-      firstFocusableElement.focus() // add focus for the first focusable element
-      e.preventDefault()
-    }
   }
 
   handleConfirm(vnode) {

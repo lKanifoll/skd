@@ -684,7 +684,7 @@
     height: 95%;
     width: 15%;
     border-radius: .25rem;
-
+    z-index: 1030;
     &:hover {
       &>i {
         transform: scale(1.2);
@@ -700,9 +700,6 @@
     &:focus{
       outline: none;
     }
-  }
-  .dropdown-menu {
-    z-index: 1030;
   }
   .hide-caret:focus {
     color: transparent;
@@ -721,11 +718,10 @@
 
 .custom-dropdown-component {
   .custom-dropdown-menu {
-    //display: none;
     position: absolute;
     top: 100%;
     left: 0;
-    z-index: 1000;
+    z-index: 1035;
     float: left;
     min-width: 10rem;
     padding: .5rem 0;
@@ -741,13 +737,18 @@
   }
 
   .close-wrapper {
-    display: none;
     position: fixed;
     overflow: hidden;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(233, 236, 239, .6);
+    z-index: 1030;
+  }
+
+  .dropdown-item-focus {
+    color: #16181b;
+    text-decoration: none;
+    background-color: #f8f9fa;
   }
 }
