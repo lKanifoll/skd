@@ -8,62 +8,68 @@ const DirectoryModel = require(path.join(__dirname, '../nosql/directory'))
 let basePath = path.join(__dirname, '../swagger')
 const log = intel.getLogger('REST.SWAGGER-GENERATOR')
 
-const staffInternal = [
-  {
-    name: 'uuid',
-    type: 'string',
-    required: true,
-    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
-  }, {
-    name: 'access_point',
-    type: 'string',
-    required: true
-  }, {
-    name: 'cards',
-    type: 'array',
-    items: { type: 'string' },
-    required: true,
-  }, {
-    name: 'access_profile',
-    type: 'string',
-    required: true,
-    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
-  }, {
-    name: 'pin',
-    type: 'string',
-    maxLength: 8,
-    required: true
-  }, {
-    name: 'banned',
-    type: 'boolean',
-    required: false
-  }, {
-    name: 'biometry',
-    type: 'object',
-    required: false,
-    schema: {
-      required: [ 'user_uuid', 'biometry_uuid' ],
-      properties: {
-        card_code: {
-          type: 'string',
-          pattern: '^[1-9]\\d*$' // '\\' - escaping '\' char for generated yaml
-        },
-        models: {
-          type: 'array',
-        }
-      }
-    }
-  }, {
-    name: 'car_number',
-    type: 'string',
-    display_name: 'Автомобиль',
-    value_directory: 'Автомобиль',
-    pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{3,9}$/i',
-    required: false
-  }
+const STAFF_INTERNAL_REQUIRED = [
+  'uuid', 'access_point', 'cards', 'access_profile', 'pin'
 ]
 
-const unverifiableKeys = new Set(staffInternal.map(v => v.name))
+const STAFF_INTERNAL = {
+  uuid: {
+    type: 'string',
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
+    description: 'User UUID'
+  },
+
+  access_point: {
+    type: 'string',
+    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
+    description: 'Personal access point'
+  },
+
+  cards: {
+    type: 'array',
+    items: { type: 'string', pattern: '^[1-9]\\d*$' },
+    description: 'Employee cards codes list'
+  },
+
+  access_profile: {
+    type: 'string',
+    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
+    description: 'User\'s access profile'
+  },
+
+  pin: {
+    type: 'string',
+    maxLength: 8,
+    description: 'Personal pin code'
+  },
+
+  banned: {
+    type: 'boolean',
+    description: 'User banned for accessing any access point or not'
+  },
+
+  biometry: {
+    required: ['card_code', 'models'],
+    properties: {
+      card_code: {
+        type: 'string',
+        pattern: '^[1-9]\\d*$', // '\\' - escaping '\' char for generated yaml
+        description: 'Staff biometry card code'
+      },
+      models: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Models of biometry readers for which employee has bio data saved in system'
+      }
+    },
+    description: 'Describes staff biometry data'
+  },
+
+  car_number: {
+    type: 'string',
+    pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{3,9}$/i',
+  }
+}
 
 function propsToDsc(props, obj) {
   props.forEach(prop => {
@@ -77,7 +83,6 @@ function propsToDsc(props, obj) {
 }
 
 class SwaggerGenerator {
-  static get STAFF_INTERNAL() { return staffInternal }
 
   static set basePath(path) { basePath = path }
 
@@ -134,7 +139,7 @@ class SwaggerGenerator {
     for (const key in newStaff.properties) {
       if (!(key in oldStaff.properties)) { return true }
 
-      if (unverifiableKeys.has(key)) { continue }
+      if (key in STAFF_INTERNAL) { continue }
 
       const oldProperty = oldStaff.properties[key]
       const newProperty = newStaff.properties[key]
@@ -153,8 +158,8 @@ class SwaggerGenerator {
     const props = await StaffPropertyModel.readAll()
     const dirs = await DirectoryModel.readAll()
 
-    let dir
     props.forEach(prop => {
+      let dir
       switch (prop.type) {
         case 'directory_entry':
           dir = dirs.find(item => item.name === prop.value_directory)
@@ -167,13 +172,20 @@ class SwaggerGenerator {
 
     const properties = {}
     propsToDsc(props.map(prop => prop.json()), properties)
-    propsToDsc(this.STAFF_INTERNAL, properties)
+    propsToDsc(Object.keys(STAFF_INTERNAL).map(key => ({ ...STAFF_INTERNAL[key], name: key })), properties)
+    Object.keys(properties).forEach(item => {
+      const prop = properties[item]
+      delete prop.display_name
+      delete prop.required
+      delete prop.show_in_search
+      delete prop.value_directory
+    })
 
     const staff = {
       type: 'object',
       required: props.filter(prop => prop.required).map(prop => {
         if (prop.required) { return prop.name }
-      }).concat(this.STAFF_INTERNAL.filter(prop => prop.required).map(prop => prop.name)),
+      }).concat(STAFF_INTERNAL_REQUIRED),
       properties: properties
     }
 

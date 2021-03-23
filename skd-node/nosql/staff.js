@@ -21,11 +21,22 @@ const log = intel.getLogger('REST.MODEL.STAFF')
 const db = dbManager.createConnection(config.redis_main, log)
 
 let props = {}
-try {
-  props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
-} catch(err) {
-  log.error(`Error getting staff properties configuration: ${err.message}`)
+async function readStaffProps() {
+  let lastError = null
+  for (let i = 0; i < 500; ++i) {
+    await new Promise(resolve => setTimeout(resolve, 100))
+    try {
+      props = yaml.safeLoad(await fs.promises.readFile(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
+      // props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
+      return
+    } catch(err) {
+      lastError = err
+    }
+  }
+
+  throw lastError
 }
+readStaffProps().catch(err => log.error(`Error getting staff properties configuration: ${err.message}`))
 
 function capFirst(string) {
   if (!string) { return string }
@@ -292,11 +303,14 @@ class StaffModel {
     return Promise.all(promises)
   }
 
+  /**
+   *
+   */
   static getLastAccess(user_uuid) {
     return new Promise((resolve, reject) => {
       db.hgetall(`token:${user_uuid}:apb`,(err, res) => {
         if (err) {
-          reject(new Error(`Error reading last access point from db: ${err}`)) }
+          reject(new Error(`Error reading last access for user: ${err.message}`)) }
         else {
           resolve(res)
         }

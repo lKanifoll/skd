@@ -16,6 +16,19 @@ export default class ApExtParams {
     })
   }
 
+  static load_sections() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/access_points/ext_parameters/sections',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(data))
+        .catch(err => reject(err))
+    })
+  }
+
   constructor(data) {
     if (!data) {
       this.descriptions_ = []

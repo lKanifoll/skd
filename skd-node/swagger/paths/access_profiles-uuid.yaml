@@ -1,7 +1,7 @@
 get:
   tags:
     - "access profiles"
-  definitions: Get specified access profile
+  description: Get specified access profile
   parameters:
   - in: path
     name: uuid

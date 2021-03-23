@@ -11,7 +11,7 @@ properties:
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   type:
     type: string
-    enum: [single, double, turnstile, turnstile_with_card_box, barrier]
+    enum: [single, double, turnstile, turnstile_with_card_box, barrier, mantrap]
   name:
     type: string
     minLength: 1
@@ -22,17 +22,17 @@ properties:
     type: string
     enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
   remote_button:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_a_reader:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_reader:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_card_box_reader:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_card_box_lock:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_card_box_sensor:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   card_box_type:
     type: string
     enum: [taking, returning]
@@ -45,23 +45,23 @@ properties:
   side_b_apb:
     type: boolean
   reader:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   terra:
     type: string
   lock:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   open_sensor:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   button:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_a_lock:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_lock:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_a_open_sensor:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_open_sensor:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   identification_method:
     type: string
     enum: [card, card_and_pin, card_or_pin, bio]
@@ -161,7 +161,3 @@ properties:
   low_privilege_access_confirmation:
     type: boolean
     description: Allow passage with confirmation when insufficient privilege level
-
-subdevice:
-  type: string
-  description: "Subdevice link in format: \\\x3cdevice UUID\\\x3e:\\\x3csubdevice address\\\x3e"

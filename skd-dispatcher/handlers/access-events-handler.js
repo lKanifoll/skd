@@ -68,10 +68,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param  {string} uuid - schedule UUID
    * @return {Promise<boolean>}      yes or no
    */
-  checkInSchedule(uuid) {
+  async checkInSchedule(uuid) {
     const multi = this.mainDb_.multi()
     const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
     let dayType = '0'
+    let numIntervals = 4
     const intervals = {
       '0': [],
       '1': [],
@@ -82,6 +83,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (err) { this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`); return }
       dayType = res
     })
+    multi.hget(`schedule:data:${uuid}`, 'num_intervals', (err, res) => {
+      if (err) { this.log_.error(`Error getting schedule intervals number: ${err}`); return }
+      numIntervals = Number.parseInt(res || 4, 10)
+    })
     for (let i = 0; i < 4; ++i) {
       multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
         if (err) { this.log_.error(`Error getting schedule ${uuid} intervals for daytype ${i}: ${err}`); return }
@@ -91,7 +96,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         }
       })
     }
-    return new Promise((resolve, reject) => {
+
+    await new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) {
           reject(new Error(`Error getting schedule ${uuid} data: ${err}`))
@@ -104,25 +110,43 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         }
 
-        let hasAccess = false
-        const ints = intervals[dayType]
-
-        // Check now is in permitted interval
-        const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
-        for (let int of ints) {
-          const from = DateTime.fromFormat(int.from, 'h:mm', { zone })
-          const to = DateTime.fromFormat(int.to, 'h:mm', { zone })
-          if (!to.isValid || !from.isValid) { continue }
-
-          if (from <= now && now <= to) {
-            hasAccess = true
-            break
-          }
-        }
-
-        resolve(hasAccess)
+        resolve()
       })
     })
+
+    // Read additional intervals
+    const intDayType = Number.parseInt(dayType, 10)
+    if (Number.isNaN(intDayType) || (intDayType > 3 && numIntervals < intDayType + 1)) {
+      return false
+    }
+
+    await new Promise((resolve, reject) => {
+      this.mainDb_.lrange(`schedule:int:${dayType}:${uuid}`, 0, -1, (err, res) => {
+        if (err) { reject(new Error(`Error reading schedule ${uuid} additional interval ${dayType}: ${err}`)); return }
+        intervals[dayType] = []
+        for (let j = 0; j < res.length; j += 2) {
+          intervals[dayType].push({ from: res[j], to: res[j+1] })
+        }
+        resolve()
+      })
+    })
+
+    let hasAccess = false
+    const ints = intervals[dayType]
+
+    // Check now is in permitted interval
+    const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
+    for (let int of ints) {
+      const from = DateTime.fromFormat(int.from, 'h:mm', { zone })
+      const to = DateTime.fromFormat(int.to, 'h:mm', { zone })
+      if (!to.isValid || !from.isValid) { continue }
+      if (from <= now && now <= to) {
+        hasAccess = true
+        break
+      }
+    }
+
+    return hasAccess
   }
 
   /**
@@ -132,6 +156,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise<boolean>}             yes or no
    */
   async checkTmpAccess(user, accessPoint) {
+    this.log_.verbose(`Checking tmp access of ${user} through ${accessPoint}`)
+
     const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
     const dt = DateTime.local().setZone(zone)
     const date = dt.toFormat('dd.MM.yyyy')
@@ -248,6 +274,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         } else {
           return { access: false, reason: 'UNKNOWN CARD' }
         }
+      } else if (event.car_number) {
+        return { access: false, reason: 'UNKNOWN CAR NUMBER'}
       } else {
         // Access point pin code
         switch (event.pin) {
@@ -370,13 +398,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (!hasTmpAccess) { return { access: false, reason: 'NOT IN PROFILE' } }
     }
 
-    const scheduleUuid = profilePoints[event.access_point_uuid]
-    if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
-      this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
-      const inSchedule = await this.checkInSchedule(scheduleUuid)
-      if (!inSchedule) {
-        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
+    if (profilePoints) {
+      const scheduleUuid = profilePoints[event.access_point_uuid]
+      if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
+        this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
+        const inSchedule = await this.checkInSchedule(scheduleUuid)
+        if (!inSchedule) {
+          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+          if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
+        }
       }
     }
 
@@ -420,7 +450,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
       } else {
         this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
       }
+    }
 
+    if (event.type === 'EXECUTED' || event.type === 'PARTIALLY EXECUTED') {
       // Detach disposable card from user after turnstile card box
       if (event.detach_card) {
         const sha = LuaLoader.getScriptSha('detach-card.lua')
@@ -431,6 +463,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         }
       }
     }
+
     super.onReplica(cmd)
 
     if (event.event_to_delete) {
@@ -445,8 +478,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleRequest(event) {
-    const { from_side, user_notify, from_card_box, request_flag } = event
-    delete event.from_side
+    const { user_notify, from_card_box, request_flag } = event
     delete event.user_notify
     delete event.request_flag
     delete event.from_card_box
@@ -456,7 +488,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     this.recordEvent(event)
-    event.from_side = from_side
     event.user_notify = user_notify
     event.from_card_box = from_card_box
     event.request_flag = request_flag
@@ -472,6 +503,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       card_privilege: event.card_privilege,
       from: event.from,
       to: event.to,
+      from_side: event.from_side,
       access_point_uuid: event.access_point_uuid,
       access_point_name: event.access_point_name,
       access_point_privilege: event.access_point_privilege,
@@ -479,7 +511,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       detach_card: event.detach_card,
       timestamp: Date.now(),
       tz_offset: process.env.TZ_OFFSET,
-      api_request_from: event.api_request_from
+      api_request_from: event.api_request_from,
+      car_number: event.car_number
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
@@ -627,13 +660,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
         this.mainDb_.evalsha(sha, 2, event.user_uuid, event.card_code, err => {
           if (err) { this.log_.error(`Error detaching card ${event.card_code} from ${event.user_uuid}: ${err}`) }
         })
+        event.detached_card = event.card_code
       } else {
         this.log_.error(`Script detach-card.lua was not found!`)
       }
     }
-    event.detached_card = event.card_code
 
-    await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+    if (event.type === 'EXECUTED') {
+      await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+    }
 
     this.recordEvent(event, true)
   }
@@ -670,6 +705,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     switch (event.type) {
       case 'REQUEST': await this.handleRequest(event); break
+      case 'PARTIALLY EXECUTED':
       case 'EXECUTED': await this.handleExecution(event); break
       case 'UNEXECUTED': await this.handleUnExecution(event); break
       default: this.log_.error(`Unexpected access event of type ${event.type}: ${JSON.stringify(event)}!`)

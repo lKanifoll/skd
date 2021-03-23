@@ -33,11 +33,11 @@ properties:
     type: string
     enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
   remote_button:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_a_reader:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_b_reader:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_a_terra:
     type: string
   side_b_terra:
@@ -47,9 +47,9 @@ properties:
   side_b_apb:
     type: boolean
   open_sensor:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   lock:
-    $ref: '#/subdevice'
+    $ref: './subdevice.yaml'
   side_a_identification_method:
     type: string
     enum: [card, card_and_pin, card_or_pin, bio]
@@ -149,7 +149,3 @@ properties:
   low_privilege_access_confirmation:
     type: boolean
     description: Allow passage with confirmation when insufficient privilege level
-
-subdevice:
-  type: string
-  description: "Subdevice description in form: \\\x3cdevice UUID\\\x3e:\\\x3csubdevice address\\\x3e"

@@ -1,0 +1,2 @@
+type: string
+description: "Subdevice link in format: \x3cdevice UUID\x3e:\x3csubdevice address\x3e"

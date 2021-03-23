@@ -23,6 +23,14 @@ class Util {
     }
   }
 
+  /** Метод возвражает строку с заглавным первым символом.
+   * @param {string} string - строка.
+   * */
+  static capFirst(string) {
+    if (!string) { return string }
+    return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+  }
+
   /** Метод инициализирует загрузку файла.
    * @param {Blob} file - Blob файл.
    * @param {string} fileName - имя файла вместе с расширением.

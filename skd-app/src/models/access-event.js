@@ -35,7 +35,8 @@ class AccessEventModel extends EventModel {
 
     switch (this.data_.type) {
       case 'REQUEST': this.rowClass_ = ''; this.textClass_ = 'text-primary'; break
-      case 'EXECUTED': this.rowClass_ = ''; this.textClass_ = 'text-success'; break
+      case 'PARTIALLY EXECUTED':
+      case 'EXECUTED':
       case 'ALLOWED': this.rowClass_ = ''; this.textClass_ = 'text-success'; break
       case 'UNEXECUTED': this.rowClass_ = 'table-warning'; this.textClass_ = 'text-warning'; break
       case 'FORBIDDEN': this.rowClass_ = 'table-danger'; this.textClass_ = 'text-danger'; break
@@ -179,8 +180,14 @@ class AccessEventModel extends EventModel {
       : m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
   }
 
+  /** @type {string} */
   get card_export() {
     return this.data_.card_code
+  }
+
+  /** @type {string} */
+  get car_number() {
+    return this.data_.car_number
   }
 
   /** @type {object} */
@@ -194,6 +201,7 @@ class AccessEventModel extends EventModel {
 
     if (this.data_.card_code) { ret.card_link = 'По карте' }
     if (this.data_.pin) { ret.pin_code = 'По пин коду' }
+    if (this.data_.car_number) { ret.car_number = 'По номеру авто' }
 
     return ret
   }
@@ -205,7 +213,7 @@ class AccessEventModel extends EventModel {
       access_point_name_export: 'Точка прохода',
       direction_travel_export: 'Направление прохода',
       user_name: 'ФИО сотрудника',
-      card_export: 'Карта прохода',
+      card_export: 'Карта',
     }
   }
 

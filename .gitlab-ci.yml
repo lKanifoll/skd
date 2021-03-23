@@ -1,0 +1,203 @@
+stages:
+  - lint
+  - test
+  - before_triggers
+  - triggers
+
+# ## ### Common anchors
+.common-always-rule: &common-always-rule
+  if: '($CI_PIPELINE_SOURCE == "schedule") || ($CI_PIPELINE_SOURCE == "web")'
+
+.common-never-rule: &common-never-rule
+  if: '($CI_PIPELINE_SOURCE == "merge_request_event")'
+  when: never
+
+.common-changes-condition: &change-rule
+  if: '($CI_PIPELINE_SOURCE == "merge_request_event") || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH)'
+# ## ###
+
+lint skd-node:
+  stage: lint
+  image: node:12.18.2-stretch
+  tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-node/**/*
+  script:
+    - cd skd-node
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Starting linter"
+    - npm run-script lint
+  cache:
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
+    paths:
+      - skd-node/node_modules/
+
+lint skd-app:
+  stage: lint
+  image: node:12.18.2-stretch
+  tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-app/**/*
+  script:
+    - cd skd-app
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Starting linter"
+    - npm run-script lint
+
+before firmware build:
+  stage: before_triggers
+  variables:
+    GIT_DEPTH: 1
+  script: |
+    ALLOWED_BRANCHES="
+      master
+      develop
+      ra
+      dn
+      bvv
+      ci-test
+    "
+
+    TARGET_BRANCH=$CI_COMMIT_BRANCH
+    CI_SKD_REPO_COMMIT_HASH=$CI_COMMIT_SHA
+
+    if [ 1 == $(echo $ALLOWED_BRANCHES | xargs -n1 echo | grep ^$TARGET_BRANCH$ -c) ]; then
+      echo OK
+    else
+      echo Cancel Pipeline
+      url=$CI_SERVER_PROTOCOL://$CI_SERVER_HOST:$CI_SERVER_PORT/api/v4/projects/$CI_PROJECT_ID/jobs/$CI_JOB_ID/cancel
+      curl -s -XPOST -H "PRIVATE-TOKEN: m-yo1yaj_X8TUofYiGok" $url
+      sleep 999 && exit 1
+    fi
+
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-node"
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-dispatcher"
+    CI_EXTERNAL_COMMIT_INDlEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-hal"
+
+    > start.env
+    echo "TARGET_BRANCH=$TARGET_BRANCH" >> start.env
+    echo "CI_EXTERNAL_COMMIT_INDEX=$CI_EXTERNAL_COMMIT_INDEX" >> start.env
+  artifacts:
+    reports:
+      dotenv: start.env
+  tags: [shell]
+
+test skd-node:
+  stage: test
+  image: node:12.18.2-stretch
+  tags: [docker]
+  services:
+    - redis:latest
+    - eclipse-mosquitto:latest
+  variables:
+    GIT_DEPTH: 1
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+          - skd-node/**/*
+  cache:
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
+    paths:
+      - skd-node/node_modules/
+  script:
+    - cd skd-node
+    - echo "Installing dependencies"
+    - npm install
+    - echo "Configuring tests"
+    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/test-skd-node.json
+    - sed -i 's/"port":\ 6677/"port":\ 6379/g' config/test-skd-node.json
+    - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/test-skd-node.json
+    - echo "Executing tests"
+    - npm run-script junit_test
+  artifacts:
+    reports:
+      junit: skd-node/junit_report/junit.xml
+
+build snap skd-node:
+  stage: triggers
+  variables:
+    TARGET_JOB_NAME: "snap-skd-node"
+    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+    GIT_DEPTH: 1
+  trigger:
+    project: "skd/firmware"
+    branch: $TARGET_BRANCH
+    strategy: depend
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+        - skd-node/**/*
+        - skd-app/**/*
+
+build snap skd-dispatcher:
+  stage: triggers
+  variables:
+    TARGET_JOB_NAME: "snap-skd-dispatcher"
+    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+    GIT_DEPTH: 1
+  trigger:
+    project: "skd/firmware"
+    branch: $TARGET_BRANCH
+    strategy: depend
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+        - skd-dispatcher/**/*
+
+build snap skd-executor:
+  stage: triggers
+  variables:
+    TARGET_JOB_NAME: "snap-skd-executor"
+    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+    GIT_DEPTH: 1
+  trigger:
+    project: "skd/firmware"
+    branch: $TARGET_BRANCH
+    strategy: depend
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+        - skd-executor/**/*
+
+build snap skd-hal:
+  stage: triggers
+  variables:
+    TARGET_JOB_NAME: "snap-skd-hal"
+    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+    GIT_DEPTH: 1
+  trigger:
+    project: "skd/firmware"
+    branch: $TARGET_BRANCH
+    strategy: depend
+  rules:
+    - <<: *common-never-rule
+    - <<: *common-always-rule
+    - <<: *change-rule
+      changes:
+        - skd-hal/**/*
+        - skd-hal-r3/**/*
+        - skd-hal-bio/**/*
+#.....

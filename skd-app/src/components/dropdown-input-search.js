@@ -8,6 +8,8 @@ export default class DropdownInputSearch {
     this.optTitle_ = ''
     this.initList_ = []
     this.optionsList_ = []
+    this.optSegregation_ = ''
+    this.titleGroup_ = []
     this.searchValue_ = ''
     this.value_ = []
     this.filtered_ = []
@@ -33,10 +35,12 @@ export default class DropdownInputSearch {
     this.optTitle_ = vnode.attrs.title_cell || ''
     this.initList_ = vnode.attrs.optionsList || []
     if (this.optVal_ && this.optTitle_) {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_] })) : []
+      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_], segr: this.optSegregation_ ? item[this.optSegregation_] : 0 })) : []
     } else {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item })) : []
+      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item, segr: 0 })) : []
     }
+    this.optSegregation_ = vnode.attrs.segregate_cell || ''
+    this.titleGroup_ = vnode.attrs.title_group || []
 
     this.maxShowItems_ = this.onWindowResize()
     if (this.optionsList_.length > this.maxShowItems_) {
@@ -76,7 +80,8 @@ export default class DropdownInputSearch {
     jquery(`#dropdown${this.id_} .dropdown-menu`).on('click', event => {
       event.stopPropagation()
     })
-    jquery(`#toggleDD${this.id_}`).dropdown()
+    jquery(`#toggleDD${this.id_}`).dropdown('toggle')
+    jquery(`#inputToggleDD${this.id_}`).dropdown('toggle')
   }
 
   onupdate(vnode) {
@@ -94,6 +99,9 @@ export default class DropdownInputSearch {
         this.scroll_ = false
       }
       m.redraw()
+    }
+    if (vnode.attrs.current_value.length !== this.value_.length) {
+      this.value_ = vnode.attrs.current_value
     }
   }
 
@@ -138,6 +146,14 @@ export default class DropdownInputSearch {
     this.filtered_ = this.filtered_.filter(item => (this.value_ || '').findIndex(it => it.title === item.title) === -1)
   }
 
+  drawSegregate(id_section) {
+    if (this.titleGroup_.length > 0) {
+      if (id_section === 0) { return m('h6.dropdown-header.light-style', this.titleGroup_[id_section]) }
+      return [m('.dropdown-divider.mb-0'), m('h6.dropdown-header.light-style', this.titleGroup_[id_section])]
+    }
+    return m('.dropdown-divider')
+  }
+
   drawItemSingle(item, selected = false) {
     return m('a.dropdown-item[href=#]', {
       onclick: event => {
@@ -176,16 +192,16 @@ export default class DropdownInputSearch {
   view() {
     let values = null
     if (this.value_.length > 0) {
-      values = (!this.funcMode_.multiselect)
-        ? this.value_.map(val => this.drawItemSingle(val, true))
-        : this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+      values = (this.funcMode_.multiselect)
+        ? this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+        : null
     }
 
     return m(`.dropdown.multifunc#dropdown${this.id_}`, [
       m('.btn-group.input-group.w-100', [
 
         this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
-        m('.form-control.overflow-hidden.text-nowrap', [
+        m(`#inputToggleDD${this.id_}.form-control.overflow-hidden.text-nowrap`, { 'data-toggle': 'dropdown' }, [
           this.value_.length > 0 ? this.value_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
           this.value_.length > 1 ? m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary', '...')) : null
         ]),
@@ -195,7 +211,7 @@ export default class DropdownInputSearch {
             'data-toggle': 'dropdown'
           }),
 
-          m('.dropdown-menu', { style: 'min-width: 100%' }, [
+          m('.dropdown-menu', { style: 'min-width: 100%; z-index: 1030;' }, [
 
             (this.funcMode_.searchInput) ? m('.px-4.py-2', [
               m('.input-group', [
@@ -211,9 +227,13 @@ export default class DropdownInputSearch {
 
             m('div', { style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : '' }, [
               values,
-              (this.funcMode_.multiselect && (this.filtered_.length > 0 && this.value_.length > 0)) ? m('.mb-2') : null,
+              (this.funcMode_.multiselect && values && values.length > 0) ? m('.dropdown-divider') : null,
               (!this.funcMode_.multiselect)
-                ? this.filtered_.map(item => this.drawItemSingle(item))
+                ? this.filtered_.map((item, idx) => {
+                  const item_selected = (this.value_[0].value === item.val)
+                  if ((idx === 0 && this.titleGroup_.length > 0) || (idx > 0 && this.filtered_[idx].segr !== this.filtered_[idx - 1].segr)) { return [this.drawSegregate(item.segr), this.drawItemSingle(item, item_selected)] }
+                  return this.drawItemSingle(item, item_selected)
+                })
                 : this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
             ]),
             (this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mt-0') : null,
