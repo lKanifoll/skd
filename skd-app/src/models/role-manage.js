@@ -135,7 +135,7 @@ const roleMenu = {
       submenu: [
         { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
         { path: 'schedules', name: 'Расписания', component: ScheduleList },
-        { path: 'tmp_access', name: 'Разовые пропуска', component: TemporaryAccess }
+        { path: 'tmp_access', name: 'Разовый доступ', component: TemporaryAccess }
       ]
     },
     {
@@ -210,7 +210,7 @@ const roleMenu = {
       submenu: [
         { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
         { path: 'schedules', name: 'Расписания', component: ScheduleList },
-        { path: 'tmp_access', name: 'Разовые пропуска', component: TemporaryAccess }
+        { path: 'tmp_access', name: 'Разовый доступ', component: TemporaryAccess }
       ]
     },
     {

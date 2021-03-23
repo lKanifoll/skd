@@ -2,6 +2,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import BasicControl from './basic-control'
 import StaffModel from '../../../models/staff'
+import CustomDropdown from '../custom-dropdown'
 import Util from '../../../utils/util'
 
 /**
@@ -29,6 +30,7 @@ class SearchInput extends BasicControl {
   /**
    * @typedef SearchInput.Options
    * @type {object}
+   * @property {string} name                            - Имя поля ввода. Можно передать иконку.
    * @property {object} model                           - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная из dropdown опция
    * @property {string} model_prop                      - Имя свойства model, в которое будет записана выбранная опция
    * @property {object} text_model                      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимый текст. Если не указана, используется model
@@ -69,15 +71,16 @@ class SearchInput extends BasicControl {
       textFull: '',
       textPart: ''
     }
+    this.showDropdown_ = false
   }
 
   oninit(vnode) {
     super.oninit(vnode)
 
-    // TODO добавить поле name
     // TODO добавить поле required
     // TODO добавить флаг нескрываемой кнопки редакции текста
     // TODO при editableTextMode = true после начала редакции текста не отображается dropdown. Хотя опции находит. При нажатии стрелки вниз dropdown появляется
+    this.name_ = this.opt_.name
     this.model_ = this.opt_.model
     this.model_prop_ = this.opt_.model_prop
     this.text_model_ = this.opt_.text_model || this.opt_.model || {}
@@ -104,37 +107,52 @@ class SearchInput extends BasicControl {
     this.editableTextMode_ = this.opt_.editableTextMode || false
     this.isEditable_ = !this.editableTextMode_
 
-    this.onFocusOut_ = e => {
-      const relatedTarget = e.relatedTarget
-      let isRelatedElem = false
+    this.handleFocusOut_ = e => { this.onFocusOut(e) }
+    this.handleKeyPress_ = e => { this.onKeyPress(e) }
+  }
 
-      if (relatedTarget) {
-        if (relatedTarget.id === `clear-slide-button-${this.uuid_}`) { isRelatedElem = true }
-        if (relatedTarget.id === `edit-slide-button-${this.uuid_}`) { isRelatedElem = true }
-        if (relatedTarget.classList[0] === 'dropdown-item') { isRelatedElem = true }
+  onFocusOut(e) {
+    const relatedTarget = e.relatedTarget
+    let isRelatedElem = false
+
+    if (relatedTarget) {
+      if (relatedTarget.id === `clear-slide-button-${this.uuid_}`) { isRelatedElem = true }
+      if (relatedTarget.id === `edit-slide-button-${this.uuid_}`) { isRelatedElem = true }
+      if (relatedTarget.classList[0] === 'dropdown-item') { isRelatedElem = true }
+    }
+
+    if (this.editableTextMode_ && this.isEditable_ && !isRelatedElem) {
+      const oldState = this.oldState_
+      const text = this.text_model_[this.text_model_prop_]
+
+      if (text !== oldState.textFull && !!this.model_[this.model_prop_]) {
+        oldState.textPart = text
+        this.text_model_[this.text_model_prop_] = oldState.textFull
       }
+      this.isEditable_ = false
+      this.onCloseDropdown()
+      m.redraw()
+    }
+  }
 
-      if (this.editableTextMode_ && this.isEditable_ && !isRelatedElem) {
-        const oldState = this.oldState_
-        const text = this.text_model_[this.text_model_prop_]
+  onKeyPress(e) {
+    const isArrDownPressed = e.key === 'ArrowDown' || e.keyCode === 40
 
-        if (text !== oldState.textFull && !!this.model_[this.model_prop_]) {
-          oldState.textPart = text
-          this.text_model_[this.text_model_prop_] = oldState.textFull
-        }
-        this.isEditable_ = false
-        m.redraw()
-      }
+    if (isArrDownPressed && !this.showDropdown_ && this.searchState_.options.length) {
+      this.onOpenDropDown()
+      m.redraw()
     }
   }
 
   oncreate() {
     super.oncreate()
-    document.getElementById(`search_input_dropdown-${this.uuid_}`).addEventListener('focusout', this.onFocusOut_)
+    document.getElementById(`search_input_dropdown-${this.uuid_}`).addEventListener('focusout', this.handleFocusOut_)
+    document.getElementById(`search_text_input-${this.uuid_}`).addEventListener('keydown', this.handleKeyPress_)
   }
 
   onremove() {
-    document.getElementById(`search_input_dropdown-${this.uuid_}`).removeEventListener('focusout', this.onFocusOut_)
+    document.getElementById(`search_input_dropdown-${this.uuid_}`).removeEventListener('focusout', this.handleFocusOut_)
+    document.getElementById(`search_text_input-${this.uuid_}`).removeEventListener('keydown', this.handleKeyPress_)
   }
 
   onupdate(vnode) {
@@ -146,6 +164,9 @@ class SearchInput extends BasicControl {
     }
     if (this.model_prop_ !== attrs.model_prop) {
       this.model_prop_ = attrs.model_prop
+    }
+    if (attrs.name && this.name_ !== attrs.name) {
+      this.name_ = attrs.name
     }
     if (attrs.text_model && this.text_model_ !== attrs.text_model) {
       this.text_model_ = attrs.text_model
@@ -167,6 +188,7 @@ class SearchInput extends BasicControl {
     }
     if (typeof attrs.hideDropdown === 'boolean' && this.hideDropdown_ !== attrs.hideDropdown) {
       this.hideDropdown_ = attrs.hideDropdown
+      if (this.hideDropdown_) { this.onCloseDropdown() }
     }
   }
 
@@ -183,9 +205,8 @@ class SearchInput extends BasicControl {
     oldState.textFull = ''
     oldState.textPart = ''
 
-    if (this.onclear_) {
-      this.onclear_(searchState)
-    }
+    this.onCloseDropdown()
+    if (this.onclear_) { this.onclear_(searchState) }
   }
 
   setValidClass() {
@@ -225,6 +246,7 @@ class SearchInput extends BasicControl {
       const search = { surname, name }
 
       const res = await StaffModel.search(search, this.maxOptionsInList_)
+
       searchState.options = res.staff.slice(0)
       searchState.count = res.count
 
@@ -233,32 +255,42 @@ class SearchInput extends BasicControl {
     } catch (err) {
       // TODO может обработать через ToasterMessage
       searchState.isLoading = false
+      this.onCloseDropdown()
     }
   }
 
-  onInput(event) {
+  async onInput(event) {
     const value = event.target.value
+    const searchState = this.searchState_
 
     if (this.editableTextMode_ && !this.isEditable_) { return }
 
     this.text_model_[this.text_model_prop_] = value
     if (value) {
-      this.onSearch()
+      await this.onSearch()
+      if (searchState.options.length) {
+        this.onOpenDropDown()
+      } else {
+        this.onCloseDropdown()
+      }
     } else if (!this.editableTextMode_) {
-      if (this.oninput_) { this.oninput_(event, this.searchState_) }
       this.clear()
     }
+    if (this.oninput_) { this.oninput_(event, searchState) }
   }
 
   onOptionClick(event, option) {
     event.preventDefault()
     const oldState = this.oldState_
+    const searchState = this.searchState_
 
     this.text_model_[this.text_model_prop_] = option[this.optionDisplayProp_]
     oldState.textFull = option[this.optionDisplayProp_]
     oldState.textPart = ''
+    searchState.isLoading = false
     this.model_[this.model_prop_] = option[this.optionValueProp_]
     if (this.editableTextMode_) { this.isEditable_ = false }
+    this.onCloseDropdown()
     if (this.onclick_) { this.onclick_(event, option) }
   }
 
@@ -266,6 +298,7 @@ class SearchInput extends BasicControl {
     event.preventDefault()
     if (this.editableTextMode_ && !this.isEditable_) { return }
     if (this.onsubmit_) { this.onsubmit_(event) }
+    this.onCloseDropdown()
   }
 
   onEdit() {
@@ -285,88 +318,97 @@ class SearchInput extends BasicControl {
     input.select()
   }
 
+  onOpenDropDown() {
+    this.showDropdown_ = true
+  }
+
+  onCloseDropdown() {
+    this.showDropdown_ = false
+  }
+
   inputView() {
     const searchState = this.searchState_
     const value = this.model_[this.model_prop_]
-    let style = ''
+    const text = this.text_model_[this.text_model_prop_]
+    let style = this.name_ ? 'border-radius: 0 .25rem .25rem 0;' : 'border-radius: .25rem;'
 
     if (this.editableTextMode_ && !value) { this.isEditable_ = true }
     if (value && this.selectedStyle_) {
-      style = this.selectedStyle_
+      style += this.selectedStyle_
     }
     if (!this.isEditable_) {
       style += 'border-width: 0px; box-shadow: none;'
     }
 
     return m('form.flex-grow-1.search-input-component', { onsubmit: this.onSubmit.bind(this) }, [
-      m('.input-group', [
-        m('.d-flex.align-items-center.justify-content-end.w-100', [
-          m(`#search_input_dropdown-${this.uuid_}.flex-grow-1`, [
-            m(`input.form-control.w-100${this.isEditable_ ? '' : '.hide-caret'}#search_text_input-${this.uuid_}`, {
-              type: 'text',
-              'aria-expanded': false,
-              'data-toggle': 'dropdown',
-              value: this.text_model_[this.text_model_prop_],
-              placeholder: this.placeholder_,
-              autocomplete: 'off',
-              required: true,
-              class: value ? this.selectedStyleClass_ : '',
-              style,
-              disabled: this.disabled_,
-              oninput: this.onInput.bind(this),
-            }),
+      m('.input-group.flex-nowrap.justify-content-end.w-100', [
+        this.name_
+          ? m('.d-flex', m('span.input-group-text', { style: 'border-radius: .25rem 0 0 .25rem;' }, this.name_))
+          : null,
+        m(`.flex-grow-1#search_input_dropdown-${this.uuid_}`, { style: 'border-radius: 0 .25rem .25rem 0;' }, [
+          // m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
+          m(`input.form-control.w-100${this.isEditable_ ? '' : '.hide-caret'}#search_text_input-${this.uuid_}`, {
+            type: 'text',
+            value: text,
+            placeholder: this.placeholder_,
+            autocomplete: 'off',
+            required: true,
+            class: value ? this.selectedStyleClass_ : '',
+            style,
+            disabled: this.disabled_,
+            oninput: this.onInput.bind(this),
+          }),
 
-            m(
-              `.dropdown-menu.shadow#search_input_dropdown_menu-${this.uuid_}`,
-              {
-                type: 'button',
-                style: (!this.hideDropdown_ && !!searchState.options.length && this.isEditable_) ? '' : 'display: none;'
-              },
-              [
-                searchState.options.map((option, i) => m('a.dropdown-item[href=#]', {
-                  key: `search-result-item-${i}-${this.uuid_}`,
-                  onclick: (event) => this.onOptionClick.bind(this)(event, option),
-                }, option[this.optionDisplayProp_])),
+          this.showDropdown_ && m(CustomDropdown, {
+            id: `search_input_dropdown_menu-${this.uuid_}`,
+            triggerElemId: `search_text_input-${this.uuid_}`,
+            body: [
+              searchState.options.map((option, i) => m('a.dropdown-item[href=#]', {
+                key: `search-result-item-${i}-${this.uuid_}`,
+                onclick: (event) => this.onOptionClick.bind(this)(event, option),
+              }, option[this.optionDisplayProp_])),
 
-                searchState.count > this.maxOptionsInList_
-                  ? m('a.dropdown-item.disabled[href=#].text-center', {
-                    onclick: event => { event.preventDefault() }
-                  }, '...')
-                  : null,
+              searchState.count > this.maxOptionsInList_
+                ? m('a.dropdown-item.disabled[href=#].text-center', {
+                  onclick: event => { event.preventDefault() }
+                }, '...')
+                : null,
 
-                searchState.isLoading
-                  ? m('a.dropdown-item.[href=#].text-center', {
-                    onclick: event => event.preventDefault()
-                  }, m('.spinner-border.spinner-border-sm.text-primary'))
-                  : null
-              ]
-            )
-          ]), // dropdown
+              searchState.isLoading
+                ? m('a.dropdown-item.[href=#].text-center', {
+                  onclick: event => event.preventDefault()
+                }, m('.spinner-border.spinner-border-sm.text-primary'))
+                : null
+            ],
+            cssStyle: 'min-width: 100%; border-radius: .25rem;',
+            on_close_cb: () => { this.onCloseDropdown(); m.redraw() },
+            on_open_cb: () => { this.onOpenDropDown(); m.redraw() }
+          })
+        ]), // dropdown
 
-          // edit buttom
-          m(
-            `.custom-slide-button.text-secondary.pr-3#edit-slide-button-${this.uuid_}`,
-            {
-              title: 'Редактировать',
-              tabindex: 0,
-              style: (this.editableTextMode_ && !this.isEditable_) ? '' : 'display: none;',
-              onclick: this.onEdit.bind(this)
-            },
-            m('i.fas.fa-edit')
-          ),
+        // edit buttom
+        m(
+          `.custom-slide-button.text-secondary.pr-3#edit-slide-button-${this.uuid_}`,
+          {
+            title: 'Редактировать',
+            tabindex: 0,
+            style: (this.editableTextMode_ && !this.isEditable_) ? '' : 'display: none;',
+            onclick: this.onEdit.bind(this)
+          },
+          m('i.fas.fa-edit')
+        ),
 
-          // clear buttom
-          m(
-            `.custom-slide-button.text-secondary.pr-3#clear-slide-button-${this.uuid_}`,
-            {
-              style: (value && this.isEditable_) ? '' : 'display: none;',
-              tabindex: 0,
-              onclick: this.clear.bind(this),
-            },
-            m('i.fas.fa-times')
-          ),
-        ]),
-      ]), // input-group
+        // clear buttom
+        m(
+          `.custom-slide-button.text-secondary.pr-3#clear-slide-button-${this.uuid_}`,
+          {
+            style: ((text || value) && this.isEditable_) ? '' : 'display: none;',
+            tabindex: 0,
+            onclick: this.clear.bind(this),
+          },
+          m('i.fas.fa-times')
+        ),
+      ]),
     ]) // form
   }
 }
