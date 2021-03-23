@@ -156,6 +156,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise<boolean>}             yes or no
    */
   async checkTmpAccess(user, accessPoint) {
+    this.log_.verbose(`Checking tmp access of ${user} through ${accessPoint}`)
+
     const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
     const dt = DateTime.local().setZone(zone)
     const date = dt.toFormat('dd.MM.yyyy')
@@ -396,13 +398,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (!hasTmpAccess) { return { access: false, reason: 'NOT IN PROFILE' } }
     }
 
-    const scheduleUuid = profilePoints[event.access_point_uuid]
-    if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
-      this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
-      const inSchedule = await this.checkInSchedule(scheduleUuid)
-      if (!inSchedule) {
-        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
+    if (profilePoints) {
+      const scheduleUuid = profilePoints[event.access_point_uuid]
+      if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
+        this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
+        const inSchedule = await this.checkInSchedule(scheduleUuid)
+        if (!inSchedule) {
+          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+          if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
+        }
       }
     }
 
