@@ -18,7 +18,7 @@ const ReplicaQueueCleaner = require(path.join(__dirname, './replica-queue-cleane
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 const MAX_REPLICATIONS = config.max_replications_sends
 
-const queueCleaner = new ReplicaQueueCleaner()
+// const queueCleaner = new ReplicaQueueCleaner()
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('DISPATCHER.REPLICA')
 const cmdTopic = config.replica_cmd
@@ -130,6 +130,8 @@ class Replicator extends EventEmitter {
 
     clearTimeout(this.timer_)
     this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
+
+    this.queueCleaner_ = new ReplicaQueueCleaner()
   }
 
   /**
@@ -278,7 +280,7 @@ class Replicator extends EventEmitter {
 
     // Skip retry if no one is available
     if (pinger.available_count === 0) {
-      await queueCleaner.startCleanup()
+      if (this.queueCleaner_) { await this.queueCleaner_.startCleanup() }
       this.timer_ = setTimeout(() => this.onRetryTimer(), RETRY_TIMEOUT)
       return
     }
@@ -366,6 +368,7 @@ class Replicator extends EventEmitter {
     if (this.client_) { this.client_.end() }
     clearTimeout(this.timer_)
     this.timer_ = null
+    this.queueCleaner_ = null
   }
 }
 
