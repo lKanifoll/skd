@@ -23,7 +23,8 @@ const EXT_PARAMS = [
   { name: 'access_multiplicity', default: 1, type: 'integer' },
   { name: 'external_access_confirmation', default: false, type: 'boolean' },
   { name: 'turnstile_block_timeout_ms', default: 500, type: 'integer' },
-  { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' }
+  { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
+  { name: 'pin_code_additional_privilege', default: 0, type: 'integer' }
 ]
 
 class AccessPointReader {
@@ -166,6 +167,18 @@ class AccessPointReader {
     })
   }
 
+  readCardPrivilege(code) {
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hget(`card:${code}`, 'privilege', (err, res) => {
+        if (err) { reject(new Error(`Error reading card privilege: ${err}`)) }
+        else {
+          const privilege = Number.parseInt(res, 10)
+          resolve(Number.isNaN(privilege) ? 0 : privilege)
+        }
+      })
+    })
+  }
+
   closeDbConnections() {
     this.mainDb_.quit()
     this.configDb_.quit()
@@ -206,6 +219,18 @@ module.exports = function(RED) {
           event.access_point = point
 
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
+
+          if (event.type === 'CARD READ') {
+            try {
+              event.card_privilege = await apReader.readCardPrivilege(event.data)
+              if (point.pin_code_additional_privilege > 0) {
+                event.skip_pin_code = event.card_privilege >= point.privilege
+              }
+            } catch(err) {
+              log.error(`Error calculating pin code skipping: ${err.message}`)
+            }
+          }
+
           node.send(msg)
         }
       } catch (err) {
