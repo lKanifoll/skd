@@ -3,6 +3,7 @@ import m from 'mithril'
 import jquery from 'jquery'
 import AuthService from '../services/auth'
 import RoleManage from '../models/role-manage'
+import ToastsMessages from './common/toasts-messages'
 
 function checkCanLeave() {
   const cnf = document.getElementById('confirm_leave')
@@ -98,7 +99,9 @@ export default class Navigation {
               ]) // li
             ]) // dropdown-menu
           ])
-          : null)
+          : null),
+
+      m(ToastsMessages)
     ]) // navbar
   }
 }
