@@ -1,5 +1,6 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import notification from '../../services/notification'
 import TemporaryAccessModel from '../../models/temporary-access'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import StaffModel from '../../models/staff'
@@ -57,8 +58,10 @@ class TemporaryAccess extends BasicComponent {
   onUpdateAccessCard(accessCard) {
     try {
       accessCard.model.save()
+      notification.addSuccess({ header: 'Обновление разового доступа прошло успешно!', body: `Права разового доступа пользователя ${accessCard.model.full_name} успешно обновлены.` })
     } catch (err) {
-      this.onError(err, 'Ошибка при обновлении пропуска')
+      this.onError(err, 'Ошибка при обновлении прав разового доступа')
+      notification.addError({ header: 'Ошибка при обновлении разового доступа :(', body: `Обновление прав разового доступа пользователя ${accessCard.model.full_name} не удалось.\n${err}` })
     }
   }
 
@@ -72,8 +75,10 @@ class TemporaryAccess extends BasicComponent {
       this.accessCards_.push(cardClone)
 
       this.clearNewCard()
+      notification.addSuccess({ header: 'Разовоый доступ успешно создан!', body: `Права разового доступа пользователя ${accessCard.model.full_name} успешно созданы.` })
     } catch (err) {
-      this.onError(err, 'Ошибка при создании пропуска')
+      this.onError(err, 'Ошибка при создании прав разового доступа')
+      notification.addError({ header: 'Ошибка при создании разового доступа :(', body: `Создание прав разового доступа пользователя ${accessCard.model.full_name} не удалось.\n${err}` })
     }
   }
 
@@ -82,8 +87,10 @@ class TemporaryAccess extends BasicComponent {
       accessCard.model.delete()
       const index = this.accessCards_.findIndex(card => card.model.uuid === accessCard.model.uuid)
       this.accessCards_.splice(index, 1)
+      notification.addSuccess({ header: 'Разовоый доступ успешно удален!', body: `Права разового доступа пользователя ${accessCard.model.full_name} успешно удалены.` })
     } catch (err) {
-      this.onError(err, 'Ошибка при удалении пропуска')
+      this.onError(err, 'Ошибка при удалении прав разового доступа')
+      notification.addError({ header: 'Ошибка при удалении разового доступа :(', body: `Удаление прав разового доступа пользователя ${accessCard.model.full_name} не удалось.\n${err}` })
     }
   }
 
