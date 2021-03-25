@@ -10,7 +10,7 @@ const MAX_MESSAGES_NUM = 5
  * соответсвуют названием стилей в Bootstrap (кроме error, это стиль danger и Message, это стиль dark).
  *
  * Методы вывода сообщений принимают объект с параметрами header, body, isAutoRemove
- * В header и body можно передавать массив митриловских компонент, иконки
+ * В header и body можно передавать массив митриловских компонент, иконки. Для сообщений об успехе, предупреждении и ошибке есть значение по умолчанию.
  * isAutoRemove - булево значение скрывать ли сообщение автоматически.
  *
  * Автоматически сообщения скрываются через 7 секунд
@@ -78,6 +78,7 @@ class ToastsService {
    */
   addSuccess(params) {
     const msg = this._formMsg(params)
+    if (!msg.header) { msg.header = 'Успех!' }
     msg.style = 'success'
     this._addMsg(msg)
   }
@@ -96,6 +97,7 @@ class ToastsService {
    */
   addWarning(params) {
     const msg = this._formMsg(params)
+    if (!msg.header) { msg.header = 'Предупреждение!' }
     msg.style = 'warning'
     this._addMsg(msg)
   }
@@ -105,6 +107,7 @@ class ToastsService {
    */
   addError(params) {
     const msg = this._formMsg(params)
+    if (!msg.header) { msg.header = 'Ошибка!' }
     msg.style = 'danger'
     this._addMsg(msg)
   }
