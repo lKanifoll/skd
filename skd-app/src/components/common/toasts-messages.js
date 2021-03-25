@@ -1,6 +1,13 @@
 import m from 'mithril'
 import notification from '../../services/notification'
 
+/**
+ * Всплывающие сообщения. Добавлены в src/components/navigation.js, так что будут всплывать везде сами.
+ * Это только вьюха, сам сервис нотификации расположен в src/services/notification.js
+ *
+ * @class ToastsMessages
+ * @alias ToastsMessages
+ */
 class ToastsMessages {
   onToastHover(msg) {
     msg.isAutoRemove = false

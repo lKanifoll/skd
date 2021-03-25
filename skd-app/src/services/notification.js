@@ -1,9 +1,26 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 
-const REMOVE_DELAY = 5000
+const REMOVE_DELAY = 7000
 const MAX_MESSAGES_NUM = 5
 
+/**
+ * Сервис нотификации. Для вывода всплывающего сообщения импортируйте notification и вызовите один из методов, начинающихся со слова add,
+ * например addMessage({ header: 'Important message', body: 'Important message body'}). Message, success, info отличаются только стилями,
+ * соответсвуют названием стилей в Bootstrap (кроме error, это стиль danger и Message, это стиль dark).
+ *
+ * Методы вывода сообщений принимают объект с параметрами header, body, isAutoRemove
+ * В header и body можно передавать массив митриловских компонент, иконки
+ * isAutoRemove - булево значение скрывать ли сообщение автоматически.
+ *
+ * Автоматически сообщения скрываются через 7 секунд
+ * Если сообщений больше 5, то старые сообщения с isAutoRemove = true скрываются
+ *
+ * Если навести на сообщение курсор, то оно не скроется
+ *
+ * @class ToastsMessages
+ * @alias ToastsMessages
+ */
 class ToastsService {
   constructor() {
     this.messages_ = []
@@ -21,11 +38,11 @@ class ToastsService {
   _formMsg(params) {
     return {
       id: genUuid(),
-      header: params.header,
-      body: params.body,
+      header: params.header || '',
+      body: params.body || '',
       timerId: '',
       style: '',
-      isAutoRemove: true,
+      isAutoRemove: typeof params.isAutoRemove === 'boolean' ? params.isAutoRemove : true,
     }
   }
 
@@ -47,36 +64,54 @@ class ToastsService {
     m.redraw()
   }
 
+  /** Вывести сообщение с черной рамкой и черным шрифтом основного текста
+   * @type {object}
+   */
   addMessage(params) {
     const msg = this._formMsg(params)
     msg.style = 'dark'
     this._addMsg(msg)
   }
 
+  /** Вывести сообщение с зеленой рамкой и зеленым шрифтом основного текста
+   * @type {object}
+   */
   addSuccess(params) {
     const msg = this._formMsg(params)
     msg.style = 'success'
     this._addMsg(msg)
   }
 
+  /** Вывести сообщение с бирюзовой рамкой и бирюзовым шрифтом основного текста
+   * @type {object}
+   */
   addInfo(params) {
     const msg = this._formMsg(params)
     msg.style = 'info'
     this._addMsg(msg)
   }
 
+  /** Вывести сообщение с желтой рамкой и желтым шрифтом основного текста
+   * @type {object}
+   */
   addWarning(params) {
     const msg = this._formMsg(params)
     msg.style = 'warning'
     this._addMsg(msg)
   }
 
+  /** Вывести сообщение с красной рамкой и красным шрифтом основного текста
+   * @type {object}
+   */
   addError(params) {
     const msg = this._formMsg(params)
     msg.style = 'danger'
     this._addMsg(msg)
   }
 
+  /** Вывести сообщение с синий рамкой и синим шрифтом основного текста
+   * @type {object}
+   */
   addPrimary(params) {
     const msg = this._formMsg(params)
     msg.style = 'primary'
