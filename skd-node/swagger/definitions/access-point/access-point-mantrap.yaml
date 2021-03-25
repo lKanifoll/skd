@@ -185,3 +185,6 @@ properties:
   low_privilege_access_confirmation:
     type: boolean
     description: Allow passage with confirmation when insufficient privilege level
+  pin_code_additional_privilege:
+    type: integer
+    description: Pin code additional privilege level

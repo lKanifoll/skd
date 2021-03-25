@@ -1595,7 +1595,8 @@
             "5d553479.a041ec",
             "99877b5d.4633e8",
             "4a3710d6.93b6f",
-            "71013feb.24dd9"
+            "71013feb.24dd9",
+            "9fd463e.a4952a"
         ],
         "x": 35,
         "y": 140,
@@ -1757,7 +1758,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Определить метод идентификации",
-        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nconst ctx = flow.get('ap_ctx_' + point.uuid)\nif (!ctx) {\n    flow.set('ap_ctx_' + point.uuid, {\n        ap_pin_timeout: 0,\n        pin: '',\n        pin_card: '',\n        pin_card_timeout: 0\n    })\n}\n\nlet method = 'card_and_pin'\nconst active = `${event.device_uuid}:${event.subdev_addr}`\nswitch (point.type) {\n    case 'single': method = point.identification_method; break\n    case 'double': \n    case 'turnstile':\n    case 'barrier':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'turnstile_with_card_box':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'mantrap':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active) {\n            method = point.side_inner_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n}\n\nmsg.payload.identification_method = method\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nconst ctx = flow.get('ap_ctx_' + point.uuid)\nif (!ctx) {\n    flow.set('ap_ctx_' + point.uuid, {\n        ap_pin_timeout: 0,\n        pin: '',\n        pin_card: '',\n        pin_card_timeout: 0\n    })\n}\n\nlet method = 'card_and_pin'\nconst active = `${event.device_uuid}:${event.subdev_addr}`\nswitch (point.type) {\n    case 'single': method = point.identification_method; break\n    case 'double': \n    case 'turnstile':\n    case 'barrier':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'turnstile_with_card_box':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'mantrap':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active) {\n            method = point.side_inner_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n}\n\nif (((point.pin_code_additional_privilege === 0 && event.card_privilege < point.privilege) || event.skip_pin_code) && method === 'card_and_pin') {\n    method = 'card'\n}\n\nmsg.payload.identification_method = method\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 1410,
@@ -1835,8 +1836,8 @@
         "y": 180,
         "wires": [
             [
-                "5efddee1.b566f",
-                "1a3d2ed8.ddb521"
+                "1a3d2ed8.ddb521",
+                "5efddee1.b566f"
             ]
         ]
     },
@@ -1860,8 +1861,8 @@
         "func": "const event = msg.payload\nconst point = event.access_point\nconst ctxId = 'ap_ctx_' + point.uuid\nconst ctx = flow.get(ctxId)\n\n// Wait for pin\nif (event.type === 'CARD READ') {\n    ctx.pin_card = event.data\n    ctx.pin_card_timeout = Date.now() + 20000\n    ctx.pin = ''\n    ctx.pin_timeout = Date.now() + 20000\n    return\n}\n\n// Handle pin code\nif (!event.pin) { return }\nif (ctx.pin_card && ctx.pin_card_timeout > Date.now()) {\n    msg.payload.card_code = ctx.pin_card\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return msg\n} else {\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2180,
-        "y": 180,
+        "x": 2220,
+        "y": 240,
         "wires": [
             [
                 "533ae5b9.a0de9c"
@@ -10634,8 +10635,8 @@
         "links": [
             "298319aa.6610e6"
         ],
-        "x": 1955,
-        "y": 220,
+        "x": 2055,
+        "y": 180,
         "wires": []
     },
     {
@@ -10864,8 +10865,8 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 2335,
-        "y": 180,
+        "x": 2355,
+        "y": 240,
         "wires": []
     },
     {
@@ -11979,5 +11980,17 @@
                 "a0df8d2a.fd1f6"
             ]
         ]
+    },
+    {
+        "id": "9fd463e.a4952a",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "Получение прав доступа",
+        "links": [
+            "d6d97ed1.75d6e"
+        ],
+        "x": 2395,
+        "y": 160,
+        "wires": []
     }
 ]
