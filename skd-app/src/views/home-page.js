@@ -21,7 +21,7 @@ export default class HomePageView {
           m('.col-md-2.mb-2', [
             m('.card.shadow.mb-4', [
               m('.card-header', m('h5', 'Быстрый доступ')),
-              m('.list-group', [
+              m('.list-group.list-group-flush', [
                 new RoleManage().getSubMenu('home-page').map(point => (m('a.list-group-item.list-group-item-action', {
                   href: point.path,
                   oncreate: m.route.link
