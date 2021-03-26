@@ -1,6 +1,48 @@
 #ifndef BS5M_CDEFS_H
 #define BS5M_CDEFS_H
 
+#define BS5M_SYS_KEY_IDENT_TYPE                  (0)
+#define BS5M_SYS_KEY_IDENT_MODE                  (1)
+#define BS5M_SYS_KEY_DIRECTION                   (2)
+#define BS5M_SYS_KEY_VERIFY_FROM_HOST            (3)
+#define BS5M_SYS_KEY_SCAN_TYPE                   (4)
+#define BS5M_SYS_KEY_SCAN_FAR                    (5)
+#define BS5M_SYS_KEY_SCAN_FINGER_ROTATE          (6)
+#define BS5M_SYS_KEY_SCAN_SPEED                  (7)
+#define BS5M_SYS_KEY_SENSITIVITY                 (8)
+#define BS5M_SYS_KEY_RFID_MODE                   (9)
+#define BS5M_SYS_KEY_CARD_ID_LENGTH              (10)
+#define BS5M_SYS_KEY_CARD_ID_ADDRESS             (11)
+#define BS5M_SYS_KEY_CARD_PASSWORD               (12)
+#define BS5M_SYS_KEY_PASS_WITHOUT_FINGERS        (13)
+#define BS5M_SYS_KEY_CRACK_COUNT                 (14)
+#define BS5M_SYS_KEY_CRACK_TIMEOUT               (15)
+#define BS5M_SYS_KEY_TAMPER_ON                   (16)
+#define BS5M_SYS_KEY_USER_PASSWORD               (17)
+#define BS5M_SYS_KEY_WIEGAND_OUT_MODE            (18)
+#define BS5M_SYS_KEY_BYPASS_MODE                 (19)
+#define BS5M_SYS_KEY_RELE_OUT_TIMEOUT            (20)
+#define BS5M_SYS_KEY_RELE_OUT_TRIGGER_MODE       (21)
+#define BS5M_SYS_KEY_RELE_OUT_BLOCK_FROM_HOST    (22)
+#define BS5M_SYS_KEY_INPUT_MODE                  (23)
+#define BS5M_SYS_KEY_BUTTON_RELE                 (24)
+#define BS5M_SYS_KEY_BUTTON_RELE_TIMEOUT         (25)
+#define BS5M_SYS_KEY_SENSOR_MODE                 (26)
+#define BS5M_SYS_KEY_SENSOR_RELE_MODE            (27)
+#define BS5M_SYS_KEY_SENSOR_WTC                  (28)
+#define BS5M_SYS_KEY_SENSOR_CRACK_DOOR_ON        (29)
+#define BS5M_SYS_KEY_VERIFY_FROM_HOST_TIMEOUT    (30)
+
+// Допустимые значения для BS5M_SYS_KEY_IDENT_TYPE
+#define BS5M_SYS_KEY_IDENT_TYPE_CARD_OR_FINGER   (0)
+#define BS5M_SYS_KEY_IDENT_TYPE_CARD_AND_FINGER  (1)
+
+// Допустимые значения для BS5M_SYS_KEY_WIEGAND_OUT_MODE
+#define BS5M_SYS_KEY_WIEGAND_OUT_MODE_NONE       (0)
+#define BS5M_SYS_KEY_WIEGAND_OUT_MODE_26         (1)
+#define BS5M_SYS_KEY_WIEGAND_OUT_MODE_32         (2)
+
+
 // Идентификаторы событий (DSDK_IO_EVENT::event)
 #define BS5M_EVENT_START                 (1)    // Старт системы
 #define BS5M_EVENT_IDENT_OK              (2)    // Идентификация успешна
