@@ -23,16 +23,16 @@ export default class HomePage {
     this.activeNotifications_ = []
 
     this.alerts_ = []
+    this.alerts_list_ = null
     this.alerts_shift_ = 0
     this.selectedAlert_ = null
-    this.alerts_component_ = null
     this.alerts_shift_uno_ = 41
     this.alerts_shift_max_ = 144
     this.alerts_height_max_ = 280
 
     this.alerts_shift_max_check_ = 0
 
-    this.onWindowsResizeFunc_ = null
+    this.onWindowsResizeFunc_ = () => {}
 
     this.start_idx = 0
 
@@ -127,7 +127,8 @@ export default class HomePage {
       })
       .then(() => {
         this.onWindowsResize()
-        window.addEventListener('resize', this.onWindowsResize)
+        this.onWindowsResizeFunc_ = this.onWindowsResize.bind(this)
+        window.addEventListener('resize', this.onWindowsResizeFunc_)
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -144,7 +145,6 @@ export default class HomePage {
 
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
-    // window.removeEventListener('scroll', this.onScroll_)
     listener.unsubscribe('notification', this.onNotificationEvent)
 
     if (this.weekChart_) {
@@ -155,7 +155,7 @@ export default class HomePage {
       this.dayChart_.destroy()
       this.dayChart_ = null
     }
-    window.removeEventListener('resize', this.onWindowsResize)
+    window.removeEventListener('resize', this.onWindowsResizeFunc_)
   }
 
   onUpdateWeekAccess() {
@@ -191,19 +191,14 @@ export default class HomePage {
   onWindowsResize() {
     let shift_max_ = 0
     for (const li of document.querySelectorAll('#alert_list li').values()) {
-      // console.log(`${shift_max_} + ${li.offsetHeight}`)
       shift_max_ += li.offsetHeight
     }
-    this.alerts_shift_uno_ = document.querySelectorAll('#alert_list li').offsetHeight
-
-    // console.log('=========')
-    // console.log(`${shift_max_} - ${this.alerts_height_max_}`)
-    shift_max_ -= 280
+    this.alerts_shift_uno_ = document.querySelector('#alert_list li').offsetHeight
+    shift_max_ -= 281
 
     if (this.alerts_shift_max_ !== shift_max_) {
       this.alerts_shift_max_ = shift_max_
     }
-    console.log(this.alerts_shift_max_)
   }
 
   preventDefault(e) {
@@ -211,32 +206,50 @@ export default class HomePage {
   }
 
   createFailureCard() {
-    const element = document.getElementById('failure_card')
-    if (!element) { return }
+    // const element = document.getElementById('failure_card')
+    // if (!element) { return }
 
-    m.render(element, m('.card.shadow.mb-3', [
+    return m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Отказы оборудования')),
       m('.card-body', [
-        m('table.table.table-hover', [
-          m('thead', m('tr', [
-            m('th', '#'),
-            m('th', 'Устройство'),
-            m('th', 'Статус')
+        m('ul#alert_list.list-group.list-group-flush', {
+          style: 'overflow: hidden; height: 281px',
+          onmouseenter: () => {
+            window.addEventListener('DOMMouseScroll', this.preventDefault, false)
+            window.addEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
+          },
+          onmouseleave: () => {
+            window.removeEventListener('DOMMouseScroll', this.preventDefault, false)
+            window.removeEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
+          },
+          onwheel: (e) => {
+            if (e.deltaY > 0) {
+              this.alerts_shift_ -= this.alerts_shift_uno_
+            } else {
+              this.alerts_shift_ += this.alerts_shift_uno_
+            }
+            this.alerts_shift_ = this.alerts_shift_ > 0 ? 0 : this.alerts_shift_
+            this.alerts_shift_ = this.alerts_shift_ < this.alerts_shift_max_ * -1 ? this.alerts_shift_max_ * -1 : this.alerts_shift_
+            console.log(this.alerts_shift_uno_)
+          },
+        }, [
+          m('li.list-group-item', { style: 'z-index: 100' }, m('.form-row', [
+            m('.col-1', m('strong', '#')),
+            m('.col', m('strong', 'Устройство')),
+            m('.col-2.col-xl-1.text-center', m('strong', 'Статус'))
           ])),
-          m('tbody', [
-            this.failureDevs_.map((device, idx) => m('tr', [
-              m('th', { scope: 'row' }, idx + 1),
-              m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
-              m('td', [
-                device.has_error ? m('i.fas.fa-circle.text-danger.mx-2') : null,
-                !device.has_link ? m('i.fas.fa-network-wired.text-danger.mx-2') : null,
-                device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
-              ])
-            ]))
-          ]) // tbody
-        ]) // table
+          this.failureDevs_.map((device, idx) => m('li.list-group-item', { style: `position: relative; top: ${this.alerts_shift_}px; transition-propert: top; transition-duration: .3s;` }, m('.form-row', [
+            m('.col-1', m('strong', idx + 1)),
+            m('.col', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
+            m('.col-2.col-xl-1.text-center', [
+              device.has_error ? m('i.fas.fa-circle.text-danger.mx-2') : null,
+              !device.has_link ? m('i.fas.fa-network-wired.text-danger.mx-2') : null,
+              device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
+            ])
+          ])))
+        ])
       ]) // card-body
-    ]))
+    ])
   }
 
   createNotificationsCard() {
@@ -267,31 +280,7 @@ export default class HomePage {
       m('.card-header', m('h4', 'Недавние тревоги')),
       m('.card-body', [
         m('ul.list-group.list-group-flush', m('li.list-group-item', m('.form-row', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('.col', { key: idx }, m('strong', item)))))),
-        m('ul#alert_list.list-group.list-group-flush', {
-          style: 'overflow: hidden; height: 280px',
-          'date-maxshift': this.alerts_shift_max_,
-          onmouseenter: () => {
-            window.addEventListener('DOMMouseScroll', this.preventDefault, false)
-            window.addEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
-          },
-          onmouseleave: () => {
-            window.removeEventListener('DOMMouseScroll', this.preventDefault, false)
-            window.removeEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
-          },
-          onwheel: (e) => {
-            if (!this.selectedAlert_) {
-              if (e.deltaY > 0) {
-                this.alerts_shift_ -= 41
-              } else {
-                this.alerts_shift_ += 41
-              }
-              this.alerts_shift_ = this.alerts_shift_ > 0 ? 0 : this.alerts_shift_
-              this.alerts_shift_ = this.alerts_shift_ < this.alerts_shift_max_ * -1 ? this.alerts_shift_max_ * -1 : this.alerts_shift_
-              console.log(this.alerts_shift_max_)
-              console.log(this.alerts_shift_max_check_)
-            }
-          },
-        }, [
+        m('ul.list-group.list-group-flush', [
           this.alerts_.map((event, idx) => {
             if (event.uuid === this.selectedAlert_) {
               this.alerts_shift_ = idx * -41
@@ -299,10 +288,10 @@ export default class HomePage {
                 m('.form-row',
                   m('.col-12',
                     m(EventCard, {
-                      event, on_close_cb: () => { this.selectedAlert_ = null; this.alerts_shift_ = this.alerts_shift_ > 0 ? 0 : this.alerts_shift_; this.alerts_shift_ = this.alerts_shift_ < -165 ? -165 : this.alerts_shift_ }
+                      event, on_close_cb: () => { this.selectedAlert_ = null }
                     }))))
             }
-            return m('li.list-group-item.py-2', { style: `position: relative; top: ${this.alerts_shift_}px; transition-propert: top; transition-duration: .3s;` }, m('.form-row', {
+            return m('li.list-group-item.py-2', m('.form-row', {
               key: idx,
               class: event.new ? event.row_class : '',
               onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
@@ -407,7 +396,7 @@ export default class HomePage {
       m('.row', [
         m('.col-md-12', [
           m('.row', [
-            m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card')),
+            m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card', this.createFailureCard())),
             m('', { class: this.failureDevs_.length ? 'col-md-6' : 'col-md-12' }, m('#notifications_card')),
           ]),
           m('.row', m('.col', this.createNotificationsAlerts())),
