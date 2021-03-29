@@ -169,17 +169,25 @@ export default class ControllerDateTime {
   }
 
   view() {
-    return m('.container', [
-      m('#admin_date_time_status'),
-      m('.card.shadow', { style: 'max-width: 720px' }, [
-        m('.card-header', [
-          m('span.h5', 'Настройки даты/времени'),
-          m('button.btn.btn-outline-dark.btn-sm.float-right', {
+    return m('.col-11.col-xl-6', [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Настройки даты и времени'),
+        m('.d-flex.align-items-center', [
+          m('button.btn.btn-outline-dark.float-right', {
             onclick: () => { this.manual_ = true; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
         ]),
-        m('.card-body', [
+      ]),
 
+      m('.dropdown-divider.pb-3'),
+
+      m('#admin_date_time_status'),
+
+      m('form', {
+        style: 'max-width: 720px',
+        onsubmit: () => { this.setConfig(); return false }
+      }, [
+        m('.pb-2', [
           // Setup
           m('.form-group.row', [
             m('.col-sm-3.col-form-label', { for: 'setup_select' }, 'Установка'),
@@ -283,8 +291,10 @@ export default class ControllerDateTime {
           ])
         ]), // body
 
-        m('.card-footer', [
-          m('button.btn.btn-outline-dark.mr-2#set_btn', { onclick: () => { this.setConfig() } }, 'Установить'),
+        m('.dropdown-divider.mt-0.mb-4'),
+
+        m('', [
+          m('button.btn.btn-outline-primary.mr-2#set_btn', { type: 'submit' }, 'Установить'),
           m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
         ])
       ])

@@ -80,7 +80,7 @@ export default class ControllerInfo {
 
   onTestFlash() {
     CommandModel.sendCommand(CommandModel.TEST_FLASH)
-      .then(() => { this.diod_ = true })
+      .then(() => { this.diod_ = !this.diod_ })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: 'info' }); return }
         this.status_.error = `Не удалось отправить команду: ${err.message}`
@@ -91,13 +91,27 @@ export default class ControllerInfo {
     if (!this.info_) { return }
 
     m.mount(document.getElementById('info_card_container'), {
-      view: () => m('.card.shadow', [
-        m('.card-header.d-flex.align-items-center', [
-          m('span.h5.flex-grow-1', 'О системе'),
-          m('button.btn.btn-outline-danger.mr-1#flash_btn', { onclick: () => this.onTestFlash() }, this.diod_ ? m('i.fas.fa-lightbulb') : m('i.far.fa-lightbulb')),
-          m('button.btn.btn-outline-dark', { onclick: () => this.update() }, m('i.fa.fa-sync-alt')),
+      view: () => m('.col-11', [
+
+        m('.d-flex.flex-column.flex-md-row.mb-2', [
+          m('span.h1.flex-grow-1', 'Информация о системе'),
+          m('.d-flex.align-items-center', [
+            m(`button.btn.btn-outline-danger.mr-2${this.diod_ ? '.active' : ''}#flash_btn`, {
+              'data-toggle': 'tooltip',
+              'data-placement': 'bottom',
+              title: 'Включить/выключить красный световой индикатор',
+              onclick: () => this.onTestFlash()
+            }, this.diod_ ? m('i.fas.fa-lightbulb') : m('i.far.fa-lightbulb')),
+            m('button.btn.btn-outline-dark', {
+              'data-toggle': 'tooltip',
+              'data-placement': 'bottom',
+              title: 'Обновить',
+              onclick: () => this.update()
+            }, m('i.fa.fa-sync-alt'))
+          ]),
         ]),
-        m('.card-body', [
+
+        m('', [
           m('table.table.table-striped', m('tbody', [
             m('tr', [
               m('th', 'Серийный номер'),
@@ -133,16 +147,27 @@ export default class ControllerInfo {
                 href: '/api-docs/ui',
                 onclick: event => { event.preventDefault(); window.open('/api-docs/ui') }
               }, '/api-docs/ui'))
+            ]),
+            m('tr', [
+              m('th', 'Настройка обработчика событий'),
+              m('td', m('a', {
+                href: `${window.location.protocol}//${window.location.host}:8000`,
+                onclick: event => {
+                  event.preventDefault()
+                  const url = `${window.location.protocol}//${window.location.host}:8000`
+                  window.open(url)
+                }
+              }, ':8000'))
             ])
           ])),
           m('#load_chart'),
         ]),
-        m('.card-footer', m('button.btn.btn-link', {
-          onclick: () => {
-            const url = `${window.location.protocol}//${window.location.host}:8000`
-            window.open(url)
-          }
-        }, 'Настройка обработчика событий'))
+        // m('', m('button.btn.btn-link', {
+        //   onclick: () => {
+        //     const url = `${window.location.protocol}//${window.location.host}:8000`
+        //     window.open(url)
+        //   }
+        // }, 'Настройка обработчика событий'))
       ])
     })
   }
