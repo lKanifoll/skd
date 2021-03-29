@@ -2163,7 +2163,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверка устройств на поломки/восстановление",
-        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device_addr}:${event.subdev_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Поломка устройства ${event.device_addr}:${event.subdev_addr} - ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
+        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device_addr}:${event.subdev_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device_addr}:${event.subdev_addr} - ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1530,

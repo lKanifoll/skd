@@ -154,7 +154,7 @@ const settings = {
     type: 'credentials',
     users: [{
       username: 'admin',
-      password: '$2a$08$9wthpJQCUu7FdHW4CtJKtuHcgSfWVaC1smryFDgeOC3L6Vc5sZwc2',
+      password: '$2a$08$nH7sa9LrATcO8kcXmFXQv.G4OwZ8egDyZBrDnpdJ62mJgWKF2rgD2',
       permissions: '*'
     }]
   }
