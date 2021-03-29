@@ -344,7 +344,7 @@ class TemporaryAccess extends BasicComponent {
           }
         }, [
           m('img', {
-            style: `width: 240px; height: 160px; ${tmpAccess.user_uuid ? 'cursor: pointer;' : ''}`,
+            style: `width: 240px; height: 180px; ${tmpAccess.user_uuid ? 'cursor: pointer;' : ''}`,
             src: accessCard.photo ? accessCard.photo.image_data : NoPhotoImage
           }),
         ]),
