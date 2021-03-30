@@ -109,10 +109,10 @@ export default class SystemOsdp {
         onsubmit: event => { event.preventDefault(); this.setConfig() }
       }, [
         m('.pb-2', [
-          m('h5', 'Линия 1'),
+          m('h4.pb-2', 'Линия 1'),
 
           // Boudrate 1
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', 'Скорость'),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line1_input', {
@@ -125,7 +125,7 @@ export default class SystemOsdp {
           ]),
 
           // Interval 1
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интервал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line1_input', {
@@ -141,7 +141,7 @@ export default class SystemOsdp {
           ]),
 
           // Error 1
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'err-time-line1_input' }, 'Таймаут ответа'),
             m('.col-sm-8', [
               m('input.form-control#err-time-line1_input', {
@@ -156,10 +156,10 @@ export default class SystemOsdp {
             ])
           ]),
 
-          m('h5', 'Линия 2'),
+          m('h4.py-2', 'Линия 2'),
 
           // Boudrate 2
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', 'Скорость'),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line2_input', {
@@ -172,7 +172,7 @@ export default class SystemOsdp {
           ]),
 
           // Interval 2
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интервал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line2_input', {
@@ -188,7 +188,7 @@ export default class SystemOsdp {
           ]),
 
           // Error 2
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'err-time-line2_input' }, 'Таймаут ответа'),
             m('.col-sm-8', [
               m('input.form-control#err-time-line2_input', {

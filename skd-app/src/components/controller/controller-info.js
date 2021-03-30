@@ -93,7 +93,7 @@ export default class ControllerInfo {
     m.mount(document.getElementById('info_card_container'), {
       view: () => m('.col-11', [
 
-        m('.d-flex.flex-column.flex-md-row.mb-2', [
+        m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
           m('span.h1.flex-grow-1', 'Информация о системе'),
           m('.d-flex.align-items-center', [
             m(`button.btn.btn-outline-danger.mr-2${this.diod_ ? '.active' : ''}#flash_btn`, {
@@ -162,12 +162,6 @@ export default class ControllerInfo {
           ])),
           m('#load_chart'),
         ]),
-        // m('', m('button.btn.btn-link', {
-        //   onclick: () => {
-        //     const url = `${window.location.protocol}//${window.location.host}:8000`
-        //     window.open(url)
-        //   }
-        // }, 'Настройка обработчика событий'))
       ])
     })
   }

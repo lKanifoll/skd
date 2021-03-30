@@ -30,7 +30,8 @@ export default class FileInput extends BasicControl {
           type: 'file',
           id: `file_input_${this.id_}`,
           disabled: this.opt_.disabled,
-          onchange: this.onChange.bind(this)
+          onchange: this.onChange.bind(this),
+          placeholder: this.opt_.placeholder || ''
         }),
         m('label.custom-file-label', {
           for: `file_input_${this.id_}`,
