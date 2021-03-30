@@ -194,7 +194,7 @@ export default class HomePage {
       shift_max_ += li.offsetHeight
     }
     this.alerts_shift_uno_ = document.querySelector('#alert_list li').offsetHeight
-    shift_max_ -= 281
+    shift_max_ -= (this.alerts_shift_uno_ * 6 - 2)
 
     if (this.alerts_shift_max_ !== shift_max_) {
       this.alerts_shift_max_ = shift_max_
@@ -213,7 +213,7 @@ export default class HomePage {
       m('.card-header', m('h4', 'Отказы оборудования')),
       m('.card-body', [
         m('ul#alert_list.list-group.list-group-flush', {
-          style: 'overflow: hidden; height: 281px',
+          style: `overflow: hidden; height: ${this.alerts_shift_uno_ * 6 - 2}px`,
           onmouseenter: () => {
             window.addEventListener('DOMMouseScroll', this.preventDefault, false)
             window.addEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
@@ -224,13 +224,12 @@ export default class HomePage {
           },
           onwheel: (e) => {
             if (e.deltaY > 0) {
-              this.alerts_shift_ -= this.alerts_shift_uno_
+              this.alerts_shift_ -= this.alerts_shift_uno_ * 2
             } else {
-              this.alerts_shift_ += this.alerts_shift_uno_
+              this.alerts_shift_ += this.alerts_shift_uno_ * 2
             }
             this.alerts_shift_ = this.alerts_shift_ > 0 ? 0 : this.alerts_shift_
             this.alerts_shift_ = this.alerts_shift_ < this.alerts_shift_max_ * -1 ? this.alerts_shift_max_ * -1 : this.alerts_shift_
-            console.log(this.alerts_shift_uno_)
           },
         }, [
           m('li.list-group-item', { style: 'z-index: 100' }, m('.form-row', [
