@@ -32,7 +32,8 @@ put:
   - name: code
     in: path
     required: true
-    type: integer
+    type: string
+    pattern: '^[1-9]\d*$'
   - in: body
     name: card
     required: true
@@ -63,7 +64,8 @@ delete:
   - name: code
     in: path
     required: true
-    type: integer
+    type: string
+    pattern: '^[1-9]\d*$'
   responses:
     200:
       description: Successfully deleted card
