@@ -27,6 +27,13 @@ db.on('connect', () => {
 let scripts = {}
 
 class LuaLoader {
+
+  /** @type {string} */
+  get lua_root_path() {
+    return LUA_ROOT_PATH
+  }
+
+  /** @type {string} */
   set lua_root_path(path) {
     LUA_ROOT_PATH = path
   }

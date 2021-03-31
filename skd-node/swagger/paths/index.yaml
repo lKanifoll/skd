@@ -215,18 +215,12 @@
   $ref: './extend_session.yaml'
 /firmware_update:
   $ref: './firmware_update.yaml'
-/osdp_update:
-  $ref: './osdp_update.yaml'
 /certificate:
   $ref: './certificate.yaml'
 /controller_search/status:
   $ref: './controller_search-status.yaml'
 /controller_search:
   $ref: './controller_search.yaml'
-/osdp/config:
-  $ref: './osdp-config.yaml'
-/osdp/stats:
-  $ref: './osdp-stats.yaml'
 /serial:
   $ref: './serial.yaml'
 /onvif:
@@ -237,6 +231,16 @@
   $ref: './r3-integration.yaml'
 /r3/config:
   $ref: './r3-config.yaml'
+
+# OSDP
+/osdp_update:
+  $ref: './osdp_update.yaml'
+/osdp_lines_backup:
+  $ref: './osdp_lines_backup.yaml'
+/osdp/config:
+  $ref: './osdp-config.yaml'
+/osdp/stats:
+  $ref: './osdp-stats.yaml'
 
 # Temporary access
 /tmp_access:
