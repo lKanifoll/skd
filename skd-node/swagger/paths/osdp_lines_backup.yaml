@@ -1,0 +1,51 @@
+get:
+  tags:
+    - OSDP
+  description: Get OSDP backup configuration
+  responses:
+    200:
+      description: Successfully got OSD backup configuration
+      schema:
+        $ref: '../definitions/osdp-lines-backup.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+put:
+  tags:
+    - OSDP
+  description: Update OSDP backup configuration
+  parameters:
+    - in: body
+      name: configuration
+      schema:
+        $ref: '../definitions/osdp-lines-backup.yaml'
+      required: true
+  responses:
+    200:
+      description: Successfully updated OSDP backup configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
+
+delete:
+  tags:
+    - OSDP
+  description: Clear OSDP backup configuration
+  responses:
+    200:
+      description: Successfully deleted OSDP backup configuration
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../definitions/status.yaml'
