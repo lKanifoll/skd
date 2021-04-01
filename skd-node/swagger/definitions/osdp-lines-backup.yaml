@@ -7,7 +7,7 @@ properties:
     items:
       type: object
       required:
-        - serial
+        - controller
       properties:
         serial:
           type: string

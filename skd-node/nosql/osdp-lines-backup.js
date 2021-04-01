@@ -22,9 +22,14 @@ class OsdpLinesBackupModel {
 
   static get LIST_KEY() { return 'osdp_lines_backup_controllers' }
 
-  static async delete() {
+  static delete() {
     const dummy = new OsdpLinesBackupModel()
-    dummy.delete()
+    return dummy.delete()
+  }
+
+  static update(data) {
+    const dummy = new OsdpLinesBackupModel()
+    return dummy.update(data)
   }
 
   static async read() {
@@ -35,32 +40,38 @@ class OsdpLinesBackupModel {
       })
     })
 
-    const config = []
+    const backupers = []
 
     const multi = db.multi()
-    controllers.forEach(serial => {
-      const data = { serial }
-      config.push(data)
-      multi.hgetall(`osdp_lines_backup:${serial}:line_1`, (err, res) => {
-        if (err) { log.error(`Error reading line 1 backup for ${serial}: ${err}`) }
-        else if (res) { data.line_1 = res }
+    controllers.forEach(controller => {
+      const data = { controller }
+      backupers.push(data)
+      multi.hgetall(`osdp_lines_backup:${controller}:line_1`, (err, res) => {
+        if (err) { log.error(`Error reading line 1 backup for ${controller}: ${err}`) }
+        else if (res) {
+          data.line_1 = res
+          data.line_1.line = Number.parseInt(data.line_1.line, 10)
+        }
       })
-      multi.hgetall(`osdp_lines_backup:${serial}:line_2`, (err, res) => {
-        if (err) { log.error(`Error reading line 2 backup for ${serial}: ${err}`) }
-        else if (res) { data.line_2 = res }
+      multi.hgetall(`osdp_lines_backup:${controller}:line_2`, (err, res) => {
+        if (err) { log.error(`Error reading line 2 backup for ${controller}: ${err}`) }
+        else if (res) {
+          data.line_2 = res
+          data.line_2.line = Number.parseInt(data.line_2.line, 10)
+        }
       })
     })
 
     return new Promise((resolve, reject) => {
       multi.exec(err => {
         if (err) { reject(new Error(`Error reading backup data: ${err}`)) }
-        else { resolve(config) }
+        else { resolve({ backupers }) }
       })
     })
   }
 
   static async readAllIds() {
-    return ['dummy_id']
+    return Promise.resolve(['dummy_id'])
   }
 
   static async readAll() {
@@ -75,15 +86,18 @@ class OsdpLinesBackupModel {
     this.data_ = data
   }
 
-  update(data) {
+  async update(data) {
     const sha = LuaReader.getScriptSha('osdp-lines-backup/update.lua')
     if (!sha) { throw new Error('Update script not loaded') }
 
+    data.rev_id = (await this.readRevision()) + 1
+
+    const dataStr = JSON.stringify(data)
     return new Promise((resolve, reject) => {
-      db.evalsha(sha, 1, data, err => {
+      db.evalsha(sha, 1, dataStr, err => {
         if (err) { reject(new Error(`Error evaluating update script: ${err}`)) }
         else {
-          replicator.replicate('osdp-lines-backup/update.lua', [data])
+          replicator.replicate('osdp-lines-backup/update.lua', [dataStr])
             .catch(err => log.error(`Error replicating osdp config update: ${err.message}`))
           this.data_ = data
           resolve()
@@ -97,7 +111,7 @@ class OsdpLinesBackupModel {
   }
 
   delete() {
-    return this.update([])
+    return this.update({ backupers: [] })
   }
 
   /**
@@ -121,14 +135,19 @@ class OsdpLinesBackupModel {
    */
   setRevision() {
     return new Promise((resolve, reject) => {
-      db.hset(this.constructor.DB_KEY, 'rev_id', (err, res) => {
+      db.hset(this.constructor.DB_KEY, 'rev_id', err => {
         if (err) { reject(new Error(`Error setting revision: ${err}`)) }
         else { resolve() }
       })
     })
   }
 
+  /**
+   * Get model data as JSON object
+   * @returns {object}
+   */
   json() {
+    delete this.data_.rev_id
     return this.data_
   }
 }

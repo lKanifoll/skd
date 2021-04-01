@@ -21,7 +21,7 @@ router.put('/', (req, res) => {
   OsdpLinesBackupModel.update(req.body)
     .then(() => res.status(200).json({ success: true, message: 'OK' }))
     .catch(err => {
-      log.error(`Error unpdating OSDP lines backup config: ${err.message}`)
+      log.error(`Error updating OSDP lines backup config: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
