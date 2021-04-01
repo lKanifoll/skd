@@ -9,7 +9,7 @@ properties:
       required:
         - controller
       properties:
-        serial:
+        controller:
           type: string
           description: Backuping controller serial
         line_1:
