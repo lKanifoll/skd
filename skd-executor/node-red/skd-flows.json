@@ -10485,10 +10485,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             },
             {
-                "t": "nempty"
+                "t": "else"
             }
         ],
         "checkall": "true",

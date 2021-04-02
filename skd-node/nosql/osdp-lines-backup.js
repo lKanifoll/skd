@@ -12,7 +12,7 @@ const LuaReader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 
 const log = intel.getLogger('REST.MODEL.OSDP_LINES_BACKUP')
-const db = dbManager.createConnection(config.redis_main, log)
+const db = dbManager.createConnection(config.redis_config, log)
 
 class OsdpLinesBackupModel {
 
