@@ -10376,7 +10376,7 @@
         "rules": [
             {
                 "t": "eq",
-                "v": "''",
+                "v": "",
                 "vt": "str"
             },
             {
@@ -10410,7 +10410,7 @@
             },
             {
                 "t": "eq",
-                "v": "''",
+                "v": "",
                 "vt": "str"
             }
         ],
@@ -10485,10 +10485,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             },
             {
-                "t": "nempty"
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -10514,10 +10516,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "nempty"
+                "t": "else"
             },
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             }
         ],
         "checkall": "true",
