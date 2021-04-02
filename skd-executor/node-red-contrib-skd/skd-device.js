@@ -36,7 +36,6 @@ class DeviceResolver  {
         if (err) { reject(new Error(`Error getting device ${realController}:${realDevAddr}: ${err}`)); return }
 
         if (res) {
-          res.address = `${realDevAddr}`
           resolve(res)
         } else {
           this.log_.warn(`Device ${realController}:${realDevAddr} was not found in db!`)

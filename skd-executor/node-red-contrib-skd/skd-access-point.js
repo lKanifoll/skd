@@ -26,11 +26,10 @@ const EXT_PARAMS = [
   { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
   { name: 'pin_code_additional_privilege', default: 0, type: 'integer' }
 ]
-
-let SERIAL = ''
 class AccessPointReader {
   constructor(config, log) {
     this.log_ = log
+    this.serial_ = config.serial
     this.mainDb_ = redis.createClient(config.redis_main)
     this.configDb_ = redis.createClient(config.redis_config)
 
@@ -57,18 +56,18 @@ class AccessPointReader {
     const multi = this.configDb_.multi()
     const backup = {}
 
-    multi.hgetall(`osdp_lines_backup:${SERIAL}:line_1`, (err, res) => {
+    multi.hgetall(`osdp_lines_backup:${this.serial_}:line_1`, (err, res) => {
       if (err) { this.log_.error(`Error getting OSDP line 1 backup config: ${err}`); return }
       if (res) { backup[`${res.controller}:${res.line}`] = '1' }
     })
 
-    multi.hgetall(`osdp_lines_backup:${SERIAL}:line_2`, (err, res) => {
+    multi.hgetall(`osdp_lines_backup:${this.serial_}:line_2`, (err, res) => {
       if (err) { this.log_.error(`Error getting OSDP line 2 backup config: ${err}`); return }
       if (res) { backup[`${res.controller}:${res.line}`] = '2' }
     })
 
     return new Promise((resolve, reject) => {
-      multi.exec((err, res) => {
+      multi.exec(err => {
         if (err) { reject(new Error(`Error getting OSDP lines backup config: ${err}`)); return }
         resolve(backup)
       })
@@ -103,7 +102,6 @@ class AccessPointReader {
         if (err) { reject(new Error(`Error getting device ${realController}:${realDevAddr}: ${err}`)); return }
 
         if (res) {
-          res.address = `${realDevAddr}`
           resolve(res)
         } else {
           this.log_.warn(`Device ${realController}:${realDevAddr} was not found in db!`)
@@ -149,7 +147,8 @@ class AccessPointReader {
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
-      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay', 'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
+      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay',
+                                    'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                     'side_b_remote_button']; break
@@ -192,7 +191,7 @@ class AccessPointReader {
 
         let [address, controller] = res
         // Check if we backuping another controller
-        if (controller !== SERIAL) {
+        if (controller !== this.serial_) {
           const [, line, addr] = address.split('/')
           const backupLine = backup[`${controller}:${line}`]
           if (backupLine) { address = `/${backupLine}/${addr}` }
@@ -242,7 +241,6 @@ module.exports = function(RED) {
 
     const node = this
     const config = node.context().global.skdConfig
-    const SERIAL = config.serial
     const log = node.context().global.getLogger('EXECUTOR.ACCESS_POINT')
     const apReader = new AccessPointReader(config, log)
 
