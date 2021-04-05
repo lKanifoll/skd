@@ -59,6 +59,7 @@ intel.config({
 })
 
 const log = intel.getLogger('DISPATCHER')
+log.info(`Current console log level: ${config.log_level}`)
 
 // Load lua scripts
 LuaLoader.loadScripts()
