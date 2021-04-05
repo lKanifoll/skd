@@ -12,6 +12,12 @@
   ));
 }
 
+.d-xxl-none {
+  @include media((
+    display: (all: block, xxl: none)
+  ));
+}
+
 .input-group {
   & > div:not(:first-child) {
     & > .custom-select, & > .form-control {
@@ -135,7 +141,7 @@
   }
 }
 
-.list-group {
+.list-group.list-group-inside-row {
   .row {
     margin: -.75rem -1.25rem;
 
