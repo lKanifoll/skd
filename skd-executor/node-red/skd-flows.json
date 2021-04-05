@@ -10520,10 +10520,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "nempty"
+                "t": "else"
             },
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             }
         ],
         "checkall": "true",
