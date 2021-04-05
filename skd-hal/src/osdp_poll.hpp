@@ -49,6 +49,12 @@ protected:
                 RootEntry::Instance()->Settings().OsdpBusTimeoutMs + 1);
   }
 
+  bool HalfDuplexArbitration()
+  {
+    return RootEntry::Instance()->Settings().HalfDuplexArbitration &&
+           RootEntry::Instance()->UserData.HalfDuplexArbitration;
+  }
+
 protected:
   DevicePollEnumerator DevicePollEnum;
   LinkWatcher DevLinkWatcher;
@@ -104,7 +110,7 @@ public:
 protected:
   void CalculateAbitration(const Packet& packet)
   {
-    if (!RootEntry::Instance()->Settings().HalfDuplexArbitration)
+    if (!HalfDuplexArbitration())
       return;
 
     if (!packet)
@@ -174,7 +180,7 @@ public:
 protected:
   int GetNextPollAddr()
   {
-    if (RootEntry::Instance()->Settings().HalfDuplexArbitration && !Arbitrator.InitialDelay)
+    if (HalfDuplexArbitration() && !Arbitrator.InitialDelay)
     {
       Arbitrator.InitialDelay = true;
       Message(ml::error, "Force initial arbitration delay\n");
