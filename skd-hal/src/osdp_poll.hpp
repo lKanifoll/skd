@@ -195,7 +195,7 @@ protected:
         Message(ml::debug, "Force poll ZERO device\n");
         auto delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
         std::this_thread::sleep_for(std::chrono::milliseconds(delay));
-        return 0;
+        return Osdp::InternalProxyAddress;
       }
     }
 
