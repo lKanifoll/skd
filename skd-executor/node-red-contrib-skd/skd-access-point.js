@@ -54,16 +54,24 @@ class AccessPointReader {
 
   getCtlBackup() {
     const multi = this.configDb_.multi()
-    const backup = {}
+    const backup = { controllers: [] }
 
     multi.hgetall(`osdp_lines_backup:${this.serial_}:line_1`, (err, res) => {
       if (err) { this.log_.error(`Error getting OSDP line 1 backup config: ${err}`); return }
-      if (res) { backup[`${res.controller}:${res.line}`] = '1' }
+      if (res) {
+        backup[`${res.controller}:${res.line}`] = '1'
+        backup.controllers.push(res.controller)
+      }
     })
 
     multi.hgetall(`osdp_lines_backup:${this.serial_}:line_2`, (err, res) => {
       if (err) { this.log_.error(`Error getting OSDP line 2 backup config: ${err}`); return }
-      if (res) { backup[`${res.controller}:${res.line}`] = '2' }
+      if (res) {
+        backup[`${res.controller}:${res.line}`] = '2'
+        if (backup.controllers.every(item => item !== res.contller)) {
+          backup.controllers.push(res.controller)
+        }
+      }
     })
 
     return new Promise((resolve, reject) => {
@@ -159,8 +167,11 @@ class AccessPointReader {
     }
 
     const backup = await this.getCtlBackup()
-
     await this.readSubdevicesData(point, subdevices, backup)
+
+    if (point.controller !== this.serial_ && backup.controllers.some(item => item === point.controller)) {
+      point.controller = this.serial_
+    }
 
     // Set extended parameters
     for (let param of EXT_PARAMS) {
