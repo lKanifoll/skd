@@ -26,10 +26,10 @@ const EXT_PARAMS = [
   { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
   { name: 'pin_code_additional_privilege', default: 0, type: 'integer' }
 ]
-
 class AccessPointReader {
   constructor(config, log) {
     this.log_ = log
+    this.serial_ = config.serial
     this.mainDb_ = redis.createClient(config.redis_main)
     this.configDb_ = redis.createClient(config.redis_config)
 
@@ -52,21 +52,67 @@ class AccessPointReader {
     })
   }
 
+  getCtlBackup() {
+    const multi = this.configDb_.multi()
+    const backup = { controllers: [] }
+
+    multi.hgetall(`osdp_lines_backup:${this.serial_}:line_1`, (err, res) => {
+      if (err) { this.log_.error(`Error getting OSDP line 1 backup config: ${err}`); return }
+      if (res) {
+        backup[`${res.controller}:${res.line}`] = '1'
+        backup.controllers.push(res.controller)
+      }
+    })
+
+    multi.hgetall(`osdp_lines_backup:${this.serial_}:line_2`, (err, res) => {
+      if (err) { this.log_.error(`Error getting OSDP line 2 backup config: ${err}`); return }
+      if (res) {
+        backup[`${res.controller}:${res.line}`] = '2'
+        if (backup.controllers.every(item => item !== res.contller)) {
+          backup.controllers.push(res.controller)
+        }
+      }
+    })
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error getting OSDP lines backup config: ${err}`)); return }
+        resolve(backup)
+      })
+    })
+  }
+
   /**
    * Find device by it's address
    * @param  {string} controller - device controller serial
    * @param  {string} devAddr    - device address on controller
    * @return {Promise<object>}            device data
    */
-  findDeviceByAddr(controller, devAddr) {
+  async findDeviceByAddr(controller, devAddr) {
+    let realController = controller
+    let realDevAddr = devAddr
+
+    // Check if we backuping another controller
+    let [, line, addr] = devAddr.split('/')
+    await new Promise((resolve, reject) => {
+      this.configDb_.hgetall(`osdp_lines_backup:${controller}:line_${line}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting osdp lines backup config: ${err}`)); return }
+        if (res) {
+          realController = res.controller
+          realDevAddr = `/${res.line}/${addr}`
+        }
+        resolve()
+      })
+    })
+
     return new Promise((resolve, reject) => {
-      this.configDb_.get(`device_search:${controller}:${devAddr}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
+      this.configDb_.get(`device_search:${realController}:${realDevAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${realController}:${realDevAddr}: ${err}`)); return }
 
         if (res) {
           resolve(res)
         } else {
-          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
+          this.log_.warn(`Device ${realController}:${realDevAddr} was not found in db!`)
           resolve(null)
         }
       })
@@ -109,7 +155,8 @@ class AccessPointReader {
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
-      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay', 'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
+      case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay',
+                                    'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                     'side_b_remote_button']; break
@@ -119,7 +166,12 @@ class AccessPointReader {
       default: this.log_.warn(`Unexpected access point type: ${point.type}!`)
     }
 
-    await this.readSubdevicesData(point, subdevices)
+    const backup = await this.getCtlBackup()
+    await this.readSubdevicesData(point, subdevices, backup)
+
+    if (point.controller !== this.serial_ && backup.controllers.some(item => item === point.controller)) {
+      point.controller = this.serial_
+    }
 
     // Set extended parameters
     for (let param of EXT_PARAMS) {
@@ -133,7 +185,7 @@ class AccessPointReader {
     return point
   }
 
-  readSubdevicesData(point, subdevices) {
+  readSubdevicesData(point, subdevices, backup) {
     const multi = this.configDb_.multi()
     subdevices.forEach(id => {
       const subdevice = point[id]
@@ -142,13 +194,22 @@ class AccessPointReader {
       const [devUuid, subdevAddr] = subdevice.split(':', 2)
       point[id] = { device_uuid: devUuid, subdev_addr: subdevAddr }
       multi.hget(`device_subdev:${subdevice}`, 'type', (err, res) => {
-        if (err) { return this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`) }
+        if (err) { this.log_.error(`Error getting device ${devUuid} subdevice ${subdevAddr} data: ${err}`); return }
         point[id].type = res
       })
       multi.hmget(`device:${devUuid}`, 'address', 'controller', (err, res) => {
-        if (err) { return this.log_.error(`Error getting device ${devUuid} address: ${err}`) }
-        point[id].device_addr = res[0]
-        point.controller = res[1]
+        if (err) { this.log_.error(`Error getting device ${devUuid} address: ${err}`); return }
+
+        let [address, controller] = res
+        // Check if we backuping another controller
+        if (controller !== this.serial_) {
+          const [, line, addr] = address.split('/')
+          const backupLine = backup[`${controller}:${line}`]
+          if (backupLine) { address = `/${backupLine}/${addr}` }
+        }
+
+        point[id].device_addr = address
+        point.controller = controller
       })
     })
 

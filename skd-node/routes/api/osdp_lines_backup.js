@@ -6,7 +6,7 @@ const OsdpLinesBackupModel = require(path.join(__dirname, '../../nosql/osdp-line
 router.get('/', (_req, res) => {
   OsdpLinesBackupModel.read()
     .then(config => {
-      res.status(200).json(config)
+      res.status(200).json(config.json())
     })
     .catch(err => {
       const log = intel.getLogger('REST.API.OSDP_LINES_BACKUP.GET')
