@@ -65,7 +65,7 @@ class OsdpLinesBackupModel {
     return new Promise((resolve, reject) => {
       multi.exec(err => {
         if (err) { reject(new Error(`Error reading backup data: ${err}`)) }
-        else { resolve({ backupers }) }
+        else { resolve(new OsdpLinesBackupModel({ backupers })) }
       })
     })
   }
@@ -133,9 +133,9 @@ class OsdpLinesBackupModel {
    * @param {number|string} revision - model revision
    * @returns {Promise} empty promise on success
    */
-  setRevision() {
+  setRevision(revision) {
     return new Promise((resolve, reject) => {
-      db.hset(this.constructor.DB_KEY, 'rev_id', err => {
+      db.hset(this.constructor.DB_KEY, 'rev_id', revision, err => {
         if (err) { reject(new Error(`Error setting revision: ${err}`)) }
         else { resolve() }
       })

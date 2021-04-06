@@ -354,6 +354,7 @@ class DataSyncMaster {
         if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
       })
       .catch(err => {
+        --this.packetIdx_
         this.lastError_ = `Error reading "${this.Model_.TYPE}" models list: ${err.message}`
         log.error(this.lastError_)
         this.stop()
