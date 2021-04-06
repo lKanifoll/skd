@@ -3,9 +3,8 @@ import DeviceModel from '../models/device'
 
 export default class failureCard {
   constructor() {
-    this.fullwidth_ = true
-
     this.failureDevs_ = []
+    this.failure_max_list_ = 8
     this.failure_shift_ = 0
     this.failure_shift_uno_ = 0
     this.failure_shift_max_ = 0
@@ -17,8 +16,7 @@ export default class failureCard {
     this.onWindowsResizeFunc_ = () => {}
   }
 
-  oninit(vnode) {
-    this.fullwidth_ = vnode.attrs.fullwidth_ || true
+  oninit() {
     this.show_cntrl_btn_ = this.detectTabPC()
   }
 
@@ -85,21 +83,24 @@ export default class failureCard {
     }
 
     const itemLi = document.querySelector('#failure_card li.fail-item')
+    const countItemLi = document.querySelectorAll('#failure_card li.fail-item').length
     if (itemLi) {
+      this.failure_max_list_ = countItemLi > this.failure_max_list_ ? this.failure_max_list_ : countItemLi
       this.failure_shift_uno_ = itemLi.offsetHeight
-      this.failure_height_max_ = this.failure_shift_uno_ * 8 + 32
+      this.failure_height_max_ = this.failure_shift_uno_ * this.failure_max_list_ + 33
+      this.failure_height_max_ = this.failure_height_max_ < 298 ? this.failure_height_max_ : 298
       shift_max_ -= (this.failure_height_max_)
     }
 
     if (this.failure_shift_max_ !== shift_max_) {
-      document.getElementById('failure_card').style.height = `${this.failure_shift_uno_ * 8 + 32}px`
+      document.getElementById('failure_card').style.height = `${this.failure_shift_uno_ * this.failure_max_list_ + 32}px`
       this.failure_shift_max_ = shift_max_
       this.checkValShifth()
     }
   }
 
   view() {
-    return m('.card.shadow.mb-3', [
+    return this.failureDevs_.length ? m('.col', m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Отказы оборудования')),
       m('.card-body', [
         this.show_cntrl_btn_ ? m(`button.btn.btn-outline-dark.btn-block.mb-1${this.failure_shift_ === 0 ? '.disabled' : ''}`, {
@@ -112,7 +113,7 @@ export default class failureCard {
           }
         }, m('i.fas fa-angle-up')) : null,
         m('ul#failure_card.list-group.list-group-flush', {
-          style: `overflow: hidden; height: ${this.failure_shift_uno_ * 8 + 32}px`,
+          style: `overflow: hidden; height: ${this.failure_height_max_}px`,
           onmouseenter: () => {
             window.addEventListener('DOMMouseScroll', this.preventDefault, false)
             window.addEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
@@ -159,6 +160,6 @@ export default class failureCard {
           }
         }, m('i.fas fa-angle-down')) : null
       ]) // card-body
-    ])
+    ])) : ''
   }
 }

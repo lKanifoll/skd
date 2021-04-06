@@ -11,6 +11,7 @@ import UserNotificationModel from '../models/user-notification'
 import EventCard from './event-card'
 import listener from '../services/sse-listener'
 import failureCard from './failure-card'
+import notificationCard from './notifications-card'
 
 const MAX_ALERTS = 10
 
@@ -77,7 +78,10 @@ export default class HomePage {
 
     const canvas = document.getElementById('qr_canvas')
     QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H', width: 250 })
-      .then(() => { canvas.style.width = '100%'; canvas.style.height = 'auto' })
+      .then(() => {
+        canvas.style.width = '100%'
+        canvas.style.height = 'auto'
+      })
 
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
@@ -121,7 +125,7 @@ export default class HomePage {
           }
         }))
 
-        if (this.activeNotifications_.length) { this.createNotificationsCard() }
+        // if (this.activeNotifications_.length) { this.createNotificationsCard() }
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -233,7 +237,11 @@ export default class HomePage {
             return m('tr', {
               key: idx,
               class: event.new ? event.row_class : '',
-              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+              onclick: e => {
+                this.selectedAlert_ = event.uuid
+                event.new = false
+                e.stopPropagation()
+              },
               style: 'cursor: pointer'
             }, [
               m('td', event.date_time_string),
@@ -333,8 +341,9 @@ export default class HomePage {
       m('.row', [
         m('.col-md-12', [
           m('.row', [
-            m('', { class: this.activeNotifications_.length ? 'col-xl-6' : 'col' }, m(failureCard, { fullwidth_: !!this.activeNotifications_.length })),
-            m('', { class: this.failureDevs_.length ? 'col-xl-6' : 'col' }, this.createNotificationsCard()),
+            m(failureCard),
+            m('.w-100.d-xxl-none'),
+            m(notificationCard)
           ]),
           m('.row', m('.col', this.createNotificationsAlerts())),
           m('.row', [
