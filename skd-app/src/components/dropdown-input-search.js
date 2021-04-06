@@ -211,7 +211,7 @@ export default class DropdownInputSearch {
             'data-toggle': 'dropdown'
           }),
 
-          m('.dropdown-menu', { style: 'min-width: 100%' }, [
+          m('.dropdown-menu', { style: 'min-width: 100%; z-index: 1030;' }, [
 
             (this.funcMode_.searchInput) ? m('.px-4.py-2', [
               m('.input-group', [

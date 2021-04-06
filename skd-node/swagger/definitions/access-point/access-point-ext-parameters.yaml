@@ -22,6 +22,7 @@ required:
   - duress_access_forbidden
   - access_multiplicity
   - access_multiplicity_timeout_sec
+  - pin_code_additional_privilege
 properties:
   close_timeout:
     type: integer
@@ -128,3 +129,6 @@ properties:
   confirm_access_after_external_timeout:
     type: boolean
     description: Auto confirm access after external system response timeout expired
+  pin_code_additional_privilege:
+    type: integer
+    description: Pin code additional privilege level

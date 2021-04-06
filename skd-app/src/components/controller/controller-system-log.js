@@ -87,9 +87,9 @@ export default class ControllerSystemLog {
   }
 
   view() {
-    return m('system_log', [
+    return m('.col-12#system_log', [
       m('#system_log_status'),
-      m('.bg-light.p-3', [
+      m('nav.navbar.sticky-top.bg-light.shadow-sm', [
         m('.form-row', [
           m('.col-md.col-lg-auto', [
             m('.form-row.mb-2.mb-md-0', [
@@ -120,6 +120,7 @@ export default class ControllerSystemLog {
           m('.col-2.col-md-auto', m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt')))
         ])
       ]),
+
       m('table.table.table-sm.table-hover.table-striped.mw-100', [
         m('tbody', [
           this.logs_.map((log, idx) => m('tr', { class: log.color }, [

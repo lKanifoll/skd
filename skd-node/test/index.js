@@ -8,7 +8,7 @@ const tst = [
   'audit_events', 'access_events', 'notification_events', 'directories', 'staff_properties',
   'images', 'auth_users', 'certificate','tt_export', 'tt_report', 'user_notifications',
   'access_points_automations', 'r3', 'tmp_access', 'roles', 'license_plate_recognition',
-  'check_access', 'biometry'
+  'check_access', 'biometry', 'osdp_lines_backup'
 ]
 
 // 'network', 'device_search', 'date_time', 'osdp' - skipped

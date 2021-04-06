@@ -1,7 +1,6 @@
 import m from 'mithril'
-import jquery from 'jquery'
 import { DateTime } from 'luxon'
-import Util from '../../utils/util'
+import notification from '../../services/notification'
 import TemporaryAccessModel from '../../models/temporary-access'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import StaffModel from '../../models/staff'
@@ -12,8 +11,7 @@ import DateTimeInput from '../date-time/date-time-input'
 import DropdownInputSearch from '../dropdown-input-search'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import TableViewToggle from '../common/table-view-toggle'
-
-const MAX_USERS_IN_LIST = 8
+import SearchInput from '../common/controls/search-input'
 
 class TemporaryAccess extends BasicComponent {
   constructor() {
@@ -23,7 +21,7 @@ class TemporaryAccess extends BasicComponent {
 
     this.accessPointsList_ = []
     this.eventsType_ = AccessEventModel.TYPE
-    this.isTableView_ = false
+    this.isTableView_ = TableViewToggle.getStorageValue('temporary_access_table_view')
 
     this.accessCards_ = []
     this.newAccessCard_ = {
@@ -31,11 +29,6 @@ class TemporaryAccess extends BasicComponent {
       employeeName: '',
       photo: '',
       accessPoints: [],
-      staffSearch: {
-        staff: [],
-        count: 0,
-        isLoading: false
-      },
       isNew: true
     }
 
@@ -43,11 +36,6 @@ class TemporaryAccess extends BasicComponent {
       employeeName: '',
       employeeUuid: '',
       date: '',
-      staffSearch: {
-        staff: [],
-        count: 0,
-        isLoading: false
-      }
     }
   }
 
@@ -70,8 +58,10 @@ class TemporaryAccess extends BasicComponent {
   onUpdateAccessCard(accessCard) {
     try {
       accessCard.model.save()
+      notification.addSuccess({ header: 'Обновление разового доступа прошло успешно!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно обновлены.` })
     } catch (err) {
-      this.onError(err, 'Ошибка при обновлении пропуска')
+      this.onError(err, 'Ошибка при обновлении прав разового доступа')
+      notification.addError({ header: 'Ошибка при обновлении разового доступа :(', body: `Обновление прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
     }
   }
 
@@ -82,16 +72,13 @@ class TemporaryAccess extends BasicComponent {
       const cardClone = { ...accessCard }
       cardClone.isNew = false
       cardClone.accessPoints = JSON.parse(JSON.stringify(accessCard.accessPoints))
-      cardClone.staffSearch = {
-        staff: [],
-        count: 0,
-        isLoading: false
-      }
       this.accessCards_.push(cardClone)
 
       this.clearNewCard()
+      notification.addSuccess({ header: 'Разовоый доступ успешно создан!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно созданы.` })
     } catch (err) {
-      this.onError(err, 'Ошибка при создании пропуска')
+      this.onError(err, 'Ошибка при создании прав разового доступа')
+      notification.addError({ header: 'Ошибка при создании разового доступа :(', body: `Создание прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
     }
   }
 
@@ -100,8 +87,10 @@ class TemporaryAccess extends BasicComponent {
       accessCard.model.delete()
       const index = this.accessCards_.findIndex(card => card.model.uuid === accessCard.model.uuid)
       this.accessCards_.splice(index, 1)
+      notification.addSuccess({ header: 'Разовоый доступ успешно удален!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно удалены.` })
     } catch (err) {
-      this.onError(err, 'Ошибка при удалении пропуска')
+      this.onError(err, 'Ошибка при удалении прав разового доступа')
+      notification.addError({ header: 'Ошибка при удалении разового доступа :(', body: `Удаление прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
     }
   }
 
@@ -110,11 +99,6 @@ class TemporaryAccess extends BasicComponent {
       model: new TemporaryAccessModel(),
       employeeName: '',
       accessPoints: [],
-      staffSearch: {
-        staff: [],
-        count: 0,
-        isLoading: false
-      },
       photo: '',
       isNew: true
     }
@@ -126,11 +110,6 @@ class TemporaryAccess extends BasicComponent {
     filters.employeeName = ''
     filters.employeeUuid = ''
     filters.date = ''
-    filters.staffSearch = {
-      staff: [],
-      count: 0,
-      isLoading: false
-    }
 
     TemporaryAccessModel.loadAll()
       .then(async models => {
@@ -142,6 +121,26 @@ class TemporaryAccess extends BasicComponent {
       })
   }
 
+  loadCardsByFilters() {
+    const state = this.filters_
+    let promise
+
+    if (state.date && state.employeeUuid) {
+      promise = TemporaryAccessModel.loadByUserAndDate(state.employeeUuid, state.date)
+    } else if (state.employeeUuid) {
+      promise = TemporaryAccessModel.loadByUser(state.employeeUuid)
+    } else if (state.date) {
+      promise = TemporaryAccessModel.loadByDate(state.date)
+    } else {
+      promise = TemporaryAccessModel.loadAll()
+    }
+
+    promise.then(async models => {
+      this.accessCards_ = []
+      await this.addAccessCards(models)
+    })
+  }
+
   async addAccessCards(models) {
     models.forEach(async tmpAccess => {
       const accessCard = {
@@ -150,11 +149,6 @@ class TemporaryAccess extends BasicComponent {
           .filter(point => tmpAccess.access_points.some(modelPoint => point.uuid === modelPoint))
           .map(point => ({ val: point.uuid, title: point.name })),
         employeeName: '',
-        staffSearch: {
-          staff: [],
-          count: 0,
-          isLoading: false
-        },
         photo: '',
       }
 
@@ -177,113 +171,50 @@ class TemporaryAccess extends BasicComponent {
     }
   }
 
-  async onUserSearch(accessCard) {
-    const searchState = accessCard.staffSearch
-    const [surname, name] = accessCard.employeeName.trim().split(' ')
-    const search = { surname, name }
-    searchState.isLoading = true
-
-    try {
-      const res = await StaffModel.search(search, MAX_USERS_IN_LIST)
-      searchState.staff = res.staff.slice(0)
-      searchState.count = res.count
-
-      searchState.isLoading = false
-    } catch (err) {
-      if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ }); return }
-      this.onError(err, 'Ошибка поиска')
-      searchState.isLoading = false
-    }
-  }
-
   createHeader() {
     const state = this.filters_
-    const searchState = state.staffSearch
-    const dd = jquery('#staff_filter_dropdown')
-
-    dd.on('shown.bs.dropdown', m.redraw)
-    dd.on('hidden.bs.dropdown', m.redraw)
 
     return m('nav.navbar.sticky-top.justify-content-between.bg-light.p-3.mb-3.shadow-sm', [
       m('.d-flex.align-items-center', [
-        m('.mr-3', m('i.fas.fa-filter')),
-
-        m('form.mr-2', [
-          m('.input-group', [
-            m('#staff_filter_dropdown', [
-              m('input.form-control#staff_filter_input', {
-                type: 'text',
-                'aria-expanded': false,
-                'data-toggle': 'dropdown',
-                value: state.employeeName,
-                autocomplete: 'off',
-                placeholder: 'Фильтр по сотруднику',
-                required: true,
-                oninput: event => {
-                  state.employeeName = event.target.value.split(' ').map(word => Util.capFirst(word)).join(' ')
-                  if (state.employeeName.length) {
-                    this.onUserSearch(state)
-                  }
-                }
-              }),
-              m('.dropdown-menu.shadow#staff_filter_dropdown_menu', { type: 'button' }, [
-                searchState.staff.map(employee => m('a.dropdown-item[href=#]', {
-                  class: employee.user_uuid ? 'disabled' : '',
-                  onclick: event => {
-                    event.preventDefault()
-                    state.employeeUuid = employee.uuid
-                    state.employeeName = employee.full_name
-                    let promise
-                    if (state.date) {
-                      promise = TemporaryAccessModel.loadByUserAndDate(employee.uuid, state.date)
-                    } else {
-                      promise = TemporaryAccessModel.loadByUser(employee.uuid)
-                    }
-                    promise.then(async models => {
-                      this.accessCards_ = []
-                      await this.addAccessCards(models)
-                    })
-                  }
-                }, employee.full_name)),
-                searchState.count > MAX_USERS_IN_LIST
-                  ? m('a.dropdown-item.disabled[href=#].text-center', {
-                    onclick: event => { event.preventDefault() }
-                  }, '...')
-                  : null,
-                searchState.isLoading
-                  ? m('a.dropdown-item.[href=#].text-center', {
-                    onclick: event => event.preventDefault()
-                  }, m('.spinner-border.spinner-border-sm.text-primary'))
-                  : null
-              ])
-            ]) // dropdown
-          ]), // input-group
-        ]), // form
+        m(
+          '.mr-2',
+          { style: 'min-width: 300px;' },
+          m(SearchInput, {
+            name: m('i.fa.fa-search'),
+            model: this.filters_,
+            model_prop: 'employeeUuid',
+            text_model_prop: 'employeeName',
+            placeholder: 'Поиск по сотрудникам',
+            optionValueProp: 'uuid',
+            optionDisplayProp: 'full_name',
+            onclick: () => { this.loadCardsByFilters() },
+            oninput: event => {
+              if (state.employeeUuid && !event.target.value.length) {
+                state.employeeUuid = ''
+                this.loadCardsByFilters()
+              }
+            },
+            onclear: () => {
+              state.employeeUuid = ''
+              state.employeeName = ''
+              this.loadCardsByFilters()
+            }
+          })
+        ),
 
         m('.mr-2', m(DateTimeInput, {
           date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
           mode: 'date',
-          placeholder: 'Фильтр по дате',
+          placeholder: 'Поиск по дате',
           on_change: dt => {
             state.date = dt.toFormat('dd.MM.yyyy')
-            let promise
-            if (state.employeeUuid) {
-              promise = TemporaryAccessModel.loadByUserAndDate(state.employeeUuid, state.date)
-            } else {
-              promise = TemporaryAccessModel.loadByDate(state.date)
-            }
-            promise.then(async models => {
-              this.accessCards_ = []
-              await this.addAccessCards(models)
-            })
+            this.loadCardsByFilters()
           }
         })),
 
         m('button.btn.btn-outline-secondary.mr-2',
-          {
-            onclick: () => { this.clearFilters() },
-          },
-          'Убрать фильтры'),
+          { onclick: () => { this.clearFilters() } },
+          'Очистить поиск'),
       ]),
 
       m(TableViewToggle, {
@@ -295,54 +226,23 @@ class TemporaryAccess extends BasicComponent {
   }
 
   createUserImport(accessCard) {
-    const tmpAccess = accessCard.model
-    const searchState = accessCard.staffSearch
-    const dd = jquery(`#staff_select_dropdown-${tmpAccess.uuid}`)
-
-    dd.on('shown.bs.dropdown', m.redraw)
-    dd.on('hidden.bs.dropdown', m.redraw)
-
-    return m('form.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onAddUser() } }, [
-      m('.input-group', [
-        m(`#staff_select_dropdown-${tmpAccess.uuid}.flex-grow-1`, [
-          m(`input.form-control#staff_select_input-${tmpAccess.uuid}`, {
-            type: 'text',
-            'aria-expanded': false,
-            'data-toggle': 'dropdown',
-            value: accessCard.employeeName,
-            autocomplete: 'off',
-            required: true,
-            oninput: event => {
-              accessCard.employeeName = event.target.value.split(' ').map(word => Util.capFirst(word)).join(' ')
-              if (accessCard.employeeName.length) {
-                this.onUserSearch(accessCard)
-              }
-            }
-          }),
-          m(`.dropdown-menu.shadow#staff_select_dropdown_menu-${tmpAccess.uuid}`, { type: 'button' }, [
-            searchState.staff.map(employee => m('a.dropdown-item[href=#]', {
-              class: employee.user_uuid ? 'disabled' : '',
-              onclick: event => {
-                event.preventDefault()
-                tmpAccess.user_uuid = employee.uuid
-                accessCard.employeeName = employee.full_name
-                this.setPhoto(accessCard)
-              }
-            }, employee.full_name)),
-            searchState.count > MAX_USERS_IN_LIST
-              ? m('a.dropdown-item.disabled[href=#].text-center', {
-                onclick: event => { event.preventDefault() }
-              }, '...')
-              : null,
-            searchState.isLoading
-              ? m('a.dropdown-item.[href=#].text-center', {
-                onclick: event => event.preventDefault()
-              }, m('.spinner-border.spinner-border-sm.text-primary'))
-              : null
-          ])
-        ]) // dropdown
-      ]), // input-group
-    ]) // form
+    return m(
+      '',
+      { style: this.isTableView_ ? 'min-width: 300px;' : '' },
+      m(SearchInput, {
+        model: accessCard.model,
+        model_prop: 'user_uuid',
+        text_model: accessCard,
+        text_model_prop: 'employeeName',
+        optionValueProp: 'uuid',
+        optionDisplayProp: 'full_name',
+        placeholder: 'Введите ФИО сотрудника',
+        editableTextMode: true,
+        selectedStyle: 'font-weight: bold;',
+        onclick: () => { this.setPhoto(accessCard) },
+        onclear: () => { accessCard.photo = '' }
+      })
+    )
   }
 
   createDateInput(accessCard) {
@@ -384,7 +284,7 @@ class TemporaryAccess extends BasicComponent {
   createAccessPointsInput(accessCard) {
     return m(
       '',
-      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''} min-width: 300px;` },
+      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''} min-width: 250px;` },
       [
         m(DropdownInputSearch, {
           input_label_: 'Точки прохода',
@@ -403,7 +303,7 @@ class TemporaryAccess extends BasicComponent {
     )
   }
 
-  createCardButtons(accessCard) {
+  createOperationButtons(accessCard) {
     const tmpAccess = accessCard.model
 
     return accessCard.isNew
@@ -423,11 +323,18 @@ class TemporaryAccess extends BasicComponent {
       ]
   }
 
+  createCardView() {
+    return m('.row', [
+      this.accessCards_.map(card => m('.col-xl-6.col-lg-12.mb-3', this.createAccessCard(card))),
+      m('.col-xl-6.col-lg-12.mb-3', this.createAccessCard(this.newAccessCard_)),
+    ])
+  }
+
   createAccessCard(accessCard) {
     const tmpAccess = accessCard.model
 
     return m('.card.shadow-sm', { style: 'min-width: 550px' }, [
-      m('.card-header.d-flex.justify-content-end', this.createCardButtons(accessCard)),
+      m('.card-header.d-flex.justify-content-end', this.createOperationButtons(accessCard)),
       m('.card-body.d-flex', [
         m('.mr-3', {
           onclick: () => {
@@ -437,7 +344,7 @@ class TemporaryAccess extends BasicComponent {
           }
         }, [
           m('img', {
-            style: `width: 240px; height: 160px; ${tmpAccess.user_uuid ? 'cursor: pointer;' : ''}`,
+            style: `width: 240px; height: 180px; ${tmpAccess.user_uuid ? 'cursor: pointer;' : ''}`,
             src: accessCard.photo ? accessCard.photo.image_data : NoPhotoImage
           }),
         ]),
@@ -451,7 +358,6 @@ class TemporaryAccess extends BasicComponent {
               m('.w-50', this.createTimeImport(accessCard))
             ]),
 
-            // TODO если выбрать точку прохода, а потом сделать поиск по ней, она будет предложена на выбор еще раз и в случае выбора добавится еще раз
             m('.mb-2', this.createAccessPointsInput(accessCard)),
           ])
         ]),
@@ -459,7 +365,7 @@ class TemporaryAccess extends BasicComponent {
     ])
   }
 
-  createTable() {
+  createTableView() {
     return m('ul.list-group.list-group-flush.mb-4', [
       this.accessCards_.map(accessCard => this.createTableRow(accessCard)),
       this.createTableRow(this.newAccessCard_)
@@ -468,8 +374,8 @@ class TemporaryAccess extends BasicComponent {
 
   createTableRow(accessCard) {
     return m('li.list-group-item',
-      { key: `list-item-${accessCard.model.uuid}` }, [
-        m('.form-inline.justify-content-between', [
+      [
+        m('.form-inline.justify-content-between.align-items-start', [
           m('.form-inline.col', [
             m('.form-group.mr-3.my-1', this.createUserImport(accessCard)),
 
@@ -480,7 +386,7 @@ class TemporaryAccess extends BasicComponent {
             m('.form-group.mr-3.my-1', { style: 'width: 300px;' }, this.createAccessPointsInput(accessCard)),
           ]),
 
-          m('.form-group.mr-3.my-1', this.createCardButtons(accessCard)),
+          m('.form-group.mr-3.my-1', this.createOperationButtons(accessCard)),
         ])
       ])
   }
@@ -489,13 +395,10 @@ class TemporaryAccess extends BasicComponent {
     return m('', [
       this.createHeader(),
 
-      m('.col-11', [
+      m('.col-xl-11.col-lg-12', [
         this.isTableView_
-          ? this.createTable()
-          : m('.row', [
-            this.accessCards_.map(card => m('.col-6.mb-3', this.createAccessCard(card))),
-            m('.col-6.mb-3', this.createAccessCard(this.newAccessCard_)),
-          ]),
+          ? this.createTableView()
+          : this.createCardView(),
       ])
     ])
   }

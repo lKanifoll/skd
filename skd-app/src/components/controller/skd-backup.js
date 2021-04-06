@@ -395,96 +395,105 @@ export default class SkdBackup extends BasicComponent {
   }
 
   view() {
-    return m('skd_backup', [
+    return m('.col-11.col-xl-6#skd_backup', [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Резервирование'),
+      ]),
+
+      m('.dropdown-divider.pb-3'),
+
       m('#skd_backup_status'),
 
-      m('.row.justify-content-center', m('.col-xl-7', m('.card',
-        m('.card-body', [
-          this.progress_ && this.progress_ < 100
-            ? m('.mt-2.mb-4', m(ProgressBar, {
-              progress: this.progress_,
-              stage: this.stage_
-            }))
-            : null,
-          m('.row.justify-content-xl-center', [
-            m('.col-10.offset-1.col-md-5.offset-md-1.col-xl-3', [
-              m('.custom-control.custom-checkbox.py-2.py-md-0', [
-                m('input.custom-control-input', {
-                  type: 'checkbox',
-                  checked: this.events_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.events_ = !this.events_ },
-                  disabled: this.waiting_
-                }, 'События')
-              ]),
-              m('.custom-control.custom-checkbox.py-2.py-md-0', [
-                m('input.custom-control-input', {
-                  type: 'checkbox',
-                  checked: this.staff_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.staff_ = !this.staff_ },
-                  disabled: this.waiting_
-                }, 'Персонал')
-              ])
+      m('h6.pb-2', 'Выберите разделы для импорта или экспорта:'),
+      m('.mb-3', [
+        m('.row.ml-2', [
+          m('.col-md-4.col-6', [
+            m('.custom-control.custom-checkbox.py-2.py-md-0', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.events_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.events_ = !this.events_ },
+                disabled: this.waiting_
+              }, 'События')
             ]),
-            m('.col-10.offset-1.col-md-5.offset-md-1.col-xl-3', [
-              m('.custom-control.custom-checkbox.py-2.py-md-0', [
-                m('input.custom-control-input', {
-                  type: 'checkbox',
-                  checked: this.devices_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.devices_ = !this.devices_ },
-                  disabled: this.waiting_
-                }, 'Оборудование')
-              ]),
-              m('.custom-control.custom-checkbox.py-2.py-md-0', [
-                m('input.custom-control-input', {
-                  type: 'checkbox',
-                  checked: this.skd_config_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.skd_config_ = !this.skd_config_ },
-                  disabled: this.waiting_
-                }, 'Настройки СКД')
-              ]),
-            ]),
-            m('.col-10.offset-1.col-md-5.offset-md-1.col-xl-3', [
-              m('.custom-control.custom-checkbox.py-2.py-md-0', [
-                m('input.custom-control-input', {
-                  type: 'checkbox',
-                  checked: this.replace_,
-                  disabled: this.waiting_
-                }),
-                m('label.custom-control-label', {
-                  onclick: () => { this.replace_ = !this.replace_ },
-                  disabled: this.waiting_
-                }, 'Замещение при совпадении')
-              ]),
+            m('.custom-control.custom-checkbox.py-2.py-md-0', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.staff_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.staff_ = !this.staff_ },
+                disabled: this.waiting_
+              }, 'Персонал')
             ])
           ]),
-          m('hr'),
-          m('.row', [
-            m('.col-6',
-              m('button.btn.btn-outline-dark.btn-block', {
-                type: 'button',
-                onclick: this.onImport.bind(this),
-                disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-              }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])),
-            m('.col-6',
-              m('button.btn.btn-outline-dark.btn-block', {
-                type: 'button',
-                onclick: this.onExport.bind(this),
-                disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-              }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
-          ])
-        ])))),
+          m('.col-md-4.col-6', [
+            m('.custom-control.custom-checkbox.py-2.py-md-0', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.devices_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.devices_ = !this.devices_ },
+                disabled: this.waiting_
+              }, 'Оборудование')
+            ]),
+            m('.custom-control.custom-checkbox.py-2.py-md-0', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.skd_config_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.skd_config_ = !this.skd_config_ },
+                disabled: this.waiting_
+              }, 'Настройки СКД')
+            ]),
+          ]),
+        ]),
+      ]),
+
+      m('.dropdown-divider.mt-0.mb-4'),
+
+      this.progress_ && this.progress_ < 100
+        ? m('.mb-4', m(ProgressBar, {
+          progress: this.progress_,
+          stage: this.stage_
+        }))
+        : null,
+
+      m('', [
+        m('.d-flex.align-items-center.mb-2', [
+          m('.col-6.pl-0',
+            m('button.btn.btn-outline-dark.btn-block.mr-2', {
+              type: 'button',
+              onclick: this.onImport.bind(this),
+              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+            }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])),
+          m('.custom-control.custom-checkbox', [
+            m('input.custom-control-input', {
+              type: 'checkbox',
+              checked: this.replace_,
+              disabled: this.waiting_
+            }),
+            m('label.custom-control-label', {
+              onclick: () => { this.replace_ = !this.replace_ },
+              disabled: this.waiting_
+            }, 'Замещение при совпадении')
+          ]),
+        ]),
+        m('.col-6.pl-0',
+          m('button.btn.btn-outline-dark.btn-block', {
+            type: 'button',
+            onclick: this.onExport.bind(this),
+            disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+          }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
+      ])
     ])
   }
 }
