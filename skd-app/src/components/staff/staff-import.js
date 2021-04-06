@@ -1563,7 +1563,7 @@ export default class StaffImport {
               m('i.fas.fa-exclamation-circle'),
               m('span', `${[` Необходимо проверить данные (${JSON.parse(localStorage.getItem('importPersonalLog')).length}`]}) сотрудников`),
               m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
-              m('#warningLogBody.list-group.list-group-flush', {
+              m('#warningLogBody.list-group.list-group-flush.list-group-inside-row', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
               }, [
                 JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
