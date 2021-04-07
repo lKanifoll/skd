@@ -1695,7 +1695,9 @@
             "dec01cdc.ad27",
             "dbd98883.8b93c8",
             "81cb8cec.6803e",
-            "54b1d1eb.acef7"
+            "54b1d1eb.acef7",
+            "abf3e6f5.697e68",
+            "eb1053de.880f3"
         ],
         "x": 3395,
         "y": 180,
@@ -2163,7 +2165,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверка устройств на поломки/восстановление",
-        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device_addr}:${event.subdev_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device_addr}:${event.subdev_addr} - ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
+        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device.name} -> ${event.subdevice.name} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device.name} -> ${event.subdevice.name}: ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1530,
@@ -10156,7 +10158,8 @@
         "y": 160,
         "wires": [
             [
-                "1c195059.d92a4"
+                "1c195059.d92a4",
+                "abf3e6f5.697e68"
             ]
         ]
     },
@@ -10188,7 +10191,8 @@
         "y": 280,
         "wires": [
             [
-                "e55beb26.5b4a78"
+                "e55beb26.5b4a78",
+                "eb1053de.880f3"
             ]
         ]
     },
@@ -10376,7 +10380,7 @@
         "rules": [
             {
                 "t": "eq",
-                "v": "''",
+                "v": "",
                 "vt": "str"
             },
             {
@@ -10410,7 +10414,7 @@
             },
             {
                 "t": "eq",
-                "v": "''",
+                "v": "",
                 "vt": "str"
             }
         ],
@@ -10485,10 +10489,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             },
             {
-                "t": "nempty"
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -10514,10 +10520,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "nempty"
+                "t": "else"
             },
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             }
         ],
         "checkall": "true",
@@ -11986,15 +11994,27 @@
         ]
     },
     {
-        "id": "9fd463e.a4952a",
+        "id": "abf3e6f5.697e68",
         "type": "link out",
-        "z": "29c6be2a.8703a2",
-        "name": "Получение прав доступа",
+        "z": "21f5c6d9.a912aa",
+        "name": "Отправить команды",
         "links": [
-            "d6d97ed1.75d6e"
+            "29f7d7f3.65b8b8"
         ],
-        "x": 2395,
-        "y": 160,
+        "x": 2735,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "eb1053de.880f3",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 2735,
+        "y": 340,
         "wires": []
     }
 ]

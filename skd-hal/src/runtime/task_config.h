@@ -79,6 +79,7 @@ public:
 
   struct
   {
+    size_t HalfDuplexArbitration;
     size_t CurrOsdpBusBaudrate;
     size_t ClearOsdpAppLayerCache;
     uint64_t LineBlockingTime;
