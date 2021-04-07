@@ -1,0 +1,26 @@
+.home-page-widget {
+  height: 100%;
+}
+
+.event-list-group {
+  overflow: hidden;
+  transition-property: height;
+  transition-duration: .3s;
+
+  .list-group-item {
+    &.event-item-title {
+      z-index: 100;
+      padding-top: .25rem; padding-bottom: .25rem;
+    }
+
+    position: relative;
+    padding-top: .5rem; padding-bottom: .5rem;
+    transition-property: top;
+    transition-duration: .3s;
+
+    .idx-col {
+      max-width: 2.5em;
+      text-align: right;
+    }
+  }
+}

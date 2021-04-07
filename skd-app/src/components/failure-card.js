@@ -10,7 +10,6 @@ export default class failureCard {
     this.failure_shift_max_ = 0
     this.failure_height_max_ = 0 //! check use
 
-    // this.failure_shift_max_check_ = 0
     this.show_cntrl_btn_ = false
 
     this.onWindowsResizeFunc_ = () => {}
@@ -50,6 +49,8 @@ export default class failureCard {
 
   onremove() {
     window.removeEventListener('resize', this.onWindowsResizeFunc_)
+    window.removeEventListener('DOMMouseScroll', this.preventDefault, false)
+    window.removeEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
   }
 
   preventDefault(e) {
@@ -100,7 +101,7 @@ export default class failureCard {
   }
 
   view() {
-    return this.failureDevs_.length ? m('.col', m('.card.shadow.mb-3', [
+    return this.failureDevs_.length ? m('.col.pb-3', m('.card.shadow.home-page-widget', [
       m('.card-header', m('h4', 'Отказы оборудования')),
       m('.card-body', [
         this.show_cntrl_btn_ ? m(`button.btn.btn-outline-dark.btn-block.mb-1${this.failure_shift_ === 0 ? '.disabled' : ''}`, {
@@ -112,8 +113,8 @@ export default class failureCard {
             this.preventDefault(e)
           }
         }, m('i.fas fa-angle-up')) : null,
-        m('ul#failure_card.list-group.list-group-flush', {
-          style: `overflow: hidden; height: ${this.failure_height_max_}px`,
+        m('ul#failure_card.list-group.list-group-flush.event-list-group', {
+          style: `height: ${this.failure_height_max_}px`,
           onmouseenter: () => {
             window.addEventListener('DOMMouseScroll', this.preventDefault, false)
             window.addEventListener('onwheel' in document.createElement('div') ? 'wheel' : 'mousewheel', this.preventDefault, { passive: false })
@@ -131,11 +132,11 @@ export default class failureCard {
             this.checkValShifth()
           },
         }, [
-          m('li.list-group-item.py-1', { style: 'z-index: 100' }, m('.form-row', [
+          m('li.list-group-item.event-item-title', m('.form-row', [
             m('.col-1', m('strong', '#')),
             m('.col', m('strong', 'Устройство')),
             m('div', {
-              class: this.fullwidth_ ? 'col-2 col-sm-3 col-md-2 text-center' : 'col-2 col-sm-3 col-md-2 col-xl-1 text-center'
+              class: this.fullwidth_ ? 'col-2 col-sm-3 col-md-2 text-center' : 'col-2 col-sm-3 col-md-2 col-xl-auto text-center'
             }, m('strong', 'Статус'))
           ])),
           this.failureDevs_.map((device, idx) => m('li.list-group-item.fail-item.py-1', { style: `position: relative; top: ${this.failure_shift_}px; transition-propert: top; transition-duration: .3s;` }, m('.form-row.align-items-center', [
