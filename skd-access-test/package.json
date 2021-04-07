@@ -1,0 +1,28 @@
+{
+  "name": "skd-access-test",
+  "version": "0.0.1",
+  "description": "SKD access tests",
+  "main": "index.js",
+  "scripts": {
+    "start": "mocha index.js -R mochawesome -O reportDir=mocha_report"
+  },
+  "keywords": [
+    "SKD",
+    "access",
+    "test"
+  ],
+  "author": "Andrey Ryabcev",
+  "license": "ISC",
+  "dependencies": {
+    "chai": "^4.2.0",
+    "chai-http": "^4.3.0",
+    "config": "^3.3.3",
+    "mocha": "^8.2.1",
+    "mochawesome": "^6.2.1",
+    "mqtt": "^4.2.6",
+    "redis": "^3.0.2"
+  },
+  "devDependencies": {
+    "eslint": "^7.14.0"
+  }
+}
