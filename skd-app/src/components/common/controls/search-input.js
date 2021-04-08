@@ -1,5 +1,6 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
+import notification from '../../../services/notification'
 import BasicControl from './basic-control'
 import StaffModel from '../../../models/staff'
 import CustomDropdown from '../custom-dropdown'
@@ -266,6 +267,7 @@ class SearchInput extends BasicControl {
       // TODO может обработать через ToasterMessage
       searchState.isLoading = false
       this.onCloseDropdown()
+      notification.addError({ header: 'Ошибка поиска :(', body: err })
     }
   }
 

@@ -29,7 +29,10 @@ class ControllerBackupState {
 
   get searchText() { return this.searchText_ }
 
-  set controller(value) { this.controller_ = value }
+  set controller(value) {
+    this.controller_ = value
+    this.searchText_ = value
+  }
 
   set backupLine1(value) { this.line1_.backupLine = value }
 
