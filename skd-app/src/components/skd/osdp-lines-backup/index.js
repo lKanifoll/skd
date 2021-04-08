@@ -6,7 +6,6 @@ import ControllerBackupState from './controller-backup-state'
 import BasicComponent from '../../common/basic-component'
 import VpnMember from '../../../models/vpn-members'
 import SearchInput from '../../common/controls/search-input'
-import SelectInput from '../../common/controls/select-input'
 import CustomDialog from '../../common/custom-dialog'
 import TableViewToggle from '../../common/table-view-toggle'
 
@@ -14,9 +13,8 @@ class OsdpLinesBackup extends BasicComponent {
   constructor() {
     super()
     this.backupModels_ = []
-    this.vpnMembers_ = {}
-
     this.newBackup_ = this.getNewBackup()
+    this.vpnMembers_ = {}
 
     this.drag_ = {
       uuid: '',
@@ -54,6 +52,7 @@ class OsdpLinesBackup extends BasicComponent {
           let line2 = model.line_2
 
           backupState.controller = model.controller
+          backupState.searchText = model.controller
           if (line1 && line1.controller === backupState.controller) {
             backupState.backupLine2 = 1
             backupState.disabled1 = true
@@ -78,12 +77,14 @@ class OsdpLinesBackup extends BasicComponent {
           if (linesNum === 1) {
             if (line1) {
               leftState.controller = line1.controller
+              leftState.searchText = line1.controller
               leftState[`backupLine${line1.line}`] = 1
               backupState.disabled1 = true
               line2 = emptyLine
               model.line_2 = line2
             } else {
               leftState.controller = line2.controller
+              leftState.searchText = line2.controller
               leftState[`backupLine${line2.line}`] = 2
               backupState.disabled2 = true
               line1 = emptyLine
@@ -94,6 +95,7 @@ class OsdpLinesBackup extends BasicComponent {
 
           if (linesNum === 2) {
             leftState.controller = line1.controller
+            leftState.searchText = line1.controller
             leftState[`backupLine${line1.line}`] = 1
             backupState.disabled1 = true
             backupState.disabled2 = true
@@ -101,6 +103,7 @@ class OsdpLinesBackup extends BasicComponent {
               leftState[`backupLine${line2.line}`] = 2
             } else {
               rightState.controller = line2.controller
+              rightState.searchText = line2.controller
               rightState[`backupLine${line2.line}`] = 2
             }
           }
@@ -112,7 +115,7 @@ class OsdpLinesBackup extends BasicComponent {
       })
       .then(vpnMembers => {
         this.vpnMembers_ = vpnMembers
-        this._addFakeVpnMembers()
+        // this._addFakeVpnMembers()
       })
       .catch(err => {
         this.onError(err)
@@ -179,18 +182,17 @@ class OsdpLinesBackup extends BasicComponent {
       })
   }
 
-  onAdd(backupData) {
-    const newModel = new OsdpLineBackupModel(backupData)
-    newModel.uuid = backupData.uuid
+  onAdd() {
+    const newModel = new OsdpLineBackupModel(this.newBackup_)
+    newModel.uuid = this.newBackup_.uuid
     newModel.isNew = false
-    newModel.leftState = backupData.leftState
-    newModel.backupState = backupData.backupState
-    newModel.rightState = backupData.rightState
+    newModel.leftState = this.newBackup_.leftState
+    newModel.backupState = this.newBackup_.backupState
+    newModel.rightState = this.newBackup_.rightState
 
     this.backupModels_.push(newModel)
     this.newBackup_ = this.getNewBackup()
 
-    // this.clearDrag()
     m.redraw()
   }
 
@@ -233,43 +235,26 @@ class OsdpLinesBackup extends BasicComponent {
 
     searchState.options = options
     searchState.count = options.length
-    if (searchState.options.length > 32) searchState.options.length = 32
+    if (searchState.options.length > 32) { searchState.options.length = 32 }
 
     searchState.isLoading = false
     m.redraw()
   }
 
-  getSelectOptions(backupModel) {
-    const members = this.vpnMembers_.members || []
-    const states = ['leftState', 'backupState', 'rightState']
-    const options = [{ name: '', value: '' }]
-
-    members.forEach(member => {
-      const isUnused = states.every(state => backupModel[state].controller !== member.serial)
-      if (isUnused) {
-        options.push({ name: member.serial, value: member.serial })
-      }
-    })
-
-    return options
-  }
-
   syncBackupController(backupModel, controllerState) {
     if (controllerState === backupModel.backupState) {
       backupModel.controller = controllerState.controller
-    } else {
-      if (controllerState.backupLine1) {
-        const line = backupModel[`line_${controllerState.backupLine1}`]
-        line.controller = controllerState.controller
-        backupModel[`line_${controllerState.backupLine1}`] = line
-      }
-      if (controllerState.backupLine2) {
-        const line = backupModel[`line_${controllerState.backupLine2}`]
-        line.controller = controllerState.controller
-        backupModel[`line_${controllerState.backupLine2}`] = line
-      }
     }
-    console.log(backupModel)
+    if (controllerState.backupLine1) {
+      const line = backupModel[`line_${controllerState.backupLine1}`]
+      line.controller = controllerState.controller
+      backupModel[`line_${controllerState.backupLine1}`] = line
+    }
+    if (controllerState.backupLine2) {
+      const line = backupModel[`line_${controllerState.backupLine2}`]
+      line.controller = controllerState.controller
+      backupModel[`line_${controllerState.backupLine2}`] = line
+    }
   }
 
   removeDrag(backupModel, backupLine, oldLine, oldControllerState) {
@@ -371,15 +356,6 @@ class OsdpLinesBackup extends BasicComponent {
     ])
   }
 
-  createSelectInput(backupModel, controllerState) {
-    return m(SelectInput, {
-      model: controllerState,
-      model_prop: 'controller',
-      options: this.getSelectOptions(backupModel),
-      // onchange: this.syncBackupController.bind(this, backupModel, controllerState)
-    })
-  }
-
   createSearchInput(backupModel, controllerState) {
     return m(SearchInput, {
       model: controllerState,
@@ -394,7 +370,7 @@ class OsdpLinesBackup extends BasicComponent {
       customSearchFunc: searchState => { this.onControllerSearch(searchState, backupModel, controllerState) },
       onInputClick: (e, searchState) => { this.onControllerSearch(searchState, backupModel, controllerState) },
       onclick: () => { this.syncBackupController(backupModel, controllerState) },
-      onclear: () => { this.syncBackupController(backupModel, controllerState) }
+      onclear: () => { this.syncBackupController(backupModel, controllerState) },
     })
   }
 
@@ -458,7 +434,6 @@ class OsdpLinesBackup extends BasicComponent {
           m('.d-flex', [
             m(`.card.d-flex.flex-grow-1.w-25.flex-column.p-3${isLeftBackuped ? '.border-dark' : ''}`, [
               m('.mb-2', 'Резервируемый контроллер'),
-              // m('.mb-3', this.createSelectInput(backupModel, leftState)),
               m('.mb-3', this.createSearchInput(backupModel, leftState)),
               m('.d-flex.mb-2', [
                 m('.col-6.pl-0.pr-2', m('.card.pl-2.py-2', 'OSDP Line 1')),
@@ -482,7 +457,6 @@ class OsdpLinesBackup extends BasicComponent {
 
             m('.card.border-info.flex-grow-1.w-25.d-flex.flex-column.p-3', [
               m('.mb-2', 'Резервный контроллер'),
-              // m('.mb-3', this.createSelectInput(backupModel, backupState)),
               m('.mb-3', this.createSearchInput(backupModel, backupState)),
               m('.d-flex.mb-2', [
                 m('.col-6.pl-0.pr-2', backupState.disabled1
@@ -516,7 +490,6 @@ class OsdpLinesBackup extends BasicComponent {
 
             m(`.card.flex-grow-1.w-25.d-flex.flex-column.p-3${isRightBackuped ? '.border-dark' : ''}`, [
               m('.mb-2', 'Резервируемый контроллер'),
-              // m('.mb-3', this.createSelectInput(backupModel, rightState)),
               m('.mb-3', this.createSearchInput(backupModel, rightState)),
               m('.d-flex.mb-2', [
                 m('.col-6.pl-0.pr-2', m('.card.pl-2.py-2', 'OSDP Line 1')),

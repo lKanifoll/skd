@@ -34,8 +34,8 @@ class SearchInput extends BasicControl {
    * @property {string} name                            - Имя поля ввода. Можно передать иконку.
    * @property {object} model                           - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная из dropdown опция
    * @property {string} model_prop                      - Имя свойства model, в которое будет записана выбранная опция
-   * @property {object} text_model                      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимый текст. Если не указана, используется model
-   * @property {string} text_model_prop                 - Имя свойства text_model, в которое будет записан введенный текст. Если не указана, используется model_prop. пустое значение не тестировалось
+   * @property {object} text_model                      - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается вводимый текст. Если не указана, пишет в searchState_.text
+   * @property {string} text_model_prop                 - Имя свойства text_model, в которое будет записан введенный текст. Если не указана, используется 'text'. пустое значение не тестировалось
    * @property {string} [placeholder='']                - текст, отображаемый в пустом поле ввоода
    * @property {boolean} [disabled=false]               - доступен ли input для ввода.
    * @property {boolean} [hideDropdown=false]           - не отображать dropdown
@@ -68,7 +68,8 @@ class SearchInput extends BasicControl {
     this.searchState_ = {
       options: [],
       count: 0,
-      isLoading: false
+      isLoading: false,
+      text: ''
     }
 
     this.oldState_ = {
@@ -86,8 +87,8 @@ class SearchInput extends BasicControl {
     this.name_ = this.opt_.name
     this.model_ = this.opt_.model
     this.model_prop_ = this.opt_.model_prop
-    this.text_model_ = this.opt_.text_model || this.opt_.model || {}
-    this.text_model_prop_ = this.opt_.text_model_prop || this.opt_.model_prop_
+    this.text_model_ = this.opt_.text_model || this.searchState_ || {}
+    this.text_model_prop_ = this.opt_.text_model_prop || 'text'
     this.placeholder_ = this.opt_.placeholder || ''
     this.disabled_ = this.opt_.disabled || false
     this.hideDropdown_ = this.opt_.hideDropdown || false
@@ -161,7 +162,7 @@ class SearchInput extends BasicControl {
     document.getElementById(`search_text_input-${this.uuid_}`).addEventListener('keydown', this.handleKeyPress_)
   }
 
-  onremove() {
+  onbeforeremove() {
     document.getElementById(`search_input_dropdown-${this.uuid_}`).removeEventListener('focusout', this.handleFocusOut_)
     document.getElementById(`search_text_input-${this.uuid_}`).removeEventListener('keydown', this.handleKeyPress_)
   }
@@ -172,35 +173,53 @@ class SearchInput extends BasicControl {
 
     if (this.model_ !== attrs.model) {
       this.model_ = attrs.model
+      m.redraw()
     }
     if (this.model_prop_ !== attrs.model_prop) {
       this.model_prop_ = attrs.model_prop
+      m.redraw()
     }
     if (attrs.name && this.name_ !== attrs.name) {
       this.name_ = attrs.name
+      m.redraw()
     }
     if (attrs.text_model && this.text_model_ !== attrs.text_model) {
       this.text_model_ = attrs.text_model
+      m.redraw()
     }
     if (attrs.text_model_prop && this.text_model_prop_ !== attrs.text_model_prop) {
       this.text_model_prop_ = attrs.text_model_prop
+      m.redraw()
     }
     if (attrs.options && this.searchState_.options !== attrs.options) {
       this.searchState_.options = attrs.options
+      m.redraw()
     }
     if (attrs.selectedStyleClass && this.selectedStyleClass_ !== attrs.selectedStyleClass) {
       this.selectedStyleClass_ = attrs.selectedStyleClass
+      m.redraw()
     }
     if (attrs.selectedStyle && this.selectedStyle_ !== attrs.selectedStyle) {
       this.selectedStyle_ = attrs.selectedStyle
+      m.redraw()
     }
     if (attrs.disabled && this.disabled_ !== attrs.disabled) {
       this.disabled_ = attrs.disabled
+      m.redraw()
     }
     if (typeof attrs.hideDropdown === 'boolean' && this.hideDropdown_ !== attrs.hideDropdown) {
       this.hideDropdown_ = attrs.hideDropdown
       if (this.hideDropdown_) { this.onCloseDropdown() }
+      m.redraw()
     }
+    this.oninput_ = attrs.oninput
+    this.onsubmit_ = attrs.onsubmit
+    this.onclick_ = attrs.onclick
+    this.onInputClick_ = attrs.onInputClick
+    this.onclear_ = attrs.onclear
+    this.onfocus_ = attrs.onfocus
+    this.customValidateFunc_ = attrs.customValidateFunc
+    this.customSearchFunc_ = attrs.customSearchFunc
   }
 
   /** Очистка model_[this.model_prop_], text_model_[this.text_model_prop_], this.searchState_ */
@@ -264,7 +283,6 @@ class SearchInput extends BasicControl {
       this.setValidClass()
       searchState.isLoading = false
     } catch (err) {
-      // TODO может обработать через ToasterMessage
       searchState.isLoading = false
       this.onCloseDropdown()
       notification.addError({ header: 'Ошибка поиска :(', body: err })
@@ -351,7 +369,6 @@ class SearchInput extends BasicControl {
           ? m('.d-flex', m('span.input-group-text', { style: 'border-radius: .25rem 0 0 .25rem;' }, this.name_))
           : null,
         m(`.flex-grow-1#search_input_dropdown-${this.uuid_}`, { style: 'border-radius: 0 .25rem .25rem 0;' }, [
-          // m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m(`input.form-control.w-100${this.isEditable_ ? '' : '.hide-caret'}#search_text_input-${this.uuid_}`, {
             type: 'text',
             value: text,
