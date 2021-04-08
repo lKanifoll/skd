@@ -32,7 +32,7 @@ uint64_t GetTickCountMs();
 uint64_t GetTimestampMs();
 std::string GetUuid();
 
-int GetDeviceAddressByString(const std::string& addr);
+int GetDeviceAddressByString(const std::string& addr, std::string channel = "");
 std::string MakeDeviceAddressString(int addr);
 
 //-------------------------------------------------------------------------------------------------

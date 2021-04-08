@@ -228,13 +228,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    const banned = !!await new Promise((resolve, reject) => {
-      this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
-        if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
-        else { resolve(res) }
+    if (event.user_uuid) {
+      const banned = !!await new Promise((resolve, reject) => {
+        this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
+          if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
+          else { resolve(res) }
+        })
       })
-    })
-    if (banned) { return { access: false, reason: 'BANNED' } }
+      if (banned) { return { access: false, reason: 'BANNED' } }
+    }
 
     // Check access point state
     switch (accessPoint.state) {

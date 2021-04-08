@@ -1,5 +1,6 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
+import notification from '../../../services/notification'
 import BasicControl from './basic-control'
 import StaffModel from '../../../models/staff'
 import CustomDropdown from '../custom-dropdown'
@@ -38,6 +39,7 @@ class SearchInput extends BasicControl {
    * @property {string} [placeholder='']                - текст, отображаемый в пустом поле ввоода
    * @property {boolean} [disabled=false]               - доступен ли input для ввода.
    * @property {boolean} [hideDropdown=false]           - не отображать dropdown
+   * @property {boolean} [isDropdownOpenByClick=false]  - открывать ли дропдаун при клике по инпуту
    *
    * @property {array} [options=[]]                     - опции, отображаемые в dropdown. Ожидается массив объектов. Свойство внутреннего объекта searchState_. Сделал доступ извне на всякий случай
    * @property {string} [optionDisplayProp='full_name'] - имя свойства объекта, принадлежащего массиву опций, по которому берется значение для отображения в dropdown
@@ -52,10 +54,12 @@ class SearchInput extends BasicControl {
    *
    * @property {function} oninput                       - колбэк события oninput, вызывается после введения нового текстаи перед поисковым запросом. Имеет параметры event и searchState_
    * @property {function} onsubmit                      - колбэк события onsubmit. Имеет единственный параметр event. Не тестировался
-   * @property {function} onclick                       - колбэк события onclick. Вызывается после присвоения новых значений. Имеет параметр event и option - объект выбаной опции из searchState_.options
+   * @property {function} onclick                       - колбэк события onclick по опции. Вызывается после присвоения новых значений. Имеет параметр event и option - объект выбаной опции из searchState_.options
+   * @property {function} onInputClick                  - колбэк события onclick по полю ввода. Вызывается после присвоения новых значений. Имеет параметры event и searchState_ - внутренний объект состояния поиска.
    * @property {function} onclear                       - колбэк события очистки значений model[model_prop], text_model[text_model_prop] и searchState_. Вызывается после очистки. Имеет параметр searchState внутренний объект состояния поиска, куда можно что-нибудь записать.
+   * @property {function} onfocus                       - колбэк события фокусировки на инпут. Имеет параметры event и searchState_ - внутренний объект состояния поиска.
    * @property {function} customValidateFunc            - колбэк для кастомизации условий присвоения и снятия css класса is-invalid. Имеет параметры input - DOM элемент инпута - и searchState_ - внутренний объект состояния поиска. В случае если customValidateFunc truthy, то условие по умолчанию (is-invalid когда текст введен, а options.length нет) не проверяется
-   * @property {function} customSearchFunc              - колбэк для кастомизации поиска. Имеет параметр searchState_ - внутренний объект состояния поиска. В случае если customValidateFunc truthy, то поиск по умолчанию не проверяется. По умолчанию StaffModel.search()
+   * @property {function} customSearchFunc              - колбэк для кастомизации поиска. Имеет параметр searchState_ - внутренний объект состояния поиска. По умолчанию StaffModel.search()
    */
   constructor(props) {
     super(props)
@@ -79,7 +83,6 @@ class SearchInput extends BasicControl {
 
     // TODO добавить поле required
     // TODO добавить флаг нескрываемой кнопки редакции текста
-    // TODO при editableTextMode = true после начала редакции текста не отображается dropdown. Хотя опции находит. При нажатии стрелки вниз dropdown появляется
     this.name_ = this.opt_.name
     this.model_ = this.opt_.model
     this.model_prop_ = this.opt_.model_prop
@@ -88,11 +91,14 @@ class SearchInput extends BasicControl {
     this.placeholder_ = this.opt_.placeholder || ''
     this.disabled_ = this.opt_.disabled || false
     this.hideDropdown_ = this.opt_.hideDropdown || false
+    this.isDropdownOpenByInputClick_ = this.opt_.isDropdownOpenByClick || false
 
     this.oninput_ = this.opt_.oninput
     this.onsubmit_ = this.opt_.onsubmit
     this.onclick_ = this.opt_.onclick
+    this.onInputClick_ = this.opt_.onInputClick
     this.onclear_ = this.opt_.onclear
+    this.onfocus_ = this.opt_.onfocus
     this.customValidateFunc_ = this.opt_.customValidateFunc
     this.customSearchFunc_ = this.opt_.customSearchFunc
 
@@ -142,6 +148,11 @@ class SearchInput extends BasicControl {
       this.onOpenDropDown()
       m.redraw()
     }
+  }
+
+  onInputClick(e) {
+    if (this.onInputClick_) { this.onInputClick_(e, this.searchState_) }
+    if (this.isDropdownOpenByInputClick_) { this.onOpenDropDown() }
   }
 
   oncreate() {
@@ -256,6 +267,7 @@ class SearchInput extends BasicControl {
       // TODO может обработать через ToasterMessage
       searchState.isLoading = false
       this.onCloseDropdown()
+      notification.addError({ header: 'Ошибка поиска :(', body: err })
     }
   }
 
@@ -307,13 +319,6 @@ class SearchInput extends BasicControl {
 
     oldState.textFull = this.text_model_[this.text_model_prop_]
     this.isEditable_ = true
-    // if (oldState.textPart) {
-    //   this.text_model_[this.text_model_prop_] = oldState.textPart
-    //   input.setRangeText(oldState.textPart, undefined, undefined, 'select')
-    //   input.select()
-    // } else {
-    //   input.select()
-    // }
     if (oldState.textPart) { this.text_model_[this.text_model_prop_] = oldState.textPart }
     input.select()
   }
@@ -357,9 +362,11 @@ class SearchInput extends BasicControl {
             style,
             disabled: this.disabled_,
             oninput: this.onInput.bind(this),
+            onclick: this.onInputClick.bind(this),
+            onfocus: e => { if (this.onfocus_) { this.onfocus_(e, this.searchState_) } }
           }),
 
-          this.showDropdown_ && m(CustomDropdown, {
+          this.showDropdown_ && m('', m(CustomDropdown, {
             id: `search_input_dropdown_menu-${this.uuid_}`,
             triggerElemId: `search_text_input-${this.uuid_}`,
             body: [
@@ -380,10 +387,11 @@ class SearchInput extends BasicControl {
                 }, m('.spinner-border.spinner-border-sm.text-primary'))
                 : null
             ],
-            cssStyle: 'min-width: 100%; border-radius: .25rem;',
+            cssClass: '.overflow-auto-y',
+            cssStyle: 'min-width: 100%; max-height: 500px; border-radius: .25rem;',
             on_close_cb: () => { this.onCloseDropdown(); m.redraw() },
             on_open_cb: () => { this.onOpenDropDown(); m.redraw() }
-          })
+          }))
         ]), // dropdown
 
         // edit buttom

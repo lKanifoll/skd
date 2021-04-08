@@ -185,9 +185,12 @@ class AccessRequestCreator {
 
     if (!buttonEvent) {
       // Access point pin code automatically
-      if (point && point.pin_code && point.pin_code === event.access_point_pin) {
-        this.log_.info(`Access point opened by it's pin code`)
-        apPinAccepted = true
+      if (point && point.pin_code && event.access_point_pin) {
+        duressPin = this.calculateDuressPin(event.access_point_pin) == point.pin_code
+        if (duressPin || point.pin_code === event.access_point_pin) {
+          this.log_.info(`Access point opened by it's pin code`)
+          apPinAccepted = true
+        }
       }
 
       if (!apPinAccepted) {
@@ -259,7 +262,7 @@ class AccessRequestCreator {
       accessRequest.user_notify = 'USER MISMATCH'
     }
 
-    if (apPinAccepted) { accessRequest.pin = 'ACCEPTED'; return accessRequest }
+    if (apPinAccepted) { accessRequest.pin = duressPin ? 'DURESS' : 'ACCEPTED'; return accessRequest }
     else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
     if (buttonEvent) { return accessRequest }
 
@@ -400,14 +403,20 @@ class AccessRequestCreator {
     return ret
   }
 
-  async getUsersUnderDuress(pin) {
-    if (!pin) { return [] }
-
+  calculateDuressPin(pin) {
     const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
     if (Number.isNaN(last)) { return [] }
     let duressPin = pin.slice(0, pin.length - 1)
     if (last === 9) { duressPin += '0' }
     else { duressPin += (last + 1).toString() }
+
+    return duressPin
+  }
+
+  async getUsersUnderDuress(pin) {
+    if (!pin) { return [] }
+
+    const duressPin = this.calculateDuressPin(pin)
 
     const ids = await new Promise((resolve, reject) => {
       this.mainDb_.lrange(`pin:${duressPin}`, 0, -1, (err, res) => {

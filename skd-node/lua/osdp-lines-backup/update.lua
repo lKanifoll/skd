@@ -13,7 +13,7 @@ local params = cjson.decode(KEYS[1])
 local key = 'osdp_lines_backup'
 local listKey = 'osdp_lines_backup_controllers'
 
-redis.call('select', 0)
+redis.call('select', 1)
 local replica = ARGV[2] == 'r'
 
 -- On replication, check which revision to take

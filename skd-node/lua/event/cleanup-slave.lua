@@ -20,10 +20,11 @@ for i, v in ipairs(events) do
 end
 
 -- Remove events from replication retry queue
-if type == 'access' then remCount = 3 else remCount = 1 end
+local remCount = 1
+if type == 'access' then remCount = 3 end
 redis.call('select', 5)
 for i, v in ipairs(events) do
-  redis.call('lrem', 'commands_queue', 1, v)
+  redis.call('lrem', 'commands_queue', remCount, v)
   redis.call('del', 'command:'..v, 'command:'..v..':receivers')
 end
 
