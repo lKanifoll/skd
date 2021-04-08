@@ -28,6 +28,7 @@ import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
 import LicensePlateRecognition from '../components/skd/license-plate-recognition'
 import Biometry from '../components/skd/biometry'
+import OsdpLinesBackup from '../components/skd/osdp-lines-backup'
 import ControllerInfo from '../components/controller/controller-info'
 import ControllerNetwork from '../components/controller/controller-network'
 import ControllerDateTime from '../components/controller/controller-date-time'
@@ -144,6 +145,7 @@ const roleMenu = {
       submenu: [
         { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
         { path: 'device_list', name: 'Карта устройств', component: DeviceList },
+        { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
