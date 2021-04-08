@@ -56,6 +56,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
             if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) {
               res.access_multiplicity = 1
             }
+            res.pin_code_additional_privilege = Number.parseInt(res.pin_code_additional_privilege, 10)
+            if (Number.isNaN(res.pin_code_additional_privilege) || res.pin_code_additional_privilege < 0) {
+              res.pin_code_additional_privilege = 0
+            }
           }
           resolve(res)
         }
@@ -156,6 +160,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise<boolean>}             yes or no
    */
   async checkTmpAccess(user, accessPoint) {
+    this.log_.verbose(`Checking tmp access of ${user} through ${accessPoint}`)
+
     const zone = FixedOffsetZone.instance(process.env.TZ_OFFSET)
     const dt = DateTime.local().setZone(zone)
     const date = dt.toFormat('dd.MM.yyyy')
@@ -222,13 +228,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    const banned = !!await new Promise((resolve, reject) => {
-      this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
-        if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
-        else { resolve(res) }
+    if (event.user_uuid) {
+      const banned = !!await new Promise((resolve, reject) => {
+        this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
+          if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
+          else { resolve(res) }
+        })
       })
-    })
-    if (banned) { return { access: false, reason: 'BANNED' } }
+      if (banned) { return { access: false, reason: 'BANNED' } }
+    }
 
     // Check access point state
     switch (accessPoint.state) {
@@ -353,9 +361,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
 
-      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
+      let cardPrivilege = event.card_privilege
+      if (event.pin) { cardPrivilege += accessPoint.pin_code_additional_privilege }
+
+      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
           && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
-        this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
+        this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) + pin (${accessPoint.pin_code_additional_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
     }
@@ -396,13 +407,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (!hasTmpAccess) { return { access: false, reason: 'NOT IN PROFILE' } }
     }
 
-    const scheduleUuid = profilePoints[event.access_point_uuid]
-    if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
-      this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
-      const inSchedule = await this.checkInSchedule(scheduleUuid)
-      if (!inSchedule) {
-        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
+    if (profilePoints) {
+      const scheduleUuid = profilePoints[event.access_point_uuid]
+      if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
+        this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
+        const inSchedule = await this.checkInSchedule(scheduleUuid)
+        if (!inSchedule) {
+          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+          if (!hasTmpAccess) { return { access: false, reason: 'NOT IN SCHEDULE' } }
+        }
       }
     }
 

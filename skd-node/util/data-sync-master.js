@@ -354,6 +354,7 @@ class DataSyncMaster {
         if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }
       })
       .catch(err => {
+        --this.packetIdx_
         this.lastError_ = `Error reading "${this.Model_.TYPE}" models list: ${err.message}`
         log.error(this.lastError_)
         this.stop()
@@ -384,12 +385,12 @@ class DataSyncMaster {
    */
   sendNextEventsChunk() {
     const list = this.models_.slice(this.nextIdx_, this.nextIdx_ + OBJECTS_IN_ONE_SEND)
-    log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)}`)
+    log.debug(`Sending ${list.length} ${this.Model_.TYPE} events of ${Math.round(this.models_.length - this.nextIdx_)} in packet ${this.packetIdx_}`)
     this.Model_.readList(list)
       .then(models => {
         this.nextIdx_ += list.length
         const data = models.map(model => model.json())
-        this.sendSyncPacket({ data_type: this.Model_.TYPE, data })
+        this.sendSyncPacket({ data_type: this.Model_.TYPE, data }, true)
 
         this.sentCount_ += models.length
         if (this.sentCount_ > this.objectsCount_) { this.sentCount_ = this.objectsCount_ }

@@ -41,14 +41,14 @@ for i = 1, eventsCount, 2 do
 end
 
 -- Remove events from replication retry queue
-local remCount = 1
-if master == 'access' then remCount = 3 else remCount = 1 end
-redis.call('select', 5)
-for i = 1, eventsCount, 2 do
-  redis.call('lrem', 'commands_queue', remCount, events[i])
-  redis.call('del', 'command:'..events[i], 'command:'..events[i]..':receivers')
-end
-redis.call('select', 2)
+-- local remCount = 1
+-- if master == 'access' then remCount = 3 else remCount = 1 end
+-- redis.call('select', 5)
+-- for i = 1, eventsCount, 2 do
+--   redis.call('lrem', 'commands_queue', remCount, events[i])
+--   redis.call('del', 'command:'..events[i], 'command:'..events[i]..':receivers')
+-- end
+-- redis.call('select', 2)
 
 deleted = deleted + eventsCount/2
 
@@ -60,13 +60,13 @@ for i, v in ipairs(events) do
 end
 
 -- Remove events from replication retry queue
-if slave1 == 'access' then remCount = 3 else remCount = 1 end
-redis.call('select', 5)
-for i, v in ipairs(events) do
-  redis.call('lrem', 'commands_queue', remCount, v)
-  redis.call('del', 'command:'..v, 'command:'..v..':receivers')
-end
-redis.call('select', 2)
+-- if slave1 == 'access' then remCount = 3 else remCount = 1 end
+-- redis.call('select', 5)
+-- for i, v in ipairs(events) do
+--   redis.call('lrem', 'commands_queue', remCount, v)
+--   redis.call('del', 'command:'..v, 'command:'..v..':receivers')
+-- end
+-- redis.call('select', 2)
 
 deleted = deleted + #events
 
@@ -78,13 +78,13 @@ for i, v in ipairs(events) do
 end
 
 -- Remove events from replication retry queue
-if slave2 == 'access' then remCount = 3 else remCount = 1 end
-redis.call('select', 5)
-for i, v in ipairs(events) do
-  redis.call('lrem', 'commands_queue', remCount, v)
-  redis.call('del', 'command:'..v, 'command:'..v..':receivers')
-end
-redis.call('select', 2)
+-- if slave2 == 'access' then remCount = 3 else remCount = 1 end
+-- redis.call('select', 5)
+-- for i, v in ipairs(events) do
+--   redis.call('lrem', 'commands_queue', remCount, v)
+--   redis.call('del', 'command:'..v, 'command:'..v..':receivers')
+-- end
+-- redis.call('select', 2)
 deleted = deleted + #events
 
 if #events == count then

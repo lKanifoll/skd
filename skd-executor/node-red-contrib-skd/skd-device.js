@@ -14,15 +14,31 @@ class DeviceResolver  {
    * @param  {string} devAddr    - device address on controller
    * @return {Promise<string>}            device uuid
    */
-  findDeviceByAddr(controller, devAddr) {
+  async findDeviceByAddr(controller, devAddr) {
+    let realController = controller
+    let realDevAddr = devAddr
+
+    // Check if we backuping another controller
+    let [, line, addr] = devAddr.split('/')
+    await new Promise((resolve, reject) => {
+      this.db_.hgetall(`osdp_lines_backup:${controller}:line_${line}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting osdp lines backup config: ${err}`)); return }
+        if (res) {
+          realController = res.controller
+          realDevAddr = `/${res.line}/${addr}`
+        }
+        resolve()
+      })
+    })
+
     return new Promise((resolve, reject) => {
-      this.db_.get(`device_search:${controller}:${devAddr}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
+      this.db_.get(`device_search:${realController}:${realDevAddr}`, (err, res) => {
+        if (err) { reject(new Error(`Error getting device ${realController}:${realDevAddr}: ${err}`)); return }
 
         if (res) {
           resolve(res)
         } else {
-          this.log_.warn(`Device ${controller}:${devAddr} was not found in db!`)
+          this.log_.warn(`Device ${realController}:${realDevAddr} was not found in db!`)
           resolve(null)
         }
       })

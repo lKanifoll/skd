@@ -199,6 +199,37 @@
       ]
     },
     {
+      "oui": "00:17:FC",
+      "name": "SUPREMA",
+      "devices": [
+        {
+          "hw_uuid": "d6bed7c0-57f5-41c0-b095-ac165f5307ad",
+          "model": 22,
+          "version": 49,
+          "name": "XPass D2",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              },
+              {
+                "address": "/link",
+                "type": "link",
+                "name": "Link"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "oui": "40:F4:13",
       "name": "RUBEZH",
       "devices": [
