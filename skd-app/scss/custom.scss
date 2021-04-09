@@ -5,11 +5,18 @@
 @import '_mixin_component';
 @import '_skd-directories';
 @import '_list-group';
+@import '_widget';
 @import '_dropdown';
 
 .label-xxl {
   @include media((
     width: (all: 100%, xxl: auto)
+  ));
+}
+
+.d-xxl-none {
+  @include media((
+    display: (all: block, xxl: none)
   ));
 }
 
@@ -136,7 +143,7 @@
   }
 }
 
-.list-group {
+.list-group.list-group-inside-row {
   .row {
     margin: -.75rem -1.25rem;
 
