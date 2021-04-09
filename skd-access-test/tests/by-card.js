@@ -4,10 +4,14 @@ const path = require('path')
 const SkdFiller = require(path.join(__dirname, '../utils/skd-filler'))
 const chai = require('chai')
 const mqtt = require('mqtt')
+const intel = require('intel')
 const should = chai.should()
+const DbUtils = require(path.join(__dirname, '../utils/db-utils'))
 
 chai.use(require('chai-http'))
+const log = intel.getLogger('ACCESS_TEST.BY_CARD')
 const db = redis.createClient(config.redis_main)
+db.on('error', err => log.error(`Redis error: ${err}`))
 
 const readerEvent = {
   type: 'CARD READ',
@@ -19,7 +23,6 @@ const readerEvent = {
 function connectToMqtt(topics) {
   return new Promise(resolve => {
     const client = mqtt.connect(config.mqtt_server)
-    client.on('error', err => console.error(`MQTT error: ${err.message}`))
     client.on('connect', () => {
       if (topics && topics.length) {
         client.subscribe(topics, { qos: 2 }, () => resolve(client))
@@ -30,39 +33,18 @@ function connectToMqtt(topics) {
   })
 }
 
-function getUser() {
-  return new Promise((resolve, reject) => {
-    db.hgetall('auth_user:admin', (err, res) => {
-      if (err) { reject(new Error(`Error reading admin user: ${err}`)) }
-      else { resolve(res) }
-    })
-  })
-}
-
-function setUser(user) {
-  return new Promise((resolve, reject) => {
-    const multi = db.multi()
-
-    multi.rpush('auth_users_all', user.login)
-    multi.hmset(`auth_user:${user.login}`, user)
-
-    multi.exec(err => {
-      if (err) { reject(new Error(`Error writing ${user.login}: ${err}`)) }
-      else { resolve() }
-    })
-  })
-}
-
 describe('access by card', () => {
   before(async () => {
-    const admin = await getUser()
+    DbUtils.setupDb()
+
+    const admin = await DbUtils.readUser('admin')
 
     await new Promise((resolve, reject) => db.flushall(err => {
       if (err) { reject(new Error(`Error flushing db: ${err}`)) }
       else { resolve() }
     }))
 
-    await setUser(admin)
+    await DbUtils.writeUser(admin)
 
     // Authorize
     await SkdFiller.setupToken()
@@ -131,9 +113,10 @@ describe('access by card', () => {
   })
 
   after(async () => {
-    const admin = await getUser()
+    const admin = await DbUtils.readUser('admin')
     await new Promise(resolve => db.flushall(resolve))
-    await setUser(admin)
+    await DbUtils.writeUser(admin)
+    DbUtils.releaseDb()
     db.quit()
   })
 })
