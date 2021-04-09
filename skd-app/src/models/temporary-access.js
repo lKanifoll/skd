@@ -1,3 +1,9 @@
+/**
+ * TemporaryAccessModel model module
+ * @module models/temporary-access
+ * @see TemporaryAccessModel
+ */
+
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import BasicModel from './basic-model'
