@@ -13,7 +13,7 @@ class SkdFiller {
     TOKEN = JSON.parse(data).token
   }
 
-  static async generateCard(options) {
+  static async generateCard(options = {}) {
     const card = {
       code: '12345',
       privilege: 1,
@@ -27,7 +27,7 @@ class SkdFiller {
     return card
   }
 
-  static async generateEmployee(options) {
+  static async generateEmployee(options = {}) {
     const empl = {
       uuid: genUuid(),
       surname: 'Testsurname',
@@ -45,7 +45,7 @@ class SkdFiller {
     return empl
   }
 
-  static async generateSingleAccessPoint(options) {
+  static async generateSingleAccessPoint(options = {}) {
     const point = {
       uuid: genUuid(),
       type: 'single',
@@ -67,7 +67,7 @@ class SkdFiller {
     return point
   }
 
-  static async generateReader() {
+  static async generateAccessModule(options = {}) {
     const device = {
       uuid: genUuid(),
       controller: config.serial,
@@ -86,7 +86,8 @@ class SkdFiller {
         address: '/reader/1',
         baudrate: 115200,
         access_point: ''
-      }]
+      }],
+      ...options
     }
 
     await DbUtils.writeDevice(device)
@@ -94,14 +95,12 @@ class SkdFiller {
     return device
   }
 
-  static async generateAccessProfile(points) {
+  static async generateAccessProfile(options = {}) {
     const profile = {
       uuid: genUuid(),
       name: 'Test profile',
-      access_points: points.map(point => ({
-        uuid: point,
-        schedule_uuid: ''
-      }))
+      access_points: [],
+      ...options
     }
 
     await this.postObject('access_profiles', profile)
