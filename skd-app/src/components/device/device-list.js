@@ -583,12 +583,7 @@ export default class DeviceList {
 
           line.devices.map(device => this.createDeviceRow(device)),
 
-          m('li.list-group-item.d-flex.border-0', [
-            (i !== devicesByLines.length - 1)
-            && m('', [
-              m('.pb-2',)
-            ]),
-          ])
+          m('li.list-group-item.d-flex.border-0', []) // empty space
         ]
       }),
 
