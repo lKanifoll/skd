@@ -510,7 +510,7 @@ export default class DeviceList {
       style: 'cursor: pointer',
       onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
     }, [
-      m('.col-1.', device.address),
+      m('.col-1.', device.address[3] || ''),
       m('.col-5', device.name),
       m('.col-4', device.vendor),
       m('.col-1',
@@ -560,7 +560,7 @@ export default class DeviceList {
         'li.list-group-item.d-flex.text-center.font-weight-bold.text-nowrap.border-secondary.pt-0',
         { onclick: () => { this.selectedDevice_ = null } },
         [
-          m('.col-1', 'Адрес'),
+          m('.col-1', 'Адрес на линии'),
           m('.col-5', 'Описание'),
           m('.col-4', 'Модель'),
           m('.col-1', 'Состояние'),
