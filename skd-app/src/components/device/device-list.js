@@ -574,7 +574,7 @@ export default class DeviceList {
         if (backupedCtrl) { backupedLine = backupedCtrl[`line${line.lineName}`] }
 
         return [
-          m('li.d-flex.align-items-center.ml-2.mt-3', [
+          m('li.d-flex.align-items-center.border-bottom.pb-3.ml-2.mt-3', [
             m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
 
             backupedCtrl && backupedLine
@@ -583,7 +583,7 @@ export default class DeviceList {
 
           line.devices.map(device => this.createDeviceRow(device)),
 
-          m('li.list-group-item.d-flex', [
+          m('li.list-group-item.d-flex.border-0', [
             (i !== devicesByLines.length - 1)
             && m('', [
               m('.pb-2',)
