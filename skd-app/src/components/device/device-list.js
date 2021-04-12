@@ -88,7 +88,7 @@ export default class DeviceList {
             if (!value) { value = {} }
 
             value[`line${model.line_2.line}`] = { backupController: model.controller, backupLine: 2 }
-            this.mBackupedControllers_.set(model.line_1.controller, value)
+            this.mBackupedControllers_.set(model.line_2.controller, value)
           }
         })
         this.loading_ = false
@@ -555,7 +555,7 @@ export default class DeviceList {
 
     const backupModel = this.mBackupModels_.get(controller)
 
-    return m('ul.list-group.list-group-flush.pb-0.mb-4', [
+    return m('ul.list-group.list-group-flush.pb-0', [
       m(
         'li.list-group-item.d-flex.text-center.font-weight-bold.text-nowrap.border-secondary.pt-0',
         { onclick: () => { this.selectedDevice_ = null } },
@@ -578,7 +578,7 @@ export default class DeviceList {
             m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
 
             backupedCtrl && backupedLine
-              && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController}`),
+              && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
           ]),
 
           line.devices.map(device => this.createDeviceRow(device)),
@@ -593,18 +593,18 @@ export default class DeviceList {
       }),
 
       backupModel
-        && m('li.list-group-item.d-flex', [
+        && m('li.list-group-item.d-flex.pl-0', [
           backupModel.line_1
-            && m('li.d-flex.align-items-baseline.ml-2.mt-3', [
-              m('h5.mr-3', 'Линия 1'),
-              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_1.controller}`),
+            && m('li.d-flex.align-items-center.ml-2.mt-3', [
+              m('h5.mb-0.mr-3', 'Линия 1'),
+              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_1.controller} (линию ${backupModel.line_1.line})`),
             ]),
           // backupModel.line_1 && backupModel.line_2
           //   && m('', m('.pb-2',)),
           backupModel.line_2
-            && m('li.d-flex.align-items-baseline.ml-2.mt-3', [
-              m('h5.mr-3', 'Линия 2'),
-              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_2.controller}`),
+            && m('li.d-flex.align-items-center.ml-2.mt-3', [
+              m('h5.mb-0.mr-3', 'Линия 2'),
+              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_2.controller} (линию ${backupModel.line_2.line})`),
             ]),
         ])
     ])
