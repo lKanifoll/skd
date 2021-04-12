@@ -568,7 +568,7 @@ export default class DeviceList {
         ]
       ), // header
 
-      ...devicesByLines.map((line, i) => {
+      ...devicesByLines.map(line => {
         const backupedCtrl = this.mBackupedControllers_.get(controller)
         let backupedLine = {}
         if (backupedCtrl) { backupedLine = backupedCtrl[`line${line.lineName}`] }
