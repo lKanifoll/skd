@@ -111,7 +111,7 @@ export default class ControllerOsdpUpdate {
   }
 
   view() {
-    return m('.col-11', [
+    return m('.row', m('.col-lg-11', [
       m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
         m('span.h1.flex-grow-1', 'Обновление OSDP устройств'),
       ]),
@@ -226,6 +226,6 @@ export default class ControllerOsdpUpdate {
           ])
           : 'Установить обновление'
       ])
-    ])
+    ]))
   }
 }

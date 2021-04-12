@@ -87,7 +87,7 @@ export default class ControllerSystemLog {
   }
 
   view() {
-    return m('.col-12#system_log', [
+    return m('.row', m('.col-12#system_log', [
       m('#system_log_status'),
       m('nav.navbar.sticky-top.bg-light.shadow-sm', [
         m('.form-row', [
@@ -130,6 +130,6 @@ export default class ControllerSystemLog {
         ])
       ]),
       this.listening_ ? m('#confirm_leave', { style: 'display: none' }) : m('')
-    ]) // system_log
+    ])) // system_log
   }
 }

@@ -147,42 +147,47 @@ export default class SkdNotifications {
 
       m(`ul.list-group.collapse#${notification.uuid}`, [
       // Added
-        notification.subdevices.map(sub => m('li.list-group-item.text-left.form-inline', [
-          m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => notification.removeSubdevice(sub) }, m('i.fas.fa-trash-alt')),
-          sub.name ? `${sub.device.name} -> ${sub.name}` : sub
-        ])),
+        notification.subdevices.map(sub => m('li.list-group-item',
+          m('.row.align-items-center', [
+            m('.col-auto', m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => notification.removeSubdevice(sub) }, m('i.fas.fa-trash-alt'))),
+            m('.col.text-left', sub.name ? `${sub.device.name} -> ${sub.name}` : sub)
+          ]))),
 
         // Add new
-        m('li.list-group-item.form-inline.text-left', [
-          m('button.btn.btn-outline-success.mr-2', {
-            type: 'button',
-            onclick: this.onAddDevice.bind(this, notification),
-            disabled: !notification.subdevice
-          }, m('i.fas.fa-plus')),
-          m('select.custom-select.mr-1', {
-            value: notification.controller,
-            onchange: m.withAttr('value', value => { notification.controller = value })
-          }, [
-            notification.controller ? null : m('option', { value: '', selected: !notification.controller }, 'Выберите контроллер'),
-            this.controllers_.map(ctl => m('option', { value: ctl, key: ctl, selected: notification.controller === ctl }, ctl))
-          ]),
-
-          notification.controller
-            ? m('select.custom-select', {
-              value: notification.subdevice ? notification.subdevice.id : '',
-              onchange: m.withAttr('value', value => {
-                notification.subdevice = this.mCtlDevices_.get(notification.controller).find(sub => sub.id === value)
-              })
-            }, [
-              notification.subdevice ? null : m('option', { value: '', selected: !notification.subdevice }, 'Выберите датчик'),
-              this.mCtlDevices_.get(notification.controller).filter(sub => !sub.notification).map(sub => m('option', {
-                value: sub.id,
-                key: sub.id,
-                selected: sub.id === notification.subdevice
-              }, `${sub.device.name} -> ${sub.name}`))
-            ])
-            : null
-        ]) // .form-inline
+        m('li.list-group-item.text-left', [
+          m('.form-row', [
+            m('.col-auto',
+              m('button.btn.btn-outline-success.mr-2', {
+                type: 'button',
+                onclick: this.onAddDevice.bind(this, notification),
+                disabled: !notification.subdevice
+              }, m('i.fas.fa-plus'))),
+            m('.col',
+              m('select.custom-select.mr-1', {
+                value: notification.controller,
+                onchange: m.withAttr('value', value => { notification.controller = value })
+              }, [
+                notification.controller ? null : m('option', { value: '', selected: !notification.controller }, 'Выберите контроллер'),
+                this.controllers_.map(ctl => m('option', { value: ctl, key: ctl, selected: notification.controller === ctl }, ctl))
+              ])),
+            m('.col',
+              notification.controller
+                ? m('select.custom-select', {
+                  value: notification.subdevice ? notification.subdevice.id : '',
+                  onchange: m.withAttr('value', value => {
+                    notification.subdevice = this.mCtlDevices_.get(notification.controller).find(sub => sub.id === value)
+                  })
+                }, [
+                  notification.subdevice ? null : m('option', { value: '', selected: !notification.subdevice }, 'Выберите датчик'),
+                  this.mCtlDevices_.get(notification.controller).filter(sub => !sub.notification).map(sub => m('option', {
+                    value: sub.id,
+                    key: sub.id,
+                    selected: sub.id === notification.subdevice
+                  }, `${sub.device.name} -> ${sub.name}`))
+                ])
+                : null),
+          ]) // .form-row
+        ])
       ]) // collapse
 
     ]) // return
@@ -296,10 +301,10 @@ export default class SkdNotifications {
 
       // Notifications list
       m('.row', [
-        this.notifications_.map(notification => m('.col-auto', { key: notification.uuid }, [
+        m('.col-xl-6', this.createNotificationForm(this.newNotification_)),
+        this.notifications_.map(notification => m('.col-xl-6', { key: notification.uuid }, [
           this.createNotificationForm(notification)
-        ])),
-        m('.col-auto', this.createNotificationForm(this.newNotification_))
+        ]))
       ]) // ul
     ])
   }

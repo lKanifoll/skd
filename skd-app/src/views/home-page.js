@@ -18,10 +18,10 @@ export default class HomePageView {
       m(Navigation),
       m('.container-fluid.pt-3', [
         m('.row', [
-          m('.col-md-2.mb-2', [
+          m('.col-sm-4.col-lg-3.col-xl-auto', [
             m('.card.shadow.mb-4', [
               m('.card-header', m('h5', 'Быстрый доступ')),
-              m('.list-group', [
+              m('.list-group.list-group-flush', [
                 new RoleManage().getSubMenu('home-page').map(point => (m('a.list-group-item.list-group-item-action', {
                   href: point.path,
                   oncreate: m.route.link
@@ -32,7 +32,7 @@ export default class HomePageView {
             ]),
             m('canvas.shadow#qr_canvas.mb-2')
           ]),
-          m('.col-md-10', m(HomePage))
+          m('.col-sm-8.col-lg-9.col-xl', m(HomePage))
         ])
       ]) // Home page container
     ])

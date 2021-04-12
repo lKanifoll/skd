@@ -92,7 +92,7 @@ export default class SystemOsdp {
   }
 
   view() {
-    return m('.col-11.col-xl-6#system_osdp_config', [
+    return m('.row', m('.col-11.col-xl-6#system_osdp_config', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
         m('span.h1.flex-grow-1', 'Конфигурация OSDP'),
         m('.d-flex.align-items-center', [
@@ -212,6 +212,6 @@ export default class SystemOsdp {
           ])
         ])
       ]) // card
-    ])
+    ]))
   }
 }
