@@ -574,7 +574,7 @@ export default class DeviceList {
         if (backupedCtrl) { backupedLine = backupedCtrl[`line${line.lineName}`] }
 
         return [
-          m('li.d-flex.align-items-center.border-bottom.pb-3.ml-2.mt-3', [
+          m('li.d-flex.align-items-center.border-bottom.pb-3.pl-2.mt-3', [
             m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
 
             backupedCtrl && backupedLine
