@@ -1,13 +1,14 @@
 const config = require('config')
 const redis = require('redis')
 const path = require('path')
-const SkdFiller = require(path.join(__dirname, '../utils/skd-filler'))
 const chai = require('chai')
 const intel = require('intel')
-const should = chai.should()
+const SkdFiller = require(path.join(__dirname, '../utils/skd-filler'))
 const DbUtils = require(path.join(__dirname, '../utils/db-utils'))
 const MqttUtils = require(path.join(__dirname, '../utils/mqtt-utils'))
 const CheckUtils = require(path.join(__dirname, '../utils/check-utils'))
+
+const should = chai.should()
 
 chai.use(require('chai-http'))
 const log = intel.getLogger('ACCESS_TEST.BY_CARD')
@@ -17,6 +18,7 @@ db.on('error', err => log.error(`Redis error: ${err}`))
 let client = null
 
 const readerEvent = {
+  timestamp: Date.now(),
   type: 'CARD READ',
   data: '',
   device_addr: '',
@@ -43,24 +45,33 @@ describe('access by card', () => {
     await SkdFiller.setupToken()
 
     // Access
-    const reader = await SkdFiller.generateReader()
-    const point = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${reader.uuid}:${reader.subdevices[0].address}` })
-    const profile = await SkdFiller.generateAccessProfile([point.uuid])
+    const module = await SkdFiller.generateAccessModule()
+    const point = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${module.uuid}:${module.subdevices[0].address}` })
+    const personalPoint = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${module.uuid}:${module.subdevices[1].address}` })
+    const profile = await SkdFiller.generateAccessProfile({ access_points: [{ uuid: point.uuid, schedule_uuid: '' }] })
+    const noPointProfile = await SkdFiller.generateAccessProfile()
 
     // User
     const card = await SkdFiller.generateCard({ code: '111111', privilege: 1 })
     const lowCard = await SkdFiller.generateCard({ code: '222222', privilege: 0 })
+    const noPointCard = await SkdFiller.generateCard({ code: '333333', privilege: 1 })
+    const personalCard = await SkdFiller.generateCard({ code: '444444', privilege: 0 })
     const employee = await SkdFiller.generateEmployee({ cards: [card.code, lowCard.code], access_profile: profile.uuid })
+    const noPointEmployee = await SkdFiller.generateEmployee({ cards: [noPointCard.code], access_profile: noPointProfile.uuid })
+    const personalPointEmployee = await SkdFiller.generateEmployee({ cards: [personalCard.code], access_point: personalPoint.uuid, access_profile: profile.uuid })
 
+    testData.access_module = module
     testData.profile = profile
+    testData.no_point_profile = noPointProfile
     testData.card = card
-    testData.lowCard = lowCard
+    testData.low_card = lowCard
+    testData.no_point_card = noPointCard
     testData.employee = employee
-
-    // Setup event
-    readerEvent.data = card.code
-    readerEvent.device_addr = reader.address
-    readerEvent.subdev_addr = reader.subdevices[0].address
+    testData.no_point_employee = noPointEmployee
+    testData.access_point = point
+    testData.personal_point = personalPoint
+    testData.personal_card = personalCard
+    testData.personal_point_employee = personalPointEmployee
 
     // Mqtt connection
     client = await MqttUtils.connectToMqtt(['/+/commands/access'])
@@ -68,14 +79,37 @@ describe('access by card', () => {
 
   it('should grand access to employee by card with good access profile', () => {
     return new Promise((resolve, reject) => {
-      readerEvent.data = testData.card.code
       readerEvent.timestamp = Date.now()
+      readerEvent.data = testData.card.code
+      readerEvent.device_addr = testData.access_module.address
+      readerEvent.subdev_addr = testData.access_module.subdevices[0].address
 
       const props = {
         type: 'ALLOWED',
         reason: 'ACCESS PROFILE',
         user_uuid: testData.employee.uuid,
-        card_code: testData.card.code
+        card_code: testData.card.code,
+        access_point_uuid: testData.access_point.uuid,
+      }
+
+      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
+    })
+  })
+
+  it('should grand access to employee by card through personal access point', () => {
+    return new Promise((resolve, reject) => {
+      readerEvent.timestamp = Date.now()
+      readerEvent.data = testData.personal_card.code
+      readerEvent.device_addr = testData.access_module.address
+      readerEvent.subdev_addr = testData.access_module.subdevices[1].address
+
+      const props = {
+        type: 'ALLOWED',
+        reason: 'ACCESS POINT',
+        user_uuid: testData.personal_point_employee.uuid,
+        card_code: testData.personal_card.code,
+        access_point_uuid: testData.personal_point_employee.access_point
       }
 
       CheckUtils.makeAccessHandler(client, props, resolve, reject)
@@ -87,12 +121,15 @@ describe('access by card', () => {
     return new Promise((resolve, reject) => {
       readerEvent.timestamp = Date.now()
       readerEvent.data = '331122'
+      readerEvent.device_addr = testData.access_module.address
+      readerEvent.subdev_addr = testData.access_module.subdevices[0].address
 
       const props = {
         type: 'FORBIDDEN',
         reason: 'UNKNOWN CARD',
         user_uuid: '',
-        card_code: readerEvent.data
+        card_code: readerEvent.data,
+        access_point_uuid: testData.access_point.uuid,
       }
 
       CheckUtils.makeAccessHandler(client, props, resolve, reject)
@@ -103,13 +140,36 @@ describe('access by card', () => {
   it('should not grand access for user with good access profile but with low card privilege', () => {
     return new Promise((resolve, reject) => {
       readerEvent.timestamp = Date.now()
-      readerEvent.data = testData.lowCard.code
+      readerEvent.data = testData.low_card.code
+      readerEvent.device_addr = testData.access_module.address
+      readerEvent.subdev_addr = testData.access_module.subdevices[0].address
 
       const props = {
         type: 'FORBIDDEN',
         reason: 'LOW CARD PRIVILEGE',
         user_uuid: testData.employee.uuid,
-        card_code: testData.lowCard.code
+        card_code: testData.low_card.code,
+        access_point_uuid: testData.access_point.uuid,
+      }
+
+      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
+    })
+  })
+
+  it('should not grand access for user without access point in profile', () => {
+    return new Promise((resolve, reject) => {
+      readerEvent.timestamp = Date.now()
+      readerEvent.data = testData.no_point_card.code
+      readerEvent.device_addr = testData.access_module.address
+      readerEvent.subdev_addr = testData.access_module.subdevices[0].address
+
+      const props = {
+        type: 'FORBIDDEN',
+        reason: 'NOT IN PROFILE',
+        user_uuid: testData.no_point_employee.uuid,
+        card_code: testData.no_point_card.code,
+        access_point_uuid: testData.access_point.uuid
       }
 
       CheckUtils.makeAccessHandler(client, props, resolve, reject)
