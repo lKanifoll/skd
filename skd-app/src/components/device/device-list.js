@@ -510,7 +510,7 @@ export default class DeviceList {
       style: 'cursor: pointer',
       onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
     }, [
-      m('.col-1.', device.address[3] || ''),
+      m('.col-1.', device.address.substring(3) || ''),
       m('.col-5', device.name),
       m('.col-4', device.vendor),
       m('.col-1',
