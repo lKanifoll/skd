@@ -772,3 +772,9 @@
     width: 400px;
   }
 }
+
+#device_list_container {
+  .custom-hover:hover {
+    background-color: rgba(0,0,0,0.075);
+  }
+}
