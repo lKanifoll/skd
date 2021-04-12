@@ -426,7 +426,7 @@ class Biometry extends BasicComponent {
   componentView() {
     return [
       this.createHeader(),
-      m('.col-11', [
+      m('.row', m('.col-xl-10', [
         m('.row', [
           this.cardsOrder_.map(cardUuid => {
             const cardState = this.cardsState_[cardUuid]
@@ -465,7 +465,7 @@ class Biometry extends BasicComponent {
             })
           ),
         ]),
-      ]),
+      ])),
       this.createDialog()
     ]
   }

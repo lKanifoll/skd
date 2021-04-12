@@ -1,6 +1,8 @@
 const config = require('config')
 const http = config.https ? require('https') : require('http')
 const { v1: genUuid } = require('uuid')
+const path = require('path')
+const DbUtils = require(path.join(__dirname, 'db-utils'))
 
 let TOKEN = ''
 
@@ -11,12 +13,13 @@ class SkdFiller {
     TOKEN = JSON.parse(data).token
   }
 
-  static async generateCard() {
+  static async generateCard(options) {
     const card = {
       code: '12345',
       privilege: 1,
       disposable: false,
-      expire: Date.now() + 1000000
+      expire: Date.now() + 1000000,
+      ...options
     }
 
     await this.postObject('cards', card)
@@ -24,16 +27,17 @@ class SkdFiller {
     return card
   }
 
-  static async generateEmployee(cards = [], profile) {
+  static async generateEmployee(options) {
     const empl = {
       uuid: genUuid(),
       surname: 'Testsurname',
       name: 'Testname',
       second_name: 'Testsecondname',
-      access_profile: profile,
+      access_profile: '',
       access_point: '',
       pin: '',
-      cards
+      cards: [],
+      ...options
     }
 
     await this.postObject('staff', empl)
@@ -41,7 +45,7 @@ class SkdFiller {
     return empl
   }
 
-  static async generateAccessPoint(reader) {
+  static async generateSingleAccessPoint(options) {
     const point = {
       uuid: genUuid(),
       type: 'single',
@@ -49,12 +53,13 @@ class SkdFiller {
       state: 'NORMAL',
       privilege: 1,
       remote_button: '',
-      reader,
+      reader: '',
       button: '',
       terra: '',
       lock: '',
       open_sensor: '',
-      identification_method: 'card'
+      identification_method: 'card',
+      ...options
     }
 
     await this.postObject('access_points/single', point)
@@ -62,41 +67,29 @@ class SkdFiller {
     return point
   }
 
-  static async generateReader(db) {
+  static async generateReader() {
     const device = {
       uuid: genUuid(),
       controller: config.serial,
       address: '/1/1',
-      name: 'Test reader',
+      name: 'Test access module',
       vendor: 'Test',
       baudrate: 115200,
       subdevices: [{
         type: 'reader',
-        name: 'Test reader',
+        name: 'Test reader 0',
         address: '/reader/0',
+        access_point: ''
+      }, {
+        type: 'reader',
+        name: 'Test reader 1',
+        address: '/reader/1',
+        baudrate: 115200,
         access_point: ''
       }]
     }
 
-    await new Promise((resolve, reject) => {
-      const dev = { ...device }
-      const subs = dev.subdevices
-      delete dev.subdevices
-      const multi = db.multi()
-
-      multi.select(1)
-      multi.hmset(`device:${dev.uuid}`, dev)
-      multi.set(`device_search:${config.serial}:${dev.address}`, dev.uuid)
-      subs.forEach(sub => {
-        multi.hmset(`device_subdev:${dev.uuid}:${sub.address}`, sub)
-      })
-      multi.select(0)
-
-      multi.exec((err, res) => {
-        if (err) { reject(`Error recording device to db: ${err.message}`) }
-        else (resolve())
-      })
-    })
+    await DbUtils.writeDevice(device)
 
     return device
   }

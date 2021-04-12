@@ -561,7 +561,7 @@ class CardImport extends BasicComponent {
   }
 
   createDefaultParamsCard_() {
-    return m('.col-lg-6 ', [
+    return m('.col-xl-6.mb-3.mb-xl-0', [
       m('.card.shadow', [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
           m('.mb-2', [
@@ -627,8 +627,8 @@ class CardImport extends BasicComponent {
   }
 
   createAccordanceParamsCard_() {
-    return m('.col-lg-6', [
-      m('.card.shadow', { style: 'max-width: 640px' }, [
+    return m('.col-xl-6', [
+      m('.card.shadow', [
         m('.form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
 
           // Parameters accordance
@@ -809,10 +809,10 @@ class CardImport extends BasicComponent {
       // end of header
 
       // body
-      m('.row', [
+      m('.row', m('.col-xl-11', m('.row', [
         this.createDefaultParamsCard_(),
         this.format_ !== 'JSON' ? this.createAccordanceParamsCard_() : null,
-      ]),
+      ]))),
       m(
         LogAccordion,
         {
@@ -834,7 +834,7 @@ class CardImport extends BasicComponent {
       ),
 
       // footer
-      m('.sticky-bottom.sticky-with-border.mt-2', [
+      m('.sticky-bottom.sticky-with-border.mt-2', { style: 'z-index: 1' }, [
         m('.card.shadow', [
           m('form.card-body', [
             this.createProcessPanel_(),

@@ -67,7 +67,7 @@ export default class ControllerLicence extends BasicComponent {
   }
 
   componentView() {
-    return m('.col-11.col-xl-6', [
+    return m('.row', m('.col-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
         m('span.h1.flex-grow-1', 'Лицензирование'),
         m('.d-flex.align-items-center', [
@@ -120,6 +120,6 @@ export default class ControllerLicence extends BasicComponent {
           m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, 'Загрузить файл лицензии')
         ])
       ]) // form
-    ])
+    ]))
   }
 }

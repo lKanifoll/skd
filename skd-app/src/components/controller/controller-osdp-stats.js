@@ -90,7 +90,7 @@ export default class OsdpStats {
   }
 
   view() {
-    return m('.col-11#osdp_stats', [
+    return m('.row', m('.col-xl-11#osdp_stats', [
       m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
         m('span.h1.flex-grow-1', 'Качество OSDP связи'),
         m('.d-flex.align-items-center', [
@@ -127,6 +127,6 @@ export default class OsdpStats {
           ])
         ])
       ])),
-    ])
+    ]))
   }
 }

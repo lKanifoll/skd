@@ -80,7 +80,7 @@ export default class ControllerReboot extends BasicComponent {
   }
 
   componentView() {
-    return m('.col-11.col-xl-6', [
+    return m('.row', m('.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
         m('span.h1.flex-grow-1', 'Перезапуск и сброс'),
       ]),
@@ -140,6 +140,6 @@ export default class ControllerReboot extends BasicComponent {
 
         this.confirmDialog_
       ])
-    ])
+    ]))
   }
 }
