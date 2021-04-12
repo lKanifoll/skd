@@ -178,7 +178,7 @@ class TemporaryAccess extends BasicComponent {
       m('.d-flex.align-items-center', [
         m(
           '.mr-2',
-          { style: 'min-width: 300px;' },
+          { style: 'min-width: 250px;' },
           m(SearchInput, {
             name: m('i.fa.fa-search'),
             model: this.filters_,
@@ -284,7 +284,7 @@ class TemporaryAccess extends BasicComponent {
   createAccessPointsInput(accessCard) {
     return m(
       '',
-      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''} min-width: 250px;` },
+      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''}` },
       [
         m(DropdownInputSearch, {
           input_label_: 'Точки прохода',
@@ -325,41 +325,44 @@ class TemporaryAccess extends BasicComponent {
 
   createCardView() {
     return m('.row', [
-      this.accessCards_.map(card => m('.col-xl-6.col-lg-12.mb-3', this.createAccessCard(card))),
-      m('.col-xl-6.col-lg-12.mb-3', this.createAccessCard(this.newAccessCard_)),
+      this.accessCards_.map(card => m('.col-xl-6.mb-3', this.createAccessCard(card))),
+      m('.col-xl-6.mb-3', this.createAccessCard(this.newAccessCard_)),
     ])
   }
 
   createAccessCard(accessCard) {
     const tmpAccess = accessCard.model
 
-    return m('.card.shadow-sm', { style: 'min-width: 550px' }, [
+    return m('.card.shadow-sm', [
       m('.card-header.d-flex.justify-content-end', this.createOperationButtons(accessCard)),
-      m('.card-body.d-flex', [
-        m('.mr-3', {
-          onclick: () => {
-            if (tmpAccess.user_uuid) {
-              m.route.set(`/employee/${tmpAccess.user_uuid}`)
-            }
-          }
-        }, [
-          m('img', {
-            style: `width: 240px; height: 180px; ${tmpAccess.user_uuid ? 'cursor: pointer;' : ''}`,
-            src: accessCard.photo ? accessCard.photo.image_data : NoPhotoImage
-          }),
-        ]),
-
-        m('.d-flex.flex-column.justify-content-between', { style: 'min-width: 250px' }, [
-          m('.mb-2', [
-            m('.mb-2', this.createUserImport(accessCard)),
-
-            m('.mb-2.d-flex', [
-              m('.w-50.mr-2', this.createDateInput(accessCard)),
-              m('.w-50', this.createTimeImport(accessCard))
+      m('.card-body', [
+        m('.row', [
+          m('.col-md-5', [
+            m('.text-center', {
+              onclick: () => {
+                if (tmpAccess.user_uuid) {
+                  m.route.set(`/employee/${tmpAccess.user_uuid}`)
+                }
+              }
+            }, [
+              m('img.img-fluid', {
+                style: `${tmpAccess.user_uuid ? 'cursor: pointer;' : ''}`,
+                src: accessCard.photo ? accessCard.photo.image_data : NoPhotoImage
+              }),
+            ])
+          ]),
+          m('.col-md-7', [
+            m('.form-row.mb-2', [
+              m('.col', this.createUserImport(accessCard))
             ]),
-
-            m('.mb-2', this.createAccessPointsInput(accessCard)),
-          ])
+            m('.form-row.mb-2', [
+              m('.col-xl-6.mb-2.mb-xl-0', this.createDateInput(accessCard)),
+              m('.col-xl-6', this.createTimeImport(accessCard))
+            ]),
+            m('.form-row', [
+              m('.col', this.createAccessPointsInput(accessCard))
+            ]),
+          ]),
         ]),
       ])
     ])
@@ -395,11 +398,11 @@ class TemporaryAccess extends BasicComponent {
     return m('', [
       this.createHeader(),
 
-      m('.col-xl-11.col-lg-12', [
+      m('.row', m('.col-xl-11.col-lg-12', [
         this.isTableView_
           ? this.createTableView()
           : this.createCardView(),
-      ])
+      ]))
     ])
   }
 }

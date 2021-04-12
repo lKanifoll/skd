@@ -123,7 +123,7 @@ export default class ControllerNetwork {
   }
 
   view() {
-    return m('.col-11.col-xl-6', [
+    return m('.row', m('.col-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
         m('span.h1.flex-grow-1', 'Сетевые настройки'),
         // m('span.h5', 'Сетевые настройки'),
@@ -287,6 +287,6 @@ export default class ControllerNetwork {
 
         m('', m('button.btn.btn-outline-primary#set_btn', { type: 'submit' }, 'Установить'))
       ])
-    ])
+    ]))
   }
 }

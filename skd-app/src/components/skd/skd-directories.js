@@ -16,7 +16,7 @@ export default class SkdDirectories {
     return m('admin_directories', [
       m('#admin_directories_status'),
       m('nav.navbar.navbar-light.bg-light.shadow.mb-4', [
-        m('.input-group.col-sm-3.my-2', [
+        m('.input-group.col-xl-3.my-2', [
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control#directory_search_input', {
             type: 'search',

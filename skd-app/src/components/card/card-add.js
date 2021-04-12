@@ -366,13 +366,16 @@ class CardAdd {
       m('#card_add_status_container'),
 
       m('.row.mb-4', [
-        m('.col-lg-6', this.createApInteractive()),
+        m('.col-lg-11.col-xl-6', this.createApInteractive()),
       ]),
 
       m('.row.mb-4', [
-        this.operationSuccess_ ? m('#operation_success') : null,
-        m('.col-lg-4.mb-2', this.createCardForm(this.manualCard_)),
-        this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card))),
+        m('.col-lg-11', [
+          this.operationSuccess_ ? m('#operation_success') : null,
+          m('.row', [
+            m('.col-xl-4.mb-2', this.createCardForm(this.manualCard_)),
+            this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card)))
+          ])]),
       ])
     ])
   }

@@ -395,7 +395,7 @@ export default class SkdBackup extends BasicComponent {
   }
 
   view() {
-    return m('.col-11.col-xl-6#skd_backup', [
+    return m('.row', m('.col-lg-11.col-xl-6#skd_backup', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
         m('span.h1.flex-grow-1', 'Резервирование'),
       ]),
@@ -494,6 +494,6 @@ export default class SkdBackup extends BasicComponent {
             disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
           }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
       ])
-    ])
+    ]))
   }
 }
