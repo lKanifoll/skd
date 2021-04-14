@@ -103,7 +103,7 @@ test skd-node:
   tags: [docker]
   services:
     - redis:latest
-    - eclipse-mosquitto:latest
+    - /hm/ci/mosquitto_as_service:latest
   variables:
     GIT_DEPTH: 1
   rules:
