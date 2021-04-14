@@ -112,6 +112,7 @@ test skd-node:
     - <<: *change-rule
       changes:
           - skd-node/**/*
+          - .gitlab-ci.yml
   cache:
     key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
     paths:
