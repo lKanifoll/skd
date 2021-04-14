@@ -7,9 +7,10 @@ import AccessEventModel from '../models/access-event'
 import NotificationEventModel from '../models/notification-event'
 import DeviceModel from '../models/device'
 import AuthService from '../services/auth'
-import UserNotificationModel from '../models/user-notification'
 import EventCard from './event-card'
 import listener from '../services/sse-listener'
+import FailureCard from './failure-card'
+import NotificationCard from './notifications-card'
 
 const MAX_ALERTS = 10
 
@@ -23,7 +24,18 @@ export default class HomePage {
     this.activeNotifications_ = []
 
     this.alerts_ = []
+    this.alerts_list_ = null
+    this.alerts_shift_ = 0
     this.selectedAlert_ = null
+    this.alerts_shift_uno_ = 41
+    this.alerts_shift_max_ = 144
+    this.alerts_height_max_ = 280
+
+    this.alerts_shift_max_check_ = 0
+
+    this.onWindowsResizeFunc_ = () => {}
+
+    this.start_idx = 0
 
     this.onClick_ = event => {
       if (this.selectedAlert_ !== null && event.target.closest('[events_table]') === null) {
@@ -65,12 +77,14 @@ export default class HomePage {
 
     const canvas = document.getElementById('qr_canvas')
     QRCode.toCanvas(canvas, window.location.toString(), { errorCorrectionLevel: 'H', width: 250 })
-      .then(() => { canvas.style.width = '100%'; canvas.style.height = 'auto' })
+      .then(() => {
+        canvas.style.width = '100%'
+        canvas.style.height = 'auto'
+      })
 
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
 
-    let notifyDevices = []
     NotificationEventModel.find(new Date(DateTime.local().minus({ week: 1 }).startOf('day').toMillis()))
       .then(res => {
         this.alerts_ = res.events.filter(event => event.event_type !== 'INFO')
@@ -84,39 +98,18 @@ export default class HomePage {
             this.failureDevs_.push(device)
           }
         })
-
-        if (this.failureDevs_.length) { this.createFailureCard() }
-
-        return AuthService.role === 'admin' ? DeviceModel.loadAllNotifications() : []
-      })
-      .then(loaded => {
-        notifyDevices = loaded
-        return AuthService.role === 'admin' ? UserNotificationModel.loadAll() : []
-      })
-      .then(notifications => {
-        this.activeNotifications_ = []
-        notifyDevices.forEach(device => device.subdevices.forEach(sub => {
-          if (sub.notification) {
-            const notification = notifications.find(item => item.uuid === sub.notification)
-            if (!notification) { return }
-            if ((notification.sensor_type === 'NC' && sub.state !== 1) || (notification.sensor_type === 'NO' && sub.state === '1')) {
-              const dsc = `${device.name} -> ${sub.address}`
-              if (notification.active_devs) {
-                notification.active_devs.push(dsc)
-              } else {
-                this.activeNotifications_.push(notification)
-                notification.active_devs = [dsc]
-              }
-            }
-          }
-        }))
-
-        if (this.activeNotifications_.length) { this.createNotificationsCard() }
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
+  }
+
+  onupdate() {
+    if (this.alerts_shift_max_check_ !== this.alerts_shift_max_) {
+      this.alerts_shift_max_check_ = this.alerts_shift_max_
+      m.redraw()
+    }
   }
 
   onremove() {
@@ -131,6 +124,7 @@ export default class HomePage {
       this.dayChart_.destroy()
       this.dayChart_ = null
     }
+    window.removeEventListener('resize', this.onWindowsResizeFunc_)
   }
 
   onUpdateWeekAccess() {
@@ -163,56 +157,43 @@ export default class HomePage {
       })
   }
 
-  createFailureCard() {
-    const element = document.getElementById('failure_card')
-    if (!element) { return }
+  onWindowsResize() {
+    let shift_max_ = 0
+    for (const li of document.querySelectorAll('#failure_card li').values()) {
+      shift_max_ += li.offsetHeight
+    }
+    this.alerts_shift_uno_ = document.querySelector('#failure_card li.fail-item').offsetHeight
+    shift_max_ -= (this.alerts_shift_uno_ * 8 + 32)
 
-    m.render(element, m('.card.shadow.mb-3', [
-      m('.card-header', m('h4', 'Отказы оборудования')),
-      m('.card-body', [
-        m('table.table.table-hover', [
-          m('thead', m('tr', [
-            m('th', '#'),
-            m('th', 'Устройство'),
-            m('th', 'Статус')
-          ])),
-          m('tbody', [
-            this.failureDevs_.map((device, idx) => m('tr', [
-              m('th', { scope: 'row' }, idx + 1),
-              m('td', m('a', { href: '/skd/device_list', oncreate: m.route.link }, device.name)),
-              m('td', [
-                device.has_error ? m('i.fas.fa-circle.text-danger.mx-2') : null,
-                !device.has_link ? m('i.fas.fa-network-wired.text-danger.mx-2') : null,
-                device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
-              ])
-            ]))
-          ]) // tbody
-        ]) // table
-      ]) // card-body
-    ]))
+    if (this.alerts_shift_max_ !== shift_max_) {
+      this.alerts_shift_max_ = shift_max_
+    }
+  }
+
+  preventDefault(e) {
+    e.preventDefault()
   }
 
   createNotificationsCard() {
-    const element = document.getElementById('notifications_card')
-    if (!element) { return }
-
-    m.render(element, m('.card.shadow.mb-3', [
+    return m('.card.shadow.mb-3', [
       m('.card-header', m('h4', 'Активные оповещения')),
       m('.card-body', [
-        m('table.table.table-hover', [
-          m('thead', m('tr', [
-            m('th', '#'),
-            m('th', 'Оповещение'),
-            m('th', 'Устройства')
+        m('ul#notifications_card.list-group.list-group-flush', [
+          m('li.list-group-item.py-1', { style: 'z-index: 100' }, m('.form-row', [
+            m('.col-1', m('strong', '#')),
+            m('.col-6', m('strong', 'Оповещение')),
+            m('.col', m('strong', 'Устройства'))
           ])),
-          m('tbody', this.activeNotifications_.map((notification, idx) => m('tr', [
-            m('td.strong', idx + 1),
-            m(`td.${notification.text_class}`, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
-            m('td', notification.active_devs.map((dev, idx2) => m('p', { key: idx2 }, dev)))
-          ])))
+          this.activeNotifications_.map((notification, idx) => m('li.list-group-item.py-1', [
+            m('.form-row', [
+              m('.col-1', m('strong', idx + 1)),
+              m(`.col-6.${notification.text_class}`, m('a', { href: '/skd/notifications', oncreate: m.route.link }, notification.state_description)),
+              m('.col', notification.active_devs.map((dev, idx2) => m('p', { key: idx2 }, dev)))
+            ])
+          ]))
         ])
       ])
-    ]))
+    ])
   }
 
   createNotificationsAlerts() {
@@ -228,7 +209,11 @@ export default class HomePage {
             return m('tr', {
               key: idx,
               class: event.new ? event.row_class : '',
-              onclick: e => { this.selectedAlert_ = event.uuid; event.new = false; e.stopPropagation() },
+              onclick: e => {
+                this.selectedAlert_ = event.uuid
+                event.new = false
+                e.stopPropagation()
+              },
               style: 'cursor: pointer'
             }, [
               m('td', event.date_time_string),
@@ -328,8 +313,9 @@ export default class HomePage {
       m('.row', [
         m('.col-md-12', [
           m('.row', [
-            m('', { class: this.activeNotifications_.length ? 'col-md-6' : 'col-md-12' }, m('#failure_card')),
-            m('', { class: this.failureDevs_.length ? 'col-md-6' : 'col-md-12' }, m('#notifications_card')),
+            m(FailureCard),
+            m('.w-100.d-xxl-none'),
+            m(NotificationCard)
           ]),
           m('.row', m('.col', this.createNotificationsAlerts())),
           m('.row', [

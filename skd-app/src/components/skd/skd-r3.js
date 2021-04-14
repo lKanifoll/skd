@@ -342,14 +342,14 @@ export default class SkdR3 extends BasicComponent {
 
       this.createDeleteZonesDialog(),
 
-      m('.col-10', [
+      m('.row', m('.col-xl-10', [
         this.integration_
           ? [
             this.integration_.connections.map(conn => this.createConnectionCard(conn)),
             this.createConnectionCard(this.newConn_)
           ]
           : null
-      ]),
+      ])),
     ])
   }
 }

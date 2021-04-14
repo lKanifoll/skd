@@ -101,7 +101,7 @@ export default class ControllerFirmwareUpdate {
     let progressClass = 'bg-danger'
     if (!this.updateError_) { progressClass = this.progress_ === 100 ? 'bg-success' : 'progress-bar-animated' }
 
-    return m('.col-11.mb-4', [
+    return m('.row', m('.col-lg-11.mb-4', [
       m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
         m('span.h1.flex-grow-1', 'Обновление прошивки контроллера'),
       ]),
@@ -164,6 +164,6 @@ export default class ControllerFirmwareUpdate {
             : 'Установить обновление'
         ])
       ])
-    ])
+    ]))
   }
 }

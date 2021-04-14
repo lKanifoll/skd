@@ -463,7 +463,7 @@ export default class DeviceSearch {
   }
 
   view() {
-    return m('.col-11', {
+    return m('.row', m('.col-xl-11', {
       onclick: event => {
         if (this.selectedRow_ !== null && event.target.closest('#search_results') === null) {
           this.selectedRow_ = null
@@ -558,6 +558,6 @@ export default class DeviceSearch {
           ]) // tbody
         ]) // table
       ]))
-    ])
+    ]))
   }
 }

@@ -232,21 +232,26 @@ export default class AccessExport {
           m('.card-title', m('h5', `За период (всего событий: ${this.eventsCount_})`)),
 
           // Period
-          m('.form-inline', [
-            // From
-            m('.input-group.mb-1', { style: 'width: 300px' }, [
-              m('.input-group-prepend', m('span.input-group-text', 'с')),
-              m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt; this.countEvents() } })
+          m('.form-row.align-items-center', [
+            m('.col-sm-6.col-xl-3.order-2.order-xl-1', [
+              // From
+              m('.input-group.flex-nowrap.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'с')),
+                m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt; this.countEvents() } })
+              ]),
             ]),
-
-            // To
-            m('.input-group.mb-1.mr-4', { style: 'width: 300px' }, [
-              m('.input-group-prepend', m('span.input-group-text', 'по')),
-              m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt; this.countEvents() } })
+            m('.col-sm-6.col-xl-3.order-3.order-xl-2', [
+              // To
+              m('.input-group.flex-nowrap.mb-1.mr-4', [
+                m('.input-group-prepend', m('span.input-group-text', 'по')),
+                m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt; this.countEvents() } })
+              ]),
             ]),
-            m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onDaily() } }, 'за день'),
-            m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onWeekly() } }, 'за неделю'),
-            m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
+            m('.col-xl.mb-3.mb-xl-1.order-1.order-xl-3', [
+              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onDaily() } }, 'за день'),
+              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onWeekly() } }, 'за неделю'),
+              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
+            ])
           ]),
 
           m('.card-title.mt-2', m('h5', 'Фильтровать по точкам прохода')),

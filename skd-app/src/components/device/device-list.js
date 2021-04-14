@@ -3,6 +3,7 @@ import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import InfoModel from '../../models/info'
 import UserNotificationModel from '../../models/user-notification'
+import OsdpLineBackupModel from '../../models/osdp-line-backup'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
@@ -24,6 +25,8 @@ export default class DeviceList {
     this.info_ = {}
     this.inModal_ = false
     this.deleteDialog_ = m('div')
+    this.mBackupModels_ = new Map()
+    this.mBackupedControllers_ = new Map()
 
     this.onMouseDown_ = event => {
       if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
@@ -68,6 +71,26 @@ export default class DeviceList {
         this.makeDeviceMap(this.devices_)
 
         this.getVpnMembers()
+        return OsdpLineBackupModel.loadAll()
+      })
+      .then(backupModels => {
+        backupModels.forEach(model => {
+          this.mBackupModels_.set(model.controller, model)
+          if (model.line_1) {
+            let value = this.mBackupedControllers_.get(model.line_1.controller)
+            if (!value) { value = {} }
+
+            value[`line${model.line_1.line}`] = { backupController: model.controller, backupLine: 1 }
+            this.mBackupedControllers_.set(model.line_1.controller, value)
+          }
+          if (model.line_2) {
+            let value = this.mBackupedControllers_.get(model.line_2.controller)
+            if (!value) { value = {} }
+
+            value[`line${model.line_2.line}`] = { backupController: model.controller, backupLine: 2 }
+            this.mBackupedControllers_.set(model.line_2.controller, value)
+          }
+        })
         this.loading_ = false
       })
       .catch(err => {
@@ -375,7 +398,70 @@ export default class DeviceList {
     })
   }
 
-  createDevicesTable(devices) {
+  _createDeviceRow(device) {
+    if (this.selectedDevice_ === device.uuid) {
+      return m('td.text-left.animate__animated.animate__fadeIn.animate__faster', {
+        colspan: 7,
+        key: `td_${device.uuid}`,
+        class: device.modified ? 'table-warning' : '',
+        onbeforeremove: (vnode) => {
+          vnode.dom.classList.add('animate__fadeOut')
+          return new Promise(resolve => {
+            setTimeout(resolve, 200)
+          })
+        }
+      }, m('.card-body', this.createDeviceInput(device)))
+    }
+
+    return m('tr', {
+      key: `tr_${device.uuid}`,
+      class: device.modified ? 'table-warning' : '',
+      style: 'cursor: pointer',
+      onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
+    }, [
+      m('td.align-middle', device.address),
+      m('td.align-middle', device.name),
+      m('td.align-middle', device.vendor),
+      m('td.align-middle',
+        device.controller_online
+          ? [
+            device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
+            device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
+            device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
+          ]
+          : [
+            device.has_error ? m('.spinner-grow.spinner-grow-sm.text-muted.mx-2', { style: 'opacity: .3' }) : m('i.fas.fa-circle.text-muted.mx-2', { style: 'opacity: .3' }),
+            device.has_link ? null : m('i.fas.fa-network-wired.text-muted.mx-2', { style: 'opacity: .3' }),
+            device.body_opened ? m('i.fas.fa-lock-open.text-muted.mx-2', { style: 'opacity: .3' }) : null
+          ]),
+      m('td.align-middle', [
+        m('button.btn.btn-outline-danger.btn-sm.mx-1', {
+          type: 'button',
+          onclick: () => {
+            this.deleteDialog_ = m(ConfirmDialog, {
+              question: `Вы действительно хотите удалить ${device.name}?`,
+              on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
+              on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
+              id: 'deleteDialog'
+            })
+          },
+          onmousedown: event => event.stopPropagation()
+        }, m('i.fas.fa-trash-alt'))
+      ]),
+    ])
+  }
+
+  _createDevicesTable(devices) {
+    const devicesByLines = []
+    let privLineName = null
+    let lineName = null
+    devices.forEach(device => {
+      lineName = device.address[1]
+      if (privLineName !== lineName) { devicesByLines.push([]) }
+      devicesByLines[devicesByLines.length - 1].push(device)
+      privLineName = lineName
+    })
+
     return m('table.table.table-hover.text-center', { device_table: true }, [
       m('thead', [
         m('tr', { onclick: () => { this.selectedDevice_ = null } }, [
@@ -387,53 +473,135 @@ export default class DeviceList {
         ])
       ]), // thead
       m('tbody', [
-        devices.map(device => {
-          if (this.selectedDevice_ === device.uuid) {
-            return m('td.text-left', {
-              colspan: 7,
-              key: `td_${device.uuid}`,
-              class: device.modified ? 'table-warning' : '',
-            }, m('.card.shadow', m('.card-body', this.createDeviceInput(device))))
-          }
-
-          return m('tr', {
-            key: `tr_${device.uuid}`,
-            class: device.modified ? 'table-warning' : '',
-            style: 'cursor: pointer',
-            onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
-          }, [
-            m('td.align-middle', device.address),
-            m('td.align-middle', device.name),
-            m('td.align-middle', device.vendor),
-            m('td.align-middle',
-              device.controller_online
-                ? [
-                  device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
-                  device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
-                  device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
-                ]
-                : [
-                  device.has_error ? m('.spinner-grow.spinner-grow-sm.text-muted.mx-2', { style: 'opacity: .3' }) : m('i.fas.fa-circle.text-muted.mx-2', { style: 'opacity: .3' }),
-                  device.has_link ? null : m('i.fas.fa-network-wired.text-muted.mx-2', { style: 'opacity: .3' }),
-                  device.body_opened ? m('i.fas.fa-lock-open.text-muted.mx-2', { style: 'opacity: .3' }) : null
-                ]),
-            m('td.align-middle', [
-              m('button.btn.btn-outline-danger.btn-sm.mx-1', {
-                type: 'button',
-                onclick: () => {
-                  this.deleteDialog_ = m(ConfirmDialog, {
-                    question: `Вы действительно хотите удалить ${device.name}?`,
-                    on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
-                    on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
-                    id: 'deleteDialog'
-                  })
-                },
-                onmousedown: event => event.stopPropagation()
-              }, m('i.fas.fa-trash-alt'))
-            ])
-          ])
-        }) // devices
+        ...devicesByLines.map((line, i) => [
+          line.map(device => this.createDeviceRow(device)),
+          m('tr', m('td', { colspan: 5 }, [
+            m('.col-3', [
+              m('.card.border-info', 'Резервируемая линия'),
+              (i !== devicesByLines.length - 1)
+              && m('.pb-2',)
+            ]),
+          ]))
+        ])
+        // devices.map(device => {
+        //   return this.createDeviceRow(device)
+        // }) // devices
       ]) // tbody
+    ])
+  }
+
+  createDeviceRow(device) {
+    if (this.selectedDevice_ === device.uuid) {
+      return m('li.list-group-item.d-flex.text-left.animate__animated.animate__fadeIn.animate__faster', {
+        key: `td_${device.uuid}`,
+        class: device.modified ? 'text-warning' : '',
+        onbeforeremove: (vnode) => {
+          vnode.dom.classList.add('animate__fadeOut')
+          return new Promise(resolve => {
+            setTimeout(resolve, 200)
+          })
+        }
+      }, m('.col-12.card-body', this.createDeviceInput(device)))
+    }
+
+    return m('li.list-group-item.d-flex.text-center.custom-hover', {
+      key: `tr_${device.uuid}`,
+      class: device.modified ? 'text-warning' : '',
+      style: 'cursor: pointer',
+      onclick: event => { this.selectedDevice_ = device.uuid; event.stopPropagation() }
+    }, [
+      m('.col-1.', device.address.substring(3) || ''),
+      m('.col-5', device.name),
+      m('.col-4', device.vendor),
+      m('.col-1',
+        device.controller_online
+          ? [
+            device.has_error ? m('.spinner-grow.spinner-grow-sm.text-danger.mx-2') : m('i.fas.fa-circle.text-success.mx-2'),
+            device.has_link ? null : m('i.fas.fa-network-wired.text-danger.mx-2'),
+            device.body_opened ? m('i.fas.fa-lock-open.text-danger.mx-2') : null
+          ]
+          : [
+            device.has_error ? m('.spinner-grow.spinner-grow-sm.text-muted.mx-2', { style: 'opacity: .3' }) : m('i.fas.fa-circle.text-muted.mx-2', { style: 'opacity: .3' }),
+            device.has_link ? null : m('i.fas.fa-network-wired.text-muted.mx-2', { style: 'opacity: .3' }),
+            device.body_opened ? m('i.fas.fa-lock-open.text-muted.mx-2', { style: 'opacity: .3' }) : null
+          ]),
+      m('.col-1', [
+        m('button.btn.btn-outline-danger.btn-sm.mx-1', {
+          type: 'button',
+          onclick: () => {
+            this.deleteDialog_ = m(ConfirmDialog, {
+              question: `Вы действительно хотите удалить ${device.name}?`,
+              on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
+              on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
+              id: 'deleteDialog'
+            })
+          },
+          onmousedown: event => event.stopPropagation()
+        }, m('i.fas.fa-trash-alt'))
+      ]),
+    ])
+  }
+
+  createDevicesTable(controller, devices) {
+    const devicesByLines = []
+    let privLineName = null
+    let lineName = null
+    devices.forEach(device => {
+      lineName = device.address[1]
+      if (privLineName !== lineName) { devicesByLines.push({ lineName, devices: [] }) }
+      devicesByLines[devicesByLines.length - 1].devices.push(device)
+      privLineName = lineName
+    })
+
+    const backupModel = this.mBackupModels_.get(controller)
+
+    return m('ul.list-group.list-group-flush.pb-0', [
+      m(
+        'li.list-group-item.d-flex.text-center.font-weight-bold.text-nowrap.border-secondary.pt-0',
+        { onclick: () => { this.selectedDevice_ = null } },
+        [
+          m('.col-1', 'Адрес на линии'),
+          m('.col-5', 'Описание'),
+          m('.col-4', 'Модель'),
+          m('.col-1', 'Состояние'),
+          m('.col-1', ''),
+        ]
+      ), // header
+
+      ...devicesByLines.map(line => {
+        const backupedCtrl = this.mBackupedControllers_.get(controller)
+        let backupedLine = {}
+        if (backupedCtrl) { backupedLine = backupedCtrl[`line${line.lineName}`] }
+
+        return [
+          m('li.d-flex.align-items-center.border-bottom.pb-3.pl-2.mt-3', [
+            m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
+
+            backupedCtrl && backupedLine
+              && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
+          ]),
+
+          line.devices.map(device => this.createDeviceRow(device)),
+
+          m('li.list-group-item.d-flex.border-0', []) // empty space
+        ]
+      }),
+
+      backupModel
+        && m('li.list-group-item.d-flex.pl-0', [
+          backupModel.line_1
+            && m('li.d-flex.align-items-center.ml-2.mt-3', [
+              m('h5.mb-0.mr-3', 'Линия 1'),
+              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_1.controller} (линию ${backupModel.line_1.line})`),
+            ]),
+          // backupModel.line_1 && backupModel.line_2
+          //   && m('', m('.pb-2',)),
+          backupModel.line_2
+            && m('li.d-flex.align-items-center.ml-2.mt-3', [
+              m('h5.mb-0.mr-3', 'Линия 2'),
+              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_2.controller} (линию ${backupModel.line_2.line})`),
+            ]),
+        ])
     ])
   }
 
@@ -446,7 +614,7 @@ export default class DeviceList {
         : m('span.mr-2', m('i.fas.fa-wifi.text-danger'))
     }
 
-    return m('.card.mb-4.shadow', { key: `card_${controller}` }, [
+    return m('.card.mb-4.shadow-sm', { key: `card_${controller}` }, [
       m('.card-header', [
         m('h5', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
@@ -456,7 +624,7 @@ export default class DeviceList {
         ]),
       ]),
       m('.card-body', [
-        m('.overflow-auto-x', this.createDevicesTable(devices)),
+        m('.overflow-auto-x', this.createDevicesTable(controller, devices)),
         m('#device_delete_dialog')
       ])
     ])
@@ -474,7 +642,7 @@ export default class DeviceList {
 
     return m('device_list#device_list_container', [
       // Navigation
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4.shadow', [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4.shadow-sm', [
         // Controllers select
         m('.input-group.col-lg-3.my-2', [
           m('select.custom-select', {
