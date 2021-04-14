@@ -5,7 +5,7 @@ const path = require('path')
 
 const tests = {}
 const tst = [
-  'by-card'
+  'by-card', 'by-pin'
 ]
 tst.forEach(item => tests[item] = () => require(path.join(__dirname, './tests/' + item)))
 
