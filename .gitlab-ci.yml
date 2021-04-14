@@ -123,12 +123,59 @@ test skd-node:
     - echo "Configuring tests"
     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/test-skd-node.json
     - sed -i 's/"port":\ 6677/"port":\ 6379/g' config/test-skd-node.json
-    - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/test-skd-node.json
+    # - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/test-skd-node.json
     - echo "Executing tests"
     - npm run-script junit_test
   artifacts:
     reports:
       junit: skd-node/junit_report/junit.xml
+
+# test access:
+#   stage: test
+#   image: node:12.18.2-stretch
+#   tags: [docker]
+#   services:
+#     - redis:latest
+#     - eclipse-mosquitto:latest
+#   variables:
+#     GIT_DEPTH: 1
+#   rules:
+#     - <<: *common-never-rule
+#     - <<: *common-always-rule
+#     - <<: *change-rule
+#       changes:
+#         - skd-executor/**/*
+#         - skd-dispatcher/**/*
+#         - skd-access-test/**/*
+#   script:
+#     - cd skd-node
+#     - echo "Installing skd-node dependencies"
+#     - npm install
+#     - echo "Configuring skd-node"
+#     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-node.json
+#     - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/default-skd-node.json
+#     - npm start &
+#     - cd ../skd-executor
+#     - echo "Installing skd-executor dependencies"
+#     - npm install
+#     - echo "Configuring skd-executor"
+#     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-executor.json
+#     - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/default-skd-executor.json
+#     - npm start &
+#     - cd ../skd-dispatcher
+#     - echo "Installing skd-dispatcher dependencies"
+#     - npm install
+#     - echo "Configuring skd-dispatcher"
+#     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-dispatcher.json
+#     - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/default-skd-dispatcher.json
+#     - npm start &
+#     - cd ../skd-access-test
+#     - echo "Installing skd-access-test dependencies"
+#     - npm install
+#     - echo "Configuring skd-access-test"
+#     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-access-test.json
+#     - sed -i 's+mqtt://localhost+mqtt://eclipse-mosquitto+g' config/default-skd-access-test.json
+#     - npm start
 
 build snap skd-node:
   stage: triggers
