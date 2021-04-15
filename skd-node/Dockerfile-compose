@@ -17,7 +17,7 @@ RUN sed -i 's/"network_iface_name":.*/"network_iface_name":\ "eth0",/g' config/d
 # Build web ui
 WORKDIR /usr/src/skd/skd-app
 COPY skd-app/package*.json ./
-RUN npm ci --only=production install
+RUN npm install
 COPY --chown=node:node skd-app .
 RUN npm run-script build
 
