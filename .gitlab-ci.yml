@@ -159,13 +159,13 @@ test access:
   before_script:
     - apk --update add nodejs npm curl
   script:
-    - curl -L "https://github.com/docker/compose/releases/download/1.29.0/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-    - chmod +x /usr/local/bin/docker-compose
-    - ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
+    - echo "Linux version $(uname -s)-$(uname -m)"
+    - curl -L "https://github.com/docker/compose/releases/download/1.29.0/docker-compose-$(uname -s)-$(uname -m)" -o /usr/bin/docker-compose
+    - chmod +x /usr/bin/docker-compose
     - echo "Building docker compose images"
-    - /usr/local/bin/docker-compose build
+    - docker-compose build
     - echo "Staring docker compose images"
-    - /usr/local/bin/docker-compose start
+    - docker-compose start
     # - echo "Installing dependencies"
     # - npm install
     # - npx lerna bootstrap
@@ -192,7 +192,7 @@ test access:
     - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-access-test.json
     - npm start
     - echo "Stopping docker compose images"
-    - /usr/local/bin/docker-compose stop
+    - docker-compose stop
 
 build snap skd-node:
   stage: triggers
