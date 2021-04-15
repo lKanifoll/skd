@@ -163,9 +163,9 @@ test access:
     - chmod +x /usr/local/bin/docker-compose
     - ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
     - echo "Building docker compose images"
-    - docker-compose build
+    - /usr/local/bin/docker-compose build
     - echo "Staring docker compose images"
-    - docker-compose start
+    - /usr/local/bin/docker-compose start
     # - echo "Installing dependencies"
     # - npm install
     # - npx lerna bootstrap
@@ -192,7 +192,7 @@ test access:
     - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-access-test.json
     - npm start
     - echo "Stopping docker compose images"
-    - docker-compose stop
+    - /usr/local/bin/docker-compose stop
 
 build snap skd-node:
   stage: triggers
