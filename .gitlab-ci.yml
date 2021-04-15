@@ -160,7 +160,7 @@ test access:
     - echo "Building docker compose images"
     - docker-compose build
     - echo "Staring docker compose images"
-    - docker-compose start
+    - docker-compose up -d
     # - echo "Installing dependencies"
     # - npm install
     # - npx lerna bootstrap
