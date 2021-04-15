@@ -157,7 +157,7 @@ test access:
   script:
     - echo "Installing dependencies"
     - npm install
-    - lerna bootstrap
+    - npx lerna bootstrap
     - cd skd-node
     - echo "Configuring skd-node"
     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-node.json
