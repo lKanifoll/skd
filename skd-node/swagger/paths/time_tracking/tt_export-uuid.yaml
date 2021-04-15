@@ -12,15 +12,17 @@ get:
     - in: query
       name: from
       type: integer
+      format: int64
       minimum: 0
       required: false
-      description: "Unix timestamp to search events from in milliseconds. This parameter overrides period"
+      description: "UNIX timestamp to search events from in milliseconds. This parameter overrides period"
     - in: query
       name: to
       type: integer
+      format: int64
       minimum: 1
       required: false
-      description: "Unix timestamp to search events to in milliseconds (ignored if 'from' was not specified). If not specified and 'from' does, assumed as now. This parameter overrides period"
+      description: "UNIX timestamp to search events to in milliseconds (ignored if 'from' was not specified). If not specified and 'from' does, assumed as now. This parameter overrides period"
     - in: query
       name: format
       type: string

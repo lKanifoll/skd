@@ -16,7 +16,8 @@ properties:
     description: Controller serial number
   current_time:
     type: integer
-    description: Controller current time as UTC unix timestamp in milliseconds
+    format: int64
+    description: Controller current time as UTC UNIX timestamp in milliseconds
   current_date_time_string:
     type: string
   memory_usage:

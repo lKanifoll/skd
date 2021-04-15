@@ -11,6 +11,7 @@ properties:
     minLength: 1
   timestamp:
     type: integer
+    format: int64
     description: UTC UNIX timestamp in milliseconds
   timezone:
     type: string
