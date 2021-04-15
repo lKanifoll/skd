@@ -137,12 +137,13 @@ test access:
   stage: test
   image: node:12.18.2-stretch
   tags: [docker]
+  variables:
+    GIT_DEPTH: 1
+    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
   services:
     - redis:latest
     - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:ra_version
       alias: mosquitto
-  variables:
-    GIT_DEPTH: 1
   rules:
     - <<: *common-never-rule
     - <<: *common-always-rule
