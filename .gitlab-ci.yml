@@ -127,6 +127,9 @@ test skd-node:
     - sed -i 's/"port":\ 6677/"port":\ 6379/g' config/test-skd-node.json
     - sed -i 's+mqtt://localhost+mqtt://mosquitto_as_service+g' config/test-skd-node.json
     - echo "Executing tests"
+    - ping -c 5 redis
+    - ping -c 5 mosquitto_as_service
+    - netstat -a
     - npm run-script junit_test
   artifacts:
     reports:
