@@ -1,6 +1,7 @@
 stages:
   - lint
   - test
+  - aaa_test
   - before_triggers
   - triggers
 
@@ -134,7 +135,7 @@ test skd-node:
       junit: skd-node/junit_report/junit.xml
 
 test access:
-  stage: test
+  stage: aaa_test
   image: node:12.18.2-stretch
   tags: [docker]
   variables:
@@ -154,23 +155,20 @@ test access:
         - skd-access-test/**/*
         - .gitlab-ci.yml
   script:
-    - cd skd-node
-    - echo "Installing skd-node dependencies"
+    - echo "Installing dependencies"
     - npm install
+    - learna bootstrap
+    - cd skd-node
     - echo "Configuring skd-node"
     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-node.json
     - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-node.json
     - npm start &
     - cd ../skd-executor
-    - echo "Installing skd-executor dependencies"
-    - npm install
     - echo "Configuring skd-executor"
     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-executor.json
     - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-executor.json
     - npm start &
     - cd ../skd-dispatcher
-    - echo "Installing skd-dispatcher dependencies"
-    - npm install
     - echo "Configuring skd-dispatcher"
     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-dispatcher.json
     - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-dispatcher.json
