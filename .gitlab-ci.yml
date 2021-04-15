@@ -157,7 +157,7 @@ test access:
         - skd-access-test/**/*
         - .gitlab-ci.yml
   before_script:
-    - apk --update add nodejs npm pip
+    - apk --update add nodejs npm py-pip
     - pip install docker-compose
     - docker info
     - docker-compose --version
