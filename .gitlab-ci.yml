@@ -141,10 +141,10 @@ test access:
   variables:
     GIT_DEPTH: 1
     DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
-  services:
-    - redis:latest
-    - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:ra_version
-      alias: mosquitto
+  # services:
+  #   - redis:latest
+  #   - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:ra_version
+  #     alias: mosquitto
   rules:
     - <<: *common-never-rule
     - <<: *common-always-rule
@@ -155,24 +155,28 @@ test access:
         - skd-access-test/**/*
         - .gitlab-ci.yml
   script:
-    - echo "Installing dependencies"
-    - npm install
-    - npx lerna bootstrap
-    - cd skd-node
-    - echo "Configuring skd-node"
-    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-node.json
-    - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-node.json
-    - npm start &
-    - cd ../skd-executor
-    - echo "Configuring skd-executor"
-    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-executor.json
-    - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-executor.json
-    - npm start &
-    - cd ../skd-dispatcher
-    - echo "Configuring skd-dispatcher"
-    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-dispatcher.json
-    - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-dispatcher.json
-    - npm start &
+    - echo "Building docker compose images"
+    - docker-compose build
+    - echo "Staring docker compose images"
+    - docker-compose start
+    # - echo "Installing dependencies"
+    # - npm install
+    # - npx lerna bootstrap
+    # - cd skd-node
+    # - echo "Configuring skd-node"
+    # - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-node.json
+    # - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-node.json
+    # - npm start &
+    # - cd ../skd-executor
+    # - echo "Configuring skd-executor"
+    # - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-executor.json
+    # - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-executor.json
+    # - npm start &
+    # - cd ../skd-dispatcher
+    # - echo "Configuring skd-dispatcher"
+    # - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-dispatcher.json
+    # - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-dispatcher.json
+    # - npm start &
     - cd ../skd-access-test
     - echo "Installing skd-access-test dependencies"
     - npm install
@@ -180,6 +184,8 @@ test access:
     - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-access-test.json
     - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-access-test.json
     - npm start
+    - echo "Stopping docker compose images"
+    - docker-compose stop
 
 build snap skd-node:
   stage: triggers
