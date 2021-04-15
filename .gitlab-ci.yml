@@ -103,7 +103,7 @@ test skd-node:
   tags: [docker]
   services:
     - redis:latest
-    - ${CI_NEXUS_URL}/hm/ci/mosquitto_as_service
+    - 172.16.29.49:9004/hm/ci/mosquitto_as_service:latest
   variables:
     GIT_DEPTH: 1
   rules:
