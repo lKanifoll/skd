@@ -191,9 +191,9 @@ test access:
     - cd ../skd-access-test
     - echo "Installing skd-access-test dependencies"
     - npm install
-    - echo "Configuring skd-access-test"
-    - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-access-test.json
-    - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-access-test.json
+    # - echo "Configuring skd-access-test"
+    # - sed -i 's/"host":\ "localhost"/"host":\ "redis"/g' config/default-skd-access-test.json
+    # - sed -i 's+mqtt://localhost+mqtt://mosquitto+g' config/default-skd-access-test.json
     - npm start
     - echo "Stopping docker compose images"
     - docker-compose stop
