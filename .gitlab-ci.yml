@@ -164,14 +164,12 @@ test access:
     - docker-compose up -d
     - cd skd-access-test
     - ip a
-    - ping -c 1 rest
-    - ping -c 1 mqtt
-    - ping -c 1 redis
     - echo "Installing skd-access-test dependencies"
     - npm install
     - npm start
     - echo "Stopping docker compose images"
     - docker-compose stop
+    - docker-compose rm
 
 build snap skd-node:
   stage: triggers
