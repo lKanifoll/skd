@@ -152,7 +152,7 @@ describe('access by pin', () => {
     await new Promise(resolve => db.flushall(resolve))
     await DbUtils.writeUser(admin)
     DbUtils.releaseDb()
-    client.end()
+    if (client) { client.end() }
     db.quit()
   })
 })
