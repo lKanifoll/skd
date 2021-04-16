@@ -174,6 +174,7 @@ test access:
     - docker-compose rm
   after_script:
     - docker rm -f skd-access-test
+    - docker-compose rm
 
 build snap skd-node:
   stage: triggers

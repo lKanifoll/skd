@@ -14,6 +14,7 @@ chai.use(require('chai-http'))
 const log = intel.getLogger('ACCESS_TEST.BY_CARD')
 const db = redis.createClient(config.redis_main)
 db.on('error', err => log.error(`Redis error: ${err}`))
+db.on('connect', () => log.info(`Successfully connected to REDIS`))
 
 let client = null
 
@@ -75,6 +76,7 @@ describe('access by card', () => {
 
     // Mqtt connection
     client = await MqttUtils.connectToMqtt(['/+/commands/access'])
+    client.on('connect', () => 'Successfully connected to MQTT')
   })
 
   it('should grand access to employee by card with good access profile', () => {
