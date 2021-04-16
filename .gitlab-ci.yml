@@ -151,6 +151,7 @@ test access:
         - skd-dispatcher/**/*
         - skd-access-test/**/*
         - .gitlab-ci.yml
+        - docker-compose.yaml
   before_script:
     - apk --update add nodejs npm py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
     - pip install docker-compose
