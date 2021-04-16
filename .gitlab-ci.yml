@@ -1,7 +1,7 @@
 stages:
   - lint
   - test
-  - aaa_test
+  - AAA test
   - before_triggers
   - triggers
 
@@ -135,7 +135,7 @@ test skd-node:
       junit: skd-node/junit_report/junit.xml
 
 test access:
-  stage: aaa_test
+  stage: AAA test
   image: docker:19.03.12-dind
   tags: [docker]
   variables:
@@ -149,6 +149,7 @@ test access:
       changes:
         - skd-executor/**/*
         - skd-dispatcher/**/*
+        - skd-node/**/*
         - skd-access-test/**/*
         - .gitlab-ci.yml
         - docker-compose.yaml
