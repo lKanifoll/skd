@@ -153,7 +153,7 @@ test access:
         - .gitlab-ci.yml
         - docker-compose.yaml
   before_script:
-    - apk --update add nodejs npm py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make host
+    - apk --update add nodejs npm py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
     - pip install docker-compose
     - docker info
     - docker-compose --version
@@ -163,9 +163,10 @@ test access:
     - echo "Staring docker compose images"
     - docker-compose up -d
     - cd skd-access-test
-    - echo host -W rest
-    - echo host -W mqtt
-    - echo host -W redis
+    - ip a
+    - ping -c 1 rest
+    - ping -c 1 mqtt
+    - ping -c 1 redis
     - echo "Installing skd-access-test dependencies"
     - npm install
     - npm start
