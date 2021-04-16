@@ -107,7 +107,7 @@ test skd-node:
     DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
   services:
     - redis:latest
-    - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:ra_version
+    - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:latest
       alias: mosquitto
   rules:
     - <<: *common-never-rule
@@ -167,7 +167,7 @@ test access:
     - echo "Creating test docker"
     - docker build -t skd-access-test:ra ./
     - echo "Running test docker"
-    - docker run --name skd-access-test --network=skd_skd-net skd-access-test:ra
+    - docker run -t --name skd-access-test --network=skd_skd-net skd-access-test:ra
     - docker rm skd-access-test
     - echo "Stopping docker compose images"
     - docker-compose stop
