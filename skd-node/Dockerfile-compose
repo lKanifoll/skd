@@ -10,8 +10,8 @@ COPY --chown=node:node skd-node/package*.json ./
 USER node
 RUN npm ci --only=production install
 COPY --chown=node:node skd-node .
-RUN sed -i 's+mqtt://localhost+mqtt://172.20.8.22+g' config/default-skd-node.json
-RUN sed -i 's/"host":\ "localhost"/"host":\ "172.20.8.11"/g' config/default-skd-node.json
+RUN sed -i 's+mqtt://localhost+mqtt://192.168.8.22+g' config/default-skd-node.json
+RUN sed -i 's/"host":\ "localhost"/"host":\ "192.168.8.11"/g' config/default-skd-node.json
 RUN sed -i 's/"network_iface_name":.*/"network_iface_name":\ "eth0",/g' config/default-skd-node.json
 
 # Build web ui

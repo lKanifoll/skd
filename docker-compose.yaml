@@ -6,7 +6,7 @@ services:
       - "6379"
     networks:
       skd-net:
-        ipv4_address: 172.16.8.11
+        ipv4_address: 192.168.8.11
     deploy:
       restart_policy:
         condition: on-failure
@@ -16,7 +16,7 @@ services:
       - "1883"
     networks:
       skd-net:
-        ipv4_address: 172.16.8.22
+        ipv4_address: 192.168.8.22
 
   dispatcher:
     build:
@@ -58,7 +58,7 @@ services:
       - "9000:5000"
     networks:
       skd-net:
-        ipv4_address: 172.16.8.33
+        ipv4_address: 192.168.8.33
     depends_on:
       - redis
       - mqtt
@@ -73,4 +73,4 @@ networks:
     internal: false
     ipam:
       config:
-        - subnet: 172.16.8.0/16
+        - subnet: 192.168.8.0/24
