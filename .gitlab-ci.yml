@@ -157,14 +157,16 @@ test access:
     - pip install docker-compose
     - docker info
     - docker-compose --version
+    - docker network ls
     # - docker network create --driver=bridge --subnet=172.20.8.0/24 skd-net
   script:
     - echo "Building docker compose images"
     - docker-compose build
     - echo "Staring docker compose images"
     - docker-compose up -d
-    - cd skd-access-test
     - ip a
+    - docker network ls
+    - cd skd-access-test
     - echo "Installing skd-access-test dependencies"
     - npm install
     - npm start
