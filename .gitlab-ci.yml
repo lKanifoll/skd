@@ -170,7 +170,7 @@ test access:
     - echo "Creating test docker"
     - docker build -t skd-access-test:ra ./
     - echo "Running test docker"
-    - docker run --name skd-access-test --network=skd_skd-net access-test:ra
+    - docker run --name skd-access-test --network=skd_skd-net skd-access-test:ra
     - docker rm skd-access-test
     - echo "Stopping docker compose images"
     - docker-compose stop
