@@ -153,7 +153,7 @@ test access:
         - .gitlab-ci.yml
         - docker-compose.yaml
   before_script:
-    - apk --update add nodejs npm py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
+    - apk --update add py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
     - pip install docker-compose
     - docker info
     - docker-compose --version
@@ -170,7 +170,7 @@ test access:
     - echo "Creating test docker"
     - docker build -t skd-access-test:ra ./
     - echo "Running test docker"
-    - docker run -ti --name skd-access-test --network=skd_skd-net access-test:ra
+    - docker run --name skd-access-test --network=skd_skd-net access-test:ra
     - docker rm skd-access-test
     - echo "Stopping docker compose images"
     - docker-compose stop
