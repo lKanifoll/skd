@@ -157,7 +157,6 @@ test access:
     - pip install docker-compose
     - docker info
     - docker-compose --version
-    - docker rm skd-access-test
   script:
     - echo "Building docker compose images"
     - docker-compose build
@@ -173,7 +172,7 @@ test access:
     - docker-compose stop
     - docker-compose rm
   after_script:
-    - docker rm skd-access-test
+    - docker rm -f skd-access-test
 
 build snap skd-node:
   stage: triggers
