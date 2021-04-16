@@ -72,6 +72,5 @@ networks:
   skd-net:
     internal: false
     ipam:
-      driver: bridge
       config:
-        - subnet: 172.16.8.0/24
+        - subnet: 172.16.8.0/16
