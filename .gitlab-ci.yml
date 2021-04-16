@@ -157,6 +157,7 @@ test access:
     - pip install docker-compose
     - docker info
     - docker-compose --version
+    - docker network create --driver=bridge --subnet=172.20.8.0/24 skd-net
   script:
     - echo "Building docker compose images"
     - docker-compose build
