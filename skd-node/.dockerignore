@@ -3,3 +3,4 @@ Dockerfile
 Dockerfile-compose
 .dockerignore
 licence/*
+skd-node/node_modules

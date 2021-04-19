@@ -11,7 +11,7 @@ services:
       restart_policy:
         condition: on-failure
   mqtt:
-    image: 172.16.29.49:9004/hm/ci/mosquitto_as_service:0.0.6
+    image: eclipse-mosquitto:latest #172.16.29.49:9004/hm/ci/mosquitto_as_service:0.0.6
     ports:
       - "1883"
     networks:

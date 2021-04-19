@@ -49,9 +49,11 @@ describe('access by card', () => {
 
     // Access
     const module = await SkdFiller.generateAccessModule()
+    const doubleModule = await SkdFiller.generateAccessModule({ address: '/1/2' })
     const point = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${module.uuid}:${module.subdevices[0].address}` })
     const personalPoint = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${module.uuid}:${module.subdevices[1].address}` })
-    const profile = await SkdFiller.generateAccessProfile({ access_points: [{ uuid: point.uuid, schedule_uuid: '' }] })
+    const doublePoint = await SkdFiller.generateDoubleAccessPoint({ reader: `${doubleModule.uuid}:${doubleModule.subdevices[0].address}` })
+    const profile = await SkdFiller.generateAccessProfile({ access_points: [{ uuid: point.uuid, schedule_uuid: '' }, { uuid: doublePoint.uuid, schedule_uuid: '' }] })
     const noPointProfile = await SkdFiller.generateAccessProfile()
 
     // User
@@ -64,6 +66,7 @@ describe('access by card', () => {
     const personalPointEmployee = await SkdFiller.generateEmployee({ cards: [personalCard.code], access_point: personalPoint.uuid, access_profile: profile.uuid })
 
     testData.access_module = module
+    testData.double_access_module = doubleModule
     testData.profile = profile
     testData.no_point_profile = noPointProfile
     testData.card = card
@@ -73,6 +76,7 @@ describe('access by card', () => {
     testData.no_point_employee = noPointEmployee
     testData.access_point = point
     testData.personal_point = personalPoint
+    testData.double_point = doublePoint
     testData.personal_card = personalCard
     testData.personal_point_employee = personalPointEmployee
 
@@ -82,7 +86,7 @@ describe('access by card', () => {
     log.info('Successfully connected to MQTT')
   })
 
-  it('should grand access to employee by card with good access profile', () => {
+  it('should grand access to employee by card with good access profile through single access point', () => {
     return new Promise((resolve, reject) => {
       readerEvent.timestamp = Date.now()
       readerEvent.data = testData.card.code
@@ -95,6 +99,26 @@ describe('access by card', () => {
         user_uuid: testData.employee.uuid,
         card_code: testData.card.code,
         access_point_uuid: testData.access_point.uuid,
+      }
+
+      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
+    })
+  })
+
+  it('should grand access to employee by card with good access profile through double access point', () => {
+    return new Promise((resolve, reject) => {
+      readerEvent.timestamp = Date.now()
+      readerEvent.data = testData.card.code
+      readerEvent.device_addr = testData.double_access_module.address
+      readerEvent.subdev_addr = testData.double_access_module.subdevices[0].address
+
+      const props = {
+        type: 'ALLOWED',
+        reason: 'ACCESS PROFILE',
+        user_uuid: testData.employee.uuid,
+        card_code: testData.card.code,
+        access_point_uuid: testData.double_point.uuid,
       }
 
       CheckUtils.makeAccessHandler(client, props, resolve, reject)
