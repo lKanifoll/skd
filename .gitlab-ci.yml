@@ -164,7 +164,7 @@ test access:
     - echo "Staring docker compose images"
     - docker-compose up -d
     - cd skd-access-test
-    - docker-compose logs | grep executor > gen/logs.txt
+    - docker-compose logs | grep executor > compose-logs.txt
     - echo "Creating test docker"
     - docker build -t skd-access-test:ra ./
     - echo "Running test docker"
@@ -177,7 +177,7 @@ test access:
     - docker-compose rm -f
   artifacts:
     paths:
-      - gen/logs.txt
+      - compose-logs.txt
     expire_in: 1h
 
 build snap skd-node:
