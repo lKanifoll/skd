@@ -79,7 +79,7 @@ describe('access by card', () => {
     // Mqtt connection
     log.info('Connecting to MQTT client')
     client = await MqttUtils.connectToMqtt(['/+/commands/access'])
-    client.on('connect', () => log.info('Successfully connected to MQTT'))
+    log.info('Successfully connected to MQTT')
   })
 
   it('should grand access to employee by card with good access profile', () => {
