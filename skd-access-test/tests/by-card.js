@@ -33,6 +33,7 @@ describe('access by card', () => {
   before(async () => {
     DbUtils.setupDb()
 
+    log.info('Saving admin user before cleanup')
     const admin = await DbUtils.readUser('admin')
 
     await new Promise((resolve, reject) => db.flushall(err => {
@@ -42,6 +43,7 @@ describe('access by card', () => {
 
     await DbUtils.writeUser(admin)
 
+    log.info('Setting up system through REST API')
     // Authorize
     await SkdFiller.setupToken()
 
@@ -75,8 +77,9 @@ describe('access by card', () => {
     testData.personal_point_employee = personalPointEmployee
 
     // Mqtt connection
+    log.info('Connecting to MQTT client')
     client = await MqttUtils.connectToMqtt(['/+/commands/access'])
-    client.on('connect', () => 'Successfully connected to MQTT')
+    client.on('connect', () => log.info('Successfully connected to MQTT'))
   })
 
   it('should grand access to employee by card with good access profile', () => {
