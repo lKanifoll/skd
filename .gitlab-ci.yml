@@ -1,7 +1,7 @@
 stages:
   - lint
   - test
-  - AAA test
+  - access full test
   - before_triggers
   - triggers
 
@@ -135,7 +135,7 @@ test skd-node:
       junit: skd-node/junit_report/junit.xml
 
 test access:
-  stage: AAA test
+  stage: access full test
   image: docker:19.03.12-dind
   tags: [docker]
   variables:
