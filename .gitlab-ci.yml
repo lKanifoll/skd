@@ -171,6 +171,7 @@ test access:
     - docker run -t --name skd-access-test --network=skd_skd-net skd-access-test:ra
     - docker rm skd-access-test
   after_script:
+    - docker-compose logs > compose-logs.txt
     - echo "Stopping docker compose images"
     - docker rm -f skd-access-test
     - docker-compose stop
