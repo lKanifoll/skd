@@ -176,6 +176,7 @@ test access:
     - docker-compose stop
     - docker-compose rm -f
   artifacts:
+    when: on_failure
     paths:
       - compose-logs.txt
     expire_in: 1h
