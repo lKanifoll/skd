@@ -164,12 +164,12 @@ test access:
     - echo "Staring docker compose images"
     - docker-compose up -d
     - cd skd-access-test
+    - docker-compose logs | grep executor > gen/logs.txt
     - echo "Creating test docker"
     - docker build -t skd-access-test:ra ./
     - echo "Running test docker"
     - docker run -t --name skd-access-test --network=skd_skd-net skd-access-test:ra
     - docker rm skd-access-test
-    - docker-compose logs | grep executor > gen/logs.txt
   after_script:
     - echo "Stopping docker compose images"
     - docker rm -f skd-access-test
