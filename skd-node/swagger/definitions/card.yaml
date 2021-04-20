@@ -15,7 +15,8 @@ properties:
     type: boolean
   expire:
     type: integer
-    description: Card expiration timestamp in milliseconds
+    format: int64
+    description: Card expiration UNIX timestamp in milliseconds
   user_uuid:
     type: string
   comment:

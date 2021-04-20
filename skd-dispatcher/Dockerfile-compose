@@ -3,8 +3,8 @@ RUN mkdir -p /usr/src/skd/skd-dispatcher && chown -R node:node /usr/src/skd/skd-
 WORKDIR /usr/src/skd/skd-dispatcher
 COPY --chown=node:node skd-dispatcher/package*.json ./
 COPY --chown=node:node skd-dispatcher .
-RUN sed -i 's+mqtt://localhost+mqtt://172.20.8.22+g' config/default-skd-dispatcher.json
-RUN sed -i 's/"host":\ "localhost"/"host":\ "172.20.8.11"/g' config/default-skd-dispatcher.json
+RUN sed -i 's+mqtt://localhost+mqtt://192.168.8.22+g' config/default-skd-dispatcher.json
+RUN sed -i 's/"host":\ "localhost"/"host":\ "192.168.8.11"/g' config/default-skd-dispatcher.json
 USER node
 RUN npm ci --only=production install
 CMD ["node", "server.js"]

@@ -26,7 +26,7 @@ properties:
     maxLength: 36
     description: Generate alarm only if specified access point (UUID) guarded
   error_code:
-    type: number
+    type: integer
     minimum: 4001
     maximum: 4999
     description: Notification error code

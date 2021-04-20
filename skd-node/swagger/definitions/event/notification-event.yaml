@@ -14,7 +14,8 @@ properties:
     description: Event UUID
   timestamp:
     type: number
-    description: Event timestamp
+    format: int64
+    description: Event UNIX timestamp in milliseconds
   type:
     description: Notification type
     type: string

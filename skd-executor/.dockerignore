@@ -3,3 +3,9 @@ Dockerfile-compose
 node-red/node_modules
 node-red-contrib-skd/node_modules
 node_modules
+skd-executor/node_modules
+skd-executor/node-red/.config*
+skd-executor/node-red/.sessions.json
+skd-executor/node-red/*.backup
+skd-executor/node-red/node_modules
+skd-executor/node-red-contrib-skd/node_modules
