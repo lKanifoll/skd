@@ -48,11 +48,11 @@ describe('access by card', () => {
     await SkdFiller.setupToken()
 
     // Access
-    const module = await SkdFiller.generateAccessModule()
-    const doubleModule = await SkdFiller.generateAccessModule({ address: '/1/2' })
+    const module = await SkdFiller.generateAccessModule({ name: 'Access module 1'})
+    const doubleModule = await SkdFiller.generateAccessModule({ name: 'Access module 2', address: '/1/2' })
     const point = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${module.uuid}:${module.subdevices[0].address}` })
     const personalPoint = await SkdFiller.generateSingleAccessPoint({ privilege: 1, reader: `${module.uuid}:${module.subdevices[1].address}` })
-    const doublePoint = await SkdFiller.generateDoubleAccessPoint({ reader: `${doubleModule.uuid}:${doubleModule.subdevices[0].address}` })
+    const doublePoint = await SkdFiller.generateDoubleAccessPoint({ side_a_reader: `${doubleModule.uuid}:${doubleModule.subdevices[0].address}` })
     const profile = await SkdFiller.generateAccessProfile({ access_points: [{ uuid: point.uuid, schedule_uuid: '' }, { uuid: doublePoint.uuid, schedule_uuid: '' }] })
     const noPointProfile = await SkdFiller.generateAccessProfile()
 
