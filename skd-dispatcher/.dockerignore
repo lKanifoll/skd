@@ -1,3 +1,5 @@
 Dockerfile-compose
 node_modules
 .dockerignore
+skd-dispatcher/node_modules
+skd-dispatcher/.dockerignore

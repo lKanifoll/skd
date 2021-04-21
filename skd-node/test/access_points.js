@@ -472,6 +472,7 @@ describe('access_points', () => {
   // --------------------------- DOUBLE ACCESS POINT ---------------------------
 
   it('should add new double access point on /api/v1/access_points/double POST', done => {
+    testDoublePoint.uuid.toUpperCase()
     chai.request(server).post('/api/v1/access_points/double').send(testDoublePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -480,6 +481,7 @@ describe('access_points', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      testDoublePoint.uuid.toLowerCase()
       done()
     })
   })

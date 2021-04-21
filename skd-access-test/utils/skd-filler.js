@@ -67,6 +67,32 @@ class SkdFiller {
     return point
   }
 
+  static async generateDoubleAccessPoint(options = {}) {
+    const point = {
+      uuid: genUuid(),
+      type: 'double',
+      name: 'Test double access point',
+      state: 'NORMAL',
+      privilege: 1,
+      remote_button: '',
+      side_a_reader: '',
+      side_b_reader: '',
+      side_a_terra: '',
+      side_b_terra: '',
+      side_a_apb: false,
+      side_b_apb: false,
+      side_a_identification_method: 'card',
+      side_b_identification_method: 'card',
+      lock: '',
+      open_sensor: '',
+      ...options
+    }
+
+    await this.postObject('access_points/double', point)
+
+    return point
+  }
+
   static async generateAccessModule(options = {}) {
     const device = {
       uuid: genUuid(),
@@ -79,6 +105,7 @@ class SkdFiller {
         type: 'reader',
         name: 'Test reader 0',
         address: '/reader/0',
+        baudrate: 115200,
         access_point: ''
       }, {
         type: 'reader',
