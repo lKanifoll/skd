@@ -481,13 +481,13 @@ export default class DeviceList {
         if (backupedCtrl) { backupedLine = backupedCtrl[`line${line.lineName}`] }
 
         return [
-          m('li.d-flex.align-items-center.border-bottom.pb-3.pl-2.mt-3', [
-            line.lineName.trim() !== '0'
-              && m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
+          line.lineName.trim() !== '0'
+            && m('li.d-flex.align-items-center.border-bottom.pb-3.pl-2.mt-3', [
+              m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
 
-            backupedCtrl && backupedLine
-              && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
-          ]),
+              backupedCtrl && backupedLine
+                && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
+            ]),
 
           line.devices.map(device => this.createDeviceRow(device)),
 
@@ -524,7 +524,7 @@ export default class DeviceList {
 
     return m('.card.mb-4.shadow-sm', { key: `card_${controller}` }, [
       m('.card-header', [
-        m('h5', [
+        m('h4', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
           status,
           `Сегмент контроллера ${controller}`,
