@@ -21,4 +21,4 @@ get:
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'

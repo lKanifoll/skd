@@ -1,12 +1,12 @@
 get:
   tags:
     - backup
-  description: get backup of application
+  description: Get backup data chunk
   parameters:
   - in: body
     name: params
     schema:
-      $ref: '../definitions/backup.yaml'
+      $ref: '../../definitions/backup.yaml'
   - in: path
     name: number
     type: integer
@@ -20,4 +20,4 @@ get:
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'

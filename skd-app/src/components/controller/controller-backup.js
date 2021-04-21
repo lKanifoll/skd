@@ -259,7 +259,7 @@ export default class SkdBackup extends BasicComponent {
       data: { type: 0 },
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
-    }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+    }).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
 
     const data = {}
     if (this.events_) { data.events = true }
@@ -268,17 +268,17 @@ export default class SkdBackup extends BasicComponent {
     if (this.skd_config_) { data.skd_config = true }
 
     const dataLength = Object.keys(data).length
-    if (dataLength === 0 || (dataLength === 1 && data.replace)) {
+    if (dataLength === 0) {
       this.status_.error = 'Ничего не выбрано'
       this.progress_ = 100
       this.waiting_ = false
       return
     }
 
-    const requestBody = {
+    const requestOptions = {
       method: 'GET',
-      url: '/api/v1/backup',
-      data,
+      url: '/api/v1/backup/calculation',
+      parameters: data,
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
     }
@@ -296,7 +296,7 @@ export default class SkdBackup extends BasicComponent {
       }
     }
 
-    m.request(requestBody).then(async answer => {
+    m.request(requestOptions).then(async answer => {
       if (maxObjectsInPack === 0) {
         maxObjectsInPack = await m.request({
           method: 'GET',
@@ -310,7 +310,7 @@ export default class SkdBackup extends BasicComponent {
         this.progress_ = 90
         this.saveFile(JSON.stringify(answer))
       } else {
-        const imagePacksCount = requestBody.data == null || requestBody.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
+        const imagePacksCount = requestOptions.data == null || requestOptions.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
         const packsCount = Math.ceil(answer.count / maxObjectsInPack.common)
         const percentAdd = 100 / (imagePacksCount + packsCount)
         let localProgress = 0

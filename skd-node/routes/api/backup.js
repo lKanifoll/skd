@@ -167,7 +167,7 @@ function requestDevicesStatus() {
   )
 }
 
-router.get('/pack_size', (req, res) => {
+router.get('/pack_size', (_req, res) => {
   res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
 })
 
@@ -192,25 +192,29 @@ router.get('/image_pack/:number', async (req, res) => {
   res.status(200).json(await getImagesBackupData(res, req.params.number))
 })
 
-router.get('/', async (req, res) => {
+/**
+ * Get backup object and packs overall calculation
+ */
+router.get('/calculation', async (req, res) => {
   const models = []
 
   for (const category in req.query) {
-    if (category === 'replace' || category === 'params') { continue }
-
-    models.push(...DataTypes[category])
+    const tmp = DataTypes[category]
+    if (req.query[category] && tmp) { models.push(...tmp) }
   }
 
-  if (models.length === 0) {
-    res.status(400).json({ success: false, message: 'Not found all params' })
+  if (!models.length) {
+    res.status(200).json({ objects_count: 0, packs_count: 0, max_obejcts_in_pack: MAX_OBJECTS_IN_PACK })
+    return
   }
 
-  const countOfObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 2 : 0) // plus r3 integration (2 objects)
-  if (countOfObjects / MAX_OBJECTS_IN_PACK <= 1) {
-    res.status(200).json(await getBackupData(models, res))
-  } else {
-    res.status(200).json({ success : true, count: countOfObjects })
-  }
+  const numObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 2 : 0) // plus r3 integration (2 objects)
+
+  res.status(200).json({
+    objects_count: numObjects,
+    packs_count: Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
+    max_obejcts_in_pack: MAX_OBJECTS_IN_PACK
+  })
 })
 
 router.post('/notify', (req, res) => {

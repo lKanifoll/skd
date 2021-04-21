@@ -262,21 +262,27 @@
 /check_access:
   $ref: './check_access.yaml'
 
-# Config
+# SKD backup
 /backup:
-  $ref: './backup.yaml'
+  $ref: './backup/backup.yaml'
+/backup/calculation:
+  $ref: './backup/backup-calculation.yaml'
 /backup/pack_size:
-  $ref: './backup-pack_size.yaml'
+  $ref: './backup/backup-pack_size.yaml'
 /backup/notify:
-  $ref: './backup-notify.yaml'
+  $ref: './backup/backup-notify.yaml'
 /backup/pack/{number}:
-  $ref: './backup-pack-number.yaml'
+  $ref: './backup/backup-pack-number.yaml'
 /backup/image_pack/{number}:
-  $ref: './backup-pack-number.yaml'
+  $ref: './backup/backup-pack-number.yaml'
+
+# Licence plate recognition
 /license_plate_recognition:
   $ref: './license_plate_recognition/license_plate_recognition.yaml'
 /license_plate_recognition/{id}:
   $ref: './license_plate_recognition/license_plate_recognition-id.yaml'
+
+# Biometry
 /biometry:
   $ref: './biometry/biometry.yaml'
 /biometry/{id}:
