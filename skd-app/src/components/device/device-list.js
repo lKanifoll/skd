@@ -482,7 +482,8 @@ export default class DeviceList {
 
         return [
           m('li.d-flex.align-items-center.border-bottom.pb-3.pl-2.mt-3', [
-            m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
+            line.lineName.trim() !== '0'
+              && m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
 
             backupedCtrl && backupedLine
               && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
