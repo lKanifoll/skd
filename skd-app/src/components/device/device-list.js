@@ -481,16 +481,15 @@ export default class DeviceList {
         if (backupedCtrl) { backupedLine = backupedCtrl[`line${line.lineName}`] }
 
         return [
-          m('li.d-flex.align-items-center.border-bottom.pb-3.pl-2.mt-3', [
-            m('.h5.mb-0.mr-3', `Линия ${line.lineName}`),
+          line.lineName.trim() !== '0'
+            && m('li.d-flex.align-items-center.border-bottom.pb-2.pl-2.mt-3', [
+              m('.font-weight-bold.mb-0.mr-3', `Линия ${line.lineName}`),
 
-            backupedCtrl && backupedLine
-              && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
-          ]),
+              backupedCtrl && backupedLine
+                && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
+            ]),
 
           line.devices.map(device => this.createDeviceRow(device)),
-
-          m('li.list-group-item.d-flex.border-0', []) // empty space
         ]
       }),
 
@@ -498,14 +497,14 @@ export default class DeviceList {
         && m('li.list-group-item.d-flex.pl-0', [
           backupModel.line_1
             && m('li.d-flex.align-items-center.ml-2.mt-3', [
-              m('h5.mb-0.mr-3', 'Линия 1'),
+              m('.font-weight-bold.mb-0.mr-3', 'Линия 1'),
               m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_1.controller} (линию ${backupModel.line_1.line})`),
             ]),
           // backupModel.line_1 && backupModel.line_2
           //   && m('', m('.pb-2',)),
           backupModel.line_2
             && m('li.d-flex.align-items-center.ml-2.mt-3', [
-              m('h5.mb-0.mr-3', 'Линия 2'),
+              m('.font-weight-bold.mb-0.mr-3', 'Линия 2'),
               m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_2.controller} (линию ${backupModel.line_2.line})`),
             ]),
         ])
@@ -523,7 +522,7 @@ export default class DeviceList {
 
     return m('.card.mb-4.shadow-sm', { key: `card_${controller}` }, [
       m('.card-header', [
-        m('h5', [
+        m('h4', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
           status,
           `Сегмент контроллера ${controller}`,
