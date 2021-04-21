@@ -22,6 +22,8 @@ properties:
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-5][0-9a-f]{3}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   timestamp:
     type: integer
+    format: int64
+    description: Event UNIX timestamp in milliseconds
   type:
     type: string
     minLength: 1
@@ -68,10 +70,16 @@ properties:
     description: User car number from licence plates recognition analytics from ONVIF device
   pin:
     type: string
+    enum: [ACCEPTED, REJECTED, DURESS]
     description: If present, indicates that pin code was eneterd while access
   request_ts:
-    type: number
-    description: Access request timestamp in milliseconds
+    type: integer
+    format: int64
+    description: Access request UNIX timestamp in milliseconds
+  response_ts:
+    type: integer
+    format: int64
+    description: Access response UNIX timestamp in milliseconds
   access_point_privilege:
     type: number
     description: Access point privilege

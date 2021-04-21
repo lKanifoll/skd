@@ -15,8 +15,8 @@ properties:
     items:
       type: object
       required:
-      - uuid
-      - schedule_uuid
+        - uuid
+        - schedule_uuid
       properties:
         uuid:
           type: string

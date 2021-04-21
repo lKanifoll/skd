@@ -2,3 +2,4 @@ node_modules
 node-red/.config*
 node-red/.sessions.json
 node-red/*.backup
+node-red-contrib-skd/node_modules

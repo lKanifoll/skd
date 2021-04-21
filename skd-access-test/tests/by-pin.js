@@ -3,7 +3,6 @@ const redis = require('redis')
 const path = require('path')
 const chai = require('chai')
 const intel = require('intel')
-const { resolve } = require('path')
 const SkdFiller = require(path.join(__dirname, '../utils/skd-filler'))
 const DbUtils = require(path.join(__dirname, '../utils/db-utils'))
 const MqttUtils = require(path.join(__dirname, '../utils/mqtt-utils'))
@@ -66,7 +65,9 @@ describe('access by pin', () => {
     await SkdFiller.setupToken()
 
     // Mqtt connection
-    client = await MqttUtils.connectToMqtt(['/+/commands/access'])
+    log.info('Connecting to MQTT client')
+    client = await MqttUtils.connectToMqtt([`/${config.serial}/commands/access`, `/${config.serial}/events/access`])
+    log.info('Successfully connected to MQTT')
   })
 
   it('should grand access through access point by access point pin code', () => {
@@ -83,7 +84,7 @@ describe('access by pin', () => {
         pin: 'ACCEPTED'
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -102,7 +103,7 @@ describe('access by pin', () => {
         pin: 'DURESS'
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -122,7 +123,7 @@ describe('access by pin', () => {
         pin: 'ACCEPTED'
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -142,7 +143,7 @@ describe('access by pin', () => {
         pin: 'REJECTED'
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -152,7 +153,7 @@ describe('access by pin', () => {
     await new Promise(resolve => db.flushall(resolve))
     await DbUtils.writeUser(admin)
     DbUtils.releaseDb()
-    client.end()
+    if (client) { client.end() }
     db.quit()
   })
 })
