@@ -58,8 +58,8 @@ async function getImagesBackupData(res, currentPack = 0) {
   return commonData
 }
 
-async function getBackupData(models, res, currentPack = 0) {
-  const commonData = {}
+async function getBackupData(models, currentPack = 0) {
+  const packData = {}
   let currentObject = 0
   let pushedObjects = 0
   const startObject = currentPack * MAX_OBJECTS_IN_PACK
@@ -68,58 +68,47 @@ async function getBackupData(models, res, currentPack = 0) {
     const key = currentModel.TYPE
     if (key === 'images') { continue }
 
-    commonData[key] = []
-
-    let modelIDs
-    try {
-      modelIDs = await currentModel.readAllIds()
-    } catch (err) {
-      res.status(500).json({ success: false, message: err.message })
-    }
+    packData[key] = []
+    const modelIDs = await currentModel.readAllIds()
 
     if (modelIDs.length > 0) {
       const curLength = modelIDs.length
 
       if (currentObject + curLength < startObject) {
         currentObject += curLength
-        if (commonData[key].length === 0) {
-          delete commonData[key]
+        if (packData[key].length === 0) {
+          delete packData[key]
         }
         continue
       }
 
-      let startIndex = 0;
+      let startIndex = 0
       if (currentObject < startObject) {
         startIndex = startObject - currentObject
         currentObject = startObject
       }
 
-      const reminderObjects = MAX_OBJECTS_IN_PACK - pushedObjects + startIndex
-      const commonLength = reminderObjects < curLength ? reminderObjects : curLength
+      const objectsLeft = MAX_OBJECTS_IN_PACK - pushedObjects + startIndex
+      const canRead = curLength - startIndex
 
-      for (let j=startIndex; j<commonLength; j++) {
-        let models
-        try {
-          models = await currentModel.readList([modelIDs[j]])
-        } catch (err) {
-          res.status(500).json({ success: false, message: err.message })
-        }
-
-        const tempModels = models.map(model => { return model.json() })
-        for (let g=0; g<tempModels.length; g++) {
-          commonData[key].push(tempModels[g])
-          pushedObjects++
-          currentObject++
-        }
+      if (objectsLeft <= canRead) {
+        const models = await currentModel.readList(modelIDs.slice(startIndex, startIndex + objectsLeft))
+        packData[key].push(models.map(model => model.json()))
+        return packData
       }
+
+      const models = await currentModel.readList(modelIDs.slice(startIndex))
+      packData[key].push(models.map(model => model.json()))
+      pushedObjects += canRead
+      currentObject += canRead
     }
 
-    if (commonData[key].length === 0) {
-      delete commonData[key]
+    if (packData[key].length === 0) {
+      delete packData[key]
     }
   }
 
-  return commonData
+  return packData
 }
 
 /**
@@ -131,7 +120,7 @@ function calculateBackupObjects(models) {
     const multi = db.multi()
     for (const currentModel of models) {
       const key = currentModel.TYPE
-      if (key === 'images' || key === 'r3') { continue }
+      if (key === 'images' || key === 'r3' || key === 'osdp_lines_backup') { continue }
 
       if (key === 'audit' || key === 'access' || key === 'notification') {
         multi.select(config.redis_journal.db)
@@ -147,8 +136,7 @@ function calculateBackupObjects(models) {
 
     multi.select(config.redis_main.db)
     multi.exec((err, res) => {
-      log.debug(`${JSON.stringify(res)}`)
-      if (err) { return reject(new Error(`Error calculating sync objects count: ${err}`)) }
+      if (err) { return reject(new Error(`Error calculating objects count: ${err}`)) }
       resolve(res.reduce((acc, value) => {
         acc = acc === 'OK' ? 0 : acc
         return typeof value === 'number' ? acc + value : acc
@@ -175,17 +163,20 @@ router.get('/pack/:number', async (req, res) => {
   const models = []
 
   for (const category in req.query) {
-    if (category === 'replace' || category === 'params') { continue }
-
-    models.push(...DataTypes[category])
+    const tmp = DataTypes[category]
+    if (tmp) { models.push(...DataTypes[category]) }
   }
 
   if (models.length === 0) {
-    res.status(400).json({ success: false, message: 'Not found all params' })
+    res.status(200).json({})
+    return
   }
 
-  const commonData = await getBackupData(models, res, req.params.number)
-  res.status(200).json(commonData)
+  try {
+    res.status(200).json(await getBackupData(models, req.params.number))
+  } catch (err) {
+    res.status(500).json({ success: false, message: `Error reading models from db: ${err.message}` })
+  }
 })
 
 router.get('/image_pack/:number', async (req, res) => {

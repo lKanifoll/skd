@@ -112,6 +112,9 @@ properties:
   pin_code:
     type: string
     description: Access point pin code
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
   apb_cancel_timeout:
     type: integer
     minimum: 1

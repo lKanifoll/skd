@@ -4,10 +4,11 @@ import ProgressBar from '../progress-bar'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 import BasicComponent from '../common/basic-component'
-import StaffModel from '../../models/staff'
+// import StaffModel from '../../models/staff'
+import BackupModel from '../../models/backup'
 
 let maxObjectsInPack = 0
-const MAX_SIZE_PACK = 300 * 1024 * 1024 // bytes
+// const MAX_SIZE_PACK = 300 * 1024 * 1024 // bytes
 
 export default class SkdBackup extends BasicComponent {
   constructor() {
@@ -247,151 +248,163 @@ export default class SkdBackup extends BasicComponent {
     }
   }
 
-  onExport() {
+  gluePacks(commonPack, downloadedPack) {
+    for (const key in downloadedPack) {
+      const gluingArray = downloadedPack[key]
+      if (gluingArray != null) {
+        if (commonPack[key] == null) { commonPack[key] = [] }
+        const glueLength = gluingArray.length
+        for (let i = 0; i < glueLength; ++i) {
+          commonPack[key].push(gluingArray[i])
+        }
+      }
+    }
+  }
+
+  async onExport() {
     this.stage_ = 'Загрузка резервной копии'
     this.status_.clear()
     this.waiting_ = true
     this.progress_ = 0
 
-    m.request({
-      method: 'POST',
-      url: '/api/v1/backup/notify',
-      data: { type: 0 },
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    }).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+    try {
+      await BackupModel.notify(0)
+    } catch (err) {
+      this.onError(err, 'Ошибка отправки уведомления')
+    }
 
-    const data = {}
-    if (this.events_) { data.events = true }
-    if (this.staff_) { data.staff = true }
-    if (this.devices_) { data.devices = true }
-    if (this.skd_config_) { data.skd_config = true }
+    const backupOpt = {}
+    if (this.events_) { backupOpt.events = true }
+    if (this.staff_) { backupOpt.staff = true }
+    if (this.devices_) { backupOpt.devices = true }
+    if (this.skd_config_) { backupOpt.skd_config = true }
 
-    const dataLength = Object.keys(data).length
+    const dataLength = Object.keys(backupOpt).length
     if (dataLength === 0) {
-      this.status_.error = 'Ничего не выбрано'
+      this.status_.warning = 'Ничего не выбрано'
       this.progress_ = 100
       this.waiting_ = false
       return
     }
 
-    const requestOptions = {
-      method: 'GET',
-      url: '/api/v1/backup/calculation',
-      parameters: data,
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    }
+    try {
+      const calculation = await BackupModel.getCalculation(backupOpt)
+      this.progress_ = 0
 
-    function gluePacks(commonPack, downloadedPack) {
-      for (const key in downloadedPack) {
-        const gluingArray = downloadedPack[key]
-        if (gluingArray != null) {
-          if (commonPack[key] == null) { commonPack[key] = [] }
-          const glueLength = gluingArray.length
-          for (let i = 0; i < glueLength; ++i) {
-            commonPack[key].push(gluingArray[i])
-          }
-        }
-      }
-    }
-
-    m.request(requestOptions).then(async answer => {
-      if (maxObjectsInPack === 0) {
-        maxObjectsInPack = await m.request({
-          method: 'GET',
-          url: '/api/v1/backup/pack_size',
-          headers: { Authorization: `Bearer ${AuthService.token}` },
-          extract: Util.extractor
-        })
+      const backupData = {}
+      for (let i = 0; i < calculation.packs_count; ++i) {
+        const pack = await BackupModel.getPack(i, backupOpt)
+        this.gluePacks(backupData, pack)
+        this.progress_ = Math.round(((i + 1) * 100) / calculation.packs_count)
+        m.redraw()
       }
 
-      if (answer.success == null) {
-        this.progress_ = 90
-        this.saveFile(JSON.stringify(answer))
-      } else {
-        const imagePacksCount = requestOptions.data == null || requestOptions.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
-        const packsCount = Math.ceil(answer.count / maxObjectsInPack.common)
-        const percentAdd = 100 / (imagePacksCount + packsCount)
-        let localProgress = 0
-        this.progress_ = 0
-        let commonPack = {}
-        let commonLength = 0
-        let frontPackNumber = 0
-
-        if (imagePacksCount > 0) {
-          for (let i = 0; i < imagePacksCount; ++i) {
-            const currentPack = await this.exportPackImage(i, data)
-            if (currentPack === '' || Object.keys(currentPack).length === 0) {
-              localProgress += percentAdd
-              this.progress_ = Math.floor(localProgress)
-              continue
-            }
-
-            const currentPackLength = JSON.stringify(currentPack).length
-
-            if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-              this.saveFile(JSON.stringify(commonPack), `pack_${frontPackNumber}_`) // create front-pack
-              frontPackNumber++
-              commonPack = {}
-              commonLength = 0
-            }
-
-            commonLength += currentPackLength
-            gluePacks(commonPack, currentPack)
-            localProgress += percentAdd
-            this.progress_ = Math.floor(localProgress)
-            if (currentPack.finally) {
-              delete commonPack.finally
-              this.progress_ = Math.floor((localProgress = percentAdd * imagePacksCount))
-              break
-            }
-          }
-        }
-
-        for (let i = 0; i < packsCount; ++i) {
-          const currentPack = await this.exportPack(i, data)
-          if (currentPack === '' || Object.keys(currentPack).length === 0) {
-            localProgress += percentAdd
-            this.progress_ = Math.floor(localProgress)
-            continue
-          }
-
-          const currentPackLength = JSON.stringify(currentPack).length
-
-          if (commonLength + currentPackLength > MAX_SIZE_PACK) {
-            this.saveFile(JSON.stringify(commonPack), `pack_${frontPackNumber}_`) // create front-pack
-            frontPackNumber++
-            commonPack = {}
-            commonLength = 0
-          }
-
-          commonLength += currentPackLength
-          gluePacks(commonPack, currentPack)
-          localProgress += percentAdd
-          this.progress_ = Math.floor(localProgress)
-        }
-
-        if (frontPackNumber === 0) {
-          this.saveFile(JSON.stringify(commonPack))
-        }
-      }
-
-      m.request({
-        method: 'POST',
-        url: '/api/v1/backup/notify',
-        data: { type: 1 },
-        headers: { Authorization: `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+      this.saveFile(JSON.stringify(backupData, null, 2))
       this.progress_ = 100
       this.waiting_ = false
-    })
-      .catch(err => {
-        this.onError(err, 'Не удалось загрузить данные')
-        this.progress_ = 100
-        this.waiting_ = false
-      })
+      BackupModel.notify(1).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
+    } catch (err) {
+      this.progress_ = 100
+      this.waiting_ = false
+      this.onError(err, 'Не удалось загрузить данные')
+    }
+
+    // m.request(requestOptions).then(async answer => {
+    // if (maxObjectsInPack === 0) {
+    //   maxObjectsInPack = await m.request({
+    //     method: 'GET',
+    //     url: '/api/v1/backup/pack_size',
+    //     headers: { Authorization: `Bearer ${AuthService.token}` },
+    //     extract: Util.extractor
+    //   })
+    // }
+
+    //   if (answer.success == null) {
+    //     this.progress_ = 90
+    //     this.saveFile(JSON.stringify(answer))
+    //   } else {
+    //     const imagePacksCount = requestOptions.data == null || requestOptions.data.staff ? Math.ceil(await StaffModel.count(false) / maxObjectsInPack.images) : 0
+    //     const packsCount = Math.ceil(answer.count / maxObjectsInPack.common)
+    //     const percentAdd = 100 / (imagePacksCount + packsCount)
+    //     let localProgress = 0
+    //     this.progress_ = 0
+    //     let commonPack = {}
+    //     let commonLength = 0
+    //     let frontPackNumber = 0
+
+    //     if (imagePacksCount > 0) {
+    //       for (let i = 0; i < imagePacksCount; ++i) {
+    //         const currentPack = await this.exportPackImage(i, data)
+    //         if (currentPack === '' || Object.keys(currentPack).length === 0) {
+    //           localProgress += percentAdd
+    //           this.progress_ = Math.floor(localProgress)
+    //           continue
+    //         }
+
+    //         const currentPackLength = JSON.stringify(currentPack).length
+
+    //         if (commonLength + currentPackLength > MAX_SIZE_PACK) {
+    //           this.saveFile(JSON.stringify(commonPack), `pack_${frontPackNumber}_`) // create front-pack
+    //           frontPackNumber++
+    //           commonPack = {}
+    //           commonLength = 0
+    //         }
+
+    //         commonLength += currentPackLength
+    //         gluePacks(commonPack, currentPack)
+    //         localProgress += percentAdd
+    //         this.progress_ = Math.floor(localProgress)
+    //         if (currentPack.finally) {
+    //           delete commonPack.finally
+    //           this.progress_ = Math.floor((localProgress = percentAdd * imagePacksCount))
+    //           break
+    //         }
+    //       }
+    //     }
+
+    //     for (let i = 0; i < packsCount; ++i) {
+    //       const currentPack = await this.exportPack(i, data)
+    //       if (currentPack === '' || Object.keys(currentPack).length === 0) {
+    //         localProgress += percentAdd
+    //         this.progress_ = Math.floor(localProgress)
+    //         continue
+    //       }
+
+    //       const currentPackLength = JSON.stringify(currentPack).length
+
+    //       if (commonLength + currentPackLength > MAX_SIZE_PACK) {
+    //         this.saveFile(JSON.stringify(commonPack), `pack_${frontPackNumber}_`) // create front-pack
+    //         frontPackNumber++
+    //         commonPack = {}
+    //         commonLength = 0
+    //       }
+
+    //       commonLength += currentPackLength
+    //       gluePacks(commonPack, currentPack)
+    //       localProgress += percentAdd
+    //       this.progress_ = Math.floor(localProgress)
+    //     }
+
+    //     if (frontPackNumber === 0) {
+    //       this.saveFile(JSON.stringify(commonPack))
+    //     }
+    //   }
+
+    //   m.request({
+    //     method: 'POST',
+    //     url: '/api/v1/backup/notify',
+    //     data: { type: 1 },
+    //     headers: { Authorization: `Bearer ${AuthService.token}` },
+    //     extract: Util.extractor
+    //   }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
+    //   this.progress_ = 100
+    //   this.waiting_ = false
+    // })
+    //   .catch(err => {
+    //     this.onError(err, 'Не удалось загрузить данные')
+    //     this.progress_ = 100
+    //     this.waiting_ = false
+    //   })
   }
 
   view() {
