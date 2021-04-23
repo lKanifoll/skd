@@ -1,7 +1,7 @@
 get:
   tags:
-    - 'backup pack size'
-  description: get backup pack size of application
+    - 'backup'
+  description: Get backup pack size in terms of objects
   parameters: []
   responses:
     200:

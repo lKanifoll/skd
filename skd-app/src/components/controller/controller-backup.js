@@ -7,7 +7,7 @@ import BasicComponent from '../common/basic-component'
 // import StaffModel from '../../models/staff'
 import BackupModel from '../../models/backup'
 
-let maxObjectsInPack = 0
+// let maxObjectsInPack = 0
 // const MAX_SIZE_PACK = 300 * 1024 * 1024 // bytes
 
 export default class SkdBackup extends BasicComponent {
@@ -51,134 +51,141 @@ export default class SkdBackup extends BasicComponent {
     }
   }
 
-  onImport() {
-    this.stage_ = 'Восстановление резервной копии'
-    this.status_.clear()
-    this.progress_ = 0
-
-    m.request({
-      method: 'POST',
-      url: '/api/v1/backup/notify',
-      data: { type: 2 },
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
-
+  readImportFile() {
     const input = document.createElement('input')
     input.type = 'file'
 
     input.onchange = e => {
       this.waiting_ = true
       const reader = new FileReader()
-      reader.onload = async readerEvent => {
-        if (maxObjectsInPack === 0) {
-          maxObjectsInPack = await m.request({
-            method: 'GET',
-            url: '/api/v1/backup/pack_size',
-            headers: { Authorization: `Bearer ${AuthService.token}` },
-            extract: Util.extractor
-          })
-        }
-
-        const data = {}
-        if (this.events_) { data.events = true }
-        if (this.staff_) { data.staff = true }
-        if (this.devices_) { data.devices = true }
-        if (this.skd_config_) { data.skd_config = true }
-        if (this.replace_) { data.replace = true }
-
-        const dataLength = Object.keys(data).length
-        if (dataLength === 0 || (dataLength === 1 && data.replace)) {
-          this.status_.error = 'Ничего не выбрано'
-          this.progress_ = 100
-          this.waiting_ = false
-          return
-        }
-
-        const content = readerEvent.target.result
-        const jsonData = JSON.parse(content.toString())
-        let postedObjects = 0
-        let postPack = {}
-        let allObjects = 0
-        for (const key in jsonData) {
-          allObjects += jsonData[key].length
-        }
-
-        const imagePacksCount = jsonData.images == null ? 0 : Math.ceil(jsonData.images.length / maxObjectsInPack.images)
-        const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
-        const addPercent = 100 / (imagePacksCount + packsCount)
-        let reducedFullPercent = 0
-
-        if (imagePacksCount > 0) {
-          const key = 'images'
-
-          const objectsArray = jsonData[key]
-          postPack[key] = []
-          for (let i = 0; i < objectsArray.length; ++i) {
-            postPack[key].push(objectsArray[i])
-            postedObjects++
-            if (postedObjects >= maxObjectsInPack.images) {
-              reducedFullPercent += addPercent
-              await this.sendImportPack(postPack, reducedFullPercent, data)
-              postPack = {}
-              postPack[key] = []
-              postedObjects = 0
-            }
-          }
-
-          if (postPack[key].length === 0) {
-            delete postPack[key]
-          } else {
-            reducedFullPercent += addPercent
-            await this.sendImportPack(postPack, reducedFullPercent, data)
-            postPack = {}
-            postedObjects = 0
-          }
-
-          delete jsonData[key]
-        }
-
-        for (const key in jsonData) {
-          const objectsArray = jsonData[key]
-          postPack[key] = []
-          for (let i = 0; i < objectsArray.length; ++i) {
-            postPack[key].push(objectsArray[i])
-            postedObjects++
-            if (postedObjects >= maxObjectsInPack.common) {
-              reducedFullPercent += addPercent
-              await this.sendImportPack(postPack, reducedFullPercent, data)
-              postPack = {}
-              postPack[key] = []
-              postedObjects = 0
-            }
-          }
-
-          if (postPack[key].length === 0) { delete postPack[key] }
-        }
-
-        if (Object.keys(postPack).length !== 0) {
-          await this.sendImportPack(postPack, 99, data)
-        }
-
-        m.request({
-          method: 'POST',
-          url: '/api/v1/backup/notify',
-          data: { type: 3, params: data },
-          headers: { Authorization: `Bearer ${AuthService.token}` },
-          extract: Util.extractor
-        }).then(() => {}).catch(err => { this.onError(err, 'Ошибка отправки уведомления') })
-
-        this.status_.success = 'Импорт завершён'
-        this.progress_ = 100
-        this.waiting_ = false
-      }
 
       if (e.target.files != null && e.target.files[0] != null) {
         reader.readAsText(e.target.files[0], 'UTF-8')
       }
+
+      reader.onload = readerEvent => {
+        this.importBackupFile(readerEvent.target.result.toString())
+      }
     }
 
     input.click()
+  }
+
+  async importBackupFile(fileData) {
+    try {
+      const maxObjectsInPack = await BackupModel.getMaxPackSize()
+
+      const importOpt = {
+        events: this.events_ || undefined,
+        staff: this.staff_ || undefined,
+        devices: this.devices_ || undefined,
+        skd_config: this.skd_config_ || undefined,
+        replace: this.replace_ || undefined
+      }
+
+      const dataLength = Object.keys(importOpt).length
+      if (dataLength === 0 || (dataLength === 1 && importOpt.replace)) {
+        this.status_.warning = 'Ничего не выбрано'
+        this.progress_ = 100
+        this.waiting_ = false
+        return
+      }
+
+      const jsonData = JSON.parse(fileData)
+      let postedObjects = 0
+      let postPack = {}
+      let allObjects = 0
+      for (const key in jsonData) {
+        allObjects += jsonData[key].length
+      }
+
+      let freeSpace = maxObjectsInPack
+      for (const type in jsonData) {
+        const objects = jsonData[type]
+        postPack[type] = []
+
+        if (objects.length < freeSpace) {
+          postPack.push(...objects)
+          freeSpace -= objects.length
+          continue
+        }
+      }
+
+      const imagePacksCount = jsonData.images == null ? 0 : Math.ceil(jsonData.images.length / maxObjectsInPack.images)
+      const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
+      const addPercent = 100 / (imagePacksCount + packsCount)
+      let reducedFullPercent = 0
+
+      if (imagePacksCount > 0) {
+        const key = 'images'
+
+        const objectsArray = jsonData[key]
+        postPack[key] = []
+        for (let i = 0; i < objectsArray.length; ++i) {
+          postPack[key].push(objectsArray[i])
+          postedObjects++
+          if (postedObjects >= maxObjectsInPack.images) {
+            reducedFullPercent += addPercent
+            await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+            postPack = {}
+            postPack[key] = []
+            postedObjects = 0
+          }
+        }
+
+        if (postPack[key].length === 0) {
+          delete postPack[key]
+        } else {
+          reducedFullPercent += addPercent
+          await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+          postPack = {}
+          postedObjects = 0
+        }
+
+        delete jsonData[key]
+      }
+
+      for (const key in jsonData) {
+        const objectsArray = jsonData[key]
+        postPack[key] = []
+        for (let i = 0; i < objectsArray.length; ++i) {
+          postPack[key].push(objectsArray[i])
+          postedObjects++
+          if (postedObjects >= maxObjectsInPack.common) {
+            reducedFullPercent += addPercent
+            await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+            postPack = {}
+            postPack[key] = []
+            postedObjects = 0
+          }
+        }
+
+        if (postPack[key].length === 0) { delete postPack[key] }
+      }
+
+      if (Object.keys(postPack).length !== 0) {
+        await this.sendImportPack(postPack, 99, importOpt)
+      }
+
+      BackupModel.notify(3).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
+
+      this.status_.success = 'Импорт завершён'
+      this.progress_ = 100
+      this.waiting_ = false
+    } catch (err) {
+      this.progress_ = 100
+      this.waiting_ = false
+      this.onError(`Ошибка импорта резервной копии: ${err.message}`)
+    }
+  }
+
+  onImport() {
+    this.stage_ = 'Восстановление резервной копии'
+    this.status_.clear()
+    this.progress_ = 0
+
+    BackupModel.notify(2).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
+    this.readImportFile()
   }
 
   saveFile(fileJsonData, pack = '') {

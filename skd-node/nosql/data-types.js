@@ -63,6 +63,8 @@ class DataTypes {
   static get skd_config() { return skdConfigModels }
 
   static MODELS_BY_CATEGORY(category) { return classesFromCategory[category] }
+
+  static resolveClassByType(type) { return classesMap[type] }
 }
 
 module.exports = DataTypes

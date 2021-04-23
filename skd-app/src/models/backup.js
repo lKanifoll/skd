@@ -15,6 +15,17 @@ class BackupModel {
     })
   }
 
+  static getMaxPackSize() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/backup/pack_size',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(resolve).catch(reject)
+    })
+  }
+
   static notify(type) {
     return new Promise((resolve, reject) => {
       m.request({

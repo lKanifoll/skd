@@ -2,16 +2,15 @@ const router = require('express').Router()
 const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
 const intel = require('intel')
-const log = intel.getLogger('REST.API.BACKUP')
 const config = require('config')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
-const db = dbManager.createConnection(config.redis_main, log)
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
 const mqtt = require('mqtt')
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
+const db = dbManager.createConnection(config.redis_main, intel.getLogger('REST.API.BACKUP'))
 
 async function getImagesBackupData(res, currentPack = 0) {
   const commonData = { images : [] }
@@ -222,17 +221,6 @@ router.post('/notify', (req, res) => {
         break
       case 3:
         Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
-        if (req.body.params) {
-          if ('devices' in req.body.params) {
-            replicator.onDevicesReload()
-            replicator.onAccessPointUpdate()
-            requestDevicesStatus()
-          }
-
-          if ('skd_config' in req.body.params) {
-            replicator.onR3ConfigUpdate()
-          }
-        }
         break
       default:
         res.status(500).json({ success: false, message: 'Unknown notify type' })
@@ -245,54 +233,68 @@ router.post('/notify', (req, res) => {
 })
 
 router.post('/', async (req, res) => {
+  const log = intel.getLogger('REST.API.BACKUP.POST')
+
+  log.info('Importing next data chunk')
+
   const query = req.query
-  let reducedClasses = {}
+  const importClasses = {}
   for (const category in query) {
     if (category === 'replace' || category === 'params') { continue }
-
-    reducedClasses = { ...reducedClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
+    importClasses = { ...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
   }
 
   const jsonContent = req.body
-  const classesMap = DataTypes.CLASSES_MAP
   replicator.setIgnoreMode()
 
-  for (const key in jsonContent) {
-    if (!(key in reducedClasses)) { continue }
+  try {
+    for (const key in jsonContent) {
+      if (!(key in importClasses)) { continue }
 
-    const eventType = key === 'audit' || key === 'access' || key === 'notification'
-    const objects = jsonContent[key]
-    const currentClass = classesMap[key]
-    const objectsCount = objects.length
-    for (let i=0; i<objectsCount; i++) {
-      const params = objects[i]
-      if (currentClass) {
+      log.debug(`Importing objects of type ${key}`)
+
+      const isEvent = key === 'audit' || key === 'access' || key === 'notification'
+      const objects = jsonContent[key]
+      const CurrentClass = DataTypes.resolveClassByType[key]
+
+      if (!CurrentClass) {
+        log.warn(`Unexpected object type: ${key}`)
+        continue
+      }
+
+      for (const params of objects) {
         try {
-          if (eventType) {
-            await currentClass.create(params)
+          if (isEvent) {
+            await CurrentClass.create(params)
           } else {
-            await (new currentClass(params)).create(true)
+            await (new CurrentClass(params)).create(true)
           }
-        } catch (warn) {
-          log['warn'](warn)
-
-          if (query.replace && !eventType) {
+        } catch (err) {
+          if (query.replace && !isEvent) {
             try {
-              await (new currentClass(params)).update(params, true)
+              await (new CurrentClass(params)).update(params, true)
             } catch (err) {
-              log['error'](err)
+              log.warn(`Error creating inscance of ${key}: ${err.message}`)
             }
+          } else {
+            log.warn(`Error creating inscance of ${key}: ${err.message}`)
           }
         }
-      } else {
-        res.status(500).json({ success: false, message: `Not found ${key} class in server` })
-        replicator.unsetIgnoreMode()
-        return
+      }
+
+      if (key === 'devices') {
+        replicator.onDevicesReload()
+        replicator.onAccessPointUpdate()
+        requestDevicesStatus()
+      } else if (key === 'skd_config') {
+        replicator.onR3ConfigUpdate()
       }
     }
+  } catch (err) {
+    log.error(`Unexpected error while backup import: ${err.message}`)
+  } finally {
+    replicator.unsetIgnoreMode()
   }
-
-  replicator.unsetIgnoreMode()
   res.status(200).json({ success: true, message: 'OK' })
 })
 

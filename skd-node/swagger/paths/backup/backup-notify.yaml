@@ -1,13 +1,15 @@
 post:
   tags:
-    - 'backup notifier'
-  description: post backup of application
+    - 'backup'
+  description: Fire backup notification event
   parameters:
-  - in: body
-    name: params
-    required: true
-    schema:
-      type: object
+    - in: body
+      name: type
+      required: true
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 3
   responses:
     200:
       description: Successfully post backup
