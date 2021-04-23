@@ -238,7 +238,7 @@ router.post('/', async (req, res) => {
   log.info('Importing next data chunk')
 
   const query = req.query
-  const importClasses = {}
+  let importClasses = {}
   for (const category in query) {
     if (category === 'replace' || category === 'params') { continue }
     importClasses = { ...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
