@@ -100,6 +100,7 @@ class OsdpLinesBackupModel {
           replicator.replicate('osdp-lines-backup/update.lua', [dataStr])
             .catch(err => log.error(`Error replicating osdp config update: ${err.message}`))
           this.data_ = data
+          replicator.onDevicesUpdate()
           resolve()
         }
       })

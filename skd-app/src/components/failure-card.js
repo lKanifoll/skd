@@ -1,7 +1,7 @@
 import m from 'mithril'
 import DeviceModel from '../models/device'
 
-export default class failureCard {
+export default class FailureCard {
   constructor() {
     this.failureDevs_ = []
     this.failure_max_list_ = 8
@@ -42,7 +42,8 @@ export default class failureCard {
   }
 
   onupdate() {
-    if (document.querySelector('#failure_card li.fail-item') && this.failure_shift_uno_ !== document.querySelector('#failure_card li.fail-item').offsetHeight) {
+    const itemElem = document.querySelector('#failure_card li.fail-item')
+    if (itemElem && this.failure_shift_uno_ !== itemElem.offsetHeight) {
       this.onWindowsResize()
     }
   }
@@ -136,7 +137,8 @@ export default class failureCard {
             m('.col-1', m('strong', '#')),
             m('.col', m('strong', 'Устройство')),
             m('div', {
-              class: this.fullwidth_ ? 'col-2 col-sm-3 col-md-2 text-center' : 'col-2 col-sm-3 col-md-2 col-xl-auto text-center'
+              style: 'min-width: 5rem',
+              class: this.fullwidth_ ? 'col-2 col-sm-3 col-md-2 text-center' : 'col-2 col-sm-3 col-md-2 col-xl-1 text-center',
             }, m('strong', 'Статус'))
           ])),
           this.failureDevs_.map((device, idx) => m('li.list-group-item.fail-item.py-1', { style: `position: relative; top: ${this.failure_shift_}px; transition-propert: top; transition-duration: .3s;` }, m('.form-row.align-items-center', [

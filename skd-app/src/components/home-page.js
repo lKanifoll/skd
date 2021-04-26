@@ -7,11 +7,10 @@ import AccessEventModel from '../models/access-event'
 import NotificationEventModel from '../models/notification-event'
 import DeviceModel from '../models/device'
 import AuthService from '../services/auth'
-import UserNotificationModel from '../models/user-notification'
 import EventCard from './event-card'
 import listener from '../services/sse-listener'
-import failureCard from './failure-card'
-import notificationCard from './notifications-card'
+import FailureCard from './failure-card'
+import NotificationCard from './notifications-card'
 
 const MAX_ALERTS = 10
 
@@ -86,7 +85,6 @@ export default class HomePage {
     this.onUpdateWeekAccess()
     this.onUpdateDayAccess()
 
-    let notifyDevices = []
     NotificationEventModel.find(new Date(DateTime.local().minus({ week: 1 }).startOf('day').toMillis()))
       .then(res => {
         this.alerts_ = res.events.filter(event => event.event_type !== 'INFO')
@@ -100,32 +98,6 @@ export default class HomePage {
             this.failureDevs_.push(device)
           }
         })
-
-        return AuthService.role === 'admin' ? DeviceModel.loadAllNotifications() : []
-      })
-      .then(loaded => {
-        notifyDevices = loaded
-        return AuthService.role === 'admin' ? UserNotificationModel.loadAll() : []
-      })
-      .then(notifications => {
-        this.activeNotifications_ = []
-        notifyDevices.forEach(device => device.subdevices.forEach(sub => {
-          if (sub.notification) {
-            const notification = notifications.find(item => item.uuid === sub.notification)
-            if (!notification) { return }
-            if ((notification.sensor_type === 'NC' && sub.state !== 1) || (notification.sensor_type === 'NO' && sub.state === '1')) {
-              const dsc = `${device.name} -> ${sub.address}`
-              if (notification.active_devs) {
-                notification.active_devs.push(dsc)
-              } else {
-                this.activeNotifications_.push(notification)
-                notification.active_devs = [dsc]
-              }
-            }
-          }
-        }))
-
-        // if (this.activeNotifications_.length) { this.createNotificationsCard() }
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -341,9 +313,9 @@ export default class HomePage {
       m('.row', [
         m('.col-md-12', [
           m('.row', [
-            m(failureCard),
+            m(FailureCard),
             m('.w-100.d-xxl-none'),
-            m(notificationCard)
+            m(NotificationCard)
           ]),
           m('.row', m('.col', this.createNotificationsAlerts())),
           m('.row', [

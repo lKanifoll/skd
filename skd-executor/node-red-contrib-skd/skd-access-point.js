@@ -201,6 +201,9 @@ class AccessPointReader {
         if (err) { this.log_.error(`Error getting device ${devUuid} address: ${err}`); return }
 
         let [address, controller] = res
+
+        if (!address || !controller) { return }
+
         // Check if we backuping another controller
         if (controller !== this.serial_) {
           const [, line, addr] = address.split('/')

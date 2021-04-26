@@ -51,6 +51,7 @@ describe('access_profiles', () => {
   })
 
   it('should add new access profile on /api/v1/access_profiles POST', done => {
+    testProfile.uuid = testProfile.uuid.toUpperCase()
     chai.request(server).post('/api/v1/access_profiles').send(testProfile).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -59,6 +60,7 @@ describe('access_profiles', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      testProfile.uuid = testProfile.uuid.toLocaleLowerCase()
       done()
     })
   })

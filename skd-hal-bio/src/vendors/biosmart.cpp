@@ -54,7 +54,39 @@ void Terminal::BackgroundProcess()
     int Progress = 0;
     std::string Stage;
     std::string ErrorStatus;
-  } initTerminalStatus;
+  } initTerminalStatus, lastPubTerminalStatus;
+
+  auto pubTerminalStatus = [&](bool force = false) -> void {
+    while (!force)
+    {
+      if (lastPubTerminalStatus.Status != initTerminalStatus.Status)
+        break;
+      if (lastPubTerminalStatus.Stage == initTerminalStatus.Stage)
+        break;
+      if (lastPubTerminalStatus.Progress == initTerminalStatus.Progress)
+        break;
+      return;
+    }
+
+    Json::Value newEvent;
+    newEvent["type"] = "STATUS";
+    newEvent["device_uuid"] = Uuid;
+    newEvent["status"] = initTerminalStatus.Status;
+    newEvent["progress"] = initTerminalStatus.Progress;
+    newEvent["stage"] = initTerminalStatus.Stage;
+
+    if (!initTerminalStatus.ErrorStatus.empty())
+      newEvent["error_status"] = initTerminalStatus.ErrorStatus;
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      mqtt.publish(nullptr, BioUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
+
+    lastPubTerminalStatus = initTerminalStatus;
+  };
 
   auto MqttSubscribes = [&]() {
     mqtt.subscribe(nullptr, ConfigSetTopic.c_str());
@@ -85,23 +117,7 @@ void Terminal::BackgroundProcess()
         if (type == "STATUS")
         {
           Message(ml::info, "Get STATUS command from BioUpdateCommandsTopic\n");
-
-          Json::Value newEvent;
-          newEvent["type"] = "STATUS";
-          newEvent["device_uuid"] = Uuid;
-          newEvent["status"] = initTerminalStatus.Status;
-          newEvent["progress"] = initTerminalStatus.Progress;
-          newEvent["stage"] = initTerminalStatus.Stage;
-
-          if (!initTerminalStatus.ErrorStatus.empty())
-            newEvent["error_status"] = initTerminalStatus.ErrorStatus;
-
-          const std::string NewMqttEvent = newEvent.toStyledString();
-          if (NewMqttEvent.size())
-          {
-            Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-            mqtt.publish(nullptr, BioUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-          }
+          pubTerminalStatus(true);
         }
         else if (type == "START")
         {
@@ -308,6 +324,7 @@ void Terminal::BackgroundProcess()
               initTerminalStatus.Progress = 0;
               initTerminalStatus.Status = "STARTED";
               initTerminalStatus.ErrorStatus = "";
+              pubTerminalStatus();
 
               std::list<Biosmart::HDevice::UserData> biosmartUsers;
               std::mutex biosmartUsersMutex;
@@ -321,7 +338,7 @@ void Terminal::BackgroundProcess()
 
                   numberOfProcessedUsers++;
                   initTerminalStatus.Progress = progressIndicator();
-                  initTerminalStatus.Progress = progressIndicator();
+                  pubTerminalStatus();
                   Biosmart::HDevice::UserData biosmartUser;
                   std::string staffName;
                   std::string staffSurname;
@@ -422,6 +439,7 @@ void Terminal::BackgroundProcess()
                   biosmartUsers.pop_front();
                   numberOfAddedUsers++;
                   initTerminalStatus.Progress = progressIndicator();
+                  pubTerminalStatus();
                 }
                 else
                 {
@@ -439,6 +457,7 @@ void Terminal::BackgroundProcess()
               initTerminalStatus.Progress = 100;
               initTerminalStatus.Status = "STOPPED";
               initTerminalStatus.ErrorStatus = "";
+              pubTerminalStatus();
 
               Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
             }
@@ -478,6 +497,7 @@ void Terminal::BackgroundProcess()
               initTerminalStatus.Progress = 0;
               initTerminalStatus.Status = "STARTED";
               initTerminalStatus.ErrorStatus = "";
+              pubTerminalStatus();
 
               std::list<std::pair<Biosmart::HDevice::UserData, std::list<Biosmart::HDevice::UserTemplate>>>
                   biosmartUsers;
@@ -494,6 +514,7 @@ void Terminal::BackgroundProcess()
                   {
                     numberOfProcessedUsers++;
                     initTerminalStatus.Progress = progressIndicator();
+                    pubTerminalStatus();
                     Biosmart::HDevice::UserData biosmartUser;
                     std::string staffName;
                     std::string staffSurname;
@@ -621,6 +642,7 @@ void Terminal::BackgroundProcess()
                   biosmartUsers.pop_front();
                   numberOfAddedUsers++;
                   initTerminalStatus.Progress = progressIndicator();
+                  pubTerminalStatus();
                 }
                 else
                 {
@@ -638,6 +660,7 @@ void Terminal::BackgroundProcess()
               initTerminalStatus.Progress = 100;
               initTerminalStatus.Status = "STOPPED";
               initTerminalStatus.ErrorStatus = "";
+              pubTerminalStatus();
 
               Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
             }
@@ -651,6 +674,7 @@ void Terminal::BackgroundProcess()
           {
             initTerminalStatus.Status = "STOPPED";
             initTerminalStatus.ErrorStatus = e.what();
+            pubTerminalStatus();
           }
         }
       }

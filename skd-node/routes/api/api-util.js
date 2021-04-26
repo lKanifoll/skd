@@ -34,6 +34,8 @@ class ApiUtil {
    * @returns {string|null}
    */
   static validateUuid(uuid) {
+    if (!uuid) { return null }
+
     uuid = uuid.toLowerCase()
     if (!validator.isUUID(uuid)) { return null }
     return uuid
@@ -144,6 +146,15 @@ class ApiUtil {
   static defaultModelPost(DataModel, sendAudit = true) {
     return (req, res) => {
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.POST')
+
+      if ('uuid' in req.body) {
+        const uuid = ApiUtil.validateUuid(req.body.uuid)
+        if (!uuid) {
+          res.status(400).json({ success: false, message: `${req.body.uuid} is invalid UUID` })
+          return
+        }
+        req.body.uuid = uuid
+      }
 
       const model = new DataModel(req.body)
       model.create()

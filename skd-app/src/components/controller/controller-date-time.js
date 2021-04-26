@@ -169,7 +169,7 @@ export default class ControllerDateTime {
   }
 
   view() {
-    return m('.col-11.col-xl-6', [
+    return m('.row', m('.col-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
         m('span.h1.flex-grow-1', 'Настройки даты и времени'),
         m('.d-flex.align-items-center', [
@@ -298,6 +298,6 @@ export default class ControllerDateTime {
           m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
         ])
       ])
-    ])
+    ]))
   }
 }

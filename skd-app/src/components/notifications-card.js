@@ -1,9 +1,9 @@
 import m from 'mithril'
 import UserNotificationModel from '../models/user-notification'
 import DeviceModel from '../models/device'
-// import AuthService from '../services/auth'
+import AuthService from '../services/auth'
 
-export default class notificationCard {
+export default class NotificationCard {
   constructor() {
     this.fullwidth_ = true
 
@@ -33,8 +33,7 @@ export default class notificationCard {
     DeviceModel.loadAllNotifications()
       .then(loaded => {
         notifyDevices = loaded
-        // return AuthService.role === 'admin' ? UserNotificationModel.loadAll() : []
-        return UserNotificationModel.loadAll()
+        return AuthService.role === 'admin' ? UserNotificationModel.loadAll() : []
       })
       .then(notifications => {
         this.activeNotifications_ = []
@@ -65,7 +64,8 @@ export default class notificationCard {
   }
 
   onupdate() {
-    if (document.querySelector('#notifications_card li.notification-item') && this.notification_shift_uno_ !== document.querySelector('#notifications_card li.notification-item').offsetHeight) {
+    const itemElem = document.querySelector('#notifications_card li.notification-item')
+    if (itemElem && this.notification_shift_uno_ !== itemElem.offsetHeight) {
       this.onWindowsResize()
     }
     if (this.selected_last !== this.selectedNotification_) {

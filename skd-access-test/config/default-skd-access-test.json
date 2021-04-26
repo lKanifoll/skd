@@ -1,0 +1,21 @@
+{
+  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+
+  "api_server": {
+    "host": "192.168.8.33",
+    "port": 5000,
+    "login": "admin",
+    "password": "abc12345"
+  },
+
+  "https": true,
+
+  "mqtt_server": "mqtt://192.168.8.22",
+
+  "redis_main": { "db": 0, "host": "192.168.8.11", "port": 6379 },
+  "redis_config": { "db": 1, "host": "192.168.8.11", "port": 6379 },
+  "redis_journal": { "db": 2, "host": "192.168.8.11", "port": 6379 },
+  "redis_search": { "db": 3, "host": "192.168.8.11", "port": 6379 },
+  "redis_replica_queue": { "db": 4, "host": "192.168.8.11", "port": 6379 },
+  "redis_private": { "db": 6, "host": "192.168.8.11", "port": 6379 }
+}

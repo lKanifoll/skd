@@ -36,7 +36,7 @@ const newConfig = {
 }
 
 // Mqtt imitator client
-const client = mqtt.connect()
+const client = mqtt.connect(config.mqtt_server)
 client.on('connect', () => {
   client.subscribe(setTopic)
 })

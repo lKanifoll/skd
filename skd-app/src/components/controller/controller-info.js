@@ -169,7 +169,7 @@ export default class ControllerInfo {
   view() {
     return m('admin', [
       m('#admin_info_status'),
-      m('#info_card_container.mb-2'),
+      m('#info_card_container.row.mb-2'),
     ])
   }
 }
