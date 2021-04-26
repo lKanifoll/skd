@@ -30,8 +30,7 @@ class BackupModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
-        url: '/api/v1/backup/notify',
-        data: { type },
+        url: `/api/v1/backup/notify/${type}`,
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(resolve).catch(reject)
@@ -44,6 +43,18 @@ class BackupModel {
         method: 'GET',
         url: `/api/v1/backup/pack/${id}`,
         data: options,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(resolve).catch(reject)
+    })
+  }
+
+  static postPack(pack, options) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: `/api/v1/backup/pack?${m.buildQueryString(options)}`,
+        data: pack,
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(resolve).catch(reject)

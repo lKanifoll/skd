@@ -7,9 +7,6 @@ import BasicComponent from '../common/basic-component'
 // import StaffModel from '../../models/staff'
 import BackupModel from '../../models/backup'
 
-// let maxObjectsInPack = 0
-// const MAX_SIZE_PACK = 300 * 1024 * 1024 // bytes
-
 export default class SkdBackup extends BasicComponent {
   constructor() {
     super()
@@ -23,32 +20,6 @@ export default class SkdBackup extends BasicComponent {
     this.devices_ = true
     this.skd_config_ = true
     this.replace_ = true
-  }
-
-  async sendImportPack(pack, reducedFullPercent, query) {
-    let url = '/api/v1/backup'
-    if (Object.keys(query).length !== 0) {
-      url += '?'
-      for (const param in query) {
-        url += `${param}=true&`
-      }
-    }
-    try {
-      const res = await m.request({
-        method: 'POST',
-        url,
-        data: pack,
-        headers: { Authorization: `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-      if (res.success) {
-        this.progress_ = Math.floor(reducedFullPercent)
-      }
-    } catch (err) {
-      this.onError(err, 'Ошибка во время импорта')
-      this.progress_ = 100
-      this.waiting_ = false
-    }
   }
 
   readImportFile() {
@@ -99,73 +70,104 @@ export default class SkdBackup extends BasicComponent {
         allObjects += jsonData[key].length
       }
 
-      let freeSpace = maxObjectsInPack
+      let freeSpace = maxObjectsInPack.common
       for (const type in jsonData) {
         const objects = jsonData[type]
-        postPack[type] = []
+        postPack[type] = postPack[type] || []
 
         if (objects.length < freeSpace) {
-          postPack.push(...objects)
+          postPack[type].push(...objects)
           freeSpace -= objects.length
           continue
         }
-      }
 
-      const imagePacksCount = jsonData.images == null ? 0 : Math.ceil(jsonData.images.length / maxObjectsInPack.images)
-      const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
-      const addPercent = 100 / (imagePacksCount + packsCount)
-      let reducedFullPercent = 0
+        postPack[type].push(...objects.slice(0, freeSpace))
+        let offset = freeSpace
 
-      if (imagePacksCount > 0) {
-        const key = 'images'
+        for (;;) {
+          // Send pack
+          await BackupModel.postPack(postPack, importOpt)
+          postedObjects += maxObjectsInPack.common
+          this.progress_ = Math.floor((postedObjects * 100) / allObjects)
+          m.redraw()
 
-        const objectsArray = jsonData[key]
-        postPack[key] = []
-        for (let i = 0; i < objectsArray.length; ++i) {
-          postPack[key].push(objectsArray[i])
-          postedObjects++
-          if (postedObjects >= maxObjectsInPack.images) {
-            reducedFullPercent += addPercent
-            await this.sendImportPack(postPack, reducedFullPercent, importOpt)
-            postPack = {}
-            postPack[key] = []
-            postedObjects = 0
-          }
-        }
-
-        if (postPack[key].length === 0) {
-          delete postPack[key]
-        } else {
-          reducedFullPercent += addPercent
-          await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+          // Start new pack
           postPack = {}
-          postedObjects = 0
-        }
+          postPack[type] = []
+          freeSpace = maxObjectsInPack.common
 
-        delete jsonData[key]
-      }
-
-      for (const key in jsonData) {
-        const objectsArray = jsonData[key]
-        postPack[key] = []
-        for (let i = 0; i < objectsArray.length; ++i) {
-          postPack[key].push(objectsArray[i])
-          postedObjects++
-          if (postedObjects >= maxObjectsInPack.common) {
-            reducedFullPercent += addPercent
-            await this.sendImportPack(postPack, reducedFullPercent, importOpt)
-            postPack = {}
-            postPack[key] = []
-            postedObjects = 0
+          // Check if remaining objects of current type less than pack size
+          const objectLeft = objects.length - offset - 1
+          if (objectLeft < freeSpace) {
+            postPack[type].push(...objects.slice(offset))
+            freeSpace -= objectLeft
+            break
           }
+
+          postPack[type].push(...objects.slice(offset, offset + freeSpace))
+          offset += freeSpace
         }
-
-        if (postPack[key].length === 0) { delete postPack[key] }
       }
 
-      if (Object.keys(postPack).length !== 0) {
-        await this.sendImportPack(postPack, 99, importOpt)
+      if (Object.keys(postPack).length) {
+        await BackupModel.postPack(postPack, importOpt)
       }
+
+      // const imagePacksCount = jsonData.images == null ? 0 : Math.ceil(jsonData.images.length / maxObjectsInPack.images)
+      // const packsCount = Math.ceil(allObjects / maxObjectsInPack.common)
+      // const addPercent = 100 / (imagePacksCount + packsCount)
+      // let reducedFullPercent = 0
+
+      // if (imagePacksCount > 0) {
+      //   const key = 'images'
+
+      //   const objectsArray = jsonData[key]
+      //   postPack[key] = []
+      //   for (let i = 0; i < objectsArray.length; ++i) {
+      //     postPack[key].push(objectsArray[i])
+      //     postedObjects++
+      //     if (postedObjects >= maxObjectsInPack.images) {
+      //       reducedFullPercent += addPercent
+      //       await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+      //       postPack = {}
+      //       postPack[key] = []
+      //       postedObjects = 0
+      //     }
+      //   }
+
+      //   if (postPack[key].length === 0) {
+      //     delete postPack[key]
+      //   } else {
+      //     reducedFullPercent += addPercent
+      //     await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+      //     postPack = {}
+      //     postedObjects = 0
+      //   }
+
+      //   delete jsonData[key]
+      // }
+
+      // for (const key in jsonData) {
+      //   const objectsArray = jsonData[key]
+      //   postPack[key] = []
+      //   for (let i = 0; i < objectsArray.length; ++i) {
+      //     postPack[key].push(objectsArray[i])
+      //     postedObjects++
+      //     if (postedObjects >= maxObjectsInPack.common) {
+      //       reducedFullPercent += addPercent
+      //       await this.sendImportPack(postPack, reducedFullPercent, importOpt)
+      //       postPack = {}
+      //       postPack[key] = []
+      //       postedObjects = 0
+      //     }
+      //   }
+
+      //   if (postPack[key].length === 0) { delete postPack[key] }
+      // }
+
+      // if (Object.keys(postPack).length !== 0) {
+      //   await this.sendImportPack(postPack, 99, importOpt)
+      // }
 
       BackupModel.notify(3).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
 
@@ -212,28 +214,6 @@ export default class SkdBackup extends BasicComponent {
       this.onError(err, 'Ошибка во время экспорта')
       this.progress_ = 100
       this.waiting_ = false
-    }
-  }
-
-  async exportPack(packNumber, params = null) {
-    const requestBody = {
-      method: 'GET',
-      url: `/api/v1/backup/pack/${packNumber}`,
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    }
-
-    if (params != null) {
-      requestBody.data = params
-    }
-
-    try {
-      return await m.request(requestBody) // pack
-    } catch (err) {
-      this.onError(err, 'Не удалось загрузить данные')
-      this.progress_ = 100
-      this.waiting_ = false
-      return ''
     }
   }
 

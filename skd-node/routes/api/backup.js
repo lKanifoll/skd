@@ -12,49 +12,39 @@ const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
 const db = dbManager.createConnection(config.redis_main, intel.getLogger('REST.API.BACKUP'))
 
-async function getImagesBackupData(res, currentPack = 0) {
-  const commonData = { images : [] }
+async function getImagesBackupData(currentPack = 0) {
+  const packData = { images : [] }
   let pushedObjects = 0
   const startObject = currentPack * MAX_IMAGES_IN_PACK
   const key = 'images'
   const currentModel = DataTypes.CLASSES_MAP[key]
 
-  let modelIDs
-  try {
-    modelIDs = await currentModel.readAllIds()
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message })
-  }
+  const modelIDs = await currentModel.readAllIds()
 
   if (modelIDs.length > 0) {
     const curLength = modelIDs.length
 
-    for (let j=startObject; j<curLength; j++) {
-      let models
-      try {
-        models = await currentModel.readList([modelIDs[j]])
-      } catch (err) {
-        res.status(500).json({ success: false, message: err.message })
-      }
+    for (let j = startObject; j < curLength; ++j) {
+      const models = await currentModel.readList([modelIDs[j]])
 
       const tempModels = models.map(model => { return model.json() })
       for (let g=0; g<tempModels.length; g++) {
-        commonData[key].push(tempModels[g])
+        packData[key].push(tempModels[g])
         pushedObjects++
 
         if (pushedObjects >= MAX_IMAGES_IN_PACK) {
-          return commonData
+          return packData
         }
       }
     }
   }
 
-  if (commonData[key].length === 0) {
-    delete commonData[key]
+  if (packData[key].length === 0) {
+    delete packData[key]
   }
 
-  commonData['finally'] = true
-  return commonData
+  packData['finally'] = true
+  return packData
 }
 
 async function getBackupData(models, currentPack = 0) {
@@ -87,17 +77,17 @@ async function getBackupData(models, currentPack = 0) {
         currentObject = startObject
       }
 
-      const objectsLeft = MAX_OBJECTS_IN_PACK - pushedObjects + startIndex
+      const objectsLeft = MAX_OBJECTS_IN_PACK - pushedObjects
       const canRead = curLength - startIndex
 
       if (objectsLeft <= canRead) {
         const models = await currentModel.readList(modelIDs.slice(startIndex, startIndex + objectsLeft))
-        packData[key].push(models.map(model => model.json()))
+        packData[key].push(...models.map(model => model.json()))
         return packData
       }
 
       const models = await currentModel.readList(modelIDs.slice(startIndex))
-      packData[key].push(models.map(model => model.json()))
+      packData[key].push(...models.map(model => model.json()))
       pushedObjects += canRead
       currentObject += canRead
     }
@@ -179,7 +169,21 @@ router.get('/pack/:number', async (req, res) => {
 })
 
 router.get('/image_pack/:number', async (req, res) => {
-  res.status(200).json(await getImagesBackupData(res, req.params.number))
+  const log = intel.getLogger('REST.API.BACKUP.IMAGE_PACK.POST')
+
+  const id = Number.parseInt(req.params.number, 10)
+  if (Number.isNaN(id) || id < 0) {
+    log.error(`${req.params.number} is not a valid pack number`)
+    res.status(400).json({ success: false, message: 'Pack number must be integer not less than zero' })
+    return
+  }
+
+  try {
+    res.status(200).json(await getImagesBackupData(req.params.number))
+  } catch (err) {
+    log.error(`Error reading image pack ${id}: ${err.message}`)
+    res.status(500).json({ success: false, message: err.message })
+  }
 })
 
 /**
@@ -198,7 +202,7 @@ router.get('/calculation', async (req, res) => {
     return
   }
 
-  const numObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 2 : 0) // plus r3 integration (2 objects)
+  const numObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 3 : 0) // plus r3 integration and osdp lines backup (3 objects)
 
   res.status(200).json({
     objects_count: numObjects,
@@ -207,32 +211,30 @@ router.get('/calculation', async (req, res) => {
   })
 })
 
-router.post('/notify', (req, res) => {
-  if(req.body != null && req.body.type != null) {
-    switch (req.body.type) {
-      case 0:
-        Notifier.notify(Notifier.INFO, 'Создание бекапа началось')
-        break
-      case 1:
-        Notifier.notify(Notifier.INFO, 'Создание бекапа завершено')
-        break
-      case 2:
-        Notifier.notify(Notifier.INFO, 'Восстановление из бекапа началось')
-        break
-      case 3:
-        Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
-        break
-      default:
-        res.status(500).json({ success: false, message: 'Unknown notify type' })
-        break
-    }
-    res.status(200).json({ success: true, message: 'OK' })
-  } else {
-    res.status(500).json({ success: false, message: 'Not found notify type' })
+router.post('/notify/:type', (req, res) => {
+  const type = Number.parseInt(req.params.type, 10)
+  switch (type) {
+    case 0:
+      Notifier.notify(Notifier.INFO, 'Создание бекапа началось')
+      break
+    case 1:
+      Notifier.notify(Notifier.INFO, 'Создание бекапа завершено')
+      break
+    case 2:
+      Notifier.notify(Notifier.INFO, 'Восстановление из бекапа началось')
+      break
+    case 3:
+      Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
+      break
+    default:
+      res.status(400).json({ success: false, message: 'Unexpected notification type' })
+      return
   }
+
+  res.status(200).json({ success: true, message: 'OK' })
 })
 
-router.post('/', async (req, res) => {
+router.post('/pack', async (req, res) => {
   const log = intel.getLogger('REST.API.BACKUP.POST')
 
   log.info('Importing next data chunk')
@@ -240,7 +242,7 @@ router.post('/', async (req, res) => {
   const query = req.query
   let importClasses = {}
   for (const category in query) {
-    if (category === 'replace' || category === 'params') { continue }
+    if (category === 'replace') { continue }
     importClasses = { ...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
   }
 
@@ -251,12 +253,12 @@ router.post('/', async (req, res) => {
     for (const key in jsonContent) {
       if (!(key in importClasses)) { continue }
 
-      log.debug(`Importing objects of type ${key}`)
-
       const isEvent = key === 'audit' || key === 'access' || key === 'notification'
       const objects = jsonContent[key]
-      const CurrentClass = DataTypes.resolveClassByType[key]
 
+      log.debug(`Importing ${objects.length} objects of type ${key}`)
+
+      const CurrentClass = DataTypes.resolveClassByType(key)
       if (!CurrentClass) {
         log.warn(`Unexpected object type: ${key}`)
         continue
@@ -274,10 +276,10 @@ router.post('/', async (req, res) => {
             try {
               await (new CurrentClass(params)).update(params, true)
             } catch (err) {
-              log.warn(`Error creating inscance of ${key}: ${err.message}`)
+              log.warn(`Error updating instance of ${key}: ${err.message}`)
             }
           } else {
-            log.warn(`Error creating inscance of ${key}: ${err.message}`)
+            log.warn(`Error creating instance of ${key}: ${err.message}`)
           }
         }
       }
@@ -288,6 +290,8 @@ router.post('/', async (req, res) => {
         requestDevicesStatus()
       } else if (key === 'skd_config') {
         replicator.onR3ConfigUpdate()
+      } else if (key === 'access_point') {
+        replicator.onAccessPointUpdate()
       }
     }
   } catch (err) {

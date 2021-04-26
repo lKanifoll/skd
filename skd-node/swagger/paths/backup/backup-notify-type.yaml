@@ -3,20 +3,20 @@ post:
     - 'backup'
   description: Fire backup notification event
   parameters:
-    - in: body
+    - in: path
       name: type
+      description: Notification type
       required: true
-      schema:
-        type: integer
-        minimum: 0
-        maximum: 3
+      type: integer
+      minimum: 0
+      maximum: 3
   responses:
     200:
-      description: Successfully post backup
+      description: Successfully armed notification
       schema:
         $ref: '../../definitions/status.yaml'
     500:
-      description: Something went wrong. It seems there is a bug on server
+      description: Server error
       schema:
         $ref: '../../definitions/status.yaml'
 

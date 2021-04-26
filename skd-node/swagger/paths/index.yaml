@@ -263,14 +263,14 @@
   $ref: './check_access.yaml'
 
 # SKD backup
-/backup:
-  $ref: './backup/backup.yaml'
+/backup/pack:
+  $ref: './backup/backup-pack.yaml'
 /backup/calculation:
   $ref: './backup/backup-calculation.yaml'
 /backup/pack_size:
   $ref: './backup/backup-pack_size.yaml'
-/backup/notify:
-  $ref: './backup/backup-notify.yaml'
+/backup/notify/{type}:
+  $ref: './backup/backup-notify-type.yaml'
 /backup/pack/{number}:
   $ref: './backup/backup-pack-number.yaml'
 /backup/image_pack/{number}:

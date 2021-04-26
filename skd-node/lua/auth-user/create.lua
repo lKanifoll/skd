@@ -21,7 +21,7 @@ if params.role == 'admin' and redis.call('lrem', 'auth_users_all', 1, 'admin') =
   redis.call('del', 'auth_user:admin')
 end
 
-if params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 1 then
+if params.user ~= '' and redis.call('exists', 'staff:'..params.user) == 0 then
   return 'Staff '..params.user..' does not exist'
 end
 
