@@ -131,7 +131,7 @@ export default class ScheduleCreate {
     const days = [1, 2, 3, 4, 5, 6, 7]
     return m('tr', [
       days.map(() => {
-        let cls = ''
+        let cls = '', userDayType = false
         const dayType = this.calendar_[`${date.day}.${date.month}`]
         if (month !== date.month) {
           cls = 'text-muted text-center'
@@ -139,9 +139,10 @@ export default class ScheduleCreate {
           cls = 'text-center font-weight-bold'
           switch (dayType) {
             case '0': cls += ' text-danger'; break
+            case '1': break
             case '2': cls += ' text-success'; break
             case '3': cls += ' text-primary'; break
-            default: break
+            default: cls += ' text-attention'; userDayType = true; break
           }
         }
         if (relevanceDate > date.year) {
@@ -181,15 +182,18 @@ export default class ScheduleCreate {
               oncreate() { jquery(`#dt_${id}`).dropdown('show'); jquery(`#dt_${id}`).dropdown() },
               view: () => {
                 const currentType = this.calendar_[`${savedDate.day}.${savedDate.month}`]
+                const ddTypeDay = [
+                  { type: '1', name: 'рабочий' },
+                  { type: '2', name: 'сокращённый' },
+                  { type: '0', name: 'выходной' },
+                  { type: '3', name: 'специальный' }
+                ]
+
+                if (userDayType) ddTypeDay.push({ type: dayType, name: 'самоопределенный' })
                 return m(`.dropdown#dd_${id}`, [
                   m(`a#dt_${id}`, { 'data-toggle': 'dropdown', 'aria-expanded': 'false' }, savedDate.day),
                   m('.dropdown-menu.shadow-sm', [
-                    [
-                      { type: '1', name: 'рабочий' },
-                      { type: '2', name: 'сокращённый' },
-                      { type: '0', name: 'выходной' },
-                      { type: '3', name: 'специальный' }
-                    ].map(item => m('.custom-control.custom-radio.mx-2', [
+                    ddTypeDay.map(item => m('.custom-control.custom-radio.mx-2', [
                       m('input.custom-control-input', {
                         type: 'radio',
                         checked: currentType === item.type,
@@ -199,6 +203,7 @@ export default class ScheduleCreate {
                         for: `${id}_radio_${item.type}`,
                         onclick: () => {
                           this.calendar_[`${savedDate.day}.${savedDate.month}`] = item.type
+                          m.redraw()
                         }
                       }, item.name)
                     ]))
