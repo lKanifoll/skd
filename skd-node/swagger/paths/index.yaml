@@ -274,7 +274,7 @@
 /backup/pack/{number}:
   $ref: './backup/backup-pack-number.yaml'
 /backup/image_pack/{number}:
-  $ref: './backup/backup-pack-number.yaml'
+  $ref: './backup/backup-image_pack-number.yaml'
 
 # Licence plate recognition
 /license_plate_recognition:

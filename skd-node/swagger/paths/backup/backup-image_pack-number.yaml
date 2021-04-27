@@ -1,19 +1,24 @@
 get:
   tags:
     - backup
-  description: Get backup data chunk
+  description: Get staff images backup data chunk
   parameters:
   - in: path
-    name: pack_id
+    name: number
     type: integer
     minimum: 0
     required: true
   responses:
     200:
-      description: Successfully got backup
+      description: Successfully received backup data chunk
       schema:
-        type: string
+        type: object
+        properties:
+          images:
+            type: array
+            items:
+              type: object
     500:
-      description: Something went wrong. It seems there is a bug on server
+      description: Server error
       schema:
         $ref: '../../definitions/status.yaml'

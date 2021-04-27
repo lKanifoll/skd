@@ -3,47 +3,59 @@ const path = require('path')
 const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
 const intel = require('intel')
 const config = require('config')
+const mqtt = require('mqtt')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
-const mqtt = require('mqtt')
+const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
+const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
 const db = dbManager.createConnection(config.redis_main, intel.getLogger('REST.API.BACKUP'))
 
 async function getImagesBackupData(currentPack = 0) {
-  const packData = { images : [] }
-  let pushedObjects = 0
+  const sha = LuaLoader.getScriptSha('image/list.lua')
+  if (!sha) { throw new Error('Images listing script not loaded') }
+
+  const packData = {}
   const startObject = currentPack * MAX_IMAGES_IN_PACK
-  const key = 'images'
-  const currentModel = DataTypes.CLASSES_MAP[key]
+  const staffCount = await StaffModel.count()
+  const blockSize = 500
+  const blocks = Math.floor(staffCount/blockSize) + (staffCount%blockSize ? 1 : 0)
+  let currentObject = 0
+  const modelIds = []
 
-  const modelIDs = await currentModel.readAllIds()
+  for (let i = 0; i < blocks; ++i) {
+    const ids = await new Promise((resolve, reject) => {
+      db.evalsha(sha, 2, i*blockSize, blockSize, (err, res) => {
+        if (err) { reject(new Error(`Error listing images: ${err.message}`)) }
+        else { resolve(res) }
+      })
+    })
 
-  if (modelIDs.length > 0) {
-    const curLength = modelIDs.length
-
-    for (let j = startObject; j < curLength; ++j) {
-      const models = await currentModel.readList([modelIDs[j]])
-
-      const tempModels = models.map(model => { return model.json() })
-      for (let g=0; g<tempModels.length; g++) {
-        packData[key].push(tempModels[g])
-        pushedObjects++
-
-        if (pushedObjects >= MAX_IMAGES_IN_PACK) {
-          return packData
-        }
+    if (!modelIds.length) {
+      if (currentObject + ids.length > startObject) {
+        const start = startObject - currentObject
+        const stop = ids.length - start - 1 < MAX_IMAGES_IN_PACK ? ids.length : start + MAX_IMAGES_IN_PACK
+        modelIds.push(...ids.slice(start, stop))
+        if (modelIds.length >= MAX_IMAGES_IN_PACK) { break }
+      } else {
+        currentObject += ids.length
       }
+    } else {
+      const stop = MAX_IMAGES_IN_PACK - modelIds.length
+      modelIds.push(...ids.slice(0, stop < ids.length ? stop : ids.length))
+      if (modelIds >= MAX_IMAGES_IN_PACK) { break }
     }
   }
 
-  if (packData[key].length === 0) {
-    delete packData[key]
+  if (modelIds.length) {
+    const models = await ImageModel.readList(modelIds)
+    packData.images = models.map(model => model.json())
   }
 
-  packData['finally'] = true
   return packData
 }
 
@@ -58,10 +70,10 @@ async function getBackupData(models, currentPack = 0) {
     if (key === 'images') { continue }
 
     packData[key] = []
-    const modelIDs = await currentModel.readAllIds()
+    const modelIds = await currentModel.readAllIds()
 
-    if (modelIDs.length > 0) {
-      const curLength = modelIDs.length
+    if (modelIds.length > 0) {
+      const curLength = modelIds.length
 
       if (currentObject + curLength < startObject) {
         currentObject += curLength
@@ -81,12 +93,12 @@ async function getBackupData(models, currentPack = 0) {
       const canRead = curLength - startIndex
 
       if (objectsLeft <= canRead) {
-        const models = await currentModel.readList(modelIDs.slice(startIndex, startIndex + objectsLeft))
+        const models = await currentModel.readList(modelIds.slice(startIndex, startIndex + objectsLeft))
         packData[key].push(...models.map(model => model.json()))
         return packData
       }
 
-      const models = await currentModel.readList(modelIDs.slice(startIndex))
+      const models = await currentModel.readList(modelIds.slice(startIndex))
       packData[key].push(...models.map(model => model.json()))
       pushedObjects += canRead
       currentObject += canRead
@@ -98,6 +110,29 @@ async function getBackupData(models, currentPack = 0) {
   }
 
   return packData
+}
+
+async function calcluateImages() {
+  const sha = LuaLoader.getScriptSha('image/list.lua')
+  if (!sha) { throw new Error('Images listing script not loaded') }
+
+  const staffCount = await StaffModel.count()
+  const blockSize = 500
+  const blocks = Math.floor(staffCount/blockSize) + (staffCount%blockSize ? 1 : 0)
+
+  let count = 0
+  for (let i = 0; i < blocks; ++i) {
+    const ids = await new Promise((resolve, reject) => {
+      db.evalsha(sha, 2, i*blockSize, blockSize, (err, res) => {
+        if (err) { reject(new Error(`Error listing images: ${err.message}`)) }
+        else { resolve(res) }
+      })
+    })
+
+    count += ids.length
+  }
+
+  return count
 }
 
 /**
@@ -148,12 +183,16 @@ router.get('/pack_size', (_req, res) => {
   res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
 })
 
+/**
+ * Get next backup data chunk
+ */
 router.get('/pack/:number', async (req, res) => {
   const models = []
 
   for (const category in req.query) {
+    if (!req.query[category]) { continue }
     const tmp = DataTypes[category]
-    if (tmp) { models.push(...DataTypes[category]) }
+    if (tmp) { models.push(...tmp) }
   }
 
   if (models.length === 0) {
@@ -168,6 +207,9 @@ router.get('/pack/:number', async (req, res) => {
   }
 })
 
+/**
+ * Get next images backup data chunk
+ */
 router.get('/image_pack/:number', async (req, res) => {
   const log = intel.getLogger('REST.API.BACKUP.IMAGE_PACK.POST')
 
@@ -179,6 +221,7 @@ router.get('/image_pack/:number', async (req, res) => {
   }
 
   try {
+    log.info(`Getting images pack ${id}`)
     res.status(200).json(await getImagesBackupData(req.params.number))
   } catch (err) {
     log.error(`Error reading image pack ${id}: ${err.message}`)
@@ -191,26 +234,37 @@ router.get('/image_pack/:number', async (req, res) => {
  */
 router.get('/calculation', async (req, res) => {
   const models = []
+  const ret = {
+    objects_count: 0,
+    packs_count: 0,
+    max_obejcts_in_pack: MAX_OBJECTS_IN_PACK,
+    max_images_in_pack: MAX_IMAGES_IN_PACK
+  }
 
   for (const category in req.query) {
+    if (!req.query[category]) { continue }
     const tmp = DataTypes[category]
     if (req.query[category] && tmp) { models.push(...tmp) }
   }
 
   if (!models.length) {
-    res.status(200).json({ objects_count: 0, packs_count: 0, max_obejcts_in_pack: MAX_OBJECTS_IN_PACK })
+    res.status(200).json(ret)
     return
   }
 
   const numObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 3 : 0) // plus r3 integration and osdp lines backup (3 objects)
+  const numImages = await calcluateImages()
 
-  res.status(200).json({
-    objects_count: numObjects,
-    packs_count: Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
-    max_obejcts_in_pack: MAX_OBJECTS_IN_PACK
-  })
+  ret.objects_count = numObjects
+  ret.packs_count = Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
+  ret.images_count = numImages
+  ret.image_packs_count = Math.ceil(numImages/MAX_IMAGES_IN_PACK)
+  res.status(200).json(ret)
 })
 
+/**
+ * Fire backup event notification
+ */
 router.post('/notify/:type', (req, res) => {
   const type = Number.parseInt(req.params.type, 10)
   switch (type) {
@@ -234,6 +288,9 @@ router.post('/notify/:type', (req, res) => {
   res.status(200).json({ success: true, message: 'OK' })
 })
 
+/**
+ * Import next backup data chunk
+ */
 router.post('/pack', async (req, res) => {
   const log = intel.getLogger('REST.API.BACKUP.POST')
 
@@ -242,7 +299,7 @@ router.post('/pack', async (req, res) => {
   const query = req.query
   let importClasses = {}
   for (const category in query) {
-    if (category === 'replace') { continue }
+    if (category === 'replace' || !query[category]) { continue }
     importClasses = { ...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
   }
 

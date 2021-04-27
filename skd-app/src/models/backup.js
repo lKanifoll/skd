@@ -49,6 +49,17 @@ class BackupModel {
     })
   }
 
+  static getImagePack(id) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/backup/image_pack/${id}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(resolve).catch(reject)
+    })
+  }
+
   static postPack(pack, options) {
     return new Promise((resolve, reject) => {
       m.request({
