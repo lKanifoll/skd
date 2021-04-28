@@ -551,7 +551,7 @@ export default class Journal {
               m('td', {
                 class: (this.autoUpdate_ || this.notAppliedSubFilter_) ? 'text-center' : ''
               }, (this.autoUpdate_ || this.notAppliedSubFilter_) ? m('strong', this.autoUpdate_ ? this.autoEventsCount_ - idx : this.searchCount_ - idx) : ''),
-              ROW.map((col, ind) => m('td', ind === 1 ? m('div', { style: ind === 1 ? 'max-width: 600px;' : '' }, event[col]) : event[col]))
+              ROW.map((col, ind) => m('td', ind === 1 ? m('div', { style: 'max-width: 600px;' }, event[col]) : event[col]))
             ])
           }), // map
         ((this.searchDisabled_ || this.export_) && !this.autoUpdate_)
