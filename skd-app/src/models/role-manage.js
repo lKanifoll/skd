@@ -168,7 +168,6 @@ const roleMenu = {
         { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
         { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
-        { path: '/skd/auth_users', name: 'Профили входа', icon: 'i.fas.fa-sign-in-alt.mr-2' },
       ]
     },
     {

@@ -65,6 +65,7 @@ export default class SkdBackup extends BasicComponent {
 
     const input = document.createElement('input')
     input.type = 'file'
+    input.accept = '.json'
 
     input.onchange = e => {
       this.waiting_ = true
