@@ -199,6 +199,7 @@ class Draggable {
           if (touch.clientY >= elemBox.bottom - scrollZonePx && touch.clientY <= elemBox.bottom && touch.pageY <= coordinates.pageHeight) {
             elem.scrollBy(0, (touch.clientY - (elemBox.bottom - scrollZonePx)) * 2)
           }
+          // overflown element left
           if (touch.clientX <= elemBox.left + scrollZonePx && touch.clientX > elemBox.left && touch.pageX >= 0) {
             elem.scrollBy(-Math.abs(elemBox.left + scrollZonePx - touch.clientX) * 2, 0)
           }
