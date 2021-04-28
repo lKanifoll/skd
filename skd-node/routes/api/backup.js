@@ -257,7 +257,7 @@ router.get('/calculation', async (req, res) => {
 
   ret.objects_count = numObjects
   ret.packs_count = Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
-  ret.images_count = numImages
+  ret.images_packs_count = numImages
   ret.image_packs_count = Math.ceil(numImages/MAX_IMAGES_IN_PACK)
   res.status(200).json(ret)
 })

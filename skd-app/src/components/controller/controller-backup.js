@@ -71,9 +71,12 @@ export default class SkdBackup extends BasicComponent {
       delete jsonData.images
 
       let freeSpace = maxObjectsInPack.common
+      let canImportImages = false
       for (const type in jsonData) {
         const objects = jsonData[type]
         postPack[type] = postPack[type] || []
+
+        if (type === 'staff') { canImportImages = true }
 
         if (objects.length < freeSpace) {
           postPack[type].push(...objects)
@@ -107,21 +110,25 @@ export default class SkdBackup extends BasicComponent {
           postPack[type].push(...objects.slice(offset, offset + freeSpace))
           offset += freeSpace
         }
+
+        if (canImportImages) {
+          canImportImages = false
+          // Images
+          postPack = {}
+          for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images || 20) {
+            let stop = i + maxObjectsInPack.images
+            stop = stop > imagesData.length ? imagesData.length : stop
+            postPack.images = imagesData.splice(i, stop)
+            await BackupModel.postPack(postPack, importOpt)
+            postedObjects += maxObjectsInPack.images
+            this.progress_ = Math.floor((postedObjects * 100) / allObjects)
+            m.redraw()
+          }
+        }
       }
 
       if (Object.keys(postPack).length) {
         await BackupModel.postPack(postPack, importOpt)
-      }
-
-      // Images
-      postPack = {}
-      for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images || 20) {
-        let stop = i + maxObjectsInPack.images
-        stop = stop > imagesData.length ? imagesData.length : stop
-        postPack.images = imagesData.splice(i, stop)
-        await BackupModel.postPack(postPack, importOpt)
-        postedObjects += maxObjectsInPack.images
-        this.progress_ = Math.floor((postedObjects * 100) / allObjects)
       }
 
       BackupModel.notify(3).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
@@ -132,7 +139,7 @@ export default class SkdBackup extends BasicComponent {
     } catch (err) {
       this.progress_ = 100
       this.waiting_ = false
-      this.onError(`Ошибка импорта резервной копии: ${err.message}`)
+      this.onError(err, `Ошибка импорта резервной копии: ${err.message}`)
     }
   }
 
@@ -216,10 +223,10 @@ export default class SkdBackup extends BasicComponent {
       this.progress_ = 0
 
       const backupData = {}
-      const overallPacks = calculation.packs_count + calculation.images_packs_count
+      const overallPacks = calculation.packs_count + (this.staff_ ? calculation.images_packs_count : 0)
 
-      // Everything except images
       let gotPacks = 0
+      // Everything except images
       for (let i = 0; ; ++i) {
         const pack = await BackupModel.getPack(i, backupOpt)
         if (!Object.keys(pack).length) { break }

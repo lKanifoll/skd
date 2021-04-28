@@ -35,9 +35,9 @@ const eventsModels = [AuditEvent, AccessEvent, NotificationEvent]
 const staffModels = [CardModel, DirectoryModel, StaffPropertyModel, StaffModel, ImageModel, StaffBioModel]
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [
-  AuthUserModel, ScheduleModel, AccessProfileModel,
+  ScheduleModel, AccessProfileModel,
   TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition, Biometry,
-  R3IntegrationModel, OsdpLinesBackup
+  R3IntegrationModel, OsdpLinesBackup, AuthUserModel
 ]
 
 const STAFF_MODEL_MAP = Object.fromEntries(staffModels.map(model => [model.TYPE, model]))
