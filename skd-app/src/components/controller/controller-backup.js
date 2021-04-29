@@ -45,6 +45,7 @@ export default class SkdBackup extends BasicComponent {
         this.importBackupFile(readerEvent.target.result.toString())
       }
     }
+    input.accept = '.json'
 
     input.click()
   }

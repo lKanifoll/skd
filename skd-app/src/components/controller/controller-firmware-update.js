@@ -143,6 +143,7 @@ export default class ControllerFirmwareUpdate {
           m('.custom-file', [
             m('input.custom-file-input#firmware_file', {
               type: 'file',
+              accept: '.bin',
               onchange: event => { if (event.target.files.length) { this.loadFromFile(event.target.files[0]) } }
             }),
             m('label.custom-file-label#firmware_file_label', {

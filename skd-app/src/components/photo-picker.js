@@ -197,6 +197,7 @@ export default class PhotoPicker {
       m('.custom-file.text-left', [
         m('input#photo_from_file.custom-file-input', {
           type: 'file',
+          accept: 'image/*',
           onchange: m.withAttr('files', files => { this.onLoadFromFile(files) })
         }),
         m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
