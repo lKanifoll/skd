@@ -53,7 +53,13 @@ async function getImagesBackupData(currentPack = 0) {
 
   if (modelIds.length) {
     const models = await ImageModel.readList(modelIds)
-    packData.images = models.map(model => model.json())
+    packData.images = []
+    for (const model of models) {
+      const rev_id = model.data_.rev_id
+      const json = model.json()
+      json.rev_id = rev_id
+      packData.images.push(json)
+    }
   }
 
   return packData

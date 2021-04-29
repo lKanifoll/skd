@@ -17,6 +17,16 @@ export default class SkdBackup extends BasicComponent {
     this.devices_ = true
     this.skd_config_ = true
     this.replace_ = true
+
+    this.removed_ = false
+  }
+
+  oncreate() {
+    this.removed_ = false
+  }
+
+  onremove() {
+    this.removed_ = true
   }
 
   readImportFile() {
@@ -48,7 +58,7 @@ export default class SkdBackup extends BasicComponent {
       if (this.staff_) { importOpt.staff = true }
       if (this.devices_) { importOpt.devices = true }
       if (this.skd_config_) { importOpt.skd_config = true }
-      if (this.replace_) { importOpt.skd_config = true }
+      if (this.replace_) { importOpt.replace = true }
 
       const dataLength = Object.keys(importOpt).length
       if (dataLength === 0 || (dataLength === 1 && importOpt.replace)) {
@@ -62,6 +72,8 @@ export default class SkdBackup extends BasicComponent {
       let postedObjects = 0
       let postPack = {}
       let allObjects = 0
+      this.progress_ = 1
+      m.redraw()
 
       for (const key in jsonData) {
         allObjects += jsonData[key].length
@@ -73,6 +85,8 @@ export default class SkdBackup extends BasicComponent {
       let freeSpace = maxObjectsInPack.common
       let canImportImages = false
       for (const type in jsonData) {
+        if (this.removed_) { return }
+
         const objects = jsonData[type]
         postPack[type] = postPack[type] || []
 
@@ -91,7 +105,7 @@ export default class SkdBackup extends BasicComponent {
           // Send pack
           await BackupModel.postPack(postPack, importOpt)
           postedObjects += maxObjectsInPack.common
-          this.progress_ = Math.floor((postedObjects * 100) / allObjects)
+          this.progress_ = Math.floor((postedObjects * 100) / allObjects) || 1
           m.redraw()
 
           // Start new pack
@@ -104,6 +118,7 @@ export default class SkdBackup extends BasicComponent {
           if (objectLeft < freeSpace) {
             postPack[type].push(...objects.slice(offset))
             freeSpace -= objectLeft
+            await BackupModel.postPack(postPack, importOpt)
             break
           }
 
@@ -114,14 +129,15 @@ export default class SkdBackup extends BasicComponent {
         if (canImportImages) {
           canImportImages = false
           // Images
+          maxObjectsInPack.images = maxObjectsInPack.images || 20
           postPack = {}
-          for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images || 20) {
+          for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images) {
             let stop = i + maxObjectsInPack.images
             stop = stop > imagesData.length ? imagesData.length : stop
-            postPack.images = imagesData.splice(i, stop)
+            postPack.images = imagesData.slice(i, stop)
             await BackupModel.postPack(postPack, importOpt)
-            postedObjects += maxObjectsInPack.images
-            this.progress_ = Math.floor((postedObjects * 100) / allObjects)
+            postedObjects += postPack.images.length
+            this.progress_ = Math.floor((postedObjects * 100) / allObjects) || 1
             m.redraw()
           }
         }
@@ -219,8 +235,9 @@ export default class SkdBackup extends BasicComponent {
     }
 
     try {
+      this.progress_ = 1
+      m.redraw()
       const calculation = await BackupModel.getCalculation(backupOpt)
-      this.progress_ = 0
 
       const backupData = {}
       const overallPacks = calculation.packs_count + (this.staff_ ? calculation.images_packs_count : 0)
@@ -228,12 +245,14 @@ export default class SkdBackup extends BasicComponent {
       let gotPacks = 0
       // Everything except images
       for (let i = 0; ; ++i) {
+        if (this.removed_) { return }
+
         const pack = await BackupModel.getPack(i, backupOpt)
         if (!Object.keys(pack).length) { break }
 
         this.gluePacks(backupData, pack)
         ++gotPacks
-        this.progress_ = Math.round(((gotPacks + 1) * 100) / overallPacks)
+        this.progress_ = Math.round(((gotPacks + 1) * 100) / overallPacks) || 1
         if (this.progress_ > 99) { this.progress_ = 99 }
         m.redraw()
       }
@@ -241,12 +260,13 @@ export default class SkdBackup extends BasicComponent {
       if (this.staff_) {
         // Images
         for (let i = 0; ; ++i) {
+          if (this.removed_) { return }
           const pack = await BackupModel.getImagePack(i)
           if (!pack.images || !pack.images.length) { break }
 
           this.gluePacks(backupData, pack)
           ++gotPacks
-          this.progress_ = Math.round(((gotPacks + 1) * 100) / overallPacks)
+          this.progress_ = Math.round(((gotPacks + 1) * 100) / overallPacks) || 1
           if (this.progress_ > 99) { this.progress_ = 99 }
           m.redraw()
 
