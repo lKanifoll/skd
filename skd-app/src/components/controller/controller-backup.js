@@ -152,11 +152,11 @@ export default class SkdBackup extends BasicComponent {
     this.readImportFile()
   }
 
-  saveFile(fileJsonData, pack = '') {
+  saveFile(fileJsonData) {
     if (fileJsonData === '{}') { return }
     try {
       const ext = '.json'
-      const filename = `${pack}skd_backup_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+      const filename = `skd_backup_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
       const file = new Blob([fileJsonData])
       if (window.navigator.msSaveOrOpenBlob) { // IE10+
         window.navigator.msSaveOrOpenBlob(file, filename)
@@ -254,7 +254,7 @@ export default class SkdBackup extends BasicComponent {
         }
       }
 
-      this.saveFile(JSON.stringify(backupData, null, 2))
+      this.saveFile(JSON.stringify(backupData))
       this.progress_ = 100
       this.waiting_ = false
       BackupModel.notify(1).catch(err => this.onError(err, 'Ошибка отправки уведомления'))

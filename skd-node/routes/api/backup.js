@@ -94,12 +94,22 @@ async function getBackupData(models, currentPack = 0) {
 
       if (objectsLeft <= canRead) {
         const models = await currentModel.readList(modelIds.slice(startIndex, startIndex + objectsLeft))
-        packData[key].push(...models.map(model => model.json()))
+        for (const model of models) {
+          const rev_id = model.data_.rev_id
+          const json = model.json()
+          json.rev_id = rev_id
+          packData[key].push(json)
+        }
         return packData
       }
 
       const models = await currentModel.readList(modelIds.slice(startIndex))
-      packData[key].push(...models.map(model => model.json()))
+      for (const model of models) {
+        const rev_id = model.data_.rev_id
+        const json = model.json()
+        json.rev_id = rev_id
+        packData[key].push(json)
+      }
       pushedObjects += canRead
       currentObject += canRead
     }
@@ -326,12 +336,20 @@ router.post('/pack', async (req, res) => {
           if (isEvent) {
             await CurrentClass.create(params)
           } else {
-            await (new CurrentClass(params)).create(true)
+            const model = new CurrentClass(params)
+            await model.create(true)
+            if (model.setRevision && 'rev_id' in params) {
+              await model.setRevision(params.rev_id)
+            }
           }
         } catch (err) {
           if (query.replace && !isEvent) {
             try {
-              await (new CurrentClass(params)).update(params, true)
+              const model = new CurrentClass(params)
+              await model.update(params, true)
+              if (model.setRevision && 'rev_id' in params) {
+                await model.setRevision(params.rev_id)
+              }
             } catch (err) {
               log.warn(`Error updating instance of ${key}: ${err.message}`)
             }
