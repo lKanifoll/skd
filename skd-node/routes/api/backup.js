@@ -4,6 +4,7 @@ const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
 const intel = require('intel')
 const config = require('config')
 const mqtt = require('mqtt')
+const StaffBioModel = require('../../nosql/staff-bio')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
@@ -23,7 +24,7 @@ async function getImagesBackupData(currentPack = 0) {
   const startObject = currentPack * MAX_IMAGES_IN_PACK
   const staffCount = await StaffModel.count()
   const blockSize = 500
-  const blocks = Math.floor(staffCount/blockSize) + (staffCount%blockSize ? 1 : 0)
+  const blocks = Math.ceil(staffCount/blockSize)
   let currentObject = 0
   const modelIds = []
 
@@ -134,7 +135,7 @@ async function calcluateImages() {
 
   const staffCount = await StaffModel.count()
   const blockSize = 500
-  const blocks = Math.floor(staffCount/blockSize) + (staffCount%blockSize ? 1 : 0)
+  const blocks = Math.ceil(staffCount/blockSize)
 
   let count = 0
   for (let i = 0; i < blocks; ++i) {
@@ -155,8 +156,9 @@ async function calcluateImages() {
  * Calculate object to be synced
  * @return {Promise<number>} promise with objects count
  */
-function calculateBackupObjects(models) {
-  return new Promise((resolve, reject) => {
+async function calculateBackupObjects(models) {
+  let calcBio = false
+  let count = await new Promise((resolve, reject) => {
     const multi = db.multi()
     for (const currentModel of models) {
       const key = currentModel.TYPE
@@ -168,6 +170,8 @@ function calculateBackupObjects(models) {
       } else if (key === 'devices') {
         multi.select(config.redis_config.db)
         multi.llen(currentModel.LIST_KEY)
+      } else if (key === 'staff_bio') {
+        calcBio = true
       } else {
         multi.select(config.redis_main.db)
         multi.llen(currentModel.LIST_KEY)
@@ -183,6 +187,13 @@ function calculateBackupObjects(models) {
       }))
     })
   })
+
+  if (calcBio) {
+    const bios = await StaffBioModel.readAllIds()
+    count += bios.length
+  }
+
+  return count
 }
 
 function requestDevicesStatus() {
@@ -237,7 +248,6 @@ router.get('/image_pack/:number', async (req, res) => {
   }
 
   try {
-    log.info(`Getting images pack ${id}`)
     res.status(200).json(await getImagesBackupData(req.params.number))
   } catch (err) {
     log.error(`Error reading image pack ${id}: ${err.message}`)
@@ -249,33 +259,36 @@ router.get('/image_pack/:number', async (req, res) => {
  * Get backup object and packs overall calculation
  */
 router.get('/calculation', async (req, res) => {
-  const models = []
-  const ret = {
-    objects_count: 0,
-    packs_count: 0,
-    max_obejcts_in_pack: MAX_OBJECTS_IN_PACK,
-    max_images_in_pack: MAX_IMAGES_IN_PACK
-  }
+  try {
+    const models = []
+    const ret = {
+      objects_count: 0,
+      packs_count: 0,
+      max_obejcts_in_pack: MAX_OBJECTS_IN_PACK,
+      max_images_in_pack: MAX_IMAGES_IN_PACK
+    }
 
-  for (const category in req.query) {
-    if (!req.query[category]) { continue }
-    const tmp = DataTypes[category]
-    if (req.query[category] && tmp) { models.push(...tmp) }
-  }
+    for (const category in req.query) {
+      if (!req.query[category]) { continue }
+      const tmp = DataTypes[category]
+      if (req.query[category] && tmp) { models.push(...tmp) }
+    }
 
-  if (!models.length) {
+    if (!models.length) {
+      res.status(200).json(ret)
+      return
+    }
+
+    const numObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 3 : 0) // plus r3 integration and osdp lines backup (3 objects)
+    const numImages = await calcluateImages()
+
+    ret.objects_count = numObjects
+    ret.packs_count = Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
+    ret.images_packs_count = Math.ceil(numImages/MAX_IMAGES_IN_PACK)
     res.status(200).json(ret)
-    return
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message })
   }
-
-  const numObjects = (await calculateBackupObjects(models)) + (req.query && req.query.skd_config ? 3 : 0) // plus r3 integration and osdp lines backup (3 objects)
-  const numImages = await calcluateImages()
-
-  ret.objects_count = numObjects
-  ret.packs_count = Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
-  ret.images_packs_count = numImages
-  ret.image_packs_count = Math.ceil(numImages/MAX_IMAGES_IN_PACK)
-  res.status(200).json(ret)
 })
 
 /**

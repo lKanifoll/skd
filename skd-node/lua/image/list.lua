@@ -13,7 +13,7 @@ local ret = {}
 
 redis.call('select', 0)
 
-local staff = redis.call('lrange', 'staff_all', cursor, cursor + max)
+local staff = redis.call('lrange', 'staff_all', cursor, cursor + max - 1)
 
 for i,v in ipairs(staff) do
   if redis.call('exists', 'image:'..v) == 1 then
