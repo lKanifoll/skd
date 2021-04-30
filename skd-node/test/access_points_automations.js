@@ -19,7 +19,7 @@ db.on('error', err => { log.error(`Redis error: ${err}`) })
 const testAuto = {
   uuid: genUuid(),
   name: 'Alarm Unblock',
-  access_points: [genUuid()],
+  access_points: [genUuid(), genUuid()],
   access_points_state: 'UNBLOCKED',
   code: 12,
   sensor_type: 'NC'
@@ -53,6 +53,7 @@ describe('access_points_automations', () => {
 
   it('should add new access points automation on /api/v1/access_points_automations POST', done => {
     chai.request(server).post('/api/v1/access_points_automations').send(testAuto).end((err, res) => {
+      testAuto.access_points = testAuto.access_points.map(point => point.toLowerCase())
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(201)

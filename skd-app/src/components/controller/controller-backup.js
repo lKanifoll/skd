@@ -81,17 +81,16 @@ export default class SkdBackup extends BasicComponent {
       }
 
       const imagesData = jsonData.images
+      const authUsers = jsonData.auth_users
       delete jsonData.images
+      delete jsonData.auth_users
 
       let freeSpace = maxObjectsInPack.common
-      let canImportImages = false
       for (const type in jsonData) {
         if (this.removed_) { return }
 
         const objects = jsonData[type]
         postPack[type] = postPack[type] || []
-
-        if (type === 'staff') { canImportImages = true }
 
         if (objects.length < freeSpace) {
           postPack[type].push(...objects)
@@ -105,12 +104,12 @@ export default class SkdBackup extends BasicComponent {
         for (;;) {
           // Send pack
           await BackupModel.postPack(postPack, importOpt)
+          postPack = {}
           postedObjects += maxObjectsInPack.common
           this.progress_ = Math.floor((postedObjects * 100) / allObjects) || 1
           m.redraw()
 
           // Start new pack
-          postPack = {}
           postPack[type] = []
           freeSpace = maxObjectsInPack.common
 
@@ -120,31 +119,37 @@ export default class SkdBackup extends BasicComponent {
             postPack[type].push(...objects.slice(offset))
             freeSpace -= objectLeft
             await BackupModel.postPack(postPack, importOpt)
+            postPack = {}
             break
           }
 
           postPack[type].push(...objects.slice(offset, offset + freeSpace))
           offset += freeSpace
         }
-
-        if (canImportImages) {
-          canImportImages = false
-          // Images
-          maxObjectsInPack.images = maxObjectsInPack.images || 20
-          postPack = {}
-          for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images) {
-            let stop = i + maxObjectsInPack.images
-            stop = stop > imagesData.length ? imagesData.length : stop
-            postPack.images = imagesData.slice(i, stop)
-            await BackupModel.postPack(postPack, importOpt)
-            postedObjects += postPack.images.length
-            this.progress_ = Math.floor((postedObjects * 100) / allObjects) || 1
-            m.redraw()
-          }
-        }
       }
 
       if (Object.keys(postPack).length) {
+        await BackupModel.postPack(postPack, importOpt)
+      }
+
+      if (this.staff_) {
+        // Images
+        maxObjectsInPack.images = maxObjectsInPack.images || 20
+        postPack = {}
+        for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images) {
+          let stop = i + maxObjectsInPack.images
+          stop = stop > imagesData.length ? imagesData.length : stop
+          postPack.images = imagesData.slice(i, stop)
+          await BackupModel.postPack(postPack, importOpt)
+          postedObjects += postPack.images.length
+          this.progress_ = Math.floor((postedObjects * 100) / allObjects) || 1
+          m.redraw()
+        }
+      }
+
+      // Authorization users should be imported in the end
+      if (authUsers && authUsers.length) {
+        postPack = { auth_users: authUsers }
         await BackupModel.postPack(postPack, importOpt)
       }
 
