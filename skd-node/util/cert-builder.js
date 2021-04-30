@@ -133,7 +133,7 @@ class CertBuilder {
    * Create server certificate signed by CA
    * @return {object} key and certificate
    */
-  static async createCert() {
+  static async createCert(forceCreate = false) {
     const ip = this.getIp()
 
     try {

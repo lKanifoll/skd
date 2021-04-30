@@ -373,6 +373,18 @@ async function startServer() {
         process.exit()
       }, 5000)
     })
+
+    process.on('UpdateCert', async () => {
+      if (config.https) {
+        try {
+          log.info('Updating server certificate')
+          const newCert = await CertBuilder.createCert(true)
+          srv.setSecureContext(newCert)
+        } catch (err) {
+          log.warn(`Error rebuilding server certificate: ${err.message}`)
+        }
+      }
+    })
   })
 }
 
