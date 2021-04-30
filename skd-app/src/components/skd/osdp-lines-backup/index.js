@@ -389,11 +389,11 @@ class OsdpLinesBackup extends BasicComponent {
           m('.text-truncate.ml-2', `OSDP Line ${backupLine}`)
         ]),
         backupModel[`line_${backupLine}`].line
-          ? m('.text-danger.ml-2', {
+          ? m('i.fas.fa-times.text-danger.ml-2', {
             tabindex: 0,
             onclick: this.removeDrag.bind(this, backupModel, backupLine, oldLine, oldControllerState || {}),
             style: 'cursor: pointer;'
-          }, m('i.fas.fa-times'))
+          })
           : null,
       ]
     })
@@ -592,9 +592,11 @@ class OsdpLinesBackup extends BasicComponent {
       this.dialog_.isShown ? this.createDialog() : null,
       this.createHeader(),
 
-      this.isTableView_
-        ? this.createTableView()
-        : this.createCardView()
+      m('.row.overflow-auto-x', [
+        this.isTableView_
+          ? this.createTableView()
+          : this.createCardView()
+      ])
     ])
   }
 }

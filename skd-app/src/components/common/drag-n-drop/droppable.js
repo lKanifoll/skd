@@ -1,7 +1,27 @@
+/**
+ * Common component Droppable
+ * @module components/common/drag-n-drop/droppable
+ * @see Droppable
+ */
+
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 
+/**
+ * Droppable зона.
+ *
+ * @class Draggable
+ * @alias Draggable
+ * */
 class Droppable {
+  /**
+   * @property {*} body                 - mithril компонент, строка или массив из них.
+   * @property {string} styleClass      - css классы (через точку).
+   * @property {string} cssStyle        - css стили (через точку).
+   * @property {function} isValidFunc   - функция проверки на валидность. Если Возвращает true, то фон становится зеленым, если false - красным
+   * @property {function} ondragover    - callback на событие ondragover.
+   * @property {function} ondrop        - callback на событие ondrop.
+   */
   constructor() {
     this.uuid_ = genUuid()
     this.handleTouchDrop_ = e => { this.onTouchDrop(e) }
