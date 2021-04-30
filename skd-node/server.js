@@ -378,7 +378,7 @@ async function startServer() {
       if (config.https) {
         try {
           log.info('Updating server certificate')
-          const newCert = await CertBuilder.createCert(true)
+          const newCert = await CertBuilder.createCert()
           srv.setSecureContext(newCert)
         } catch (err) {
           log.warn(`Error rebuilding server certificate: ${err.message}`)
