@@ -71,6 +71,12 @@ const STATE_DSC = {
   'GUARDED':'на охране'
 }
 
+const PARAMS_ARE_DEVICES = [
+  'reader', 'button', 'remote_button', 'open_sensor', 'lock', 'side_a_reader', 'side_b_reader', 'side_a_open_sensor', 'side_b_open_sensor',
+  'side_inner_open_sensor', 'side_inner_reader', 'side_a_lock', 'side_b_lock', 'side_b_card_box_reader', 'side_a_remote_button', 'side_b_remote_button',
+  'side_a_sensor', 'side_b_sensor', 'up_lock', 'down_lock', 'side_b_card_box_lock'
+]
+
 {
   const multi = db.multi()
   multi.del('access_point_ext_parameters')
@@ -154,6 +160,8 @@ class AccessPointModel {
     * @type {string}
     */
    static get LIST_KEY() { return 'access_points_all' }
+
+   static get PARAMS_ARE_DEVICES() { return PARAMS_ARE_DEVICES }
 
    /**
     * Get all access points UUIDs

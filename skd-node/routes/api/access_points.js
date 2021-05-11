@@ -126,8 +126,16 @@ router.post('/:type', (req, res) => {
     res.status(400).json({ success: false, message: `${req.body.uuid} is not a valid UUID` })
     return
   }
-
   req.body.uuid = uuid
+
+  // Devices uuids to lowercase
+  for (const param of AccessPointModel.PARAMS_ARE_DEVICES) {
+    const value = req.body[param]
+    if (value) {
+      req.body[param] = value.toLowerCase()
+    }
+  }
+
   const point = new AccessPointModel(req.body)
   point.create()
     .then(() => {
@@ -162,6 +170,14 @@ router.put('/:type/:uuid', (req, res) => {
     log.error(message)
     res.status(400).json({ success: false, message: message })
     return
+  }
+
+  // Devices uuids to lowercase
+  for (const param of AccessPointModel.PARAMS_ARE_DEVICES) {
+    const value = req.body[param]
+    if (value) {
+      req.body[param] = value.toLowerCase()
+    }
   }
 
   let point = undefined
