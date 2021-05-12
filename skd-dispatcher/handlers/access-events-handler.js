@@ -56,6 +56,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
             if (Number.isNaN(res.access_multiplicity) || res.access_multiplicity < 1) {
               res.access_multiplicity = 1
             }
+            res.pin_code_additional_privilege = Number.parseInt(res.pin_code_additional_privilege, 10)
+            if (Number.isNaN(res.pin_code_additional_privilege) || res.pin_code_additional_privilege < 0) {
+              res.pin_code_additional_privilege = 0
+            }
           }
           resolve(res)
         }
@@ -224,13 +228,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    const banned = !!await new Promise((resolve, reject) => {
-      this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
-        if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
-        else { resolve(res) }
+    if (event.user_uuid) {
+      const banned = !!await new Promise((resolve, reject) => {
+        this.mainDb_.hget(`token:${event.user_uuid}`, 'banned', (err, res) => {
+          if (err) { reject(new Error(`Error getting banned status: ${err}`)) }
+          else { resolve(res) }
+        })
       })
-    })
-    if (banned) { return { access: false, reason: 'BANNED' } }
+      if (banned) { return { access: false, reason: 'BANNED' } }
+    }
 
     // Check access point state
     switch (accessPoint.state) {
@@ -355,9 +361,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
       event.card_privilege = Number.parseInt(event.card_privilege, 10)
       if (Number.isNaN(event.card_privilege)) { event.card_privilege = accessPoint.privilege - 1 }
 
-      if (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
+      let cardPrivilege = event.card_privilege
+      if (event.pin) { cardPrivilege += accessPoint.pin_code_additional_privilege }
+
+      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
           && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
-        this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
+        this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) + pin (${accessPoint.pin_code_additional_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }
     }

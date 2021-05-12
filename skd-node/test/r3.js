@@ -12,7 +12,7 @@ const { v1: genUuid } = require('uuid')
 
 chai.use(chaiHttp)
 
-const log = intel.getLogger('TEST.CARDS')
+const log = intel.getLogger('TEST.R3')
 const db = redis.createClient(config.redis_config)
 db.on('error', err => log.error(`Redis error: ${err}`))
 

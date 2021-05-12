@@ -22,8 +22,8 @@ export default class SideMenuView {
       m(Navigation, { path: this.basePath_ }),
       m('.container-fluid', [
         m('.row', [
-          m('.col-md-2.mb-2', m(SideMenu, { path: menu.path, base_path: `/${this.basePath_}`, menus: this.menus_ })),
-          m('.col-md-10', [
+          m('.col-md-3.col-xl-2.mb-2', m(SideMenu, { path: menu.path, base_path: `/${this.basePath_}`, menus: this.menus_ })),
+          m('.col-md-9.col-xl-10', [
             m('br'),
             menu.gen_vnode()
           ])

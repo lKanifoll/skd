@@ -3,16 +3,17 @@ RUN mkdir -p /home/node/skd/skd-executor && chown -R node:node /home/node/skd/sk
 WORKDIR /home/node/skd/skd-executor
 COPY --chown=node:node ./package*.json ./
 COPY --chown=node:node . .
+RUN sed -i 's+mqtt://localhost+mqtt://192.168.8.22+g' config/default-skd-executor.json
+RUN sed -i 's/"host":\ "localhost"/"host":\ "192.168.8.11"/g' config/default-skd-executor.json
+RUN sed -i 's/"network_iface_name":.*/"network_iface_name":\ "eth0",/g' config/default-skd-executor.json
 # Main
 RUN npm ci --only=production install
 # node-red-contrib-skd
-WORKDIR /home/node/skd-executor/node-red-contrib-skd
-COPY --chown=node:node ./node-red-contrib-skd/package*.json ./
-RUN npm install
+WORKDIR /home/node/skd/skd-executor/node-red-contrib-skd
+RUN npm ci --only=production install
 # node-red
-WORKDIR /home/node/skd-executor/node-red
-COPY --chown=node:node ./node-red/package*.json ./
-RUN npm install
+WORKDIR /home/node/skd/skd-executor/node-red
+RUN npm ci --only=production install
 # Start
 USER node
 WORKDIR /home/node/skd/skd-executor

@@ -1,0 +1,22 @@
+post:
+  tags:
+    - 'backup'
+  description: Fire backup notification event
+  parameters:
+    - in: path
+      name: type
+      description: Notification type
+      required: true
+      type: integer
+      minimum: 0
+      maximum: 3
+  responses:
+    200:
+      description: Successfully armed notification
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+

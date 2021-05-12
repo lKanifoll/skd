@@ -7,12 +7,14 @@ get:
     in: query
     required: true
     type: integer
-    description: UTC unix timestamp in milliseconds to get events happened since (inclusive)
+    format: int64
+    description: UTC UNIX timestamp in milliseconds to get events happened since (inclusive)
   - name: to
     in: query
     required: false
     type: integer
-    description: UTC unix timestamp in milliseconds to get events happened before (inclusive)
+    format: int64
+    description: UTC UNIX timestamp in milliseconds to get events happened before (inclusive)
   responses:
     200:
       description: Successfully returned events count in specified time period

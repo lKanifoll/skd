@@ -66,7 +66,7 @@ const testEmployee2 = {
   surname: 'Сидоров',
   banned: false,
   position: 'Бухгалтер',
-  access_profile: genUuid().toUpperCase(),
+  access_profile: genUuid(),
   access_point: '',
   cards: [],
   image_hash: '',
@@ -184,6 +184,7 @@ describe('staff', () => {
   })
 
   it('should add new employee on /api/v1/staff POST', done => {
+    testEmployee2.access_profile.toUpperCase()
     chai.request(server).post('/api/v1/staff').send(testEmployee2).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -192,6 +193,7 @@ describe('staff', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      testEmployee2.access_profile.toLowerCase()
       done()
     })
   })
@@ -367,7 +369,9 @@ describe('staff', () => {
   })
 
   it('should modify employee on /api/v1/staff/unban/<uuid> PUT', done => {
+    testEmployee.access_profile.toUpperCase()
     chai.request(server).put(`/api/v1/staff/unban/${testEmployee.uuid}`).end((err, res) => {
+      testEmployee.access_profile.toLowerCase()
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)

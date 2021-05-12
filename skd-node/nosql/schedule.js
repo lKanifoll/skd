@@ -57,6 +57,20 @@ class ScheduleModel {
   static get LIST_KEY() { return 'schedules_all' }
 
   /**
+ * Model logger name
+ * @type {string}
+ * @readonly
+ */
+ static get LOGGER_NAME() { return 'SCHEDULES' }
+
+ /**
+ * Model description
+ * @type {string}
+ * @readonly
+ */
+  static get MODEL_DESCRIPTION() { return 'schedule' }
+
+  /**
    * Get all schedules UUIDs
    * @return {Promise<string[]>} - schedules UUIDs list
    */
@@ -204,10 +218,10 @@ class ScheduleModel {
     this.data_ = data
   }
 
-  /**
-   * @type string
-   * @readonly
-   */
+  /** @type {string} */
+  get id() { return this.data_.uuid }
+
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
 
   /** @type {string} */

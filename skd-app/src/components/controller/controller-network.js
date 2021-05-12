@@ -123,17 +123,27 @@ export default class ControllerNetwork {
   }
 
   view() {
-    return m('.container', [
+    return m('.row', m('.col-11.col-xl-6', [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Сетевые настройки'),
+        // m('span.h5', 'Сетевые настройки'),
+        m('.d-flex.align-items-center', [
+          m('button.btn.btn-outline-dark.float-right', {
+            type: 'button',
+            onclick: () => this.loadConfig()
+          }, m('i.fa.fa-sync-alt'))
+        ])
+      ]),
+
+      m('.dropdown-divider.pb-3'),
+
       m('#admin_network_status'),
-      m('form.card.shadow', {
+
+      m('form', {
         style: 'max-width: 720px',
         onsubmit: () => { this.setConfig(); return false }
       }, [
-        m('.card-header', [m('span.h5', 'Сетевые настройки'), m('button.btn.btn-outline-dark.btn-sm.float-right', {
-          type: 'button',
-          onclick: () => this.loadConfig()
-        }, m('i.fa.fa-sync-alt'))]),
-        m('.card-body', [
+        m('.pb-2', [
           // Link local warning
           this.config_.dhcp && this.config_.address.indexOf('169.254') === 0
             ? m('.alert.alert-warning.alert-dismissible.fade.show[role=alert]', [
@@ -144,8 +154,8 @@ export default class ControllerNetwork {
 
           // DHCP
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'dhcp_input' }, 'Установка IP адреса'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'dhcp_input' }, 'Установка IP адреса'),
+            m('.col-sm-8', [
               m('select.form-control#dhcp_input', {
                 value: this.config_.dhcp,
                 onchange: m.withAttr('value', value => {
@@ -160,8 +170,8 @@ export default class ControllerNetwork {
 
           // IP address
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'ip_input' }, 'IP адрес'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'ip_input' }, 'IP адрес'),
+            m('.col-sm-8', [
               m('input.form-control#ip_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -178,8 +188,8 @@ export default class ControllerNetwork {
 
           // Netmask
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'netmask_input' }, 'Маска подсети'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'netmask_input' }, 'Маска подсети'),
+            m('.col-sm-8', [
               m('input.form-control#netmask_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -196,8 +206,8 @@ export default class ControllerNetwork {
 
           // Default gateway
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'gateway_input' }, 'Шлюз'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'gateway_input' }, 'Шлюз'),
+            m('.col-sm-8', [
               m('input.form-control#gateway_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -218,8 +228,8 @@ export default class ControllerNetwork {
 
           // MAC address
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'mac_input' }, 'MAC адрес'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'mac_input' }, 'MAC адрес'),
+            m('.col-sm-8', [
               m('input.form-control#mac_input', {
                 type: 'text',
                 readonly: true,
@@ -230,8 +240,8 @@ export default class ControllerNetwork {
 
           // DNS server 1
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'dns1_input' }, 'DNS сервер 1'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'dns1_input' }, 'DNS сервер 1'),
+            m('.col-sm-8', [
               m('input.form-control#dns1_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -252,8 +262,8 @@ export default class ControllerNetwork {
 
           // DNS server 2
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'dns2_input' }, 'DNS сервер 2'),
-            m('.col-sm-9', [
+            m('.col-sm-4.col-form-label', { for: 'dns2_input' }, 'DNS сервер 2'),
+            m('.col-sm-8', [
               m('input.form-control#dns2_input', {
                 type: 'text',
                 disabled: this.config_.dhcp,
@@ -273,8 +283,10 @@ export default class ControllerNetwork {
           ]),
         ]),
 
-        m('.card-footer', m('button.btn.btn-outline-dark#set_btn', { type: 'submit' }, 'Установить'))
+        m('.dropdown-divider.mt-0.mb-4'),
+
+        m('', m('button.btn.btn-outline-primary#set_btn', { type: 'submit' }, 'Установить'))
       ])
-    ])
+    ]))
   }
 }

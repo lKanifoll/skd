@@ -167,19 +167,27 @@ typedef struct _DSDK_IO_EVENT {
 #define IOE_WAIT_FINGERPRINT          (7)  // ожидание отпечатка/ладони
 #define IOE_HACK_DOOR                 (8)  // взлом двери
 #define IOE_USER_BLOCKED              (9)  // пользователь заблокирован
-#define IOE_USER_BLOCKED_SCHEDULE     (10) // пользователь заблокирован праздником
+#define IOE_USER_BLOCKED_SCHEDULE     (10) // пользователь заблокирован временным режимом
 #define IOE_USER_ANTI_PASSBACK        (11) // попытка двойного прохода пользователем, доступ запрещен
+#define IOE_SYSTEM_START              (12) // старт системы
+#define IOE_WAIT_WIEGAND              (13) // ожидание карты
+#define IOE_IDENT_PROCESSING          (14) // ожидание результата идентификации
+#define IOE_WAIT_FINGER_WIEGAND       (15) // ожидание отпечатка по wiegand
+#define IOE_USER_BLOCKED_HOLIDAY      (16) // пользователь заблокирован праздником
+#define IOE_FREE_EXIT                 (17) // режим свободного прохода
+
 
 // выходы для настроек IO
 #define IOO_UNKNOWN      (0) // не определен
-#define IOO_RELAY_1      (1) // встроенное реле 1
-#define IOO_RELAY_2      (2) // встроенное реле 1
+#define IOO_RELAY_1      (1) // встроенное реле 1 или реле БУР 1
+#define IOO_RELAY_2      (2) // встроенное реле 2 или реле БУР 2
 #define IOO_LED_RED      (3) // красный светодиод
 #define IOO_LED_GREEN    (4) // зеленый светодиод
 #define IOO_LED_BLUE     (5) // синий светодиод
 #define IOO_SPEAKER      (6) // спикер
 #define IOO_WIEGAND_1    (7) // wiegand выход 1
 #define IOO_WIEGAND_2    (8) // wiegand выход 2
+#define IOO_OPTORELAY    (9) // бортовое реле
 
 
 #define DSDK_BGR_STANDARD    (0)
@@ -333,6 +341,18 @@ int DEVICESDK5SHARED_EXPORT dsdk_set_network_config( DSDK_HANDLE handle, DSDK_HD
  * @return
  */
 int DEVICESDK5SHARED_EXPORT dsdk_set_network_config_full( DSDK_HANDLE handle, DSDK_HDEVICE id, const char *addr, uint16_t port, const char *mask, const char *gate, const char *mac );
+
+/**
+ * Set device mode:
+ * - local identification mode. Set srv_addr to NULL and srv_port to 0.
+ * - server identification mode. Set srv_addr:srv_port to Identification Server address and port
+ *
+ * @param srv_addr - ip address, null-terminated string or NULL to set local mode
+ * @param srv_port - port
+ * @return
+ */
+int DEVICESDK5SHARED_EXPORT dsdk_set_identification_mode(DSDK_HANDLE handle, DSDK_HDEVICE id, const char *srv_addr, uint16_t srv_port );
+
 
 /**
   * Set time on device

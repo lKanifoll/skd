@@ -131,17 +131,40 @@ public:
 
     std::map<DevAddrType, Device> localDeviceMap;
     bool error = false;
+    bool enableHalfDuplexArbitration = false;
 
     try
     {
       Redis::Client rcli;
       rcli.SELECT(1);
 
-      rcli.KEYS("device:*", [&](const std::string& element) {
+      struct
+      {
+        std::string ControllerId;
+        std::string LineId;
+        bool Enable;
+      } backup = {};
+
+      // Check if this device should to reserve the other one
+      rcli.LRANGE("osdp_lines_backup_controllers", 0, -1, [&](const std::string& ctrlId) {
+        if (ctrlId != RootEntry::Instance()->Settings().MachineId)
+          return false;
+
+        std::string lineId = "line_" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
+        rcli.HGETALL("osdp_lines_backup:" + ctrlId + ":" + lineId, [&](const std::string& key, const std::string& val) {
+          if (key == "controller")
+            backup.ControllerId = val;
+          else if (key == "line")
+            backup.LineId = val;
+          return false;
+        });
+      });
+
+      rcli.LRANGE("devices_all", 0, -1, [&](const std::string& devId) {
         Device newDevice;
         std::string controllerID;
 
-        rcli.HGETALL(element, [&](const std::string& key, const std::string& val) {
+        rcli.HGETALL("device:" + devId, [&](const std::string& key, const std::string& val) {
           if (key == "controller")
             controllerID = val;
           else if (key == "uuid")
@@ -159,13 +182,25 @@ public:
           return false;
         });
 
-        if (controllerID != RootEntry::Instance()->Settings().MachineId)
-          return false;
         if (newDevice.Info.Uuid.empty())
           return false;
+
+        if (controllerID != RootEntry::Instance()->Settings().MachineId)
+        {
+          if (controllerID != backup.ControllerId)
+          {
+            return false;
+          }
+        }
         int res = Osdp::GetDeviceAddressByString(newDevice.Info.Address);
         if (res < 0)
-          return false;
+        {
+          res = Osdp::GetDeviceAddressByString(newDevice.Info.Address, backup.LineId);
+          if (res < 0)
+          {
+            return false;
+          }
+        }
 
         Message(ml::trace, "Device id = %s\n", newDevice.Info.Address.c_str());
         newDevice.Addr = res;
@@ -178,7 +213,17 @@ public:
         });
 
         if (newDevice.Addr >= 0 && newDevice.Addr <= 0x7F)
+        {
           localDeviceMap[newDevice.Addr] = newDevice;
+          backup.Enable = (controllerID == backup.ControllerId);
+        }
+
+        if (backup.Enable)
+        {
+          enableHalfDuplexArbitration = true;
+          Message(ml::info, "Enable backup mode (controller = %s, line = %s)\n", backup.ControllerId.c_str(),
+                  backup.LineId.c_str());
+        }
 
         return false;
       });
@@ -222,6 +267,11 @@ public:
     if (DeviceList.size() == 1 && DeviceList.front().Addr == Osdp::InternalProxyAddress &&
         DeviceList.front().Delay == 0)
       DeviceList.front().Delay = RootEntry::Instance()->Settings().ZeroDevicePollInterval;
+
+    if (!error)
+    {
+      RootEntry::Instance()->UserData.HalfDuplexArbitration = enableHalfDuplexArbitration ? 1 : 0;
+    }
 
     return !error;
   }

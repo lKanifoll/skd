@@ -81,6 +81,7 @@ describe('schedules', () => {
   })
 
   it('should add new schedule on /api/v1/schedules POST', done => {
+    testSchedule.uuid = testSchedule.uuid.toUpperCase()
     chai.request(server).post('/api/v1/schedules').send(testSchedule).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -89,6 +90,7 @@ describe('schedules', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+      testSchedule.uuid = testSchedule.uuid.toLocaleLowerCase()
       done()
     })
   })

@@ -58,7 +58,8 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
   { sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
   { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
-  { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' }
+  { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
+  { sectionID: 3, name: 'pin_code_additional_privilege', type: 'integer', default_value: 0, description: 'Величина добавочного уровня привилегий пин кода' },
 ]
 
 const STATE_DSC = {
@@ -69,6 +70,12 @@ const STATE_DSC = {
   'UNBLOCKED':'разблокирована',
   'GUARDED':'на охране'
 }
+
+const PARAMS_ARE_DEVICES = [
+  'reader', 'button', 'remote_button', 'open_sensor', 'lock', 'side_a_reader', 'side_b_reader', 'side_a_open_sensor', 'side_b_open_sensor',
+  'side_inner_open_sensor', 'side_inner_reader', 'side_a_lock', 'side_b_lock', 'side_b_card_box_reader', 'side_a_remote_button', 'side_b_remote_button',
+  'side_a_sensor', 'side_b_sensor', 'up_lock', 'down_lock', 'side_b_card_box_lock'
+]
 
 {
   const multi = db.multi()
@@ -153,6 +160,8 @@ class AccessPointModel {
     * @type {string}
     */
    static get LIST_KEY() { return 'access_points_all' }
+
+   static get PARAMS_ARE_DEVICES() { return PARAMS_ARE_DEVICES }
 
    /**
     * Get all access points UUIDs

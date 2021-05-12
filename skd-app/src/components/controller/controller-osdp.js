@@ -92,22 +92,27 @@ export default class SystemOsdp {
   }
 
   view() {
-    return m('system_osdp_config', [
+    return m('.row', m('.col-11.col-xl-6#system_osdp_config', [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Конфигурация OSDP'),
+        m('.d-flex.align-items-center', [
+          m('button.btn.btn-outline-dark.float-right', { type: 'button', onclick: () => this.loadConfig() }, m('i.fa.fa-sync-alt'))
+        ]),
+      ]),
+
+      m('.dropdown-divider.pb-3'),
+
       m('#system_osdp_config_status'),
-      m('form.card.shadow', {
+
+      m('form', {
         style: 'max-width: 720px',
         onsubmit: event => { event.preventDefault(); this.setConfig() }
       }, [
-        m('.card-header', m('.row.align-items-center', [
-          m('.col', m('h5', 'Конфигурация OSDP')),
-          m('.col.text-right', m('button.btn.btn-outline-dark.btn-sm', { type: 'button', onclick: () => this.loadConfig() }, m('i.fa.fa-sync-alt')))
-        ])),
-        m('.card-body', [
-
-          m('.card-title', m('h5', 'Линия 1')),
+        m('.pb-2', [
+          m('h4.pb-2', 'Линия 1'),
 
           // Boudrate 1
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', 'Скорость'),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line1_input', {
@@ -120,7 +125,7 @@ export default class SystemOsdp {
           ]),
 
           // Interval 1
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интервал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line1_input', {
@@ -136,7 +141,7 @@ export default class SystemOsdp {
           ]),
 
           // Error 1
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'err-time-line1_input' }, 'Таймаут ответа'),
             m('.col-sm-8', [
               m('input.form-control#err-time-line1_input', {
@@ -151,10 +156,10 @@ export default class SystemOsdp {
             ])
           ]),
 
-          m('.card-title', m('h5', 'Линия 2')),
+          m('h4.py-2', 'Линия 2'),
 
           // Boudrate 2
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', 'Скорость'),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line2_input', {
@@ -167,7 +172,7 @@ export default class SystemOsdp {
           ]),
 
           // Interval 2
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интервал опроса'),
             m('.col-sm-8', [
               m('input.form-control#interval-line2_input', {
@@ -183,7 +188,7 @@ export default class SystemOsdp {
           ]),
 
           // Error 2
-          m('.form-group.row', [
+          m('.form-group.row.ml-2', [
             m('label.col-sm-4.col-form-label', { for: 'err-time-line2_input' }, 'Таймаут ответа'),
             m('.col-sm-8', [
               m('input.form-control#err-time-line2_input', {
@@ -197,12 +202,16 @@ export default class SystemOsdp {
               m('.invalid-feedback', 'Введите число не меньше 10')
             ])
           ]),
-
         ]), // card-body
-        m('.card-footer', m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ }, [
-          this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Установить'
-        ]))
+
+        m('.dropdown-divider.mt-0.mb-4'),
+
+        m('', [
+          m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, [
+            this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Установить'
+          ])
+        ])
       ]) // card
-    ])
+    ]))
   }
 }

@@ -67,43 +67,59 @@ export default class ControllerLicence extends BasicComponent {
   }
 
   componentView() {
-    return m('form.card.shadow', { style: 'max-width: 1080px', onsubmit: event => { event.preventDefault(); this.onLicenceUpgrade() } }, [
-      m('.card-header', m('.form-row.align-items-center', m('h5', 'Лицензирование'), this.loading_ ? m('.spinner-border.spinner-border-sm.ml-3') : null)),
-      m('.card-body', [
-
-        // Licence type
-        m('.form-group.row', [
-          m('.col-sm-3.col-form-label', { for: 'licence_type' }, 'Тип лицензии'),
-          m('.col-sm-9', m('input.form-control', {
-            id: 'licence_type',
-            type: 'text',
-            value: this.licence_,
-            readonly: true
-          }))
+    return m('.row', m('.col-11.col-xl-6', [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Лицензирование'),
+        m('.d-flex.align-items-center', [
+          this.loading_ ? m('.spinner-border.spinner-border-sm.ml-3') : null
         ]),
+      ]),
 
-        // Licence upload
-        m('.form-group.row', [
-          m('.col-sm-3.col-form-label', { for: 'licence' }, 'Файл лицензии'),
-          m('.col-sm-9', [
-            m('.input-group', [
-              m('.custom-file', [
-                m('input.custom-file-input', {
-                  id: 'licence',
-                  type: 'file',
-                  disabled: this.loading_,
-                  onchange: event => {
-                    this.file_ = event.target.files[0]
-                  }
-                }),
-                m('label.custom-file-label', { for: 'licence', 'data-browse': 'Выберите файл лицензии' }, this.file_ ? this.file_.name : '')
-              ]),
+      m('.dropdown-divider.pb-3'),
+
+      m('form', {
+        style: 'max-width: 1080px',
+        onsubmit: event => { event.preventDefault(); this.onLicenceUpgrade() }
+      }, [
+        m('.pb-2', [
+          // Licence type
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'licence_type' }, 'Тип лицензии'),
+            m('.col-sm-9', m('input.form-control', {
+              id: 'licence_type',
+              type: 'text',
+              value: this.licence_,
+              readonly: true
+            }))
+          ]),
+
+          // Licence upload
+          m('.form-group.row', [
+            m('.col-sm-3.col-form-label', { for: 'licence' }, 'Файл лицензии'),
+            m('.col-sm-9', [
+              m('.input-group', [
+                m('.custom-file', [
+                  m('input.custom-file-input', {
+                    id: 'licence',
+                    type: 'file',
+                    disabled: this.loading_,
+                    onchange: event => {
+                      this.file_ = event.target.files[0]
+                    }
+                  }),
+                  m('label.custom-file-label', { for: 'licence', 'data-browse': 'Выберите файл лицензии' }, this.file_ ? this.file_.name : '')
+                ]),
+              ])
             ])
-          ])
-        ]),
+          ]),
+        ]), // body
 
-        m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ }, 'Загрузить файл лицензии')
-      ]) // card-body
-    ]) // card
+        m('.dropdown-divider.mt-0.mb-4'),
+
+        m('', [
+          m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, 'Загрузить файл лицензии')
+        ])
+      ]) // form
+    ]))
   }
 }

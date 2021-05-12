@@ -190,7 +190,7 @@ class Replicator extends EventEmitter {
    * @param  {string} [uuid]   - access point uuid
    * @param  {string} [source] - update source
    */
-  onAccessPointUpdate(uuid, source ) {
+  onAccessPointUpdate(uuid, source) {
     if (uuid && this.client_) { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
     this.emit('accessPointsListChanged')
   }

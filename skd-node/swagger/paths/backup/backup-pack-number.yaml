@@ -1,0 +1,39 @@
+get:
+  tags:
+    - backup
+  description: Get backup data chunk
+  parameters:
+  - in: query
+    name: events
+    type: boolean
+    required: false
+    description: Get events backup
+  - in: query
+    name: staff
+    type: boolean
+    required: false
+    description: Get staff backup
+  - in: query
+    name: devices
+    type: boolean
+    required: false
+    description: Get devices backup
+  - in: query
+    name: skd_config
+    type: boolean
+    required: false
+    description: Get configuration backup
+  - in: path
+    name: number
+    type: integer
+    minimum: 0
+    required: true
+  responses:
+    200:
+      description: Successfully get backup
+      schema:
+        $ref: '../../definitions/backup-data.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

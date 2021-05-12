@@ -28,6 +28,7 @@ import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
 import LicensePlateRecognition from '../components/skd/license-plate-recognition'
 import Biometry from '../components/skd/biometry'
+import OsdpLinesBackup from '../components/skd/osdp-lines-backup'
 import ControllerInfo from '../components/controller/controller-info'
 import ControllerNetwork from '../components/controller/controller-network'
 import ControllerDateTime from '../components/controller/controller-date-time'
@@ -41,7 +42,7 @@ import ControllerOsdpStats from '../components/controller/controller-osdp-stats'
 import ControllerReboot from '../components/controller/controller-reboot'
 import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
-import SkdBackup from '../components/controller/skd-backup'
+import ControllerBackup from '../components/controller/controller-backup'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
@@ -58,7 +59,7 @@ if (process.env.PC_VERSION) {
     { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
     { path: 'reboot', name: 'Перезапуск/Сброс', component: ControllerReboot },
     { path: 'licence', name: 'Лицензия', component: ControllerLicence },
-    { path: 'skd_backup', name: 'Резервирование', component: SkdBackup },
+    { path: 'skd_backup', name: 'Резервирование', component: ControllerBackup },
   ]
 } else {
   controller_settings.submenu = [
@@ -74,7 +75,7 @@ if (process.env.PC_VERSION) {
     { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
     { path: 'reboot', name: 'Перезапуск/Сброс', component: ControllerReboot },
     { path: 'licence', name: 'Лицензия', component: ControllerLicence },
-    { path: 'skd_backup', name: 'Резервирование', component: SkdBackup },
+    { path: 'skd_backup', name: 'Резервирование', component: ControllerBackup },
   ]
 }
 
@@ -144,6 +145,7 @@ const roleMenu = {
       submenu: [
         { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
         { path: 'device_list', name: 'Карта устройств', component: DeviceList },
+        { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
@@ -166,7 +168,6 @@ const roleMenu = {
         { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
         { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
-        { path: '/skd/auth_users', name: 'Профили входа', icon: 'i.fas.fa-sign-in-alt.mr-2' },
       ]
     },
     {

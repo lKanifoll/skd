@@ -80,53 +80,66 @@ export default class ControllerReboot extends BasicComponent {
   }
 
   componentView() {
-    return m('.card', m('.card-body', [
-      m('.row', m('.col-12', this.waiting_
-        ? m('.progress.mb-4', [
-          m('.progress-bar.bg-success', { role: 'progressbar', style: `width: ${this.progress_}%` })
-        ])
-        : null)),
-      m('.row.justify-content-center', m('.col-md-7',
-        m('button.btn.btn-outline-dark.btn-block', {
-          type: 'button',
-          onclick: () => {
-            this.confirmDialog_ = m(ConfirmDialog, {
-              question: 'Контроллер будет перезапущен. Вы уверены?',
-              on_confirm_cb: () => { this.onReboot() },
-              on_cancel_cb: () => { this.confirmDialog_ = null },
-              id: 'reboteController'
-            })
-          },
-          disabled: this.waiting_
-        }, 'Перезагрузить контроллер'),
+    return m('.row', m('.col-xl-6', [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Перезапуск и сброс'),
+      ]),
 
-        m('button.btn.btn-outline-dark.btn-block', {
-          type: 'button',
-          onclick: () => {
-            this.confirmDialog_ = m(ConfirmDialog, {
-              question: 'REST сервер будет перезапущен. Вы уверены?',
-              on_confirm_cb: () => this.onRestartRest(),
-              on_cancel_cb: () => { this.confirmDialog_ = null },
-              id: 'reboteServer'
-            })
-          },
-          disabled: this.waiting_
-        }, 'Перезапустить REST сервер'),
+      m('.dropdown-divider.pb-3'),
 
-        m('button.btn.btn-outline-dark.btn-block', {
-          type: 'button',
-          onclick: () => {
-            this.confirmDialog_ = m(ConfirmDialog, {
-              question: 'Конфигурация будет удалена, без возможности отменить это действие. Вы уверены?',
-              on_confirm_cb: () => this.onClearConfig(),
-              on_cancel_cb: () => { this.confirmDialog_ = null },
-              id: 'clearConfig'
-            })
-          },
-          disabled: this.waiting_
-        }, 'Стереть конфигурацию'))),
+      m('', [
+        m('.row', m('.col-12', [
+          this.waiting_
+            ? m('.progress.mb-4', [
+              m('.progress-bar.bg-success', { role: 'progressbar', style: `width: ${this.progress_}%` })
+            ])
+            : null
+        ])),
 
-      this.confirmDialog_
+        // m('.dropdown-divider.mt-0.mb-4'),
+
+        m('.row', m('.col-md-7',
+          m('button.btn.btn-outline-primary.btn-block', {
+            type: 'button',
+            onclick: () => {
+              this.confirmDialog_ = m(ConfirmDialog, {
+                question: 'Контроллер будет перезапущен. Вы уверены?',
+                on_confirm_cb: () => { this.onReboot() },
+                on_cancel_cb: () => { this.confirmDialog_ = null },
+                id: 'reboteController'
+              })
+            },
+            disabled: this.waiting_
+          }, 'Перезагрузить контроллер'),
+
+          m('button.btn.btn-outline-primary.btn-block', {
+            type: 'button',
+            onclick: () => {
+              this.confirmDialog_ = m(ConfirmDialog, {
+                question: 'REST сервер будет перезапущен. Вы уверены?',
+                on_confirm_cb: () => this.onRestartRest(),
+                on_cancel_cb: () => { this.confirmDialog_ = null },
+                id: 'reboteServer'
+              })
+            },
+            disabled: this.waiting_
+          }, 'Перезапустить REST сервер'),
+
+          m('button.btn.btn-outline-danger.btn-block', {
+            type: 'button',
+            onclick: () => {
+              this.confirmDialog_ = m(ConfirmDialog, {
+                question: 'Конфигурация будет удалена, без возможности отменить это действие. Вы уверены?',
+                on_confirm_cb: () => this.onClearConfig(),
+                on_cancel_cb: () => { this.confirmDialog_ = null },
+                id: 'clearConfig'
+              })
+            },
+            disabled: this.waiting_
+          }, 'Стереть конфигурацию'))),
+
+        this.confirmDialog_
+      ])
     ]))
   }
 }

@@ -11,6 +11,8 @@ const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 const StaffModel = require(path.join(__dirname, './staff'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
+const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+
 const log = intel.getLogger('REST.MODEL.STAFF_BIO')
 const db = dbManager.createConnection(redis_main, log)
 
@@ -104,6 +106,33 @@ class StaffBioModel extends BasicModelImpl {
   static get AUDIT_NAME_PROP() { return 'audit_name' }
 
   /**
+   * Get all models ids list
+   * @return {Promise<string[]>} - models ids list
+   */
+  static async readAllIds() {
+    const sha = LuaLoader.getScriptSha('staff-bio/list.lua')
+    if (!sha) { throw new Error(`Script staff-bio/list.lua not loaded`) }
+
+    const maxCount = await StaffModel.count()
+    const blockSize = 500
+    const blocks = Math.ceil(maxCount/blockSize)
+
+    const ids = []
+    for (let i = 0; i < blocks; ++i) {
+      const chunk = await new Promise((resolve, reject) => {
+        db.evalsha(sha, 2, i*blockSize, blockSize, (err, res) => {
+          if (err) { reject(new Error(`Error reading staff bio ids list: ${err}`)) }
+          else { resolve(res) }
+        })
+      })
+
+      ids.push(...chunk)
+    }
+
+    return ids
+  }
+
+  /**
    *
    * @param {string} user_uuid
    * @param {string} biometry_model
@@ -160,7 +189,7 @@ class StaffBioModel extends BasicModelImpl {
 
   /** @type {String} */
   get audit_name() {
-    return `Биометрия персонала ${super.uuid}`
+    return `Биометрия сотрудника ${this.uuid}`
   }
 }
 

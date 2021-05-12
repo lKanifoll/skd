@@ -21,22 +21,23 @@ const TmpAccessModel = require(path.join(__dirname, './tmp-access'))
 const LicensePlateRecognition = require(path.join(__dirname, './license_plate_recognition'))
 const Biometry = require(path.join(__dirname, './biometry'))
 const R3IntegrationModel = require(path.join(__dirname, './r3-integration'))
+const OsdpLinesBackup = require(path.join(__dirname, './osdp-lines-backup'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
-  Biometry, R3IntegrationModel
+  Biometry, R3IntegrationModel, OsdpLinesBackup
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent]
 const staffModels = [CardModel, DirectoryModel, StaffPropertyModel, StaffModel, ImageModel, StaffBioModel]
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [
-  AuthUserModel, ScheduleModel, AccessProfileModel,
+  ScheduleModel, AccessProfileModel,
   TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition, Biometry,
-  R3IntegrationModel
+  R3IntegrationModel, OsdpLinesBackup, AuthUserModel
 ]
 
 const STAFF_MODEL_MAP = Object.fromEntries(staffModels.map(model => [model.TYPE, model]))
@@ -62,6 +63,8 @@ class DataTypes {
   static get skd_config() { return skdConfigModels }
 
   static MODELS_BY_CATEGORY(category) { return classesFromCategory[category] }
+
+  static resolveClassByType(type) { return classesMap[type] }
 }
 
 module.exports = DataTypes

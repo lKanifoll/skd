@@ -1498,7 +1498,7 @@ export default class StaffImport {
       ]), // nav
 
       m('.row', [
-        m('.col-lg-6.mb-2', [
+        m('.col-xl-6.mb-2', [
           m('.card.shadow', [
             this.format_ === 'CSV'
               ? m('.card-body', [
@@ -1514,7 +1514,7 @@ export default class StaffImport {
           ])
         ]),
         this.format_ === 'CSV'
-          ? m('.col-lg-6.mb-2', [
+          ? m('.col-xl-6.mb-2', [
             // Parameters card
             m('.card.shadow', [
               m('form.card-body', { onsubmit: event => { event.preventDefault(); this.onImport() } }, [
@@ -1563,7 +1563,7 @@ export default class StaffImport {
               m('i.fas.fa-exclamation-circle'),
               m('span', `${[` Необходимо проверить данные (${JSON.parse(localStorage.getItem('importPersonalLog')).length}`]}) сотрудников`),
               m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
-              m('#warningLogBody.list-group.list-group-flush', {
+              m('#warningLogBody.list-group.list-group-flush.list-group-inside-row', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
               }, [
                 JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
@@ -1606,7 +1606,7 @@ export default class StaffImport {
         : null,
 
       // footer
-      m('.sticky-bottom.sticky-with-border.mt-2', [
+      m('.sticky-bottom.sticky-with-border.mt-2', { style: 'z-index: 1' }, [
         m('.card.shadow', [
           m('form.card-body', [
             this.createProcessPanel_(),

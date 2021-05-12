@@ -359,7 +359,7 @@ export default class DeviceSearch {
 
   createSearchBtn() {
     if (this.search_) {
-      return m('button.btn.btn-outline-dark.mr-2.my-2#search_btn', {
+      return m('button.btn.btn-outline-primary.mr-2.my-2#search_btn', {
         onclick: () => { this.startSearch() },
         disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
       }, [
@@ -368,7 +368,7 @@ export default class DeviceSearch {
       ])
     }
 
-    return m('button.btn.btn-outline-dark.mr-2.my-2#search_btn', {
+    return m('button.btn.btn-outline-primary.mr-2.my-2#search_btn', {
       onclick: () => { this.startSearch() },
       disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
     }, m('i.fa.fa-search.mr-2'), 'Начать поиск')
@@ -463,96 +463,101 @@ export default class DeviceSearch {
   }
 
   view() {
-    return m('.container', {
+    return m('.row', m('.col-xl-11', {
       onclick: event => {
         if (this.selectedRow_ !== null && event.target.closest('#search_results') === null) {
           this.selectedRow_ = null
         }
       }
     }, [
+      m('.d-flex.flex-column.flex-md-row.pb-2', [
+        m('span.h1.flex-grow-1', 'Параметры поиска')
+      ]),
+
+      m('.dropdown-divider.pb-2'),
+
+      m('.mb-4', [
+        m('.pb-2', [
+          m('.mb-2', this.createInterfaceForm(1)),
+          m('.mb-2', this.createInterfaceForm(2))
+        ]),
+
+        m('.dropdown-divider.mt-0.mb-4'),
+
+        m('', [
+          this.createSearchBtn(),
+          m('button.btn.btn-outline-danger.my-2#stop_btn', {
+            onclick: () => { this.stopSearch() },
+            disabled: !this.search_
+          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+        ])
+      ]), // search params
+
+      m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
+        m('span.h1.flex-grow-1', 'Результаты последнего поиска')
+      ]),
+
       m('#device_search_status'),
 
-      m('', [
-        m('.card.shadow.mb-4', [
-          m('.card-header', m('h4', 'Параметры поиска')),
-          // Interfaces parameters
-          m('ul.list-group.list-group-flush', [
-            m('li.list-group-item', this.createInterfaceForm(1)),
-            m('li.list-group-item', this.createInterfaceForm(2))
+      m('.overflow-auto-x', m('', { style: 'min-width: 720px;' }, [
+        m('table.table.table-device-search#search_results', { device_table: true }, [
+          m('thead', [
+            m('tr', { onclick: () => { this.selectedRow_ = null } }, [
+              m('th', '#'),
+              m('th', 'Адрес'),
+              m('th', 'Модель'),
+              m('th', 'Периферия'),
+              m('th', 'Скорость'),
+              m('th', 'Добавить')
+            ])
           ]),
-          m('.card-footer', [
-            this.createSearchBtn(),
-            m('button.btn.btn-outline-danger.my-2#stop_btn', {
-              onclick: () => { this.stopSearch() },
-              disabled: !this.search_
-            }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
-          ])
-        ]), // card
-
-        m('.card.shadow', [
-          m('.card-header', m('h4', 'Результаты последнего поиска')),
-          m('.card-body.overflow-auto-x', m('div', { style: 'min-width: 720px; margin: 0 -1.25rem; padding: 0 1.25rem' }, [
-            m('table.table.table-device-search#search_results', { device_table: true }, [
-              m('thead', [
-                m('tr', { onclick: () => { this.selectedRow_ = null } }, [
-                  m('th', '#'),
-                  m('th', 'Адрес'),
-                  m('th', 'Модель'),
-                  m('th', 'Периферия'),
-                  m('th', 'Скорость'),
-                  m('th', 'Добавить')
-                ])
-              ]),
-              m('tbody', [
-                this.found_.map((device, idx) => {
-                  const added = this.devices_.find(item => item.address === device.address)
-                  let addedClass = ''
-                  let addedDsc = 'Добавлено'
-                  if (added) {
-                    if (device.isEqual(added)) {
-                      addedClass = 'table-success'
-                      addedDsc = 'Добавлено'
-                      device = added
-                    } else {
-                      addedClass = 'table-danger'
-                      addedDsc = 'Несоответствие'
-                    }
-                  }
-                  if (this.selectedRow_ === idx) {
-                    return m('tr', { key: `device_search_item_${idx}` }, [
-                      m('td', {
-                        colspan: 6,
-                        class: addedClass
-                      }, [
-                        m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
-                      ])
-                    ])
-                  }
-                  return m('tr', {
-                    key: `device_search_item_${idx}`,
-                    class: addedClass,
-                    style: 'cursor: pointer',
-                    onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
+          m('tbody', [
+            this.found_.map((device, idx) => {
+              const added = this.devices_.find(item => item.address === device.address)
+              let addedClass = ''
+              let addedDsc = 'Добавлено'
+              if (added) {
+                if (device.isEqual(added)) {
+                  addedClass = 'table-success'
+                  addedDsc = 'Добавлено'
+                  device = added
+                } else {
+                  addedClass = 'table-danger'
+                  addedDsc = 'Несоответствие'
+                }
+              }
+              if (this.selectedRow_ === idx) {
+                return m('tr', { key: `device_search_item_${idx}` }, [
+                  m('td', {
+                    colspan: 6,
+                    class: addedClass
                   }, [
-                    m('th.align-middle', idx + 1),
-                    m('td.align-middle', device.address),
-                    m('td.align-middle', device.vendor),
-                    m('td.align-middle', device.subdevices.length),
-                    m('td.align-middle', device.baudrate),
-                    added
-                      ? m('td.align-middle', addedDsc)
-                      : m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
-                        disabled: added,
-                        onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
-                      }, m('i.fa.fa-plus')))
+                    m('.card.shadow', m('.card-body', this.createDeviceForm(device, added)))
                   ])
-                })
-              ]) // tbody
-            ]) // table
-          ]))
-        ]) // card
-
-      ]) // row
-    ])
+                ])
+              }
+              return m('tr', {
+                key: `device_search_item_${idx}`,
+                class: addedClass,
+                style: 'cursor: pointer',
+                onclick: event => { this.selectedRow_ = idx; event.stopPropagation() }
+              }, [
+                m('th.align-middle', idx + 1),
+                m('td.align-middle', device.address),
+                m('td.align-middle', device.vendor),
+                m('td.align-middle', device.subdevices.length),
+                m('td.align-middle', device.baudrate),
+                added
+                  ? m('td.align-middle', addedDsc)
+                  : m('td.align-middle.text-center', m('button.btn.btn-outline-success.btn-sm', {
+                    disabled: added,
+                    onclick: e => { e.stopPropagation(); this.onAddDevice(device) }
+                  }, m('i.fa.fa-plus')))
+              ])
+            })
+          ]) // tbody
+        ]) // table
+      ]))
+    ]))
   }
 }

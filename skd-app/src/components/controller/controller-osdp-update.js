@@ -111,8 +111,11 @@ export default class ControllerOsdpUpdate {
   }
 
   view() {
-    return m('.container', [
-      m('h3.text-center', 'Обновление OSDP устройств'),
+    return m('.row', m('.col-lg-11', [
+      m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
+        m('span.h1.flex-grow-1', 'Обновление OSDP устройств'),
+      ]),
+
       m('#osdp_update_status'),
 
       // Devices selection table
@@ -197,7 +200,7 @@ export default class ControllerOsdpUpdate {
       ]),
 
       // Update file input
-      m('.input-group', [
+      m('.input-group.mb-3', [
         m('.custom-file', [
           m('input.custom-file-input#osdp_update_file', {
             type: 'file',
@@ -211,7 +214,7 @@ export default class ControllerOsdpUpdate {
       ]),
 
       // Start button
-      m('button.btn.btn-outline-dark.mt-2', {
+      m('button.btn.btn-outline-primary', {
         type: 'button',
         disabled: !this.updateFile_ || this.updateStatus_ !== 'STOPPED' || !Object.keys(this.selectedDevices_).length,
         onclick: () => this.startUpdate()
@@ -223,6 +226,6 @@ export default class ControllerOsdpUpdate {
           ])
           : 'Установить обновление'
       ])
-    ])
+    ]))
   }
 }

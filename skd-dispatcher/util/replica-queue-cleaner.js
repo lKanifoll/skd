@@ -10,12 +10,12 @@ const MAX_EVENTS = config.replication_cleanup_max_events || 300
 
 class ReplicaQueueCleaner {
   constructor() {
-    this.script_ = LuaLoader.getScriptSha('check-n-clean-replica-queue.lua')
-    if (!this.script_) { log.error('Error getting cleanup script') }
+    this.script_ = null
   }
 
   async startCleanup() {
-    if (!this.script_) { return }
+    this.script_ = LuaLoader.getScriptSha('check-n-clean-replica-queue.lua')
+    if (!this.script_) { log.error('Error getting cleanup script'); return }
 
     const db = redis.createClient(config.redis_journal)
     db.on('error', err => log.error(`Redis error: ${err}`))
@@ -23,7 +23,6 @@ class ReplicaQueueCleaner {
     for (let idx = 0;;) {
       const stop = idx + MAX_EVENTS - 1
       try {
-        log.debug(`Checking events in replica queue to cleanup from ${idx} to ${stop}`)
         const res = await this.execScript(db, idx, stop)
         if (res.checked === 0) { break }
         if (res.removed) { log.info(`Removed ${res.removed} unnecessary events from replication queue`) }

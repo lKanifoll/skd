@@ -77,6 +77,7 @@ router.post('/', (req, res) => {
   }
 
   req.body.uuid = uuid
+  req.body.access_points = req.body.access_points.map(point => point.toLowerCase())
   const auto = new AccessPointsAutomationModel(req.body)
   auto.create()
     .then(() => {
@@ -108,6 +109,7 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
+  req.body.access_points = req.body.access_points.map(point => point.toLowerCase())
   let auto = undefined
   AccessPointsAutomationModel.findById(uuid)
     .then(found => {

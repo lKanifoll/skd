@@ -41,8 +41,8 @@ int main(int argc, char** argv)
   {
     try
     {
-      Redis::Client rcli;
-      if (rcli.PING())
+      Redis::Client rcl0;
+      if (rcl0.PING())
         break;
     }
     catch (std::exception&)
@@ -51,8 +51,9 @@ int main(int argc, char** argv)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
 
-  Redis::Client rcli;
-  rcli.SELECT(0);
+  Redis::Client rcl0, rcl1;
+  rcl0.SELECT(0);
+  rcl1.SELECT(1);
 
   using TerminalUUID = std::string;
   struct TerminalConfiguration
@@ -62,6 +63,8 @@ int main(int argc, char** argv)
     std::string ip;
     std::string port = "20002";
     std::string model;
+
+    std::string subdevice;
   };
 
   std::map<TerminalUUID, TerminalConfiguration> terminalConfiguration;
@@ -72,10 +75,10 @@ int main(int argc, char** argv)
     if (1)
     {
       std::map<TerminalUUID, TerminalConfiguration> newConfiguration;
-      rcli.LRANGE("biometry_all", 0, -1, [&](const std::string& biometryUuid) {
+      rcl0.LRANGE("biometry_all", 0, -1, [&](const std::string& biometryUuid) {
         TerminalConfiguration terminal;
 
-        rcli.HGETALL("biometry:" + biometryUuid, [&](const std::string& key, const std::string& val) {
+        rcl0.HGETALL("biometry:" + biometryUuid, [&](const std::string& key, const std::string& val) {
           if (key == "uuid")
             terminal.uuid = val;
           if (key == "serial")
@@ -86,13 +89,27 @@ int main(int argc, char** argv)
             terminal.port = val;
           if (key == "model")
             terminal.model = val;
+          if (key == "subdevice")
+            terminal.subdevice = val;
           return false;
         });
 
         if (!terminal.uuid.empty())
+        {
+          std::string device = terminal.subdevice.substr(0, terminal.subdevice.find(":"));
+          std::string controller = rcl1.HGET("device:" + device, "controller");
+
+          if (controller != RootEntry::Instance()->Settings().MachineId)
+          {
+            return false;
+          }
+
           newConfiguration[terminal.uuid] = terminal;
+        }
         else
+        {
           Message(ml::error, "Bad UUID\n");
+        }
 
         return false;
       });

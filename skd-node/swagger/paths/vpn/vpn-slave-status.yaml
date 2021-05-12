@@ -28,5 +28,6 @@ get:
             description: Sync master controller serial
             type: string
           last_sync_end_timestamp_ms:
-            description: Last remembered synchronization timestamp in milliseconds
+            description: Last remembered synchronization UNIX timestamp in milliseconds
             type: integer
+            format: int64

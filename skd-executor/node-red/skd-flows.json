@@ -736,7 +736,7 @@
         "type": "function",
         "z": "21f5c6d9.a912aa",
         "name": "Открыть замок A",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000\nmsg.reset = true\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1730,
@@ -831,7 +831,7 @@
         "type": "function",
         "z": "21f5c6d9.a912aa",
         "name": "Открыть замок B",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_b = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000\nmsg.reset = true\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_b = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "x": 1730,
@@ -1540,7 +1540,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Обработчик ввода пин кода",
-        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nif (gotPin) {\n    // Skip access point pin\n    if (msg.payload.access_point.pin_code === ctx.pin) {\n        ctx.pin = ''\n        return\n    }\n    \n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
+        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nif (gotPin) {\n    // Skip access point pin\n    const pin = ctx.pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    if (Number.isNaN(last)) { return null }\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (msg.payload.access_point.pin_code === ctx.pin ||\n        msg.payload.access_point.pin_code === duressPin) {\n        ctx.pin = ''\n        return\n    }\n    \n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1960,
@@ -1595,7 +1595,8 @@
             "5d553479.a041ec",
             "99877b5d.4633e8",
             "4a3710d6.93b6f",
-            "71013feb.24dd9"
+            "71013feb.24dd9",
+            "9fd463e.a4952a"
         ],
         "x": 35,
         "y": 140,
@@ -1694,7 +1695,9 @@
             "dec01cdc.ad27",
             "dbd98883.8b93c8",
             "81cb8cec.6803e",
-            "54b1d1eb.acef7"
+            "54b1d1eb.acef7",
+            "abf3e6f5.697e68",
+            "eb1053de.880f3"
         ],
         "x": 3395,
         "y": 180,
@@ -1757,7 +1760,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Определить метод идентификации",
-        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nconst ctx = flow.get('ap_ctx_' + point.uuid)\nif (!ctx) {\n    flow.set('ap_ctx_' + point.uuid, {\n        ap_pin_timeout: 0,\n        pin: '',\n        pin_card: '',\n        pin_card_timeout: 0\n    })\n}\n\nlet method = 'card_and_pin'\nconst active = `${event.device_uuid}:${event.subdev_addr}`\nswitch (point.type) {\n    case 'single': method = point.identification_method; break\n    case 'double': \n    case 'turnstile':\n    case 'barrier':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'turnstile_with_card_box':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'mantrap':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active) {\n            method = point.side_inner_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n}\n\nmsg.payload.identification_method = method\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nconst ctx = flow.get('ap_ctx_' + point.uuid)\nif (!ctx) {\n    flow.set('ap_ctx_' + point.uuid, {\n        ap_pin_timeout: 0,\n        pin: '',\n        pin_card: '',\n        pin_card_timeout: 0\n    })\n}\n\nlet method = 'card_and_pin'\nconst active = `${event.device_uuid}:${event.subdev_addr}`\nswitch (point.type) {\n    case 'single': method = point.identification_method; break\n    case 'double': \n    case 'turnstile':\n    case 'barrier':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'turnstile_with_card_box':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'mantrap':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active) {\n            method = point.side_inner_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n}\n\nif (((point.pin_code_additional_privilege === 0 && event.card_privilege < point.privilege) || event.skip_pin_code) && method === 'card_and_pin') {\n    method = 'card'\n}\n\nmsg.payload.identification_method = method\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 1410,
@@ -1835,8 +1838,8 @@
         "y": 180,
         "wires": [
             [
-                "5efddee1.b566f",
-                "1a3d2ed8.ddb521"
+                "1a3d2ed8.ddb521",
+                "5efddee1.b566f"
             ]
         ]
     },
@@ -1860,8 +1863,8 @@
         "func": "const event = msg.payload\nconst point = event.access_point\nconst ctxId = 'ap_ctx_' + point.uuid\nconst ctx = flow.get(ctxId)\n\n// Wait for pin\nif (event.type === 'CARD READ') {\n    ctx.pin_card = event.data\n    ctx.pin_card_timeout = Date.now() + 20000\n    ctx.pin = ''\n    ctx.pin_timeout = Date.now() + 20000\n    return\n}\n\n// Handle pin code\nif (!event.pin) { return }\nif (ctx.pin_card && ctx.pin_card_timeout > Date.now()) {\n    msg.payload.card_code = ctx.pin_card\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return msg\n} else {\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2180,
-        "y": 180,
+        "x": 2220,
+        "y": 240,
         "wires": [
             [
                 "533ae5b9.a0de9c"
@@ -1937,7 +1940,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Обработчик ввода пин кода точки прохода",
-        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.ap_pin_timeout < Date.now()) { ctx.ap_pin = '' }\nctx.ap_pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.ap_pin = ctx.ap_pin.substr(0, ctx.ap_pin.length - 1)\n            break;\n        case '#':\n            if (ctx.ap_pin.length >= 4) { gotPin = true }\n            else { ctx.ap_pin = '' }\n            break;\n        default:\n            ctx.ap_pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nconst event = msg.payload\nif (gotPin) {\n    if (event.access_point.pin_code == ctx.ap_pin ||\n        event.identification_method !== 'card_or_pin') {\n        msg.payload.access_point_pin = ctx.ap_pin\n        ctx.ap_pin = ''\n        return msg\n    }\n    ctx.ap_pin = ''\n}",
+        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.ap_pin_timeout < Date.now()) { ctx.ap_pin = '' }\nctx.ap_pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.ap_pin = ctx.ap_pin.substr(0, ctx.ap_pin.length - 1)\n            break;\n        case '#':\n            if (ctx.ap_pin.length >= 4) { gotPin = true }\n            else { ctx.ap_pin = '' }\n            break;\n        default:\n            ctx.ap_pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nconst event = msg.payload\nif (gotPin) {\n    const pin = ctx.ap_pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (Number.isNaN(last)) { return null }\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (event.access_point.pin_code == ctx.ap_pin ||\n        event.access_point.pin_code == duressPin) {\n        msg.payload.access_point_pin = ctx.ap_pin\n        ctx.ap_pin = ''\n        return msg\n    }\n    ctx.ap_pin = ''\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 2010,
@@ -2162,7 +2165,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверка устройств на поломки/восстановление",
-        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device_addr}:${event.subdev_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Поломка устройства ${event.device_addr}:${event.subdev_addr} - ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
+        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device.name} -> ${event.subdevice.name} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device.name} -> ${event.subdevice.name}: ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1530,
@@ -10155,7 +10158,8 @@
         "y": 160,
         "wires": [
             [
-                "1c195059.d92a4"
+                "1c195059.d92a4",
+                "abf3e6f5.697e68"
             ]
         ]
     },
@@ -10187,7 +10191,8 @@
         "y": 280,
         "wires": [
             [
-                "e55beb26.5b4a78"
+                "e55beb26.5b4a78",
+                "eb1053de.880f3"
             ]
         ]
     },
@@ -10374,10 +10379,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             },
             {
-                "t": "nempty"
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -10403,10 +10410,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "nempty"
+                "t": "else"
             },
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             }
         ],
         "checkall": "true",
@@ -10480,10 +10489,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             },
             {
-                "t": "nempty"
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -10509,10 +10520,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "nempty"
+                "t": "else"
             },
             {
-                "t": "empty"
+                "t": "eq",
+                "v": "",
+                "vt": "str"
             }
         ],
         "checkall": "true",
@@ -10634,8 +10647,8 @@
         "links": [
             "298319aa.6610e6"
         ],
-        "x": 1955,
-        "y": 220,
+        "x": 2055,
+        "y": 180,
         "wires": []
     },
     {
@@ -10864,8 +10877,8 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 2335,
-        "y": 180,
+        "x": 2355,
+        "y": 240,
         "wires": []
     },
     {
@@ -11979,5 +11992,29 @@
                 "a0df8d2a.fd1f6"
             ]
         ]
+    },
+    {
+        "id": "abf3e6f5.697e68",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 2735,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "eb1053de.880f3",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 2735,
+        "y": 340,
+        "wires": []
     }
 ]

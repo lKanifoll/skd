@@ -215,18 +215,12 @@
   $ref: './extend_session.yaml'
 /firmware_update:
   $ref: './firmware_update.yaml'
-/osdp_update:
-  $ref: './osdp_update.yaml'
 /certificate:
   $ref: './certificate.yaml'
 /controller_search/status:
   $ref: './controller_search-status.yaml'
 /controller_search:
   $ref: './controller_search.yaml'
-/osdp/config:
-  $ref: './osdp-config.yaml'
-/osdp/stats:
-  $ref: './osdp-stats.yaml'
 /serial:
   $ref: './serial.yaml'
 /onvif:
@@ -237,6 +231,16 @@
   $ref: './r3-integration.yaml'
 /r3/config:
   $ref: './r3-config.yaml'
+
+# OSDP
+/osdp_update:
+  $ref: './osdp_update.yaml'
+/osdp_lines_backup:
+  $ref: './osdp_lines_backup.yaml'
+/osdp/config:
+  $ref: './osdp-config.yaml'
+/osdp/stats:
+  $ref: './osdp-stats.yaml'
 
 # Temporary access
 /tmp_access:
@@ -258,21 +262,27 @@
 /check_access:
   $ref: './check_access.yaml'
 
-# Config
-/backup:
-  $ref: './backup.yaml'
+# SKD backup
+/backup/pack:
+  $ref: './backup/backup-pack.yaml'
+/backup/calculation:
+  $ref: './backup/backup-calculation.yaml'
 /backup/pack_size:
-  $ref: './backup-pack_size.yaml'
-/backup/notify:
-  $ref: './backup-notify.yaml'
+  $ref: './backup/backup-pack_size.yaml'
+/backup/notify/{type}:
+  $ref: './backup/backup-notify-type.yaml'
 /backup/pack/{number}:
-  $ref: './backup-pack-number.yaml'
+  $ref: './backup/backup-pack-number.yaml'
 /backup/image_pack/{number}:
-  $ref: './backup-pack-number.yaml'
+  $ref: './backup/backup-image_pack-number.yaml'
+
+# Licence plate recognition
 /license_plate_recognition:
   $ref: './license_plate_recognition/license_plate_recognition.yaml'
 /license_plate_recognition/{id}:
   $ref: './license_plate_recognition/license_plate_recognition-id.yaml'
+
+# Biometry
 /biometry:
   $ref: './biometry/biometry.yaml'
 /biometry/{id}:

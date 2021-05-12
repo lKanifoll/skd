@@ -20,6 +20,8 @@ function authValidator(req, res, next) {
     return
   }
 
+  req.body.user = req.body.user.toLowerCase()
+
   next()
 }
 
@@ -32,6 +34,8 @@ function checkId(req, res, next) {
     res.status(400).json({ success: false, message: message })
     return
   }
+
+  req.body.user = req.body.user.toLowerCase()
 
   next()
 }

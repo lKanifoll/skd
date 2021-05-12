@@ -101,10 +101,15 @@ export default class ControllerFirmwareUpdate {
     let progressClass = 'bg-danger'
     if (!this.updateError_) { progressClass = this.progress_ === 100 ? 'bg-success' : 'progress-bar-animated' }
 
-    return m('.container', [
-      m('h3.text-center', 'Обновление прошивки контроллера'),
+    return m('.row', m('.col-lg-11.mb-4', [
+      m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
+        m('span.h1.flex-grow-1', 'Обновление прошивки контроллера'),
+      ]),
+
+      // m('h3.text-center', 'Обновление прошивки контроллера'),
       m('#firmware_update_satus'),
-      m('table.table.table-sm.table-striped.table-hover.mb-0', {
+
+      m('table.table.table-sm.table-striped.table-hover.mb-3', {
         onclick: () => { jquery('#firmware_versions_collapse').collapse('toggle') },
         style: 'cursor: pointer'
       }, m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main)))),
@@ -126,17 +131,19 @@ export default class ControllerFirmwareUpdate {
         ])
       ]),
 
-      m('.mt-2', [
+      m('', [
         this.progress_ !== null
-          ? m('.progress.mb-4', m('.progress-bar.progress-bar-striped', {
+          ? m('.progress.mb-3', m('.progress-bar.progress-bar-striped', {
             style: `width: ${this.progress_}%`,
             class: progressClass
           }, `${this.progress_}%`))
           : null,
-        m('.input-group.mb-2', [
+
+        m('.input-group.mb-3', [
           m('.custom-file', [
             m('input.custom-file-input#firmware_file', {
               type: 'file',
+              accept: '.bin',
               onchange: event => { if (event.target.files.length) { this.loadFromFile(event.target.files[0]) } }
             }),
             m('label.custom-file-label#firmware_file_label', {
@@ -145,7 +152,8 @@ export default class ControllerFirmwareUpdate {
             }, 'Файл обновления не выбран')
           ])
         ]),
-        m('button.btn.btn-outline-dark', {
+
+        m('button.btn.btn-outline-primary', {
           disabled: this.updateFile_ === null || this.updateStatus_ !== 'STOPPED',
           onclick: () => { this.sendUpdate() }
         }, [
@@ -157,6 +165,6 @@ export default class ControllerFirmwareUpdate {
             : 'Установить обновление'
         ])
       ])
-    ])
+    ]))
   }
 }

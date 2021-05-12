@@ -1,14 +1,22 @@
 @import '../node_modules/bootstrap/scss/bootstrap';
+@import '../node_modules/animate.css/animate.min.css';
 @import '_mixin_media';
 @import '_mixin_text';
 @import '_mixin_component';
 @import '_skd-directories';
 @import '_list-group';
+@import '_widget';
 @import '_dropdown';
 
 .label-xxl {
   @include media((
     width: (all: 100%, xxl: auto)
+  ));
+}
+
+.d-xxl-none {
+  @include media((
+    display: (all: block, xxl: none)
   ));
 }
 
@@ -135,7 +143,7 @@
   }
 }
 
-.list-group {
+.list-group.list-group-inside-row {
   .row {
     margin: -.75rem -1.25rem;
 
@@ -512,7 +520,7 @@
   }
 }
 
-@keyframes pulse {
+@keyframes custom-pulse {
   from {
     transform: scale(1.2);
   }
@@ -556,7 +564,7 @@
     }
     &:active {
       &>i {
-        animation: pulse .2s ease-in-out;
+        animation: custom-pulse .2s ease-in-out;
       }
     }
   }
@@ -643,7 +651,7 @@
 }
 
 .scale-in {
-  animation: scale-in-anim 1s;
+  animation: scale-in-anim 0.5s;
 }
 @keyframes scale-in-anim {
   from { transform: translateY(-50%) scaleY(0); opacity: 0 }
@@ -665,7 +673,7 @@
 }
 
 
-@keyframes right-slide {
+@keyframes custom-right-slide {
   from {
     right: -10%;
     opacity: 0;
@@ -692,7 +700,7 @@
       }
       &:active {
         &>i {
-          animation: pulse .2s ease-in-out;
+          animation: custom-pulse .2s ease-in-out;
         }
       }
     }
@@ -711,7 +719,7 @@
       justify-content: flex-end;
       align-items: center;
       background-image: linear-gradient(90deg, rgba(255, 255, 255, .4), rgba(233, 236, 239, .6) 50%);
-      animation: right-slide .1s ease-in-out;
+      animation: custom-right-slide .1s ease-in-out;
     }
   }
 }
@@ -752,3 +760,24 @@
     background-color: #f8f9fa;
   }
 }
+
+.toasts-messages-component {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  margin-right: 1em;
+  margin-bottom: 1em;
+  z-index: 1060;
+  .toast {
+    width: 400px;
+  }
+}
+
+#device_list_container {
+  .custom-hover:hover {
+    background-color: rgba(0,0,0,0.075);
+  }
+}
+
+// ===TEXT STYLE ===
+.text-attention { color: #d800ff }

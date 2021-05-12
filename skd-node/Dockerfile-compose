@@ -10,14 +10,16 @@ COPY --chown=node:node skd-node/package*.json ./
 USER node
 RUN npm ci --only=production install
 COPY --chown=node:node skd-node .
-RUN sed -i 's+mqtt://localhost+mqtt://172.20.8.22+g' config/default-skd-node.json
-RUN sed -i 's/"host":\ "localhost"/"host":\ "172.20.8.11"/g' config/default-skd-node.json
+RUN sed -i 's+mqtt://localhost+mqtt://192.168.8.22+g' config/default-skd-node.json
+RUN sed -i 's/"host":\ "localhost"/"host":\ "192.168.8.11"/g' config/default-skd-node.json
 RUN sed -i 's/"network_iface_name":.*/"network_iface_name":\ "eth0",/g' config/default-skd-node.json
+RUN mkdir -p licence
+RUN echo "{\"license\":\"enterprise\",\"serial\":\"221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1\"}" > licence/licence.json
 
 # Build web ui
 WORKDIR /usr/src/skd/skd-app
 COPY skd-app/package*.json ./
-RUN npm ci --only=production install
+RUN npm install
 COPY --chown=node:node skd-app .
 RUN npm run-script build
 

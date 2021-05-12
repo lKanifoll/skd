@@ -90,24 +90,43 @@ export default class OsdpStats {
   }
 
   view() {
-    return m('osdp_stats', [
-      m('#osdp_stats_status'),
-      m('.card.shadow', [
-        m('.card-header.d-flex.align-items-center', [
-          m('span.h5.flex-grow-1', 'Качество OSDP связи'),
+    return m('.row', m('.col-xl-11#osdp_stats', [
+      m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
+        m('span.h1.flex-grow-1', 'Качество OSDP связи'),
+        m('.d-flex.align-items-center', [
           this.loading_
-            ? m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
-            : m('button.btn.btn-outline-dark.mr-1', { type: 'button', title: 'Обновить данные с контроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
+            ? m('button.btn.btn-outline-dark.mr-2', { type: 'button', title: 'Обновить данные с контроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
+            : m('button.btn.btn-outline-dark.mr-2', { type: 'button', title: 'Обновить данные с контроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
           m('button.btn.btn-outline-danger', { type: 'button', title: 'Сбросить данные на контроллере', onclick: this.clearDeviceStats.bind(this) }, m('i.fas.fa-trash-alt'))
         ]),
-        m('.card-body', [
-          this.devices_.map(device => m('.row.mb-1', [
-            m('.col-md-4', `${device.name} (адрес ${device.address})`),
-            m('.col-md-4', `${device.link_tx || 0}/${device.link_rx || 0}`),
-            m('.col-md-4', m('.progress', m('.progress-bar', { class: device.link_color || '', style: `width: ${device.link_stat || 0}%` }, `${device.link_stat}%`)))
-          ]))
-        ]) // card-body
-      ]) // card
-    ])
+      ]),
+
+      m('#osdp_stats_status'),
+
+      m('.overflow-auto-x', m('', { style: 'min-width: 720px;' }, [
+        m('table.table.table-striped.text-center', [
+          m('thead', [
+            m('tr', [
+              m('th', 'Адрес'),
+              m('th', 'Название'),
+              m('th', 'Отправлено/получено'),
+              m('th', 'Качество связи'),
+            ])
+          ]),
+          m('tbody', [
+            this.devices_.map(device => m('tr', [
+              m('td', device.address),
+              m('td', device.name),
+              m('td', `${device.link_tx || 0}/${device.link_rx || 0}`),
+              m('td', [
+                m('.progress', [
+                  m('.progress-bar', { class: device.link_color || '', style: `width: ${device.link_stat || 0}%` }, `${device.link_stat}%`)
+                ])
+              ]),
+            ])),
+          ])
+        ])
+      ])),
+    ]))
   }
 }
