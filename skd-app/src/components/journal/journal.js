@@ -484,6 +484,7 @@ export default class Journal {
       search_value: this[prop.search_value],
       func_mode_: prop.func_mode,
       input_label_: prop.label,
+      list_name: prop.filterName,
       on_input_cb: value => {
         this[prop.search_value] = value
         if (prop.funcSearch && this[prop.search_value]) {
@@ -641,7 +642,7 @@ export default class Journal {
               // 2-st row
               m('#subFilterRow.collapse',
                 m('.form-row.mt-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                  m('.col-xl-4.mb-2.mb-xl-0', this.createNewDropdownFilter({
+                  m('#event_filter.col-xl-4.mb-2.mb-xl-0', this.createNewDropdownFilter({
                     label: 'Событие',
                     func_mode: 'multiselect',
                     optionsList: this.eventTypeList_,
@@ -650,7 +651,7 @@ export default class Journal {
                     title_cell: 'description',
                     search_value: 'search_accessPoint_value_'
                   })),
-                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
+                  m('#access_point_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
                     label: 'Точка прохода',
                     func_mode: 'searchInput, multiselect',
                     optionsList: this.accessPointsList_,
@@ -659,7 +660,7 @@ export default class Journal {
                     filterName: 'accessPointFilter',
                     search_value: 'search_accessPoint_value_'
                   })),
-                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'audit' ? 'display: none' : '' }, this.createFilter({
+                  m('#action_user_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'audit' ? 'display: none' : '' }, this.createFilter({
                     label: 'Кто совершил',
                     filterName: 'actionUserFilter',
                     defaultText: 'все пользователи',
@@ -667,7 +668,7 @@ export default class Journal {
                     optValue: 'login',
                     optTitle: 'fullname'
                   })),
-                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'notification' ? 'display: none' : '' }, this.createFilter({
+                  m('#controllers_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'notification' ? 'display: none' : '' }, this.createFilter({
                     label: 'Объект',
                     filterName: 'controllersFilter',
                     defaultText: 'все объекты',
@@ -675,7 +676,7 @@ export default class Journal {
                     optValue: 'serial_',
                     optTitle: 'serial_'
                   })),
-                  m('.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
+                  m('#staff_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
                     label: 'Персонал',
                     func_mode: 'searchInput, multiselect',
                     optionsList: this.staff_,
