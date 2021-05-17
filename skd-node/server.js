@@ -12,10 +12,6 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
-const { Passport } = require('passport')
-const JwtStrategy = require('passport-jwt').Strategy
-const DigestStrategy = require('passport-http').DigestStrategy
-const ExtractJwt = require('passport-jwt').ExtractJwt
 const { DateTime } = require('luxon')
 const PassportBuilder = require(path.join(__dirname, './util/passport-builder'))
 
@@ -78,10 +74,10 @@ const TtReportConfigModel = require(path.join(__dirname, './nosql/tt-report-conf
 
 // Utility
 const [
-  AuthCheck, Notifier, CertBuilder, CaptchaChecker, RequestError, LuaLoader,
+  AuthCheck, Notifier, CertBuilder, CaptchaChecker, LuaLoader,
   SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler
 ] = [
-  'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'request-error',
+  'auth-check', 'notifier', 'cert-builder', 'captcha-checker',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
   'onvif/onvif-handler'
 ].map(utilPath => require(path.join(__dirname, './util/' + utilPath)))
