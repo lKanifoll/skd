@@ -3,7 +3,6 @@ import jquery from 'jquery'
 import cyrillicToTranslit from 'cyrillic-to-translit-js'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
-import CommandModel from '../../models/command'
 import Status from '../status'
 
 export default class SkdStaffProps {
@@ -224,18 +223,9 @@ export default class SkdStaffProps {
   }
 
   onApplyChanges() {
+    this.status_.clear()
     this.onSaveChanges()
-      .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))
-      .then(() => {
-        this.waitingForServer_ = true
-        m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
-          m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
-        ]))
-
-        this.timerId_ = setTimeout(() => {
-          this.onProgress()
-        }, 200)
-      })
+      .then(() => { this.status_.success = 'Конфигурация успешно сохранена' })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/staff_properties' }); return }
         this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
