@@ -12,11 +12,12 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
-const passport = require('passport')
+const { Passport } = require('passport')
 const JwtStrategy = require('passport-jwt').Strategy
 const DigestStrategy = require('passport-http').DigestStrategy
 const ExtractJwt = require('passport-jwt').ExtractJwt
 const { DateTime } = require('luxon')
+const PassportBuilder = require(path.join(__dirname, './util/passport-builder'))
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -122,18 +123,7 @@ log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
 // Digest for onvif
-const onvifPassport = new passport.Passport()
-onvifPassport.use(new DigestStrategy({ qop: 'auth', realm: 'strazh.rubezh' }, async (username, done) => {
-  try {
-    const user = await onvifHandler.getUser()
-    if (user.login !== username) { return done(null, false) }
-    if (user) { done(null, user, user.password) }
-  } catch (err) {
-    const message = `Error getting ONVIF user ${username}: ${err.message}`
-    log.error(message)
-    done(new Error(message), false)
-  }
-}))
+const onvifPassport = PassportBuilder.buildOnvifPassport()
 
 async function startServer() {
   // Create server certificate
@@ -146,40 +136,9 @@ async function startServer() {
 
   // Configure passport
   // JWT
-  passport.use(new JwtStrategy({
-    jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-    secretOrKey: CertBuilder.secret
-  },async (jwtPayload, done) => {
-    try {
-      const user = await AuthUserModel.findById(jwtPayload.login)
-
-      if (jwtPayload.exp*1000 < Date.now()) {
-        log.warning(`Trying to login with expired token as ${jwtPayload.login}`)
-        return done(new RequestError(401, `${jwtPayload.login} token expired`))
-      }
-
-      if (user) {
-        return done(null, user)
-      }
-
-      const message = `Trying to log in as non-existant user ${jwtPayload.login}!`
-      log.warning(message)
-      done(new RequestError(401, message), false)
-    } catch (err) {
-      const message = `Error getting authorization user ${jwtPayload.login} from db: ${err.message}`
-      log.error(message)
-      return done(new Error(message), false)
-    }
-  }))
-  passport.serializeUser((user, done) => done(null, user.login))
-  passport.deserializeUser(async (login, done) => {
-    try {
-      const user = await AuthUserModel.findById(login)
-      done(null, user)
-    } catch (err) {
-      done(err, false)
-    }
-  })
+  let mainPassport = PassportBuilder.buildMainPassport()
+  AuthCheck.passport = mainPassport
+  let mainPassportMiddleware = mainPassport.initialize()
 
   // Generate swagger staff api specification
   if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged()) || process.env.NODE_ENV === 'test') {
@@ -221,7 +180,7 @@ async function startServer() {
     app.use(express.static(path.join(__dirname, config.model_name === 'global' ? 'public-global' : 'public-strazh')))
 
     // Passport authentication
-    app.use(passport.initialize())
+    app.use((req, res, next) => mainPassportMiddleware(req, res, next))
 
     // Routings
     app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
@@ -380,6 +339,11 @@ async function startServer() {
           log.info('Updating server certificate')
           const newCert = await CertBuilder.createCert()
           srv.setSecureContext(newCert)
+
+          // Reconfigure passport
+          mainPassport = PassportBuilder.buildMainPassport()
+          AuthCheck.passport = mainPassport
+          mainPassportMiddleware = mainPassport.initialize()
         } catch (err) {
           log.warn(`Error rebuilding server certificate: ${err.message}`)
         }

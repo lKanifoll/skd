@@ -5,7 +5,7 @@
  * @see AuthUserModel
  */
 
-const passport = require('passport')
+let passport = require('passport')
 
 const managerRights = [
   '/api/v1/cards',
@@ -123,6 +123,8 @@ class AuthCheck {
   static get checkFunc() {
     return functor[process.env.NODE_ENV === 'test']
   }
+
+  static set passport(value) { passport = value }
 
   static get roles() { return roles }
 }
