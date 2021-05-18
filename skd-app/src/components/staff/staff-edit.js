@@ -254,8 +254,11 @@ export default class Employee {
       }
 
       if (!ok) {
-        document.getElementById(`input_${prop.id}`).classList.add('is-invalid')
-        valid = false
+        const element = document.getElementById(`input_${prop.id}`)
+        if (element) {
+          element.classList.add('is-invalid')
+          valid = false
+        }
       }
     }
 
@@ -474,7 +477,7 @@ export default class Employee {
     }
     return m('.input-group.mb-2', { key: prop.id }, [
       m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
-      m(`input.form-control#input_${prop.name}`, {
+      m(`input.form-control#input_${prop.id}`, {
         type: 'text',
         autocomplete: 'new-password',
         required: prop.required,
