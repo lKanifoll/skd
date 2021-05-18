@@ -1,0 +1,24 @@
+get:
+  tags:
+    - backup
+  description: Get staff images backup data chunk
+  parameters:
+  - in: path
+    name: number
+    type: integer
+    minimum: 0
+    required: true
+  responses:
+    200:
+      description: Successfully received backup data chunk
+      schema:
+        type: object
+        properties:
+          images:
+            type: array
+            items:
+              type: object
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

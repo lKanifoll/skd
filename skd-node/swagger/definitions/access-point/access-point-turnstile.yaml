@@ -87,9 +87,6 @@ properties:
     minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
-  extended_open_sensor:
-    type: boolean
-    description: Indicates if open sensor with state control is used
   reader_activation_sound:
     type: boolean
     description: Reader activation sound on or off

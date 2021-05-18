@@ -127,7 +127,7 @@ client.on('message', (topic, message) => {
       log.verbose(`Got config reply message: ${message}`)
       const event = JSON.parse(message)
       if (event.type === 'IP ADDRESS CHANGED') {
-        process.emit('CloseSkd')
+        process.emit('UpdateCert')
       } else {
         configurator.handleReply(event)
       }

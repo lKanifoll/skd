@@ -64,8 +64,10 @@ end
 
 -- Form params array
 for k, v in pairs(params) do
-  table.insert(args, k)
-  table.insert(args, v)
+  if type(v) ~= 'boolean' then
+    table.insert(args, k)
+    table.insert(args, v)
+  end
 end
 redis.call('select', 0)
 

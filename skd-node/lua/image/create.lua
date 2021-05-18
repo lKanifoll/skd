@@ -5,7 +5,6 @@
 -- KEYS[1] - UUID
 -- ARGV[1] - image path
 -- ARGV[2] - image hash
--- ARGV[3] -
 -- Returns nil if any of properties already exists, 'ok' if operation succeeded
 --------------------------------------------------------------------------------
 

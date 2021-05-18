@@ -47,6 +47,7 @@ export default class DirectoryEdit {
     return m('.custom-file.mb-3', [
       m(`input#${this.id_}_dir_load_from_file.custom-file-input`, {
         type: 'file',
+        accept: '.txt',
         onchange: event => {
           const files = event.target.files
           if (files.length) {

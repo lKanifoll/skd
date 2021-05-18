@@ -8,6 +8,8 @@ import VpnMember from '../../../models/vpn-members'
 import SearchInput from '../../common/controls/search-input'
 import CustomDialog from '../../common/custom-dialog'
 import TableViewToggle from '../../common/table-view-toggle'
+import Draggable from '../../common/drag-n-drop/draggable'
+import Droppable from '../../common/drag-n-drop/droppable'
 
 class OsdpLinesBackup extends BasicComponent {
   constructor() {
@@ -278,7 +280,7 @@ class OsdpLinesBackup extends BasicComponent {
   }
 
   onDrag(event, backupModel, backupLine, oldLine, oldControllerState) {
-    if (event.button === 0) {
+    if (event.button === 0 || event.targetTouches) {
       const drag = this.drag_
 
       drag.uuid = backupModel.uuid
@@ -375,41 +377,37 @@ class OsdpLinesBackup extends BasicComponent {
   }
 
   createDraggableElem(backupModel, backupLine, oldLine, oldControllerState) {
-    return m('.card.flex-row.justify-content-between.align-items-baseline.border-info.py-2.px-3', {
-      style: 'cursor: move;',
-      draggable: true,
+    return m(Draggable, {
+      styleClass: '.card.flex-row.justify-content-between.align-items-baseline.border-info.py-2.px-3',
+      cssStyle: 'cursor: move;',
       onmousedown: event => { this.onDrag(event, backupModel, backupLine, oldLine, oldControllerState || {}) },
       onmouseup: () => { this.clearDrag() },
-      ondragend: () => { this.clearDrag() }
-    }, [
-      m('.d-flex.flex-row.align-items-baseline.text-truncate', [
-        m('i.fas.fa-ellipsis-v.text-info'),
-        m('.text-truncate.ml-2', `OSDP Line ${backupLine}`)
-      ]),
-      backupModel[`line_${backupLine}`].line
-        ? m('.text-danger.ml-2', {
-          tabindex: 0,
-          onclick: this.removeDrag.bind(this, backupModel, backupLine, oldLine, oldControllerState || {}),
-          style: 'cursor: pointer;'
-        }, m('i.fas.fa-times'))
-        : null,
-    ])
+      ondragend: () => { this.clearDrag() },
+      body: [
+        m('.d-flex.flex-row.align-items-baseline.text-truncate', [
+          m('i.fas.fa-ellipsis-v.text-info'),
+          m('.text-truncate.ml-2', `OSDP Line ${backupLine}`)
+        ]),
+        backupModel[`line_${backupLine}`].line
+          ? m('i.fas.fa-times.text-danger.ml-2', {
+            tabindex: 0,
+            onclick: this.removeDrag.bind(this, backupModel, backupLine, oldLine, oldControllerState || {}),
+            style: 'cursor: pointer;'
+          })
+          : null,
+      ]
+    })
   }
 
   createDropZone(backupModel, controller, line, controllerState) {
     const drag = this.drag_
-    const dashedBorderStyle = 'border: 4px dashed rgb(108,117,125, .4);'
-    let style = ''
 
-    style += dashedBorderStyle
-    if (drag.uuid) {
-      style += this.isDropValid(backupModel, controller, line, controllerState) ? 'background-color:#c3e6cb;' : 'background-color:#f1b0b7;'
-    }
-
-    return m('.card.h-100', {
-      style,
-      ondragover: event => { event.preventDefault() },
-      ondrop: this.onDrop.bind(this, backupModel, controller, line, controllerState)
+    return m(Droppable, {
+      ondrop: () => { this.onDrop(backupModel, controller, line, controllerState) },
+      // ondrop: this.onDrop.bind(this, backupModel, controller, line, controllerState),
+      styleClass: '.card.h-100',
+      showValid: !!drag.uuid,
+      isValidFunc: () => this.isDropValid(backupModel, controller, line, controllerState)
     })
   }
 
@@ -594,9 +592,11 @@ class OsdpLinesBackup extends BasicComponent {
       this.dialog_.isShown ? this.createDialog() : null,
       this.createHeader(),
 
-      this.isTableView_
-        ? this.createTableView()
-        : this.createCardView()
+      m('.row.overflow-auto-x', [
+        this.isTableView_
+          ? this.createTableView()
+          : this.createCardView()
+      ])
     ])
   }
 }

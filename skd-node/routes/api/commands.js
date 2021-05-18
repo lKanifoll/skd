@@ -41,9 +41,8 @@ router.post('/:command', (req, res) => {
     case 'APPLY_STAFF_PROPERTIES':
       SwaggerGenerator.generateStaff()
         .then(() => {
-          log.info('Emitting close')
+          process.emit('StaffPropsChanged')
           res.status(200).json({ success: true, message: 'OK' })
-          process.emit('CloseSkd')
         })
         .catch(err => {
           res.status(500).json({ success: false, message: err.message })

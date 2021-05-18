@@ -82,7 +82,7 @@ describe('access by card', () => {
 
     // Mqtt connection
     log.info('Connecting to MQTT client')
-    client = await MqttUtils.connectToMqtt(['/+/commands/access'])
+    client = await MqttUtils.connectToMqtt([`/${config.serial}/commands/access`, `/${config.serial}/events/access`])
     log.info('Successfully connected to MQTT')
   })
 
@@ -101,7 +101,7 @@ describe('access by card', () => {
         access_point_uuid: testData.access_point.uuid,
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -121,7 +121,7 @@ describe('access by card', () => {
         access_point_uuid: testData.double_point.uuid,
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -141,7 +141,7 @@ describe('access by card', () => {
         access_point_uuid: testData.personal_point_employee.access_point
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -161,7 +161,7 @@ describe('access by card', () => {
         access_point_uuid: testData.access_point.uuid,
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -181,7 +181,7 @@ describe('access by card', () => {
         access_point_uuid: testData.access_point.uuid,
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })
@@ -201,7 +201,7 @@ describe('access by card', () => {
         access_point_uuid: testData.access_point.uuid
       }
 
-      CheckUtils.makeAccessHandler(client, props, resolve, reject)
+      CheckUtils.makeAccessHandler(client, resolve, reject, props)
       client.publish(`/${config.serial}/events/hardware`, JSON.stringify(readerEvent), { qos: 2 })
     })
   })

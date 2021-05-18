@@ -95,7 +95,7 @@ router.get('/', (_req, res) => {
 /**
  * Start biometry device update
  */
-router.post('/', (req, res) => {
+router.post('/', (_req, res) => {
   if (status !== 'STOPPED') {
     log.warning(`Biometry update is already in progress`)
     res.status(409).json({ success: false, message: 'Update is already in progress' })

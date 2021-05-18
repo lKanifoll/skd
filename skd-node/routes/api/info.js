@@ -52,7 +52,7 @@ router.get('/', async (_req, res) => {
     ret.memory_total = data.total
 
     data = await si.currentLoad()
-    ret.cpu_load = Math.round(data.currentload)
+    ret.cpu_load = Math.round(data.currentLoad)
 
     data = await si.cpu()
     ret.cpu_description = `${data.manufacturer} ${data.brand}`
