@@ -49,6 +49,59 @@ export default class DeviceList {
     // Close opened device card
     document.body.addEventListener('mousedown', this.onMouseDown_)
 
+    this.loadData()
+    // this.loading_ = true
+    // UserNotificationModel.loadAll()
+    //   .then(notifications => {
+    //     this.notifications_ = notifications
+    //     return InfoModel.load()
+    //   })
+    //   .then(info => {
+    //     this.info_ = info
+    //     return AccessPointsFactory.loadAll()
+    //   })
+    //   .then(points => {
+    //     points.forEach(point => { this.points_.set(point.uuid, point.name) })
+    //     return DeviceModel.loadAll()
+    //   })
+    //   .then(devices => {
+    //     this.devices_ = devices
+    //     if (!this.devices_.length) {
+    //       this.status_.success = 'Нет подключённых устройств'
+    //     }
+    //     this.makeDeviceMap(this.devices_)
+    //
+    //     this.getVpnMembers()
+    //     return OsdpLineBackupModel.loadAll()
+    //   })
+    //   .then(backupModels => {
+    //     backupModels.forEach(model => {
+    //       this.mBackupModels_.set(model.controller, model)
+    //       if (model.line_1) {
+    //         let value = this.mBackupedControllers_.get(model.line_1.controller)
+    //         if (!value) { value = {} }
+    //
+    //         value[`line${model.line_1.line}`] = { backupController: model.controller, backupLine: 1 }
+    //         this.mBackupedControllers_.set(model.line_1.controller, value)
+    //       }
+    //       if (model.line_2) {
+    //         let value = this.mBackupedControllers_.get(model.line_2.controller)
+    //         if (!value) { value = {} }
+    //
+    //         value[`line${model.line_2.line}`] = { backupController: model.controller, backupLine: 2 }
+    //         this.mBackupedControllers_.set(model.line_2.controller, value)
+    //       }
+    //     })
+    //     this.loading_ = false
+    //   })
+    //   .catch(err => {
+    //     if (err.status === 401) { m.route.set('/login'); return }
+    //     this.status_.error = `Не удалось загрузить данные: ${err.message}`
+    //     this.loading_ = false
+    //   })
+  }
+
+  loadData() {
     this.loading_ = true
     UserNotificationModel.loadAll()
       .then(notifications => {
@@ -218,6 +271,8 @@ export default class DeviceList {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить устройство "${device.name}": ${err.message}`
       })
+
+    this.loadData()
   }
 
   onUpdateDevice(device) {
@@ -436,7 +491,8 @@ export default class DeviceList {
       m('.col-1', [
         m('button.btn.btn-outline-danger.btn-sm.mx-1', {
           type: 'button',
-          onclick: () => {
+          onclick: event => {
+            event.stopPropagation()
             this.deleteDialog_ = m(ConfirmDialog, {
               question: `Вы действительно хотите удалить ${device.name}?`,
               on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
