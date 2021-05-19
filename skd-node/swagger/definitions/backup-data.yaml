@@ -1,0 +1,36 @@
+type: object
+properties:
+  staff:
+    type: array
+    items:
+      type: object
+  cards:
+    type: array
+    items:
+      type: object
+  access_points:
+    type: array
+    items:
+      type: object
+  access_profiles:
+    type: array
+    items:
+      type: object
+  auth_users:
+    type: array
+    items:
+      type: object
+  directories:
+    type: array
+    items:
+      type: object
+  access_point_automations:
+    type: array
+    items:
+      type: object
+  staff_properties:
+    type: array
+    items:
+      type: object
+
+

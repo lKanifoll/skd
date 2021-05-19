@@ -1,0 +1,44 @@
+post:
+  tags:
+    - backup
+  description: Import backup data
+  parameters:
+    - in: query
+      name: events
+      type: boolean
+      required: false
+      description: Import events data from backup
+    - in: query
+      name: staff
+      type: boolean
+      required: false
+      description: Import staff data from backup
+    - in: query
+      name: devices
+      type: boolean
+      required: false
+      description: Import devices data from backup
+    - in: query
+      name: skd_config
+      type: boolean
+      required: false
+      description: Import configuration data from backup
+    - in: query
+      name: replace
+      type: boolean
+      description: Replace existing objects with same id from backup
+    - in: body
+      name: data_chunk
+      required: true
+      schema:
+        $ref: '../../definitions/backup-data.yaml'
+  responses:
+    200:
+      description: Successfully imported backup data chunk
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+

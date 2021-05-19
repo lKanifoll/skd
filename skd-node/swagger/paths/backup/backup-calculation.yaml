@@ -1,0 +1,57 @@
+get:
+  tags:
+    - backup
+  description: Calculate overall backup objects and packs count
+  parameters:
+  - in: query
+    name: events
+    type: boolean
+    required: false
+    description: Get events backup
+  - in: query
+    name: staff
+    type: boolean
+    required: false
+    description: Get staff backup
+  - in: query
+    name: devices
+    type: boolean
+    required: false
+    description: Get devices backup
+  - in: query
+    name: skd_config
+    type: boolean
+    required: false
+    description: Get configuration backup
+  responses:
+    200:
+      description: Successfully get backup
+      schema:
+        type: object
+        required:
+          - objects_count
+          - packs_count
+          - images_count
+          - images_packs_count
+          - max_objects_in_pack
+          - max_images_in_pack
+        properties:
+          objects_count:
+            type: integer
+            description: Overall backup objects count
+          packs_count:
+            type: integer
+            description: Overall backup download chunks count
+          max_objects_in_pack:
+            type: integer
+            description: Maximum objects in one download chunk
+          images_count:
+            type: integer
+            description: Overall images backup download chunks count
+          max_images_in_pack:
+            type: integer
+            description: Maximum images in one download chunk
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

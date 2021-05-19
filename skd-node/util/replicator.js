@@ -438,6 +438,8 @@ class Replicator extends EventEmitter {
           this.onAccessPointUpdate(cmd.keys[0])
         } else if (cmd.script.indexOf('r3/') !== -1) {
           this.emit('r3ConfigChanged')
+        } else if (cmd.script.indexOf('staff-properties') !== -1) {
+          process.emit('StaffPropsChanged')
         }
 
         const reply = {

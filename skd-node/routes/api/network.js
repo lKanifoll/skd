@@ -109,6 +109,7 @@ router.post('/', (req, res) => {
   configurator.addHandler(id, reply => {
     clearTimeout(timer)
     if (reply.success) {
+      process.emit('UpdateCert')
       log.info(`New network configuration has been successfully set`)
       res.status(200).json({ success: true, message: 'OK' })
     } else {

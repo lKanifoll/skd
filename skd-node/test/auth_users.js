@@ -7,6 +7,7 @@ const server = require(path.join(__dirname, '../server'))
 const intel = require('intel')
 const config = require('config')
 const redis = require('redis')
+const { v1: genUuid } = require('uuid')
 const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 
@@ -20,14 +21,14 @@ db.on('error', err => log.critical(`Redis error: ${err}`))
 const testUser = {
   login: 'testUser',
   password: 'password',
-  user: '',
+  user: genUuid().toUpperCase(),
   role: 'admin',
   exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
 }
 
 const testUserRet = {
   login: 'testUser',
-  user: '',
+  user: testUser.user.toLowerCase(),
   role: 'admin',
   exp: AuthUserModel.DEFAULT_TOKEN_LIFETIME
 }
@@ -56,14 +57,17 @@ describe('auth_users', () => {
       })
     })
 
+    await new Promise(resolve => {
+      db.hset(`staff:${testUserRet.user}`, 'uuid', testUserRet.user, resolve)
+    })
+
     configurator.is_basic_licence = false
     return AuthUserModel.createDefault()
   })
 
   after(done => {
     db.flushdb(() => {
-      db.quit()
-      done()
+      db.quit(done)
     })
   })
 

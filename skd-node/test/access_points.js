@@ -107,7 +107,7 @@ const testDoublePoint = {
   privilege: 1,
   state: 'NORMAL',
   remote_button: '',
-  side_a_reader: `${testDevice1.uuid}:${testDevice1.subdevices[0].address}`,
+  side_a_reader: `${testDevice1.uuid.toUpperCase()}:${testDevice1.subdevices[0].address}`,
   side_b_reader: `${testDevice2.uuid}:${testDevice2.subdevices[0].address}`,
   side_a_terra: '1 этаж',
   side_b_terra: 'Туалет',
@@ -472,7 +472,7 @@ describe('access_points', () => {
   // --------------------------- DOUBLE ACCESS POINT ---------------------------
 
   it('should add new double access point on /api/v1/access_points/double POST', done => {
-    testDoublePoint.uuid.toUpperCase()
+    testDoublePoint.uuid = testDoublePoint.uuid.toUpperCase()
     chai.request(server).post('/api/v1/access_points/double').send(testDoublePoint).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -481,7 +481,9 @@ describe('access_points', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
-      testDoublePoint.uuid.toLowerCase()
+
+      testDoublePoint.uuid = testDoublePoint.uuid.toLowerCase()
+      testDoublePoint.side_a_reader = testDoublePoint.side_a_reader.toLowerCase()
       done()
     })
   })
@@ -508,6 +510,8 @@ describe('access_points', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
+
+      updateDoublePoint.side_b_reader = updateDoublePoint.side_b_reader.toLowerCase()
       done()
     })
   })

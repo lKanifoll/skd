@@ -1,7 +1,7 @@
 get:
   tags:
-    - 'backup pack size'
-  description: get backup pack size of application
+    - 'backup'
+  description: Get backup pack size in terms of objects
   parameters: []
   responses:
     200:
@@ -21,4 +21,4 @@ get:
     500:
       description: Something went wrong. It seems there is a bug on server
       schema:
-        $ref: '../definitions/status.yaml'
+        $ref: '../../definitions/status.yaml'
