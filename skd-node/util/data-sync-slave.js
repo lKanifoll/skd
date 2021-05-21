@@ -89,6 +89,8 @@ class DataSyncSlave {
     this.masterSerial_ = ''
     this.progress_ = 0
     this.packetIdx_ = 0
+
+    process.emit('StaffPropsChanged')
   }
 
   sendSyncPacketResponse(response = {}) {
