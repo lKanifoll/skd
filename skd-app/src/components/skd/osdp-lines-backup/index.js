@@ -592,7 +592,7 @@ class OsdpLinesBackup extends BasicComponent {
       this.dialog_.isShown ? this.createDialog() : null,
       this.createHeader(),
 
-      m('.row.overflow-auto-x', [
+      m('.row', [
         this.isTableView_
           ? this.createTableView()
           : this.createCardView()
