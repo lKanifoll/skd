@@ -128,6 +128,7 @@ export default class StaffMassEditor extends StatusForm {
 
   getFieldByProperty(prop) {
     const field = new Field(prop.name, prop.display_name, this.getFieldTypeByPropertyType(prop.type))
+    field.options = {}
 
     if (prop.type === 'integer') {
       field.options = {
