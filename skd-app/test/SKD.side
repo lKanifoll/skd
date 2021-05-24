@@ -3687,7 +3687,7 @@
       "id": "b624c768-4825-4e4d-9c2d-75311bb4c7ed",
       "comment": "",
       "command": "click",
-      "target": "css=#add_params > button",
+      "target": "css=.add_params > button",
       "targets": [
         ["id=#6da25da0-b49b-11eb-919c-739e6581ed3e_ext_collapse_cust_ctl", "id"],
         ["css=#\\#6da25da0-b49b-11eb-919c-739e6581ed3e_ext_collapse_cust_ctl", "css:finder"],
@@ -3701,7 +3701,7 @@
       "id": "9b4a8b2e-6c0a-406b-a7f2-6e87c850a73b",
       "comment": "",
       "command": "click",
-      "target": "css=#add_params button.dropdown-toggle",
+      "target": "css=.add_params button.dropdown-toggle",
       "targets": [
         ["id=toggleDD7081afd0-b49b-11eb-919c-739e6581ed3e", "id"],
         ["css=#toggleDD7081afd0-b49b-11eb-919c-739e6581ed3e", "css:finder"],
@@ -3714,7 +3714,7 @@
       "id": "c5b69179-d036-4e92-8cee-c0c807852d13",
       "comment": "",
       "command": "click",
-      "target": "css=#add_params .dropdown-menu.show .dropdown-item:nth-child(3)",
+      "target": "css=.add_params .dropdown-menu.show .dropdown-item:nth-child(3)",
       "targets": [
         ["css=div:nth-child(1) > .dropdown-item:nth-child(5) .custom-control-label", "css:finder"],
         ["xpath=//div[@id='dropdownb053bf20-b3d0-11eb-846c-157fcf48f340']/div/div[2]/div/div/div[5]/div/label", "xpath:idRelative"],
@@ -3726,7 +3726,7 @@
       "id": "c20a5e74-1917-47ef-bda2-d6a8381f9c61",
       "comment": "",
       "command": "verifyElementPresent",
-      "target": "css=#add_params .dropdown-menu.show .dropdown-item.selected",
+      "target": "css=.add_params .dropdown-menu.show .dropdown-item.selected",
       "targets": [],
       "value": ""
     }, {
