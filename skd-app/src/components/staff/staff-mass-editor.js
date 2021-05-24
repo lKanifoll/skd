@@ -7,10 +7,12 @@ import StatusForm from '../common/mass-editor/status-form'
 import StaffPropertyModel from '../../models/staff-property'
 import AccessProfileModel from '../../models/access-profile'
 import DirectoryModel from '../../models/directory'
-import ProgressInfo from '../../models/progress-info'
 import TextControl from '../common/mass-editor/text-control'
 import SelectControl from '../common/mass-editor/select-control'
 import DropDownControl from '../common/mass-editor/dropdown-control'
+import Log from '../common/log/log'
+import LogAccordion from '../common/log/log-accordion/view'
+import TableExporter from '../common/table-exporter'
 
 export default class StaffMassEditor extends StatusForm {
   constructor() {
@@ -20,6 +22,7 @@ export default class StaffMassEditor extends StatusForm {
     this.search = null
     this.dirs = null
     this.props = null
+    this.propsWarning = null
     this.accessProfiles = null
 
     this.formOptions = {
@@ -43,6 +46,13 @@ export default class StaffMassEditor extends StatusForm {
       'surname',
       'second_name'
     ]
+
+    this.warningList = []
+    this.log_ = new Log({
+      pauseFunc: () => this.onPause_(),
+      isExceptionPaused: false
+    })
+    this.exceptionRows_ = []
   }
 
   updateFormDataByEmployee(formData, employee) {
@@ -81,12 +91,30 @@ export default class StaffMassEditor extends StatusForm {
               employee.setProperty(f.name, formData[f.name] ? +formData[f.name] : undefined)
               break
             default:
-              employee.setProperty(f.name, formData[f.name])
           }
         } else {
           employee.access_profile = formData.access_profile
         }
       })
+
+    const result_update = { result: true, errProp: [], msg: '' }
+
+    this.formOptions.fields
+      .filter(f => !f.checked)
+      .forEach(f => {
+        const prop = this.props.find(p => p.name === f.name)
+        if (prop) {
+          if (employee.data_[f.name] === null || employee.data_[f.name] === undefined) {
+            if (!prop.required) {
+              employee.deleteProperty(f.name)
+            } else {
+              result_update.result = false
+              result_update.errProp.push({ name: prop.name, display_name: prop.display_name, msg: 'не заполнено обязательное поле' })
+            }
+          }
+        }
+      })
+    return result_update
   }
 
   getFieldTypeByPropertyType(propType) {
@@ -104,7 +132,8 @@ export default class StaffMassEditor extends StatusForm {
     if (prop.type === 'integer') {
       field.options = {
         pattern: /^$|^\d+$/,
-        errorText: 'Введите целое число'
+        errorText: 'Введите целое число',
+        required: prop.required
       }
     }
 
@@ -120,23 +149,13 @@ export default class StaffMassEditor extends StatusForm {
   }
 
   async saveStaffList() {
-    let i = 0
     for (const uuid of this.staffList) {
-      try {
-        const empl = await StaffModel.load(uuid)
-        this.updateEmployeeByFormData(empl, this.formOptions.formData)
-        await empl.save()
-        this.progressOptions.info = new ProgressInfo(`Данные сотрудника [${empl.full_name}] сохранены`, false)
-      } catch (err) {
-        this.progressOptions.info = new ProgressInfo(`Ошибка при сохранении: ${err}`, true)
-      }
-      this.progressOptions.info.url = `/#!/employee/${uuid}`
-      this.progressOptions.progress = Math.round(((++i) * 100) / this.staffList.length)
+      const empl = await StaffModel.load(uuid)
+      await this.saveStaff(empl)
     }
   }
 
   async saveBySearch() {
-    let count = 0
     let res = {}
     const options = {
       surname: this.search.surname,
@@ -148,7 +167,10 @@ export default class StaffMassEditor extends StatusForm {
     try {
       do {
         res = await StaffModel.search(options)
-        count = await this.saveStaff(res.staff, count)
+        for (const empl of res.staff) {
+          await this.saveStaff(empl)
+        }
+        await this.saveStaff(res.staff)
         options.cursor = res.cursor
       } while (res.cursor)
     } catch (err) {
@@ -158,34 +180,34 @@ export default class StaffMassEditor extends StatusForm {
   }
 
   async saveAll() {
-    let count = 0
     for (let page = 1; ; ++page) {
       try {
         const staff = await StaffModel.loadPage(page)
         if (!staff.length) { return }
-        count = await this.saveStaff(staff, count)
+        await this.saveStaff(staff)
+        for (const empl of staff) {
+          await this.saveStaff(empl)
+        }
       } catch (err) {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status.error = `Ошибка при загрузке данных пользователей: ${err.message}`
+        this.log_.addError(`Ошибка при загрузке данных пользователей: ${err.message}`)
         return
       }
     }
   }
 
-  async saveStaff(staff, counter) {
-    for (const empl of staff) {
-      try {
-        this.updateEmployeeByFormData(empl, this.formOptions.formData)
-        await empl.save()
-        this.progressOptions.info = new ProgressInfo(`Данные сотрудника [${empl.full_name}] сохранены`, false)
-      } catch (err) {
-        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+  async saveStaff(employee) {
+    try {
+      const employeeUpdate = this.updateEmployeeByFormData(employee, this.formOptions.formData)
+      if (employeeUpdate.result) {
+        await employee.save()
+        this.log_.addSuccess(`Данные сотрудника [${employee.full_name}] сохранены`)
+      } else {
+        employeeUpdate.errProp.forEach(err => this.log_.addError(`${employee.full_name} ${err.msg ? `Ошибка редактирования ${err.msg}` : 'Ошибка редактирования поля'} ${err.display_name}`))
       }
-      this.progressOptions.info.url = `/#!/employee/${empl.uuid}`
-      this.progressOptions.progress = Math.round(((++counter) * 100) / this.staffCount_)
+    } catch (err) {
+      this.log_.addError(`${employee.full_name} Ошибка редактирования`)
     }
-
-    return counter
   }
 
   async oncreate() {
@@ -214,6 +236,7 @@ export default class StaffMassEditor extends StatusForm {
 
       if (this.staffList) {
         this.formOptions.title += ` (Выбрано сотрудников: ${this.staffList.length})`
+        this.checkPropertyValue()
         this.stopFormLoading()
       } else if (this.search) {
         let searchRes = { count: 0 }
@@ -257,6 +280,45 @@ export default class StaffMassEditor extends StatusForm {
     }
   }
 
+  checkPropertyValue() {
+    this.staffList.forEach(staff => {
+      StaffModel.load(staff)
+        .then(employee => {
+          const warningEmployee = this.checkTypeValue(employee.data_)
+          if (!warningEmployee) {
+            this.warningList.push(employee)
+          }
+        })
+        .catch(err => {
+          if (err.status === 404) {
+            this.status_.warning = `Сотрудник с идентификатором ${staff} не существует`
+          } else { throw err }
+        })
+    })
+  }
+
+  checkTypeValue(empl_data) {
+    let result = true
+    this.props.forEach((prop) => {
+      if (empl_data[prop.name] === undefined && prop.required) {
+        const ind = this.formOptions.fields.findIndex(field => field.name === prop.name)
+        if (ind > -1 && !this.formOptions.fields[ind].options.isWarning) {
+          this.formOptions.fields[ind].options.isWarning = true
+          this.formOptions.fields[ind].options.warningText = 'Обязательное поле не заполнено'
+        }
+      }
+      if (empl_data[prop.name] === null && prop.type === 'integer') {
+        const ind = this.formOptions.fields.findIndex(field => field.name === prop.name)
+        if (ind > -1 && !this.formOptions.fields[ind].options.isWarning) {
+          this.formOptions.fields[ind].options.isWarning = true
+          this.formOptions.fields[ind].options.warningText = 'сохраненные данные не соответствуют типу поля'
+        }
+        result = false
+      }
+    })
+    return result
+  }
+
   getProgressBar() {
     const progress = this.progressOptions.progress
 
@@ -278,14 +340,38 @@ export default class StaffMassEditor extends StatusForm {
     return m('#staff_mass_editor', [
       m('#staff_mass_editor_status'),
       m('.row', [
-        m('.col-12.col-lg-6', [
+        m('.col-12.col-lg-8.col-xl-6.mb-3.mb-lg-0', [
           m(Form, {
             formOptions: this.formOptions,
             onsubmit: () => this.onSubmit()
           })
-        ])
+        ]),
+        this.warningList.length > 0
+          ? m('.col-lg-4',
+            m('.card.border-danger.shadow',
+              m('.card-header.border-danger', m('h4.text-danger', 'Проблемные записи')),
+              m('ul.list-group.list-group-flush',
+                [
+                  this.warningList.map(employee => m(`a[href='/#!/employee/${employee.uuid}'].list-group-item.list-group-item-action.text-danger.border-danger`, `${employee.surname} ${employee.name} ${employee.second_name}`))
+                ])))
+          : null
       ]),
-      this.getProgressBar()
+      m('.row', m('.col-lg-8.col-xl-10',
+        m(LogAccordion, {
+          logState: this.log_,
+          name: 'Редактирование',
+          children: [
+            this.exceptionRows_.length !== 0 && m('.card.mb-2',
+              m(TableExporter, {
+                name: 'Экспорт ошибок',
+                rows: this.exceptionRows_,
+                keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+                format: this.format_,
+                delimiter: this.delimiter_,
+                fileName: 'cards_error_export_'
+              }))
+          ]
+        })))
     ])
   }
 }
