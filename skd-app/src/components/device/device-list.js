@@ -49,6 +49,10 @@ export default class DeviceList {
     // Close opened device card
     document.body.addEventListener('mousedown', this.onMouseDown_)
 
+    this.loadData()
+  }
+
+  loadData() {
     this.loading_ = true
     UserNotificationModel.loadAll()
       .then(notifications => {
@@ -218,6 +222,8 @@ export default class DeviceList {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Не удалось удалить устройство "${device.name}": ${err.message}`
       })
+
+    this.loadData()
   }
 
   onUpdateDevice(device) {
@@ -436,7 +442,8 @@ export default class DeviceList {
       m('.col-1', [
         m('button.btn.btn-outline-danger.btn-sm.mx-1', {
           type: 'button',
-          onclick: () => {
+          onclick: event => {
+            event.stopPropagation()
             this.deleteDialog_ = m(ConfirmDialog, {
               question: `Вы действительно хотите удалить ${device.name}?`,
               on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
