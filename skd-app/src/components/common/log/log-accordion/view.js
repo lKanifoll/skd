@@ -65,7 +65,10 @@ class LogAccordion extends BasicLogView {
       m(`.card${this.getHeaderStyle_()}`, [
         m(
           `#headingOne${id}.card-body.form-inline[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
-          { onclick: e => this.handleExpand_(e) },
+          {
+            onclick: e => this.handleExpand_(e),
+            style: { cursor: 'pointer' },
+          },
           [
             this.getCaret_(isExpanded),
             this.name,
@@ -78,14 +81,13 @@ class LogAccordion extends BasicLogView {
               this.headerMessage.text
             ])
           ]
-        )
+        ),
       ]),
 
       // body
       m(
         `#collapseLogAccordion${id}.collapse.card[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
-        { style: { padding: '20px', transition: 'all 0.1s linear' } },
-        m(LogView, { logState: state, children: vnode.attrs.children })
+        m('.card-body', m(LogView, { logState: state, children: vnode.attrs.children }))
       ),
     ])
   }
