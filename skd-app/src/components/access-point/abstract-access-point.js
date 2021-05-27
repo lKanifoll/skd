@@ -598,7 +598,7 @@ class AbstractAccessPoint {
       cur_val = [{ value: '', title: '' }]
     }
 
-    return m('.mt-2', [
+    return m('.add_params.mt-2', [
       m('button.btn.btn-link.btn-block.text-dark', {
         type: 'button',
         id: `#${this.point_.uuid}_ext_collapse_cust_ctl`,
