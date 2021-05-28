@@ -45,6 +45,7 @@ router.post('/', (req, res) => {
   log.debug(`Adding new staff properties: ${JSON.stringify(req.body)}`)
   StaffPropertyModel.createProperties(req.body)
     .then(() => {
+      process.emit('StaffPropsChanged')
       res.status(201).json({ success: true, message: `Successfully created ${req.body.length} new staff properties` })
       req.body.forEach(data => {
         const model = new StaffPropertyModel(data)
@@ -86,6 +87,7 @@ router.put('/:name', (req, res) => {
     })
     .then(() => {
       log.info(`Successfully update staff property "${req.params.name}"`)
+      process.emit('StaffPropsChanged')
       res.status(200).json({ success: true, message: 'OK' })
       sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
     })
@@ -122,6 +124,7 @@ router.delete('/:name', (req, res) => {
     })
     .then(() => {
       log.info(`Staff property "${req.params.name}" successfully deleted`)
+      process.emit('StaffPropsChanged')
       res.status(200).json({ success: true, message: 'OK' })
       sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
     })

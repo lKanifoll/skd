@@ -4,15 +4,16 @@ import jquery from 'jquery'
 
 export default class DropdownInputSearch {
   constructor() {
-    this.optVal_ = ''
-    this.optTitle_ = ''
-    this.initList_ = []
+    this.originalList_ = []
     this.optionsList_ = []
-    this.optSegregation_ = ''
+    this.optPropVal_ = ''
+    this.optPropTitle_ = ''
+    this.optPropSegregation_ = ''
     this.titleGroup_ = []
     this.searchValue_ = ''
-    this.value_ = []
+    this.filterDropdown_ = true
     this.filtered_ = []
+    this.selectedValues_ = []
     this.funcMode_ = { multiselect: false, searchInput: false }
     this.required_ = false
     this.acceptNewValues_ = true
@@ -22,59 +23,64 @@ export default class DropdownInputSearch {
     this.inputLabel_ = ''
     this.searchLabel_ = ''
 
-    this.maxHeightItems_ = null
-    this.maxShowItems_ = null
-    this.scroll_ = false
+    this.maxHeightItems_ = 320
+    this.maxShowItems_ = 10
+    this.scroll_ = true
 
     this.onInputCb_ = () => {}
     this.onInputCb_2_ = () => {}
+
+    this.list_name = null
   }
 
   oninit(vnode) {
-    this.optVal_ = vnode.attrs.val_cell || ''
-    this.optTitle_ = vnode.attrs.title_cell || ''
-    this.initList_ = vnode.attrs.optionsList || []
-    if (this.optVal_ && this.optTitle_) {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item[this.optVal_], title: item[this.optTitle_], segr: this.optSegregation_ ? item[this.optSegregation_] : 0 })) : []
-    } else {
-      this.optionsList_ = vnode.attrs.optionsList ? vnode.attrs.optionsList.map(item => ({ val: item, title: item, segr: 0 })) : []
-    }
-    this.optSegregation_ = vnode.attrs.segregate_cell || ''
+    this.list_name = vnode.attrs.list_name || null
+    this.optPropSegregation_ = vnode.attrs.segregate_cell || ''
     this.titleGroup_ = vnode.attrs.title_group || []
 
-    this.maxShowItems_ = this.onWindowResize()
-    if (this.optionsList_.length > this.maxShowItems_) {
-      this.maxHeightItems_ = this.maxShowItems_ * 32
-      this.scroll_ = true
-    } else {
-      this.scroll_ = false
-    }
+    this.optPropVal_ = vnode.attrs.val_cell || ''
+    this.optPropTitle_ = vnode.attrs.title_cell || ''
+    this.originalList_ = vnode.attrs.optionsList || []
 
     this.searchValue_ = vnode.attrs.search_value || []
-    this.value_ = vnode.attrs.current_value || []
-    if (vnode.attrs.func_mode_ && vnode.attrs.func_mode_ !== 'default') {
-      this.funcMode_.multiselect = vnode.attrs.func_mode_.indexOf('multiselect') !== -1
-      this.funcMode_.searchInput = vnode.attrs.func_mode_.indexOf('searchInput') !== -1
-    }
+    this.selectedValues_ = vnode.attrs.current_value || []
+
     this.required_ = !!vnode.attrs.required
     this.acceptNewValues_ = !!vnode.attrs.accept_new_values
     this.disabled_ = vnode.attrs.disabled || false
     this.filterDropdown_ = vnode.attrs.filter_dropdown === undefined ? true : !!vnode.attrs.filter_dropdown
 
-    if (this.searchValue_ && this.filterDropdown_) {
-      this.filterValues()
-    } else {
-      this.filtered_ = this.optionsList_
+    if (vnode.attrs.func_mode_ && vnode.attrs.func_mode_ !== 'default') {
+      this.funcMode_.multiselect = vnode.attrs.func_mode_.indexOf('multiselect') !== -1
+      this.funcMode_.searchInput = vnode.attrs.func_mode_.indexOf('searchInput') !== -1
     }
 
     this.inputLabel_ = vnode.attrs.input_label_ || ''
     this.searchLabel_ = vnode.attrs.search_label_ || 'Поиск'
+
+    // this.maxShowItems_ = this.onWindowResize()
 
     this.onInputCb_ = vnode.attrs.on_input_cb || (() => {})
     this.onInputCb_2_ = vnode.attrs.on_input_cb_2 || (() => {})
   }
 
   oncreate() {
+    this.setOptionsList()
+    this.restartFilterValues()
+
+    if (this.optionsList_.length > 0) {
+      const maxItems = this.onWindowResize()
+      if (this.maxShowItems_ !== maxItems) {
+        this.maxShowItems_ = maxItems
+        if (this.optionsList_.length > this.maxShowItems_) {
+          this.maxHeightItems_ = this.maxShowItems_ * 32
+          this.scroll_ = true
+        } else {
+          this.scroll_ = false
+        }
+      }
+    }
+
     jquery(`#${this.id_}`).on('shown.bs.dropdown', () => m.redraw())
     jquery(`#${this.id_}`).on('hidden.bs.dropdown', () => m.redraw())
     jquery(`#dropdown${this.id_} .dropdown-menu`).on('click', event => {
@@ -85,23 +91,42 @@ export default class DropdownInputSearch {
   }
 
   onupdate(vnode) {
-    if (this.initList_ !== vnode.attrs.optionsList) {
-      this.oninit(vnode)
+    if (this.originalList_ !== vnode.attrs.optionsList) {
+      this.originalList_ = vnode.attrs.optionsList
+      this.setOptionsList()
+      this.restartFilterValues()
+
       m.redraw()
     }
-    const maxItems = this.onWindowResize()
-    if (this.maxShowItems_ !== maxItems) {
-      this.maxShowItems_ = maxItems
-      if (this.optionsList_.length > this.maxShowItems_) {
-        this.maxHeightItems_ = this.maxShowItems_ * 32
-        this.scroll_ = true
-      } else {
-        this.scroll_ = false
+
+    if (this.optionsList_.length > 0) {
+      const maxItems = this.onWindowResize()
+      if (this.maxShowItems_ !== maxItems) {
+        this.maxShowItems_ = maxItems
+        if (this.optionsList_.length > this.maxShowItems_) {
+          this.maxHeightItems_ = this.maxShowItems_ * 32
+          this.scroll_ = true
+        } else {
+          this.scroll_ = false
+        }
+        m.redraw()
       }
-      m.redraw()
     }
-    if (vnode.attrs.current_value.length !== this.value_.length) {
-      this.value_ = vnode.attrs.current_value
+
+    if (vnode.attrs.current_value !== this.selectedValues_) {
+      this.selectedValues_ = vnode.attrs.current_value
+    }
+  }
+
+  setOptionsList() {
+    if (this.optPropVal_ && this.optPropTitle_) {
+      this.optionsList_ = this.originalList_ ? this.originalList_.map(item => ({
+        val: item[this.optPropVal_],
+        title: item[this.optPropTitle_],
+        segr: this.optPropSegregation_ ? item[this.optPropSegregation_] : 0
+      })) : []
+    } else {
+      this.optionsList_ = this.originalList_ ? this.originalList_.map(item => ({ val: item, title: item, segr: 0 })) : []
     }
   }
 
@@ -139,11 +164,20 @@ export default class DropdownInputSearch {
       this.filtered_ = this.optionsList_
       if (!this.required_) { this.onInputCb_('') }
     }
+    this.filterValues()
+  }
+
+  restartFilterValues() {
+    if ((this.searchValue_ || this.selectedValues_.length > 0) && this.filterDropdown_) {
+      this.filterValues()
+    } else {
+      this.filtered_ = this.optionsList_
+    }
   }
 
   filterValues() {
     this.filtered_ = this.optionsList_.filter(item => (item.title || '').indexOf(this.searchValue_) !== -1)
-    this.filtered_ = this.filtered_.filter(item => (this.value_ || '').findIndex(it => it.title === item.title) === -1)
+    this.filtered_ = this.filtered_.filter(item => (this.selectedValues_ || '').findIndex(it => it.title === item.title) === -1)
   }
 
   drawSegregate(id_section) {
@@ -155,22 +189,22 @@ export default class DropdownInputSearch {
   }
 
   drawItemSingle(item, selected = false) {
-    return m('a.dropdown-item[href=#]', {
+    return m(`a[href=#].dropdown-item${selected ? '.selected' : ''}`, {
       onclick: event => {
         event.preventDefault()
-        if (selected) { this.value_.splice(0, 1) } else { this.value_[0] = item }
-        this.onInputCb_2_(this.value_)
+        if (selected) { this.selectedValues_.splice(0, 1) } else { this.selectedValues_[0] = item }
+        this.onInputCb_2_(this.selectedValues_)
         this.filterValues()
       }
     }, m('span', { class: selected ? 'font-weight-bold' : '' }, item.title))
   }
 
   drawItemMulti(item, idx, selected = false) {
-    return m('.dropdown-item.multiselect', {
+    return m(`.dropdown-item.multiselect${selected ? '.selected' : ''}`, {
       onclick: event => {
         event.preventDefault()
-        if (selected) { this.value_.splice(idx, 1) } else { this.value_.push(item) }
-        this.onInputCb_2_(this.value_)
+        if (selected) { this.selectedValues_.splice(idx, 1) } else { this.selectedValues_.push(item) }
+        this.onInputCb_2_(this.selectedValues_)
         this.filterValues()
       }
     }, [
@@ -191,9 +225,9 @@ export default class DropdownInputSearch {
 
   view() {
     let values = null
-    if (this.value_.length > 0) {
+    if (this.selectedValues_.length > 0) {
       values = (this.funcMode_.multiselect)
-        ? this.value_.map((val, idx) => this.drawItemMulti(val, idx, true))
+        ? this.selectedValues_.map((val, idx) => this.drawItemMulti(val, idx, true))
         : null
     }
 
@@ -202,8 +236,8 @@ export default class DropdownInputSearch {
 
         this.inputLabel_ ? m('span.input-group-prepend.m-0', m('span.input-group-text', this.inputLabel_)) : null,
         m(`#inputToggleDD${this.id_}.form-control.overflow-hidden.text-nowrap`, { 'data-toggle': 'dropdown' }, [
-          this.value_.length > 0 ? this.value_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
-          this.value_.length > 1 ? m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary', '...')) : null
+          this.selectedValues_.length > 0 ? this.selectedValues_.map((val, idx) => m('span.badge.badge-fullsize.badge-secondary.selected', { key: idx }, val.title)) : null,
+          this.selectedValues_.length > 1 ? m('span.badge-more', m('span.badge.badge-fullsize.badge-secondary', '...')) : null
         ]),
         m('.input-group-append', [
           m(`button#toggleDD${this.id_}.btn.btn-append.dropdown-toggle.dropdown-toggle-split`, {
@@ -223,37 +257,37 @@ export default class DropdownInputSearch {
               ])
             ]) : null,
 
-            (this.funcMode_.searchInput && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mb-0') : null,
+            (this.funcMode_.searchInput && (this.filtered_.length > 0 || this.selectedValues_.length > 0)) ? m('.dropdown-divider.mb-0') : null,
 
             m('div', { style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : '' }, [
               values,
               (this.funcMode_.multiselect && values && values.length > 0) ? m('.dropdown-divider') : null,
               (!this.funcMode_.multiselect)
                 ? this.filtered_.map((item, idx) => {
-                  const item_selected = (this.value_[0].value === item.val)
+                  const item_selected = (this.selectedValues_[0].value === item.val)
                   if ((idx === 0 && this.titleGroup_.length > 0) || (idx > 0 && this.filtered_[idx].segr !== this.filtered_[idx - 1].segr)) { return [this.drawSegregate(item.segr), this.drawItemSingle(item, item_selected)] }
                   return this.drawItemSingle(item, item_selected)
                 })
                 : this.filtered_.map((item, idx) => this.drawItemMulti(item, idx))
             ]),
-            (this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('.dropdown-divider.mt-0') : null,
-            (this.funcMode_.multiselect && (this.filtered_.length > 0 || this.value_.length > 0)) ? m('div.px-3',
+            (this.funcMode_.multiselect && this.filtered_.length > 0) ? m('.dropdown-divider.mt-0') : null,
+            (this.funcMode_.multiselect && (this.filtered_.length > 0 || this.selectedValues_.length > 0)) ? m('div.px-3',
               m('.row', [
                 m('.col', m('button.btn.btn-outline-primary.btn-block', {
                   disabled: this.filtered_.length < 1 ? 'disable' : '',
                   onclick: event => {
                     event.preventDefault()
-                    this.filtered_.forEach(item => { this.value_.push(item) })
-                    this.onInputCb_2_(this.value_)
+                    this.filtered_.forEach(item => { this.selectedValues_.push(item) })
+                    this.onInputCb_2_(this.selectedValues_)
                     this.filterValues()
                   }
                 }, 'Выбрать всё')),
                 m('.col', m('button.btn.btn-outline-primary.btn-block', {
-                  disabled: this.value_.length < 1 ? 'disable' : '',
+                  disabled: this.selectedValues_.length < 1 ? 'disable' : '',
                   onclick: event => {
                     event.preventDefault()
-                    this.value_ = []
-                    this.onInputCb_2_(this.value_)
+                    this.selectedValues_ = []
+                    this.onInputCb_2_(this.selectedValues_)
                     this.filterValues()
                   }
                 }, 'Отменить всё')),
