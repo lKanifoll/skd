@@ -5,11 +5,13 @@ import { Duration } from 'luxon'
 
 export default class DurationInput {
   constructor() {
+    this.keyboardDuration_ = ''
     this.duration_ = Duration.fromObject({ hours: 1 })
     this.minDuration_ = Duration.fromObject({ minutes: 0 })
     this.invalid_ = false
     this.onChange_ = () => {}
     this.uuid_ = genUuid()
+    this.err_msg = ''
   }
 
   oninit(vnode) {
@@ -21,33 +23,42 @@ export default class DurationInput {
   oncreate() {
     const keyListener = this.inputKeyboard.bind(this)
     jquery(`#dd_${this.uuid_}`).on('show.bs.dropdown', () => {
+      this.keyboardDuration_ = this.duration_.toFormat('h:mm')
       document.addEventListener('keydown', keyListener)
     })
 
     jquery(`#dd_${this.uuid_}`).on('hide.bs.dropdown', () => {
       document.removeEventListener('keydown', keyListener)
+      this.keyboardDuration_ = this.duration_.toFormat('h:mm')
+      m.redraw()
     })
   }
 
   inputKeyboard(e) {
-    let current_durration = this.duration_.toFormat('h:mm').replace(':', '')
-
-    if (new RegExp(/\d+/).test(e.key)) {
-      current_durration = `${current_durration}${e.key}`
-      if (current_durration[0] === '0') current_durration = current_durration.replace('0', '')
+    this.keyboardDuration_ = this.keyboardDuration_.replace(':', '')
+    this.err_msg = ''
+    if (new RegExp(/\d+/).test(e.key) && this.keyboardDuration_.length < 17) {
+      this.keyboardDuration_ = `${this.keyboardDuration_}${e.key}`
+      if (this.keyboardDuration_[0] === '0') this.keyboardDuration_ = this.keyboardDuration_.replace('0', '')
     }
 
     if (e.key === 'Backspace') {
-      current_durration = current_durration.slice(0, current_durration.length - 1)
+      this.keyboardDuration_ = this.keyboardDuration_.slice(0, this.keyboardDuration_.length - 1)
     }
 
-    if (current_durration.length < 3) {
-      current_durration = '000'.slice(0, 3 - current_durration.length) + current_durration
+    if (this.keyboardDuration_.length < 3) {
+      this.keyboardDuration_ = '000'.slice(0, 3 - this.keyboardDuration_.length) + this.keyboardDuration_
     }
+    this.keyboardDuration_ = `${this.keyboardDuration_.slice(0, this.keyboardDuration_.length - 2)}:${this.keyboardDuration_.slice(-2)}`
 
-    this.duration_ = Duration.fromObject({ hours: current_durration.slice(0, current_durration.length - 2), minutes: current_durration.slice(-2) })
-    this.onChange_(this.duration_)
+    const resultTime = Duration.fromObject({ hours: Number.parseInt(this.keyboardDuration_.slice(0, this.keyboardDuration_.length - 2), 10), minutes: Number.parseInt(this.keyboardDuration_.slice(-2), 10) })
+    this.checkChange(resultTime)
+    this.onChange_(resultTime)
     m.redraw()
+    if (e.key === 'Enter') {
+      jquery(`#dd_${this.uuid_}`).dropdown('hide')
+      this.keyboardDuration_ = this.duration_.toFormat('h:mm')
+    }
   }
 
   onInc(unit) {
@@ -55,6 +66,7 @@ export default class DurationInput {
     param[unit] = 1
     this.duration_ = this.duration_.plus(param)
     this.onChange_(this.duration_)
+    this.keyboardDuration_ = this.duration_.toFormat('h:mm')
   }
 
   onDec(unit) {
@@ -62,10 +74,16 @@ export default class DurationInput {
     param[unit] = 1
     this.duration_ = this.checkChange(this.duration_.minus(param))
     this.onChange_(this.duration_)
+    this.keyboardDuration_ = this.duration_.toFormat('h:mm')
   }
 
   checkChange(changeDuration) {
     const validTime = changeDuration || Duration.fromObject({ minutes: 0 })
+
+    if (validTime >= this.minDuration_) {
+      this.invalid_ = false
+      return changeDuration
+    }
 
     if (validTime >= this.minDuration_) {
       this.invalid_ = false
@@ -84,7 +102,7 @@ export default class DurationInput {
         type: 'text',
         'data-toggle': 'dropdown',
         readonly: true,
-        value: this.duration_.toFormat('h:mm'),
+        value: this.keyboardDuration_ || this.duration_.toFormat('h:mm'),
         style: 'width: 100%'
       }),
       m('.dropdown-menu.p-2', {
@@ -94,7 +112,7 @@ export default class DurationInput {
           m('tbody', [
 
             // Hours
-            m('tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('hours') } else { this.onDec('hours') } } }, [
+            m('tr.hours_tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('hours') } else { this.onDec('hours') } } }, [
               m('td.align-middle.text-left', 'Часов'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -112,7 +130,7 @@ export default class DurationInput {
             ]), // Hours
 
             // Minutes
-            m('tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('minutes') } else { this.onDec('minutes') } } }, [
+            m('tr.minutes_tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('minutes') } else { this.onDec('minutes') } } }, [
               m('td.align-middle.text-left', 'Минут'),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
@@ -131,7 +149,7 @@ export default class DurationInput {
 
           ]) // tbody
         ]), // table
-        m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_.as('minutes')}</b> минут`))
+        this.invalid_ ? m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_.as('minutes')}</b> минут`)) : null
       ]) // dropdown-menu
     ]) // dropdown
   }
