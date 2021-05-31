@@ -203,12 +203,36 @@
       "name": "РОНЕКС",
       "devices": [
         {
-          "hw_uuid": "d21b3872-23f8-456d-bd35-73484103947e",
           "model": 1,
           "version": 1,
           "name": "РК2-СМН",
           "config": {
             "subdevices": []
+          }
+        }
+      ]
+    },
+    {
+      "oui": "00:17:FC",
+      "name": "SUPREMA",
+      "devices": [
+        {
+          "model": 22,
+          "version": 49,
+          "name": "XPass D2",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              }
+            ]
           }
         }
       ]

@@ -206,14 +206,15 @@ public:
   Writer() = default;
   virtual ~Writer() = default;
 
-  void WriteData(Packet& packet)
+  void WriteData(const Packet& packet)
   {
     if (!ExternalWriterCallback)
       return;
 
-    ProcessPacket(packet);
+    EncryptedPacket = packet;
+    ProcessPacket(EncryptedPacket);
 
-    ExternalWriterCallback(packet);
+    ExternalWriterCallback(EncryptedPacket);
   }
 
   void BindExternalWriter(const std::function<void(const Packet& ref)>& callback)
