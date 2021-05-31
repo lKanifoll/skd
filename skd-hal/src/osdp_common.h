@@ -35,6 +35,9 @@ std::string GetUuid();
 int GetDeviceAddressByString(const std::string& addr, std::string channel = "");
 std::string MakeDeviceAddressString(int addr);
 
+std::string NakCodeToString(int code);
+std::string MakeDump(const std::string& str);
+
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;
 constexpr size_t MinPacketSize = 7;

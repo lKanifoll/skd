@@ -136,7 +136,7 @@ public:
     WriteDataEx(ref);
   }
 
-  void BindExternalWriter(const std::function<void(const Packet& ref)>& callback)
+  void BindExternalWriter(const std::function<void(Packet& ref)>& callback)
   {
     ExternalWriterCallback = callback;
   }
@@ -160,7 +160,7 @@ private:
   __disallow_copy_and_move(Writer);
 
 private:
-  std::function<void(const Packet& ref)> ExternalWriterCallback = nullptr;
+  std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
   std::mutex WriteMutex;
 };
 

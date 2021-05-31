@@ -199,6 +199,21 @@
       ]
     },
     {
+      "oui": "03:1D:20",
+      "name": "РОНЕКС",
+      "devices": [
+        {
+          "hw_uuid": "d21b3872-23f8-456d-bd35-73484103947e",
+          "model": 1,
+          "version": 1,
+          "name": "РК2-СМН",
+          "config": {
+            "subdevices": []
+          }
+        }
+      ]
+    },
+    {
       "oui": "40:F4:13",
       "name": "RUBEZH",
       "devices": [

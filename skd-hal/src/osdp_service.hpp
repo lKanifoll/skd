@@ -778,7 +778,14 @@ public:
     case RepType::NAK:
     {
       if (Message(ml::info, "[%hhu] Command failed with status NAK: ", packet.Header().ADDR))
+      {
+        const std::string error = NakCodeToString(DATA[0]);
+        if (error.size())
+        {
+          Message(ml::info, mf::no_mark, "%02X - %s; ", DATA[0], error.c_str());
+        }
         packet.print();
+      }
     }
     break;
     case RepType::COM:
