@@ -225,7 +225,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInB
     delete blockMap[userBiometryMap[req_id]]
     delete userBiometryMap[req_id]
 
-    Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
+    Notifier.notify(Notifier.WARN, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
 
     sseEmitter.sendMessage('staff_biometry', JSON.stringify({
       user_uuid: user_uuid,
@@ -238,7 +238,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInB
   configurator.addHandler(req_id, async reply => {
     switch(reply.biometryState) {
       case 'allow':
-        log.debug('biometryState = allow ')
+        log.debug('biometryState = allow')
 
         sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: reply.user_uuid,
@@ -250,7 +250,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInB
         configurator.removeHandler(req_id)
         clearTimeout(timer)
 
-        log.debug('biometryState = gotConvolution ')
+        log.debug('biometryState = gotConvolution')
 
         delete blockMap[userBiometryMap[req_id]]
         delete userBiometryMap[req_id]
@@ -273,7 +273,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInB
           await model.create()
         }
 
-        log.debug('Successfully write biometry convolution')
+        log.debug('Successfully wrote biometry convolution to db')
 
         Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя получена', Notifier.SERVICE, 'REST API сервис')
 
@@ -293,7 +293,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInB
 
         log.info('Разрешение на считывание биометрической информации пользователя не получено')
 
-        Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
+        Notifier.notify(Notifier.WARN, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
 
         sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: reply.user_uuid,
@@ -340,7 +340,7 @@ router.post('/biometry/', async (req, res) => {
   })
 
   if (card_code && ! (await AccessTokenModel.checkHasCard(user_uuid, card_code))) {
-    res.status(404).json({ success: false, message: `Bad card code` })
+    res.status(404).json({ success: false, message: 'Bad card code' })
     return
   }
 
