@@ -418,14 +418,14 @@ export default class PeriodTtReport {
               // From
               m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'C')),
-                m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt }, mode: 'date' })
+                m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt.startOf('day') }, mode: 'date' })
               ]),
             ]),
             m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
               // To
               m('.input-group.with-prepend', [
                 m('.input-group-prepend', m('.input-group-text', 'По')),
-                m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt }, mode: 'date' })
+                m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
               ]),
             ]),
             m('.col-xl-auto.mb-2.mb-xl-0', [
