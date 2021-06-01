@@ -295,7 +295,7 @@ export default class ControllerDateTime {
 
         m('', [
           m('button.btn.btn-outline-primary.mr-2#set_btn', { type: 'submit' }, 'Установить'),
-          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
+          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, type: 'button', onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
         ])
       ])
     ]))
