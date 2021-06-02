@@ -1540,7 +1540,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Обработчик ввода пин кода",
-        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nif (gotPin) {\n    // Skip access point pin\n    const pin = ctx.pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    if (Number.isNaN(last)) { return null }\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (msg.payload.access_point.pin_code === ctx.pin ||\n        msg.payload.access_point.pin_code === duressPin) {\n        ctx.pin = ''\n        return\n    }\n    \n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
+        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\ngotPin = gotPin || pinPart.length > 3\n\nif (gotPin) {\n    // Skip access point pin\n    const pin = ctx.pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    if (Number.isNaN(last)) { return null }\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (msg.payload.access_point.pin_code === ctx.pin ||\n        msg.payload.access_point.pin_code === duressPin) {\n        ctx.pin = ''\n        return\n    }\n    \n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1960,
@@ -1876,7 +1876,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Обработчик ввода пин кода",
-        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\nif (!ctx.pin_card || ctx.pin_card_timeout < Date.now()) {\n    ctx.pin = ''\n    return\n}\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nif (gotPin) {\n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
+        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\nif (!ctx.pin_card || ctx.pin_card_timeout < Date.now()) {\n    ctx.pin = ''\n    return\n}\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\ngotPin = gotPin || pinPart.length > 3\n\nif (gotPin) {\n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1960,
@@ -1940,7 +1940,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Обработчик ввода пин кода точки прохода",
-        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.ap_pin_timeout < Date.now()) { ctx.ap_pin = '' }\nctx.ap_pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.ap_pin = ctx.ap_pin.substr(0, ctx.ap_pin.length - 1)\n            break;\n        case '#':\n            if (ctx.ap_pin.length >= 4) { gotPin = true }\n            else { ctx.ap_pin = '' }\n            break;\n        default:\n            ctx.ap_pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\nconst event = msg.payload\nif (gotPin) {\n    const pin = ctx.ap_pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (Number.isNaN(last)) { return null }\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (event.access_point.pin_code == ctx.ap_pin ||\n        event.access_point.pin_code == duressPin) {\n        msg.payload.access_point_pin = ctx.ap_pin\n        ctx.ap_pin = ''\n        return msg\n    }\n    ctx.ap_pin = ''\n}",
+        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.ap_pin_timeout < Date.now()) { ctx.ap_pin = '' }\nctx.ap_pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.ap_pin = ctx.ap_pin.substr(0, ctx.ap_pin.length - 1)\n            break;\n        case '#':\n            if (ctx.ap_pin.length >= 4) { gotPin = true }\n            else { ctx.ap_pin = '' }\n            break;\n        default:\n            ctx.ap_pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\ngotPin = gotPin || pinPart.length > 3\n\nconst event = msg.payload\nif (gotPin) {\n    const pin = ctx.ap_pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (Number.isNaN(last)) { return null }\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (event.access_point.pin_code == ctx.ap_pin ||\n        event.access_point.pin_code == duressPin) {\n        msg.payload.access_point_pin = ctx.ap_pin\n        ctx.ap_pin = ''\n        return msg\n    }\n    ctx.ap_pin = ''\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 2010,
@@ -10410,12 +10410,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "else"
-            },
-            {
                 "t": "eq",
                 "v": "",
                 "vt": "str"
+            },
+            {
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -10425,10 +10425,10 @@
         "y": 260,
         "wires": [
             [
-                "ee116162.c563"
+                "6a62d36c.b6760c"
             ],
             [
-                "6a62d36c.b6760c"
+                "ee116162.c563"
             ]
         ]
     },
@@ -10520,12 +10520,12 @@
         "propertyType": "msg",
         "rules": [
             {
-                "t": "else"
-            },
-            {
                 "t": "eq",
                 "v": "",
                 "vt": "str"
+            },
+            {
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -10535,10 +10535,10 @@
         "y": 140,
         "wires": [
             [
-                "e303505e.6090e"
+                "a8c9177e.f8d248"
             ],
             [
-                "a8c9177e.f8d248"
+                "e303505e.6090e"
             ]
         ]
     },
@@ -10986,12 +10986,12 @@
         "propertyType": "jsonata",
         "rules": [
             {
-                "t": "else"
-            },
-            {
                 "t": "eq",
                 "v": "true",
                 "vt": "jsonata"
+            },
+            {
+                "t": "else"
             }
         ],
         "checkall": "true",
@@ -11001,10 +11001,10 @@
         "y": 720,
         "wires": [
             [
-                "c7d0bd95.c5fe4"
+                "74527d21.1d1194"
             ],
             [
-                "74527d21.1d1194"
+                "c7d0bd95.c5fe4"
             ]
         ]
     },
