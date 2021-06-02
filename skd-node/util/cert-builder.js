@@ -149,7 +149,7 @@ class CertBuilder {
         if (err) { reject(err) } else { resolve(res) }
       }))
 
-      if (!valid || (ip && !info.san.ip.find(item => item === ip))) {
+      if (!valid || Date.now() < info.validity.start || Date.now() > info.validity.end || (ip && !info.san.ip.find(item => item === ip))) {
         log.info(`Creating new certificate`)
       } else {
         log.info(`Read old certificate. OK`)
