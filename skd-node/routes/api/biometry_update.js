@@ -13,6 +13,32 @@ const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 
 let status = 'STOPPED'
 const devicesStats = {}
+let timeoutTimer = null
+
+function stopUpdate(errorStatus) {
+  status = 'STOPPED'
+  sseEmitter.sendMessage('biometry_update', JSON.stringify({
+    status, devices: Object.keys(devicesStats).map(uuid => {
+      const stat = devicesStats[uuid]
+      stat.status = 'STOPPED'
+      if (errorStatus) { stat.error_status = errorStatus }
+      const ret = { ...stat, device_uuid: uuid }
+      return ret
+    })
+  }))
+
+  clearTimeout(timeoutTimer)
+  timeoutTimer = null
+}
+
+function setupUpdateTimeout() {
+  clearTimeout(timeoutTimer)
+  timeoutTimer = setTimeout(() => {
+    log.error('No biometry update status update for more than 20 seconds, aborting')
+    stopUpdate('Вышел таймаут ответа биометрического устроства')
+    Notifier.notify(Notifier.ALERT, `Не удалось выполнить обновление баз биометрических утсройств`, Notifier.SERVICE, 'REST API сервис')
+  }, 20000)
+}
 
 client.on('error', err => log.error(`MQTT error: ${err}`))
 
@@ -27,7 +53,12 @@ client.on('connect', () => {
 client.on('message', (_topic, message) => {
   try {
     const event = JSON.parse(message)
-    if (event.type !== 'STATUS') { return }
+    if (event.type !== 'STATUS') {
+      log.info(`Unexpected event biometry update event type: ${event.type}`)
+      return
+    }
+
+    setupUpdateTimeout()
 
     if ('device_uuid' in event) {
       if (status !== 'STOPPED') {
@@ -39,7 +70,7 @@ client.on('message', (_topic, message) => {
         }
 
         if (event.status === 'STOPPED') {
-          if (!Object.keys(devicesStats).some(uuid => devicesStats[uuid].status === 'STARTED')) {
+          if (Object.keys(devicesStats).every(uuid => devicesStats[uuid].status === 'STOPPED')) {
             Notifier.notify(Notifier.INFO, `Обновление баз биометрических устройств завершено`, Notifier.SERVICE, 'REST API сервис')
             log.debug(`Biometry update stopped`)
             status = 'STOPPED'
@@ -50,20 +81,12 @@ client.on('message', (_topic, message) => {
       sseEmitter.sendMessage('biometry_update', JSON.stringify({
         status, devices: Object.keys(devicesStats).map(uuid => {
           const stat = devicesStats[uuid]
-          const ret = {
-            device_uuid: uuid,
-            progress: stat.progress,
-            stage: stat.stage,
-            status: stat.status
-          }
-          if (stat.error_status) { ret.error_status = stat.error_status }
-
-          return ret
+          return { ...stat, device_uuid: uuid }
         })
       }))
     } else {
       if (event.status === 'STOPPED') {
-        status = 'STOPPED'
+        stopUpdate()
       }
     }
   } catch (err) {
@@ -79,13 +102,7 @@ router.get('/', (_req, res) => {
   res.status(200).json({
     status, devices: Object.keys(devicesStats).map(uuid => {
       const stat = devicesStats[uuid]
-      const ret = {
-        device_uuid: uuid,
-        progress: stat.progress,
-        stage: stat.stage,
-        status: stat.status
-      }
-      if (stat.error_status) { ret.error_status = stat.error_status }
+      const ret = { ...stat, device_uuid: uuid }
 
       return ret
     })
@@ -104,7 +121,6 @@ router.post('/', (_req, res) => {
 
   log.info(`Starting biometry all devices data base update`)
   status = 'STARTED'
-  Notifier.notify(Notifier.INFO, `Начато обновление баз данных биометрических устройств`, Notifier.SERVICE, 'REST API сервис')
 
   try {
     const message = {
@@ -112,6 +128,9 @@ router.post('/', (_req, res) => {
     }
 
     client.publish(cmdTopic, JSON.stringify(message), { qos: 2 })
+    Notifier.notify(Notifier.INFO, `Начато обновление баз данных биометрических устройств`, Notifier.SERVICE, 'REST API сервис')
+
+    setupUpdateTimeout()
   } catch (err) {
     const message = `Error sending update START command: ${err.message}`
     log.error(message)
