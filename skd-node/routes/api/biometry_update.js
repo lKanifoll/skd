@@ -69,6 +69,8 @@ client.on('message', (_topic, message) => {
           error_status: event.error_status
         }
 
+        if (event.error_status) { devicesStats[event.device_uuid].error_status = event.error_status }
+
         if (event.status === 'STOPPED') {
           if (Object.keys(devicesStats).every(uuid => devicesStats[uuid].status === 'STOPPED')) {
             Notifier.notify(Notifier.INFO, `Обновление баз биометрических устройств завершено`, Notifier.SERVICE, 'REST API сервис')
@@ -123,6 +125,8 @@ router.post('/', (_req, res) => {
   status = 'STARTED'
 
   try {
+    Object.keys(devicesStats).forEach(uuid => delete devicesStats[uuid].error_status)
+
     const message = {
       type: 'START'
     }
