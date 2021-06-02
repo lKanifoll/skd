@@ -583,6 +583,7 @@ class StaffList {
     obj.full_name = m(`a#staff_cell_${employee.uuid}`, {
       href: `/employee/${employee.uuid}`,
       oncreate: m.route.link,
+      onupdate: m.route.link,
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
