@@ -225,7 +225,7 @@ function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInB
     delete blockMap[userBiometryMap[req_id]]
     delete userBiometryMap[req_id]
 
-    Notifier.notify(Notifier.WARN, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
+    Notifier.notify(Notifier.WARN, 'Не удалось получить биометрическую информацию пользователя', Notifier.SERVICE, 'REST API сервис')
 
     sseEmitter.sendMessage('staff_biometry', JSON.stringify({
       user_uuid: user_uuid,
