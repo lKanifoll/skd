@@ -197,7 +197,7 @@ function biometryRequestIsBlocked(res, biometry_uuid, log) {
   if (blockMap[biometry_uuid]) {
     const warningMsg = 'Biometry request is already in progress, skipping new request'
     log.warning(warningMsg)
-    res.status(401).json({ success: false, message: warningMsg })
+    res.status(409).json({ success: false, message: warningMsg })
     return true
   }
 
