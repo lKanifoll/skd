@@ -5,6 +5,7 @@ import ScheduleModel from '../../models/schedule'
 import Status from '../status'
 import TimePicker from '../date-time/time-picker'
 import DateTimeInput from '../date-time/date-time-input'
+import CustomDialog from '../common/custom-dialog'
 
 const templates = ['5/2', '5/2 + сокращённая пятница', '2/2', '1/3', '']
 
@@ -56,6 +57,12 @@ export default class ScheduleCreate {
     this.dayDropdown_ = null
     this.dayDropdownDate_ = null
     this.skipNextRedraw_ = false
+
+    this.deleteDialog_ = {
+      redirect: '/admin/schedules',
+      header: 'Точно удалить?',
+      body: null
+    }
   }
 
   init() {
@@ -502,15 +509,28 @@ export default class ScheduleCreate {
   }
 
   deleteSchedule() {
-    this.status_.clear()
-    this.schedule_.delete()
-      .then(() => {
-        m.route.set('/admin/schedules')
-      })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = err.message
-      })
+    try {
+      this.status_.clear()
+      this.schedule_.delete()
+    } catch (err) {
+      if (err.status === 401) { m.route.set('/login'); return }
+      this.status_.error = err.message
+    }
+  }
+
+  async showDeleteDialog() {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header,
+        confirmCb: async () => {
+          await this.deleteSchedule()
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() },
+        confirmRedirect: this.deleteDialog_.redirect
+      }
+    )
   }
 
   createSubmitControls() {
@@ -523,7 +543,7 @@ export default class ScheduleCreate {
         }, [`Сохранить расписание ${this.schedule_.years.slice(-3)[0]}-${this.schedule_.years[this.schedule_.years.length - 1]} `, m('i.far.fa-save')]),
         m('button.btn.btn-outline-danger.mt-2', {
           type: 'button',
-          onclick: () => { this.deleteSchedule() }
+          onclick: () => { this.showDeleteDialog() }
         }, m('i.fas.fa-trash-alt'))
       ]
     } else {
@@ -750,6 +770,7 @@ export default class ScheduleCreate {
           this.createCalendar()
         ])
       ]),
+      this.deleteDialog_.body
     ])
   }
 }

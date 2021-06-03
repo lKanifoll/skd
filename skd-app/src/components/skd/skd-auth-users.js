@@ -8,6 +8,7 @@ import ImageModel from '../../models/image'
 import AuthService from '../../services/auth'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import DurationInput from '../date-time/duration-input'
+import CustomDialog from '../common/custom-dialog'
 
 export default class SkdAuthUsers {
   constructor() {
@@ -18,6 +19,11 @@ export default class SkdAuthUsers {
     this.addingUser_ = false
     this.savingUser_ = false
     this.delUser_ = null
+
+    this.deleteDialog_ = {
+      header: 'Точно удалить?',
+      body: null
+    }
   }
 
   async loadStaff(staff) {
@@ -159,6 +165,20 @@ export default class SkdAuthUsers {
       })
   }
 
+  async showDeleteDialog(user) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header,
+        confirmCb: async () => {
+          await this.onDelUser(user)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() }
+      }
+    )
+  }
+
   onSaveUser(user) {
     if (!this.validate(user)) { return }
 
@@ -191,7 +211,7 @@ export default class SkdAuthUsers {
     } else {
       button = m('button.btn.btn-block.btn-outline-danger', {
         disabled: AuthService.login === user.login,
-        onclick: () => { this.onDelUser(user) }
+        onclick: () => { this.showDeleteDialog(user) }
       }, this.delUser_ ? m('.spinner.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
     }
 
@@ -315,7 +335,9 @@ export default class SkdAuthUsers {
             ])
           ])
         ])
-      ]) // row
+      ]), // row
+
+      this.deleteDialog_.body
     ])
   }
 }

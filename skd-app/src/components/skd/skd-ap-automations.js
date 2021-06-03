@@ -8,6 +8,7 @@ import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
 import BooleanSelect from '../common/controls/boolean-select'
 import MultiSelect from '../common/controls/multi-select'
+import CustomDialog from '../common/custom-dialog'
 
 export default class SkdApAutomation {
   constructor() {
@@ -19,6 +20,11 @@ export default class SkdApAutomation {
     this.newAuto_ = new AccessPointsAutomationModel()
     this.mSubs_ = {}
     this.ctls_ = []
+
+    this.deleteDialog_ = {
+      header: 'Точно удалить?',
+      body: null
+    }
   }
 
   oncreate() {
@@ -133,6 +139,20 @@ export default class SkdApAutomation {
       .catch(err => this.onError(err, `Ошибка при удалении: "${auto.name}": ${err.message}`))
   }
 
+  async showDeleteDialog(auto) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header,
+        confirmCb: async () => {
+          await this.onDelete(auto)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() }
+      }
+    )
+  }
+
   getFallBackState(auto) {
     if (auto.return_to_initial_state) {
       return auto.state_return_timout_sec ? 'timer' : 'sensor'
@@ -151,7 +171,7 @@ export default class SkdApAutomation {
           ? m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus'))
           : [
             m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, auto.saving ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
-            m('button.btn.btn-outline-danger', { type: 'button', onclick: this.onDelete.bind(this, auto) }, m('i.fas.fa-trash-alt'))
+            m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.showDeleteDialog(auto) }, m('i.fas.fa-trash-alt'))
           ]
       ]), // card-header
       m('.card-body', [
@@ -304,7 +324,8 @@ export default class SkdApAutomation {
       m('.row', [
         this.autos_.map(auto => m('.col-lg-6', this.crateAutoCard(auto))),
         m('.col-lg-6', this.crateAutoCard(this.newAuto_))
-      ])
+      ]),
+      this.deleteDialog_.body
     ])
   }
 }

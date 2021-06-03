@@ -12,6 +12,7 @@ import DropdownInputSearch from '../dropdown-input-search'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import TableViewToggle from '../common/table-view-toggle'
 import SearchInput from '../common/controls/search-input'
+import CustomDialog from '../common/custom-dialog'
 
 class TemporaryAccess extends BasicComponent {
   constructor() {
@@ -36,6 +37,11 @@ class TemporaryAccess extends BasicComponent {
       employeeName: '',
       employeeUuid: '',
       date: '',
+    }
+
+    this.deleteDialog_ = {
+      header: 'Точно удалить?',
+      body: null
     }
   }
 
@@ -92,6 +98,20 @@ class TemporaryAccess extends BasicComponent {
       this.onError(err, 'Ошибка при удалении прав разового доступа')
       notification.addError({ header: 'Ошибка при удалении разового доступа :(', body: `Удаление прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
     }
+  }
+
+  async showDeleteDialog(accessCard) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header,
+        confirmCb: async () => {
+          await this.onDeleteAccessCard(accessCard)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() },
+      }
+    )
   }
 
   clearNewCard() {
@@ -319,7 +339,7 @@ class TemporaryAccess extends BasicComponent {
             disabled: !tmpAccess.user_uuid
           },
           m('i.far.fa-save')),
-        m('button.btn.btn-outline-danger', { onclick: () => { this.onDeleteAccessCard(accessCard) } }, m('i.fa.fa-trash-alt')),
+        m('button.btn.btn-outline-danger', { onclick: () => { this.showDeleteDialog(accessCard) } }, m('i.fa.fa-trash-alt')),
       ]
   }
 
@@ -402,7 +422,9 @@ class TemporaryAccess extends BasicComponent {
         this.isTableView_
           ? this.createTableView()
           : this.createCardView(),
-      ]))
+      ])),
+
+      this.deleteDialog_.body
     ])
   }
 }
