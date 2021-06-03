@@ -2149,7 +2149,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверить состояние связи",
-        "func": "const event = msg.payload\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Связь с устройством ${event.device_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1004\n    }\n    return msg;\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Потеряна связь с устройством ${event.device_addr}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1003\n    }\n    return msg;\n}",
+        "func": "const event = msg.payload\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Связь с устройством ${event.device_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1004\n    }\n    return msg;\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Потеряна связь с устройством ${event.device_addr}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1004\n    }\n    return msg;\n}",
         "outputs": 1,
         "noerr": 0,
         "x": 1460,
