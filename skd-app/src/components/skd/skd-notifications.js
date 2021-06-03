@@ -18,7 +18,7 @@ export default class SkdNotifications {
     this.loading_ = false
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить оповещение?',
       body: null
     }
   }

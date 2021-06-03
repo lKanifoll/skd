@@ -21,7 +21,7 @@ export default class SkdAuthUsers {
     this.delUser_ = null
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить профиль "#####"?',
       body: null
     }
   }
@@ -169,7 +169,7 @@ export default class SkdAuthUsers {
     this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: this.deleteDialog_.header,
+        header: this.deleteDialog_.header.replace('#####', user.login),
         confirmCb: async () => {
           await this.onDelUser(user)
           this.deleteDialog_.body = null

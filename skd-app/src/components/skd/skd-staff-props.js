@@ -22,7 +22,7 @@ export default class SkdStaffProps {
     this.waitingForServer_ = false
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить поле "#####"?',
       body: null
     }
 
@@ -87,7 +87,7 @@ export default class SkdStaffProps {
     this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: this.deleteDialog_.header,
+        header: this.deleteDialog_.header.replace('#####', prop.display_name),
         confirmCb: async () => {
           await this.onDeleteProp(prop)
           this.deleteDialog_.body = null

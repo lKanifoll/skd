@@ -22,7 +22,7 @@ export default class SkdApAutomation {
     this.ctls_ = []
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить?',
       body: null
     }
   }

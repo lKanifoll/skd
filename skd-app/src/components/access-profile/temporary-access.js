@@ -40,7 +40,7 @@ class TemporaryAccess extends BasicComponent {
     }
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить разовый доступ?',
       body: null
     }
   }

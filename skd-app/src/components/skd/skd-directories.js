@@ -13,7 +13,7 @@ export default class SkdDirectories {
     this.status_ = new Status()
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить справочник "#####"?',
       body: null
     }
   }
@@ -63,7 +63,7 @@ export default class SkdDirectories {
     this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: this.deleteDialog_.header,
+        header: this.deleteDialog_.header.replace('#####', dir.name),
         confirmCb: async () => {
           await this.deleteDir(dir)
           this.deleteDialog_.body = null

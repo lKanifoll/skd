@@ -25,7 +25,7 @@ export default class TtExport {
     this.status_ = new Status()
 
     this.deleteDialog_ = {
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить расписание?',
       body: null
     }
   }

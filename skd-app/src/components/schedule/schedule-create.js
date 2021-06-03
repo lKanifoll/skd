@@ -60,7 +60,7 @@ export default class ScheduleCreate {
 
     this.deleteDialog_ = {
       redirect: '/admin/schedules',
-      header: 'Точно удалить?',
+      header: 'Вы действительно хотите удалить расписание "#####"?',
       body: null
     }
   }
@@ -522,7 +522,7 @@ export default class ScheduleCreate {
     this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: this.deleteDialog_.header,
+        header: this.deleteDialog_.header.replace('#####', this.schedule_.name),
         confirmCb: async () => {
           await this.deleteSchedule()
           this.deleteDialog_.body = null
