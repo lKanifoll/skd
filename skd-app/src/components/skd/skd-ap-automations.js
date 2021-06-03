@@ -22,7 +22,7 @@ export default class SkdApAutomation {
     this.ctls_ = []
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить?',
+      header: 'Вы действительно хотите удалить "#####"?',
       body: null
     }
   }
@@ -143,7 +143,7 @@ export default class SkdApAutomation {
     this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: this.deleteDialog_.header,
+        header: this.deleteDialog_.header.replace('#####', auto.name),
         confirmCb: async () => {
           await this.onDelete(auto)
           this.deleteDialog_.body = null

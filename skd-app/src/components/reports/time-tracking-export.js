@@ -25,7 +25,7 @@ export default class TtExport {
     this.status_ = new Status()
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить расписание?',
+      header: 'Вы действительно хотите удалить настройку "#####"?',
       body: null
     }
   }
@@ -113,7 +113,7 @@ export default class TtExport {
     this.deleteDialog_.body = m(
       CustomDialog,
       {
-        header: this.deleteDialog_.header,
+        header: this.deleteDialog_.header.replace('#####', config.name),
         confirmCb: async () => {
           await this.onDelete(config)
           this.deleteDialog_.body = null
