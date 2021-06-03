@@ -6,6 +6,7 @@ import StaffFilter from './staff-filter'
 import TtExportConfigModel from '../../models/tt-export-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
+import CustomDialog from '../common/custom-dialog'
 
 const PERIODS = [
   { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
@@ -22,6 +23,11 @@ export default class TtExport {
     this.newConfig_ = new TtExportConfigModel()
 
     this.status_ = new Status()
+
+    this.deleteDialog_ = {
+      header: 'Вы действительно хотите удалить настройку "#####"?',
+      body: null
+    }
   }
 
   oninit() {
@@ -103,6 +109,20 @@ export default class TtExport {
       })
   }
 
+  async showDeleteDialog(config) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header.replace('#####', config.name),
+        confirmCb: async () => {
+          await this.onDelete(config)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() }
+      }
+    )
+  }
+
   createConfigCard(config) {
     const isNew = config.uuid === this.newConfig_.uuid
 
@@ -113,7 +133,7 @@ export default class TtExport {
           m('button.btn.btn-outline-success', { id: `${config.uuid}_create_btn`, type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
           m('button.btn.btn-outline-dark.mr-1', { id: `${config.uuid}_save_btn`, type: 'submit' }, m('i.far.fa-save')),
-          m('button.btn.btn-outline-danger', { id: `${config.uuid}_delete_btn`, type: 'button', onclick: this.onDelete.bind(this, config) }, m('i.fas.fa-trash-alt'))
+          m('button.btn.btn-outline-danger', { id: `${config.uuid}_delete_btn`, type: 'button', onclick: this.showDeleteDialog.bind(this, config) }, m('i.fas.fa-trash-alt'))
         ]
       ]),
       m('.card-body', [
@@ -187,7 +207,9 @@ export default class TtExport {
       m('.row', [
         this.configs_.map(config => m('.col-lg-6.mb-4', { key: config.uuid }, this.createConfigCard(config))),
         m('.col-lg-6', this.createConfigCard(this.newConfig_))
-      ])
+      ]),
+
+      this.deleteDialog_.body
     ]) // tt_export
   }
 }

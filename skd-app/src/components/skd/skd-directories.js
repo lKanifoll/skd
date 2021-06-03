@@ -3,6 +3,7 @@ import DirectoryModel from '../../models/directory'
 import DirectoryEdit from '../directory-edit'
 import LongList from '../long-list'
 import Status from '../status'
+import CustomDialog from '../common/custom-dialog'
 
 export default class SkdDirectories {
   constructor() {
@@ -10,40 +11,11 @@ export default class SkdDirectories {
     this.dirs_ = []
     this.newDir_ = new DirectoryModel()
     this.status_ = new Status()
-  }
 
-  view() {
-    return m('admin_directories', [
-      m('#admin_directories_status'),
-      m('nav.navbar.navbar-light.bg-light.shadow.mb-4', [
-        m('.input-group.col-xl-3.my-2', [
-          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
-          m('input.form-control#directory_search_input', {
-            type: 'search',
-            placeholder: 'Поиск справочников',
-            oninput: m.withAttr('value', value => {
-              if (value) {
-                this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)
-              } else {
-                this.dirs_ = this.loadedDirs_
-              }
-            })
-          })
-        ])
-      ]),
-
-      // Existing directories cards
-      m('.row', [
-        this.dirs_.map((_dir, idx) => m(`.col-lg-6.col-xl-4#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))),
-        m('.col-lg-6.col-xl-4', m(DirectoryEdit, {
-          dir: this.newDir_,
-          dirs: this.dirs_,
-          on_save_cb: () => this.createNewDir()
-        }))
-      ]),
-
-      m('br')
-    ])
+    this.deleteDialog_ = {
+      header: 'Вы действительно хотите удалить справочник "#####"?',
+      body: null
+    }
   }
 
   oncreate() {
@@ -85,6 +57,20 @@ export default class SkdDirectories {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
         this.status_.error = err.message
       })
+  }
+
+  async showDeleteDialog(dir) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header.replace('#####', dir.name),
+        confirmCb: async () => {
+          await this.deleteDir(dir)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() },
+      }
+    )
   }
 
   setDirEdit(idx) {
@@ -146,7 +132,7 @@ export default class SkdDirectories {
         }, m('span', dir.name)),
         m('.buttons', [
           m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) }, style: 'cursor: pointer' }),
-          m('i.fas.fa-trash-alt.btn.text-danger', { onclick: () => { this.deleteDir(dir) }, style: 'cursor: pointer' })
+          m('i.fas.fa-trash-alt.btn.text-danger', { onclick: () => this.showDeleteDialog(dir), style: 'cursor: pointer' })
         ])
       ]),
       m(LongList, { values: dir.values })
@@ -159,5 +145,41 @@ export default class SkdDirectories {
     m.mount(e, {
       view: () => this.createDirView(idx)
     })
+  }
+
+  view() {
+    return m('admin_directories', [
+      m('#admin_directories_status'),
+      m('nav.navbar.navbar-light.bg-light.shadow.mb-4', [
+        m('.input-group.col-xl-3.my-2', [
+          m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
+          m('input.form-control#directory_search_input', {
+            type: 'search',
+            placeholder: 'Поиск справочников',
+            oninput: m.withAttr('value', value => {
+              if (value) {
+                this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)
+              } else {
+                this.dirs_ = this.loadedDirs_
+              }
+            })
+          })
+        ])
+      ]),
+
+      // Existing directories cards
+      m('.row', [
+        this.dirs_.map((_dir, idx) => m(`.col-lg-6.col-xl-4#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))),
+        m('.col-lg-6.col-xl-4', m(DirectoryEdit, {
+          dir: this.newDir_,
+          dirs: this.dirs_,
+          on_save_cb: () => this.createNewDir()
+        }))
+      ]),
+
+      m('br'),
+
+      this.deleteDialog_.body
+    ])
   }
 }
