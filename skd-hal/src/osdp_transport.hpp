@@ -86,7 +86,7 @@ public:
         if (packet.REPLY() == static_cast<unsigned char>(Osdp::RepType::NAK) && packet.DATA(0) == 0x04)
         {
           Message(ml::info, "Error: %s. Clear SQN\n", NakCodeToString(0x04).c_str());
-          State.LastWriteHeader.CTRL.SQN = 0;
+          State.Device[packet.Header().ADDR].SQN = 0;
         }
 
         State.LastWriteHeader = {};
