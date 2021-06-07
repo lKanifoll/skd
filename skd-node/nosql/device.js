@@ -66,6 +66,10 @@ replicator.on('devicesListUpdated', () => {
   configurator.sendRequest({ type: 'UPDATE HAL DEVICE LIST' })
 })
 
+replicator.on('devicesRedundancyUpdated', () => {
+  configurator.sendRequest({ type: 'RELOAD REDUNDANCY CONFIG' })
+})
+
 /**
  * @class SubdeviceModel represents DeviceModel subdevice model
  * @alias SubdeviceModel
