@@ -205,6 +205,16 @@ protected:
       }
     }
 
+    if (RootEntry::Instance()->Settings().PollZeroDevice)
+    {
+      if (InitialInternalProxyPollingSequence > 0)
+      {
+        InitialInternalProxyPollingSequence--;
+        Message(ml::debug, "Internal proxy polling sequence (%d)\n", InitialInternalProxyPollingSequence);
+        return Osdp::InternalProxyAddress;
+      }
+    }
+
     for (int i = 0; i < DevicePollEnum.Size(); i++)
     {
       size_t addr = DevicePollEnum.GetNextPollDevice().Addr;
@@ -246,6 +256,10 @@ private:
     int SkipCounter;
     int LastAddr;
   } FailedDevices = {};
+
+  /* This polling sequence needs for the internal proxy initialization
+   */
+  int InitialInternalProxyPollingSequence = 30;
 };
 
 //-------------------------------------------------------------------------------------------------

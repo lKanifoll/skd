@@ -11,10 +11,12 @@
 #include "hw_enumerator.hpp"
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
+#include "osdp_encryption.hpp"
 #include "osdp_io_statistics.hpp"
 #include "osdp_link.hpp"
 #include "osdp_mkd_redundancy.hpp"
 #include "osdp_poll.hpp"
+#include "osdp_secure_session.hpp"
 #include "osdp_service.hpp"
 #include "osdp_template.hpp"
 #include "osdp_transport.hpp"
@@ -91,12 +93,17 @@ int main(int argc, char** argv)
   Osdp::BindInput(SerialPortInst, OsdpLinkLayerReader);
   Osdp::BindOutput(OsdpLinkLayerWriter, SerialPortInst);
 
+  Osdp::Encryption::Common OsdpEncryptionLayer;
   Osdp::Transport::Common OsdpTransportLayer;
+
   Osdp::BindInput(OsdpLinkLayerReader, OsdpTransportLayer);
-  Osdp::BindOutput(OsdpTransportLayer, OsdpLinkLayerWriter);
+  Osdp::BindOutput(OsdpEncryptionLayer, OsdpLinkLayerWriter);
+
+  Osdp::BindInput(OsdpTransportLayer, OsdpEncryptionLayer);
+  Osdp::BindOutput(OsdpTransportLayer, OsdpEncryptionLayer);
 
   Osdp::IoStatistics::Common OsdpIoStatisticsLayer;
-  Osdp::BindInput(OsdpTransportLayer, OsdpIoStatisticsLayer);
+  Osdp::BindInput(OsdpEncryptionLayer, OsdpIoStatisticsLayer);
   Osdp::BindOutput(OsdpIoStatisticsLayer, OsdpTransportLayer);
 
   Osdp::Command::Common OsdpCommandLayer;
@@ -115,9 +122,13 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedundancyLayer);
   Osdp::BindOutput(OsdpMkdRedundancyLayer, OsdpServiceLayer);
 
+  Osdp::SecureSession::Common OsdpSecureSessioLayer;
+  Osdp::BindInput(OsdpMkdRedundancyLayer, OsdpSecureSessioLayer);
+  Osdp::BindOutput(OsdpSecureSessioLayer, OsdpMkdRedundancyLayer);
+
   Osdp::Poll::Common OsdpPollLayer;
-  Osdp::BindInput(OsdpMkdRedundancyLayer, OsdpPollLayer);
-  Osdp::BindOutput(OsdpPollLayer, OsdpMkdRedundancyLayer);
+  Osdp::BindInput(OsdpSecureSessioLayer, OsdpPollLayer);
+  Osdp::BindOutput(OsdpPollLayer, OsdpSecureSessioLayer);
 
   auto& OsdpTopLayerReader = OsdpPollLayer;
   auto& OsdpTopLayerWriter = OsdpPollLayer;

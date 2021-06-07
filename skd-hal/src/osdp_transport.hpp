@@ -83,6 +83,12 @@ public:
     {
       if (packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
       {
+        if (packet.REPLY() == static_cast<unsigned char>(Osdp::RepType::NAK) && packet.DATA(0) == 0x04)
+        {
+          Message(ml::info, "Error: %s. Clear SQN\n", NakCodeToString(0x04).c_str());
+          State.LastWriteHeader.CTRL.SQN = 0;
+        }
+
         State.LastWriteHeader = {};
         Message(ml::trace, "Last write packet reply is received\n");
         IncomingReplyNotification();
@@ -136,7 +142,7 @@ public:
     WriteDataEx(ref);
   }
 
-  void BindExternalWriter(const std::function<void(Packet& ref)>& callback)
+  void BindExternalWriter(const std::function<void(const Packet& ref)>& callback)
   {
     ExternalWriterCallback = callback;
   }
@@ -160,7 +166,7 @@ private:
   __disallow_copy_and_move(Writer);
 
 private:
-  std::function<void(Packet& ref)> ExternalWriterCallback = nullptr;
+  std::function<void(const Packet& ref)> ExternalWriterCallback = nullptr;
   std::mutex WriteMutex;
 };
 

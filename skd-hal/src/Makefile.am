@@ -20,6 +20,7 @@ skd_hal_SOURCES = \
   osdp_application.hpp \
   osdp_service.hpp \
   osdp_mkd_redundancy.hpp \
+  osdp_secure_session.hpp \
   osdp_poll.hpp \
   osdp_template.hpp \
   osdp_common.cpp osdp_common.h \

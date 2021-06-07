@@ -67,9 +67,12 @@ public:
       if (Message(ml::info, "Bad encryption:\n"))
         packet.print();
 
-      Packet empty;
-      empty.Header().ADDR = packet.Header().ADDR;
-      return ExternalParserCallback(std::move(empty));
+      Packet nack;
+      nack.Header().ADDR = packet.Header().ADDR;
+      nack.CtrlPrms() = packet.CtrlPrms();
+      nack += {static_cast<unsigned char>(Osdp::RepType::NAK)};
+      nack += {0x06};
+      return ExternalParserCallback(std::move(nack));
     }
   }
 
@@ -87,9 +90,6 @@ private:
         return true;
 
       auto addr = packet.Header().ADDR;
-
-      if (addr != 1)
-        return true;
 
       if (addr >= SizeofAddressMap)
         return false;
@@ -129,7 +129,7 @@ private:
         {
           std::string& R_MAC = State.Client[addr].R_MAC;
           R_MAC = {packet.DATA(), packet.DATA() + packet.SizeofDATA()};
-          Message(ml::error, "RMAC_I = %s\n", Osdp::MakeDump(R_MAC).c_str());
+          Message(ml::debug, "RMAC_I = %s\n", Osdp::MakeDump(R_MAC).c_str());
           return true;
         }
       }
@@ -137,6 +137,9 @@ private:
       case 0x16:
       case 0x18:
       {
+        if (State.Client[addr].C_MAC.empty())
+          return true;
+
         const std::string& S_ENC = State.Client[addr].S_ENC;
         const std::string& S_MAC1 = State.Client[addr].S_MAC1;
         const std::string& S_MAC2 = State.Client[addr].S_MAC2;
@@ -151,12 +154,9 @@ private:
         std::string mac = MakeMAC(packetData, packetSize - packetMacSize, C_MAC, S_MAC1, S_MAC2);
         packet.Header().ADDR ^= 0x80;
 
-        Message(ml::error, "mac = %s\n", Osdp::MakeDump(mac).c_str());
-        packet.print();
-
         if (0 != memcmp(mac.data(), packetMac, packetMacSize))
         {
-          Message(ml::error, "Invalid MAC\n");
+          Message(ml::error, "Invalid MAC: %s\n", Osdp::MakeDump(mac).c_str());
           return false;
         }
 
@@ -164,7 +164,7 @@ private:
         std::string& R_MAC = State.Client[addr].R_MAC;
         R_MAC = mac;
 
-        Message(ml::error, "RMAC = %s\n", Osdp::MakeDump(R_MAC).c_str());
+        Message(ml::debug, "R_MAC = %s\n", Osdp::MakeDump(R_MAC).c_str());
 
         if (0x18 == packet.SEC_BLK_TYPE())
         {
@@ -227,9 +227,6 @@ protected:
   {
     auto addr = packet.Header().ADDR;
 
-    if (addr != 1)
-      return;
-
     if (addr >= SizeofAddressMap)
       return;
 
@@ -287,7 +284,6 @@ protected:
     if (R_MAC.empty())
       return;
 
-    packet.print();
     // 1. Add SCB
     {
       char SCB_BLK_LEN = 2;
@@ -309,10 +305,8 @@ protected:
     {
       std::string& C_MAC = State.Client[addr].C_MAC;
       C_MAC = AddPacketMac(packet, R_MAC, S_MAC1, S_MAC2);
-      Message(ml::error, "C_MAC = %s\n", Osdp::MakeDump(C_MAC).c_str());
+      Message(ml::debug, "C_MAC = %s\n", Osdp::MakeDump(C_MAC).c_str());
     }
-
-    packet.print();
   }
 
 private:
