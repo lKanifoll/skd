@@ -1,7 +1,7 @@
 /**
  * @file     mkd_offline_mode_ctrl.hpp
  * @brief    MKD offline mode configurator
- * @details  This file contains logic for calculating and 
+ * @details  This file contains logic for calculating and
  *  setting 'offline-mode' configurations for all MKDs
  *  Copyright (c) 2020 RUBEZH
  * @author   a.shumov (shumovag@rvigroup.ru)
@@ -380,14 +380,10 @@ protected:
       try
       {
         std::string type = message["type"].asString();
-        if (type == "RELOAD HAL ACCESS POINTS LIST")
+        if ((type == "RELOAD HAL ACCESS POINTS LIST") || (type == "RELOAD HAL DEVICE LIST") ||
+            (type == "RELOAD REDUNDANCY CONFIG"))
         {
-          Message(ml::info, "RELOAD HAL ACCESS POINTS LIST\n");
-          UpdateConfiguration = true;
-        }
-        else if (type == "RELOAD HAL DEVICE LIST")
-        {
-          Message(ml::info, "RELOAD HAL DEVICE LIST\n");
+          Message(ml::info, "%s\n", type.c_str());
           UpdateConfiguration = true;
         }
       }
