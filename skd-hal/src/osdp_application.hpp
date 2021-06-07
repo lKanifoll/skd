@@ -943,7 +943,8 @@ protected:
       {
         std::string type = message["type"].asString();
 
-        if ((type == "RELOAD HAL DEVICE LIST") || (type == "UPDATE HAL DEVICE LIST"))
+        if ((type == "RELOAD HAL DEVICE LIST") || (type == "RELOAD REDUNDANCY CONFIG") ||
+            (type == "UPDATE HAL DEVICE LIST"))
         {
           InputLinesConfiguration.Reload();
         }
