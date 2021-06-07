@@ -217,6 +217,8 @@ class EventModel {
   constructor(params) {
     this.data_ = params
     this.data_.timestamp = Number.parseInt(this.data_.timestamp, 10)
+    if ('request_ts' in this.data_) { this.data_.request_ts = Number.parseInt(this.data_.request_ts, 10) }
+    if ('response_ts' in this.data_) { this.data_.response_ts = Number.parseInt(this.data_.response_ts, 10) }
     this.data_.tz_offset = this.data_.tz_offset ? Number.parseInt(this.data_.tz_offset, 10) : undefined
   }
 
