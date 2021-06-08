@@ -48,7 +48,11 @@ class AuditEventModel extends EventModel {
         this.textClass_ = 'text-success'
         break
       case 'MODIFY_DATA':
-        this.humanType_ = 'редактирование данных'
+        this.humanType_ = 'редактирование данных пользователем'
+        this.rowClass_ = ''
+        break
+      case 'INTERNAL_MODIFY_DATA':
+        this.humanType_ = 'изменение данных системой'
         this.rowClass_ = ''
         break
       case 'MODIFY_TOKEN':

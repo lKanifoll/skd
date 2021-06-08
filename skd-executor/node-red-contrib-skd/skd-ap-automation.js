@@ -170,7 +170,14 @@ async function checkAutomationsTimeout(db, client, autoTopic, node, log) {
         // Set access points state
         const states = await getInitialStates(db, auto)
         states.forEach(state => {
-          client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }), { qos: 2 })
+          client.publish(autoTopic, JSON.stringify({
+            type: 'ACCESS POINT',
+            access_point: state.uuid,
+            state: state.state,
+            author_id: auto.uuid,
+            author_name: `Автоматизация "${auto.name}"`,
+            author_type: 'access_points_automations'
+          }), { qos: 2 })
         })
 
       } catch (err) {
@@ -304,7 +311,14 @@ module.exports = function(RED) {
 
             // Set access points state
             auto.access_points.forEach(point => {
-              client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: auto.access_points_state }))
+              client.publish(autoTopic, JSON.stringify({
+                type: 'ACCESS POINT',
+                access_point: point,
+                state: auto.access_points_state,
+                author_id: auto.uuid,
+                author_name: `Автоматизация "${auto.name}"`,
+                author_type: 'access_points_automations'
+              }))
             })
           } else if (auto.return_to_initial_state && !auto.state_return_timout_sec) {
             //  Send notification
@@ -320,7 +334,14 @@ module.exports = function(RED) {
 
             const states = await getInitialStates(db, auto)
             states.forEach(state => {
-              client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: state.uuid, state: state.state }))
+              client.publish(autoTopic, JSON.stringify({
+                type: 'ACCESS POINT',
+                access_point: state.uuid,
+                state: state.state,
+                author_id: auto.uuid,
+                author_name: `Автоматизация "${auto.name}"`,
+                author_type: 'access_points_automations'
+              }))
             })
           }
         }
