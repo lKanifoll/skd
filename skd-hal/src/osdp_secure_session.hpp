@@ -190,10 +190,22 @@ protected:
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
       return;
 
-    if (packet.CMND() != static_cast<unsigned char>(CmdType::POLL))
-      return;
-
     auto& ConnState = State.Client[addr].State;
+    auto& ConnTryCounter = State.Client[addr].TryCounter;
+
+    if (ConnState < 1 || ConnState > 5)
+    {
+      return;
+    }
+    else
+    {
+      if (10 < ConnTryCounter++)
+      {
+        Message(ml::info, "SC ConnTryCounter is overflow addr = %d, ConnState = %zu\n", addr, ConnState);
+        ConnTryCounter = 0;
+        ConnState = 6;
+      }
+    }
 
     switch (ConnState)
     {

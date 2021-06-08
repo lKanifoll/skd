@@ -43,6 +43,7 @@ constexpr uint8_t PacketMarker = 0x53;
 constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
 constexpr uint8_t InternalProxyAddress = 0x7E;
+constexpr size_t InternalProxyChangeBaudrateTimeoutMs = 100;
 
 //-------------------------------------------------------------------------------------------------
 /** @brief OSDP commands code numbers

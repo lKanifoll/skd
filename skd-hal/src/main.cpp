@@ -14,6 +14,7 @@
 #include "osdp_encryption.hpp"
 #include "osdp_io_statistics.hpp"
 #include "osdp_link.hpp"
+#include "osdp_management.hpp"
 #include "osdp_mkd_redundancy.hpp"
 #include "osdp_poll.hpp"
 #include "osdp_secure_session.hpp"
@@ -130,8 +131,12 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpSecureSessioLayer, OsdpPollLayer);
   Osdp::BindOutput(OsdpPollLayer, OsdpSecureSessioLayer);
 
-  auto& OsdpTopLayerReader = OsdpPollLayer;
-  auto& OsdpTopLayerWriter = OsdpPollLayer;
+  Osdp::Management::Common OsdpManagementLayer;
+  Osdp::BindInput(OsdpPollLayer, OsdpManagementLayer);
+  Osdp::BindOutput(OsdpManagementLayer, OsdpPollLayer);
+
+  auto& OsdpTopLayerReader = OsdpManagementLayer;
+  auto& OsdpTopLayerWriter = OsdpManagementLayer;
 
   /* This function parses incoming OSDP packets and
    * sends a POLL packet to the next OSDP device
@@ -176,7 +181,7 @@ int main(int argc, char** argv)
     auto delay = std::chrono::milliseconds(RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs + 100);
     std::this_thread::sleep_for(delay);
 
-    if (++WatchDog > 10)
+    if (++WatchDog > 100)
     {
       Message(ml::error, "Main cycle is not active too long\n");
       exit(1);
