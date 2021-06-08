@@ -118,7 +118,10 @@ class BiometryModel extends BasicModelImpl {
   static get MODELS() {
     return [
       { model: 'BioSmart 5M', description: 'Отпечатки пальцев' },
-      { model: 'BioSmart Quasar', description: 'Распознавание лиц' }
+      { model: 'BioSmart Quasar', description: 'Распознавание лиц' },
+      { model: 'BioSmart PV-WTC', description: 'Идентификация по рисунку вен' },
+      { model: 'BioSmart WTC2', description: 'Отпечатки пальцев или RFID' },
+      { model: 'BioSmart 4', description: 'Отпечатки пальцев или RFID' }
     ]
   }
 
