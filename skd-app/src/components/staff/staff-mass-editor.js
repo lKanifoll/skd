@@ -80,7 +80,6 @@ export default class StaffMassEditor extends StatusForm {
       .filter(f => f.checked)
       .forEach(f => {
         const prop = this.props.find(p => p.name === f.name)
-
         if (prop) {
           switch (prop.type) {
             case 'directory_entry': {
@@ -91,6 +90,8 @@ export default class StaffMassEditor extends StatusForm {
               employee.setProperty(f.name, formData[f.name] ? +formData[f.name] : undefined)
               break
             default:
+              employee.setProperty(f.name, formData[f.name])
+              break
           }
         } else {
           employee.access_profile = formData.access_profile
@@ -185,7 +186,6 @@ export default class StaffMassEditor extends StatusForm {
       try {
         const staff = await StaffModel.loadPage(page)
         if (!staff.length) { return }
-        await this.saveStaff(staff)
         for (const empl of staff) {
           await this.saveStaff(empl)
         }
