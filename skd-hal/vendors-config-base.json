@@ -199,6 +199,45 @@
       ]
     },
     {
+      "oui": "03:1D:20",
+      "name": "РОНЕКС",
+      "devices": [
+        {
+          "model": 1,
+          "version": 1,
+          "name": "РК2-СМН",
+          "config": {
+            "subdevices": []
+          }
+        }
+      ]
+    },
+    {
+      "oui": "00:17:FC",
+      "name": "SUPREMA",
+      "devices": [
+        {
+          "model": 22,
+          "version": 49,
+          "name": "XPass D2",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "oui": "40:F4:13",
       "name": "RUBEZH",
       "devices": [

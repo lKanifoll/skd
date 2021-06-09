@@ -75,6 +75,7 @@ const char* TaskConfig::Usage() const
           HELP_STR("-a, --disable-arbitration     disable half-duplex arbitration logic")
           HELP_STR("-Z, --zero-device-poll-interval")
           HELP_STR("                              set the polling interval for on-board STM32, ms [def: 10]")
+          HELP_STR("    --sc-only                 always trying to using a secure channel")
           HELP_STR("    --mkd-fw-dec FILENAME     set MKD firmware package decoder")
           HELP_STR("    --locale LANG             set locale settings (eng, rus) [def: eng]")
           HELP_STR("    --stat                    print statistics")
@@ -385,6 +386,10 @@ int TaskConfig::ParseInputArgs(int argc, const char* const* argv)
     else if ("--locale" == argvs[i])
     {
       this->UserConfig.Locale = argvs[i + 1];
+    }
+    else if ("--sc-only" == argvs[i])
+    {
+      this->UserConfig.SecureChannelOnly = true;
     }
   }
 
