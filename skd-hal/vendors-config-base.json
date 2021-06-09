@@ -199,11 +199,24 @@
       ]
     },
     {
+      "oui": "03:1D:20",
+      "name": "РОНЕКС",
+      "devices": [
+        {
+          "model": 1,
+          "version": 1,
+          "name": "РК2-СМН",
+          "config": {
+            "subdevices": []
+          }
+        }
+      ]
+    },
+    {
       "oui": "00:17:FC",
       "name": "SUPREMA",
       "devices": [
         {
-          "hw_uuid": "d6bed7c0-57f5-41c0-b095-ac165f5307ad",
           "model": 22,
           "version": 49,
           "name": "XPass D2",
@@ -218,11 +231,6 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
