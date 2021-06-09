@@ -154,6 +154,21 @@ class StaffModel {
   }
 
   /**
+   * get readers in use array
+   */
+  static getBiometryReadersInUse() {
+    return new Promise((resolve, reject) => m.request({
+      method: 'GET',
+      url: '/api/v1/staff/biometry/status',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(res => {
+      resolve(res.readers_in_use)
+    })
+      .catch(err => reject(err)))
+  }
+
+  /**
    * Constructs new employee from server data
    * @param {object} data - employee description
    */
