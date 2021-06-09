@@ -41,8 +41,8 @@ int main(int argc, char** argv)
   {
     try
     {
-      Redis::Client rcl0;
-      if (rcl0.PING())
+      Redis::Client rcli;
+      if (rcli.PING())
         break;
     }
     catch (std::exception&)
@@ -164,6 +164,12 @@ int main(int argc, char** argv)
             terminals.push_back(std::make_unique<Biosmart::_5M>(terminal.uuid, terminal.ip, iPort, iSerial));
           if (terminal.model == "BioSmart Quasar")
             terminals.push_back(std::make_unique<Biosmart::_Quasar>(terminal.uuid, terminal.ip, iPort, iSerial));
+          if (terminal.model == "BioSmart 4")
+            terminals.push_back(std::make_unique<Biosmart::_4>(terminal.uuid, terminal.ip, iPort, iSerial));
+          if (terminal.model == "BioSmart WTC2")
+            terminals.push_back(std::make_unique<Biosmart::_WTC2>(terminal.uuid, terminal.ip, iPort, iSerial));
+          if (terminal.model == "BioSmart PV-WTC")
+            terminals.push_back(std::make_unique<Biosmart::_PVWTC2>(terminal.uuid, terminal.ip, iPort, iSerial));
 
           numberOfChanges++;
         }
