@@ -62,10 +62,18 @@ class OsdpLinesBackupModel {
       })
     })
 
+    let mainHash = {}
+    multi.hgetall(this.DB_KEY, (err, res) => {
+      if (err) { log.error(`Error reading main hash from db: ${err}`) }
+      else {
+        mainHash = res || {}
+      }
+    })
+
     return new Promise((resolve, reject) => {
       multi.exec(err => {
         if (err) { reject(new Error(`Error reading backup data: ${err}`)) }
-        else { resolve(new OsdpLinesBackupModel({ backupers })) }
+        else { resolve(new OsdpLinesBackupModel({ backupers, ...mainHash })) }
       })
     })
   }
@@ -85,6 +93,9 @@ class OsdpLinesBackupModel {
   constructor(data) {
     this.data_ = data
   }
+
+  /** @type {number|string} */
+  get rev_id() { return this.data_.rev_id }
 
   async update(data) {
     const sha = LuaReader.getScriptSha('osdp-lines-backup/update.lua')
@@ -124,7 +135,7 @@ class OsdpLinesBackupModel {
     return new Promise((resolve, reject) => {
       db.hget(this.constructor.DB_KEY, 'rev_id', (err, res) => {
         if (err) { reject(new Error(`Error reading revision: ${err}`)) }
-        else { resolve(Number.parseInt(res || 0, 10)) }
+        else { resolve(Number.parseInt(res || 0), 10) }
       })
     })
   }

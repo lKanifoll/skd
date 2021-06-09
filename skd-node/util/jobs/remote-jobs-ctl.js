@@ -3,7 +3,8 @@ const intel = require('intel')
 const path = require('path')
 const mqtt = require('mqtt')
 const { v1: genUuid } = require('uuid')
-const replicator = require(path.join(__dirname, '../replicator'))
+const EventEmitter = require('events')
+const { emit } = require('process')
 const RemoteJobState = require(path.join(__dirname, './remote-job-state'))
 const SetLicenceJob = require(path.join(__dirname, './set-licence-job'))
 
@@ -16,14 +17,19 @@ const client = mqtt.connect(config.mqtt_server)
 const JOB_TYPES = {}
 JOB_TYPES[SetLicenceJob.TYPE] = SetLicenceJob
 
-class RemoteJobsCtl {
+class RemoteJobsCtl extends EventEmitter {
+  get SET_LICENCE_TYPE() { return SetLicenceJob.TYPE }
+
   constructor() {
+    super()
     this.localJobs_ = []
     this.remoteJobs_ = []
     this.onStatusChanged_ = (status, job) => this.onLocalStatusChanged(status, job)
+    this.onProgressChanged_ = (progress, job) => this.onLocalProgressChanged(progress, job)
+    this.onRemoteComplete_ = remote => this.onRemoteComplete(remote)
   }
 
-  executeRemoteJob(type, options, controllers) {
+  executeRemoteJob(type, options, controllers, timeoutSec = 10000) {
     const request = {
       type: 'EXECUTE',
       req_id: genUuid(),
@@ -33,14 +39,22 @@ class RemoteJobsCtl {
       master: config.serial,
     }
 
-    const remote = new RemoteJobState(type, request.req_id, controllers, options)
+    const remote = new RemoteJobState(type, request.req_id, controllers, options, timeoutSec)
     this.remoteJobs_.push(remote)
+    remote.on('complete', () => this.onRemoteComplete_)
 
     client.publish(CTL_TOPIC, JSON.stringify(request), { qos: 2 })
+
+    return remote.id
   }
 
   getRemoteJobsStatus() {
-    return this.remoteJobs_
+    return this.remoteJobs_.map(item => ({ status: item.status, progress: item.process }))
+  }
+
+  getRemoteJobStatus(id) {
+    const remote = this.remoteJobs_.find(item => item.id === id)
+    return remote ? { status: remote.status, progress: remote.process } : null
   }
 
   startNewLocalJob(type, id, options) {
@@ -82,15 +96,16 @@ class RemoteJobsCtl {
     if (!remote) { return }
 
     remote.onStatusUpdate(event)
-    if (remote.complete) {
-      log.info(`Remote job ${this.type} complete`)
-      this.remoteJobs_ = this.remoteJobs_.filter(item => item.id !== remote.id)
-    }
   }
 
-  onLocalStatusChanged(status, job) {
-    log.debug(`Job ${job.type} status changed to: ${status}`)
+  onRemoteComplete(remote) {
+    log.info(`Remote job ${remote.type} ${remote.id} complete`)
+    this.remoteJobs_ = this.remoteJobs_.filter(item => item.id !== remote.id)
+    remote.off()
+    emit('jobFinished', job.id, job.complete_status)
+  }
 
+  sendStatusUpdate(job) {
     const event = {
       type: 'STATUS',
       req_id: job.id,
@@ -105,11 +120,21 @@ class RemoteJobsCtl {
     }
 
     client.publish(EVENTS_TOPIC, JSON.stringify(event), { qos: 2 })
+  }
+
+  onLocalStatusChanged(status, job) {
+    log.debug(`Job ${job.type} status changed to: ${status}`)
+    this.sendStatusUpdate(job)
 
     if (status !== 'STARTED') {
       job.off('statusChanged', this.onStatusChanged_)
       this.localJobs_ = this.localJobs_.filter(item => item.id !== job.id)
     }
+  }
+
+  onLocalProgressChanged(progress, job) {
+    log.debug(`Job ${job.type} progress changed to: ${progress}`)
+    this.sendStatusUpdate(job)
   }
 }
 
@@ -131,6 +156,6 @@ client.on('message', (_topic, message) => {
   }
 })
 
-process.on('SkdClose', client.end())
+process.on('SkdClose', () => client.end())
 
 module.exports = ctl

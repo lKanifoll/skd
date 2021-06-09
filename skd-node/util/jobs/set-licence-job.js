@@ -17,6 +17,7 @@ class SetLicenceJob extends BasicJobImpl {
     this.handlerId_ = genUuid()
     const timer = setTimeout(() => {
       configurator.removeHandler(this.handlerId_)
+      this.fail('Истекло время ожидания центра лицензий')
     }, 10000)
 
     const handler = reply => {
