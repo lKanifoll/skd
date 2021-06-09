@@ -25,12 +25,13 @@ public:
   {
     for (auto& x : State.Client)
     {
-      x.State = 6;
+      x.State = DefaultConnState;
     }
   };
   virtual ~Base() = default;
 
 protected:
+  const size_t DefaultConnState = RootEntry::Instance()->Settings().SecureChannelOnly ? 1 : 6;
   static const size_t SizeofAddressMap = 128;
 
   struct
@@ -148,6 +149,12 @@ protected:
         Message(ml::error, "Do init a new secure session\n");
         ConnState = 1;
       }
+
+      if (1 == DefaultConnState && 0 == packet.SEC_BLK_LEN())
+      {
+        Message(ml::error, "Do init a new secure session\n");
+        ConnState = 1;
+      }
     }
     break;
     }
@@ -203,7 +210,7 @@ protected:
       {
         Message(ml::info, "SC ConnTryCounter is overflow addr = %d, ConnState = %zu\n", addr, ConnState);
         ConnTryCounter = 0;
-        ConnState = 6;
+        ConnState = DefaultConnState;
       }
     }
 
