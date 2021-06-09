@@ -76,7 +76,6 @@ protected:
     using ParserType = std::function<void(const Packet&)>;
     Packet packet;
     ParserType parser;
-    bool HighPriority;
 
     Action(Packet __packet, ParserType __parser = nullptr)
       : packet(__packet)
@@ -93,11 +92,6 @@ protected:
     bool Paused;
 
     std::vector<std::shared_ptr<Task::Template::Manager>> TaskList;
-
-    bool HighPrioritySend()
-    {
-      return !List.empty() && List.front().HighPriority;
-    }
   } Actions = {};
 
   std::function<void(const Packet&)> ParseAnswerHandler(std::shared_ptr<Task::Template::Manager> task)
@@ -112,142 +106,6 @@ protected:
   }
 
 protected:
-  /** @brief OSDP bus baudrate configurator
-   */
-  void SetOsdpBusBaudrate(size_t localBaudrate = 0, bool highPriorityCmd = false)
-  {
-    size_t baudrate = localBaudrate ? localBaudrate : RootEntry::Instance()->Settings().OsdpBusBaudrate;
-
-    // If there is no this parameter in command line parameters
-    if (!localBaudrate && RootEntry::Instance()->Settings().DefaultOsdpBusBaudrate)
-    {
-      try
-      {
-        int configValue = -1;
-        std::string configKey = "baudrate-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
-        Redis::Client rcli;
-        rcli.SELECT(6);
-
-        rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
-          if (key == configKey)
-            configValue = std::stoi(val);
-          return configValue >= 0;
-        });
-
-        if (configValue >= 0)
-          baudrate = configValue;
-        else
-          rcli.HSET("osdp-config", configKey, std::to_string(baudrate));
-      }
-      catch (std::exception& e)
-      {
-        Message(ml::error, "Redis configuration error: %s\n", e.what());
-      }
-    }
-
-    const char* br = reinterpret_cast<const char*>(&baudrate);
-    Packet newPacket;
-    newPacket.Header().ADDR = Osdp::InternalProxyAddress;
-    newPacket.Header().CTRL.CRC = 1;
-    newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
-    newPacket += {0};
-    newPacket += {br[0], br[1], br[2], br[3]};
-    newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-
-    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-    Action action(newPacket);
-    action.HighPriority = highPriorityCmd;
-    Actions.List.push_back(action);
-
-    RootEntry::Instance()->UserData.CurrOsdpBusBaudrate = baudrate;
-  }
-
-  /** @brief OSDP bus timings configurator
-   */
-  void SetOsdpBusTimings()
-  {
-    size_t busTimeoutMs = RootEntry::Instance()->Settings().OsdpBusTimeoutMs;
-    {
-      // If there is no this parameter in command line parameters
-      if (RootEntry::Instance()->Settings().DefaultOsdpBusTimeoutMs)
-      {
-        try
-        {
-          int configValue = -1;
-          std::string configKey = "interval-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
-          Redis::Client rcli;
-          rcli.SELECT(6);
-
-          rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
-            if (key == configKey)
-              configValue = std::stoi(val);
-            return configValue >= 0;
-          });
-
-          if (configValue >= 0)
-            busTimeoutMs = configValue;
-          else
-            rcli.HSET("osdp-config", configKey, std::to_string(busTimeoutMs));
-        }
-        catch (std::exception& e)
-        {
-          Message(ml::error, "Redis configuration error: %s\n", e.what());
-        }
-      }
-    }
-    RootEntry::Instance()->SettingsSetOsdpBusTimeoutMs(busTimeoutMs);
-
-    size_t rwDelayTimeoutMs = RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs;
-    {
-      // If there is no this parameter in command line parameters
-      if (RootEntry::Instance()->Settings().DefaultOsdpRwDelayTimeoutMs)
-      {
-        try
-        {
-          int configValue = -1;
-          std::string configKey = "err-time-line" + std::to_string(RootEntry::Instance()->Settings().ChannelId);
-          Redis::Client rcli;
-          rcli.SELECT(6);
-
-          rcli.HGETALL("osdp-config", [&](const std::string& key, const std::string& val) {
-            if (key == configKey)
-              configValue = std::stoi(val);
-            return configValue >= 0;
-          });
-
-          if (configValue >= 0)
-            rwDelayTimeoutMs = configValue;
-          else
-            rcli.HSET("osdp-config", configKey, std::to_string(rwDelayTimeoutMs));
-        }
-        catch (std::exception& e)
-        {
-          Message(ml::error, "Redis configuration error: %s\n", e.what());
-        }
-      }
-    }
-    RootEntry::Instance()->SettingsSetOsdpRwDelayTimeoutMs(rwDelayTimeoutMs);
-  }
-
-  /** @brief OSDP device comm settings setter
-   */
-  void SetOsdpDeviceBaudrate(int addr, int baudrate, bool highPriorityCmd = false)
-  {
-    const char* br = reinterpret_cast<const char*>(&baudrate);
-    Packet newPacket;
-    newPacket.Header().ADDR = addr;
-    newPacket.Header().CTRL.CRC = 1;
-    newPacket += {static_cast<char>(CmdType::COMSET)};
-    newPacket += {static_cast<char>(addr)};
-    newPacket += {br[0], br[1], br[2], br[3]};
-    newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
-
-    std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-    Action action(newPacket);
-    action.HighPriority = highPriorityCmd;
-    Actions.List.push_back(action);
-  }
-
   /** @brief OSDP devices status checker
    */
   bool CheckOsdpDeviceStatus(int addr)
@@ -287,7 +145,7 @@ protected:
   }
   bool CheckOsdpProxyStatus()
   {
-    int addr = Osdp::InternalProxyAddress;
+    int addr = InternalProxyAddress;
     if (OsdpDeviceStatus.PollStatus[addr])
       return false;
 
@@ -364,7 +222,7 @@ protected:
         SendLinkStatusNotification(addr);
         CleanOsdpDeviceStatus(addr);
 
-        if (Osdp::InternalProxyAddress == addr)
+        if (InternalProxyAddress == addr)
         {
           Message(ml::error, "OSDP-proxy device is offline\n");
           exit(2);
@@ -505,13 +363,6 @@ protected:
     }
   }
 
-  struct
-  {
-    DeviceSearchEnumerator Enum;
-    size_t Delay;
-    bool FixBaudrate;
-  } DeviceSearch = {};
-
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
@@ -593,64 +444,7 @@ protected:
       try
       {
         std::string type = message["type"].asString();
-        if (type == "OSDP")
-        {
-          Message(ml::trace, "Get OSDP config command\n");
-
-          Redis::Client rcli;
-          rcli.SELECT(6);
-
-          std::string channelId = std::to_string(RootEntry::Instance()->Settings().ChannelId);
-          std::set<std::string> parameters = {"interval-line" + channelId, "err-time-line" + channelId,
-                                              "baudrate-line" + channelId};
-
-          for (auto it = message.begin(); it != message.end(); ++it)
-          {
-            if (parameters.end() != parameters.find(it.key().asString()))
-            {
-              rcli.HSET("osdp-config", it.key().asString(), std::to_string(it->asInt()));
-              Message(ml::info, "Set OSDP config: %s = %d\n", it.key().asString().c_str(), it->asInt());
-            }
-          }
-
-          SetOsdpBusTimings();
-          SetOsdpBusBaudrate();
-
-          Json::Value reply;
-          reply["req_id"] = message["req_id"];
-          reply["success"] = true;
-          const std::string replyString = reply.toStyledString();
-          if (replyString.size())
-          {
-            Message(ml::trace, "Send OSDP config reply: %s\n", replyString.c_str());
-            Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
-          }
-        }
-        else if (type == "OSDP-device")
-        {
-          int addr = GetDeviceAddressByString(message["address"].asString());
-          if (addr < 0 || addr == Osdp::InternalProxyAddress)
-          {
-            return;
-          }
-
-          Message(ml::trace, "Get OSDP-device config command\n");
-
-          SetOsdpBusBaudrate(message["curr-baudrate"].asInt(), true);
-          SetOsdpDeviceBaudrate(addr, message["new-baudrate"].asInt(), true);
-          SetOsdpBusBaudrate(0, true);
-
-          Json::Value reply;
-          reply["req_id"] = message["req_id"];
-          reply["success"] = true;
-          const std::string replyString = reply.toStyledString();
-          if (replyString.size())
-          {
-            Message(ml::trace, "Send OSDP-device config reply: %s\n", replyString.c_str());
-            Mqtt.publish(nullptr, ConfigReplyTopic.c_str(), replyString.size(), replyString.c_str(), 1 /*QoS*/);
-          }
-        }
-        else if (type == "RELOAD HAL DEVICE LIST")
+        if ((type == "RELOAD HAL DEVICE LIST") || (type == "RELOAD REDUNDANCY CONFIG"))
         {
           RootEntry::Instance()->UserData.ClearOsdpAppLayerCache = true;
 
@@ -722,17 +516,17 @@ public:
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidReply(packet))
+        const Packet& LastSentPacket = Actions.List.front().packet;
+        if (!IsValidReply(packet, LastSentPacket))
         {
           Message(ml::debug, "Last command execution failed\n");
-          const Packet& LastSendPacket = Actions.List.front().packet;
-          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
+          if (Actions.IncompleteCounter > LastSentPacket.CtrlPrms().Out.RetryCounter)
           {
             if (Actions.List.front().parser)
             {
               Actions.List.front().parser(packet);
             }
-            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
+            if (LastSentPacket.CtrlPrms().Out.RetryCounter)
             {
               Message(ml::debug, "Too many retries. Delete the command\n");
             }
@@ -778,19 +572,13 @@ public:
     case RepType::NAK:
     {
       if (Message(ml::info, "[%hhu] Command failed with status NAK: ", packet.Header().ADDR))
-        packet.print();
-    }
-    break;
-    case RepType::COM:
-    {
-      if (Message(ml::info, "[%hhu] PD Communications Configuration Report: ", packet.Header().ADDR))
-        packet.print();
-
-      if (packet.Header().ADDR == Osdp::InternalProxyAddress)
       {
-        auto* baudrate = reinterpret_cast<const size_t*>(&DATA[1]);
-        RootEntry::Instance()->UserData.CurrOsdpBusBaudrate = *baudrate;
-        Message(ml::info, "OSDP line baudrate is: %zu\n", RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
+        const std::string error = NakCodeToString(DATA[0]);
+        if (error.size())
+        {
+          Message(ml::info, mf::no_mark, "%02X - %s; ", DATA[0], error.c_str());
+        }
+        packet.print();
       }
     }
     break;
@@ -814,17 +602,13 @@ private:
 
 private:
   std::function<void(Packet&& dref)> ExternalParserCallback = nullptr;
-}; // namespace Osdp
+};
 
 //-------------------------------------------------------------------------------------------------
 class Writer : protected virtual Base
 {
 public:
-  Writer()
-  {
-    SetOsdpBusTimings();
-    SetOsdpBusBaudrate();
-  };
+  Writer() = default;
   virtual ~Writer() = default;
 
   void WriteData(Packet& packet)
@@ -838,7 +622,7 @@ public:
      */
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      if (Osdp::InternalProxyAddress == packet.Header().ADDR)
+      if (InternalProxyAddress == packet.Header().ADDR)
       {
         CheckOsdpProxyStatus();
       }
@@ -880,52 +664,14 @@ public:
     if (Actions.Paused)
       return ExternalWriterCallback(packet);
 
-    if (!DeviceSearch.Enum.Empty())
-    {
-      if (Actions.List.empty())
-      {
-        Action action(DeviceSearch.Enum.GetNextIdPacket());
-        if (action.packet)
-        {
-          auto baudrrate = DeviceSearch.Enum.GetCurrDevice().Baudrate;
-
-          if (baudrrate && (baudrrate != RootEntry::Instance()->UserData.CurrOsdpBusBaudrate))
-          {
-            Message(ml::info, "Change Baudrate\n");
-            DeviceSearch.FixBaudrate = true;
-            SetOsdpBusBaudrate(baudrrate);
-          }
-
-          // Send this packet with high priority if we have a changed baudrate
-          action.HighPriority = DeviceSearch.FixBaudrate;
-
-          std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-          Actions.List.push_back(action);
-          { // Send CAP request also
-            action.packet[0] = static_cast<char>(CmdType::CAP);
-            Actions.List.push_back(action);
-          }
-        }
-      }
-    }
-    else
-    {
-      if (DeviceSearch.FixBaudrate)
-      {
-        Message(ml::info, "Restore Baudrate\n");
-        DeviceSearch.FixBaudrate = false;
-        SetOsdpBusBaudrate();
-      }
-    }
-
     /* Send the own command or the incoming packet
      */
-    if (Actions.IncompleteCounter || Actions.HighPrioritySend() || PollReqWatcher.Check(packet.Header().ADDR, 2))
+    if (Actions.IncompleteCounter || PollReqWatcher.Check(packet.Header().ADDR, 2))
     {
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
-        Packet& outPacket = Actions.List.front().packet;
+        Packet outPacket = Actions.List.front().packet;
         if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();

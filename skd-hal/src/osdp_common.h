@@ -26,7 +26,7 @@ uint16_t CalculatePacketCrc16(const void* data, size_t size);
 
 int CheckPacketIntegrity(const void* data, size_t size);
 bool IsValidPacketHeader(const void* data);
-bool IsValidReply(const Packet& packet);
+bool IsValidReply(const Packet& response, const Packet& request = Packet());
 
 uint64_t GetTickCountMs();
 uint64_t GetTimestampMs();
@@ -35,11 +35,15 @@ std::string GetUuid();
 int GetDeviceAddressByString(const std::string& addr, std::string channel = "");
 std::string MakeDeviceAddressString(int addr);
 
+std::string NakCodeToString(int code);
+std::string MakeDump(const std::string& str);
+
 //-------------------------------------------------------------------------------------------------
 constexpr uint8_t PacketMarker = 0x53;
 constexpr size_t MinPacketSize = 7;
 constexpr size_t MaxPacketSize = 1440;
 constexpr uint8_t InternalProxyAddress = 0x7E;
+constexpr size_t InternalProxyChangeBaudrateTimeoutMs = 100;
 
 //-------------------------------------------------------------------------------------------------
 /** @brief OSDP commands code numbers
