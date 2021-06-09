@@ -122,7 +122,7 @@ client.on('message', async (_topic, message) => {
       }
 
       EventSender.sendEvent({
-        reason: EventSender.EVENT_TYPE_INTERNAL_MODIFY_DATA,
+        reason: EventSender.EVENT_TYPE_INTERNAL_MODIFY_TOKEN,
         object_type: AccessPointModel.TYPE,
         object_id: point.uuid,
         object_name: `ТП "${point.name}"`,
@@ -264,6 +264,8 @@ class AccessPointModel {
   get name() { return this.data_.name }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {string} */
+  get state() { return this.data_.state }
 
   /**
    * array of attached devices UUIDs
