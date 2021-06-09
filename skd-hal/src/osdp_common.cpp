@@ -111,13 +111,17 @@ bool IsValidPacketHeader(const void* data)
 }
 
 //-------------------------------------------------------------------------------------------------
-bool IsValidReply(const Packet& packet)
+bool IsValidReply(const Packet& response, const Packet& request)
 {
-  if (!packet)
+  if (!response)
     return false;
-  if (RepType::NAK == static_cast<RepType>(packet.REPLY()))
+  if (RepType::NAK == static_cast<RepType>(response.REPLY()))
     return false;
-  if (RepType::BUSY == static_cast<RepType>(packet.REPLY()))
+  if (RepType::BUSY == static_cast<RepType>(response.REPLY()))
+    return false;
+  if (request && response.Header().ADDR != request.Header().ADDR)
+    return false;
+  if (request && response.CtrlPrms().In.RequestCode != request.CMND())
     return false;
 
   return true;

@@ -69,7 +69,6 @@ protected:
     using ParserType = std::function<void(const Packet&)>;
     Packet packet;
     bool SkipTimeouts = false;
-    uint8_t ExpectedReply = 0;
 
     Action(Packet __packet)
       : packet(__packet)
@@ -121,7 +120,7 @@ protected:
 
     const char* br = reinterpret_cast<const char*>(&baudrate);
     Packet newPacket;
-    newPacket.Header().ADDR = Osdp::InternalProxyAddress;
+    newPacket.Header().ADDR = InternalProxyAddress;
     newPacket.Header().CTRL.CRC = 1;
     newPacket += {static_cast<unsigned char>(CmdType::COMSET)};
     newPacket += {0};
@@ -272,7 +271,7 @@ protected:
         else if (type == "OSDP-device")
         {
           int addr = GetDeviceAddressByString(message["address"].asString());
-          if (addr < 0 || addr == Osdp::InternalProxyAddress)
+          if (addr < 0 || addr == InternalProxyAddress)
           {
             return;
           }
@@ -337,8 +336,7 @@ public:
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
         const auto& lastAction = Actions.List.front();
-        if (!IsValidReply(packet) ||
-            (lastAction.ExpectedReply && packet && lastAction.ExpectedReply != static_cast<uint8_t>(packet.REPLY())))
+        if (!IsValidReply(packet, lastAction.packet))
         {
           Message(ml::debug, "Last command execution failed\n");
           if (Actions.IncompleteCounter > LastSendCommand.CtrlPrms().Out.RetryCounter ||
@@ -387,7 +385,7 @@ public:
       if (Message(ml::info, "[%hhu] PD Communications Configuration Report: ", packet.Header().ADDR))
         packet.print();
 
-      if (packet.Header().ADDR == Osdp::InternalProxyAddress)
+      if (packet.Header().ADDR == InternalProxyAddress)
       {
         auto* baudrate = reinterpret_cast<const size_t*>(&DATA[1]);
         RootEntry::Instance()->UserData.CurrOsdpBusBaudrate = *baudrate;
@@ -400,12 +398,15 @@ public:
     {
       if (LastSendCommand.CMND() == static_cast<unsigned char>(CmdType::ID))
       {
-        // Send CAP request also
-        Action action(LastSendCommand);
-        action.packet[0] = static_cast<char>(CmdType::CAP);
+        if (packet.Header().ADDR != InternalProxyAddress)
+        {
+          // Send CAP request also
+          Action action(LastSendCommand);
+          action.packet[0] = static_cast<char>(CmdType::CAP);
 
-        std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
-        Actions.List.push_back(action);
+          std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
+          Actions.List.push_back(action);
+        }
       }
     }
     break;
@@ -472,7 +473,6 @@ public:
           // The number of retries enough for the secure channel initialization
           action.packet.CtrlPrms().Out.RetryCounter = 4;
           action.SkipTimeouts = true;
-          action.ExpectedReply = static_cast<uint8_t>(RepType::PDID);
 
           std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
           Actions.List.push_back(action);

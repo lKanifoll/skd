@@ -145,7 +145,7 @@ protected:
   }
   bool CheckOsdpProxyStatus()
   {
-    int addr = Osdp::InternalProxyAddress;
+    int addr = InternalProxyAddress;
     if (OsdpDeviceStatus.PollStatus[addr])
       return false;
 
@@ -222,7 +222,7 @@ protected:
         SendLinkStatusNotification(addr);
         CleanOsdpDeviceStatus(addr);
 
-        if (Osdp::InternalProxyAddress == addr)
+        if (InternalProxyAddress == addr)
         {
           Message(ml::error, "OSDP-proxy device is offline\n");
           exit(2);
@@ -516,17 +516,17 @@ public:
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidReply(packet))
+        const Packet& LastSentPacket = Actions.List.front().packet;
+        if (!IsValidReply(packet, LastSentPacket))
         {
           Message(ml::debug, "Last command execution failed\n");
-          const Packet& LastSendPacket = Actions.List.front().packet;
-          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
+          if (Actions.IncompleteCounter > LastSentPacket.CtrlPrms().Out.RetryCounter)
           {
             if (Actions.List.front().parser)
             {
               Actions.List.front().parser(packet);
             }
-            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
+            if (LastSentPacket.CtrlPrms().Out.RetryCounter)
             {
               Message(ml::debug, "Too many retries. Delete the command\n");
             }
@@ -622,7 +622,7 @@ public:
      */
     if (packet.CMND() == static_cast<unsigned char>(CmdType::POLL))
     {
-      if (Osdp::InternalProxyAddress == packet.Header().ADDR)
+      if (InternalProxyAddress == packet.Header().ADDR)
       {
         CheckOsdpProxyStatus();
       }
@@ -671,7 +671,7 @@ public:
       std::lock_guard<std::recursive_mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
-        Packet& outPacket = Actions.List.front().packet;
+        Packet outPacket = Actions.List.front().packet;
         if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();
