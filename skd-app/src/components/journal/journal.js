@@ -312,7 +312,7 @@ export default class Journal {
   }
 
   onScroll() {
-    if (window.scrollY + window.innerHeight >= document.body.clientHeight) {
+    if (window.scrollY + window.innerHeight >= document.body.offsetHeight) {
       if (!this.searchDisabled_ && !this.export_ && this.searchCursor_) { this.searchForEvents() }
     }
   }
