@@ -22,9 +22,9 @@ namespace Type
 {
 struct Ctrl
 {
-  unsigned char SQN : 2;
-  unsigned char CRC : 1;
-  unsigned char SCB : 1;
+  uint8_t SQN : 2;
+  uint8_t CRC : 1;
+  uint8_t SCB : 1;
 };
 static_assert(sizeof(Ctrl) == 1, "Invalid Block Size");
 static_assert(std::is_trivially_copyable<Ctrl>::value, "Invalid object type");
@@ -34,8 +34,8 @@ static_assert(std::is_trivially_copyable<Ctrl>::value, "Invalid object type");
 #pragma pack(push, 1)
 struct PacketHeader
 {
-  unsigned char SOM;
-  unsigned char ADDR;
+  uint8_t SOM;
+  uint8_t ADDR;
   unsigned short LEN;
   Type::Ctrl CTRL;
 };
@@ -66,7 +66,7 @@ public:
     struct
     {
       /** @brief The request code for replies */
-      unsigned char RequestCode;
+      uint8_t RequestCode;
 
       /** @brief The packet from a concurrent master controller */
       bool FromConcurrentMaster;
@@ -201,13 +201,19 @@ public:
     return CtrlPrmsData;
   }
 
-  void print() const
+  void print(bool endl = true) const
   {
-    for (unsigned char x : *this)
+    for (uint8_t x : *this)
     {
       printf("%02X ", x);
     }
-    printf(" | ctrlprms(oof = %d, rc = %02X)\n", CtrlPrmsData.OutOfFlow, CtrlPrmsData.In.RequestCode);
+    printf(" | ctrlprms(oof = %d, rc = %02X)%s", CtrlPrmsData.OutOfFlow, CtrlPrmsData.In.RequestCode,
+           endl ? "\n" : " ");
+  }
+
+  const std::string& toString() const
+  {
+    return *this;
   }
 
   template <typename _T> auto lookup(_T __t) const -> decltype(__t(std::string::c_str(), std::string::size()))
@@ -217,7 +223,7 @@ public:
 
 private:
   ControlParameters CtrlPrmsData = {};
-  const size_t InitialReserve = 150;
+  const size_t InitialReserve = 1500;
 };
 
 class ProtectedPacket : public BasePacket
@@ -225,7 +231,7 @@ class ProtectedPacket : public BasePacket
 public:
   const_iterator begin() const
   {
-    return std::string::begin() + sizeof(_PacketHeader);
+    return std::string::begin() + ProtectedArea();
   }
 
   const_iterator end() const
@@ -233,50 +239,138 @@ public:
     return std::string::end();
   }
 
-  inline unsigned char& operator[](size_t idx)
+  inline uint8_t& operator[](size_t idx)
   {
-    unsigned char* value = reinterpret_cast<unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
+    uint8_t* value = reinterpret_cast<uint8_t*>(&std::string::operator[](idx + ProtectedArea()));
     return *value;
   }
 
-  inline const unsigned char& operator[](size_t idx) const
+  inline const uint8_t& operator[](size_t idx) const
   {
-    const unsigned char* value =
-        reinterpret_cast<const unsigned char*>(&std::string::operator[](idx + sizeof(_PacketHeader)));
+    const uint8_t* value = reinterpret_cast<const uint8_t*>(&std::string::operator[](idx + ProtectedArea()));
     return *value;
+  }
+
+protected:
+  size_t ProtectedArea() const
+  {
+    return sizeof(_PacketHeader);
   }
 };
 
 class NotEncryptedPacket : public ProtectedPacket
 {
 public:
-  inline unsigned char CMND() const
+  inline uint8_t CMND() const
   {
     return operator[](0);
   }
 
-  inline unsigned char REPLY() const
+  inline uint8_t REPLY() const
   {
     return operator[](0);
   }
 
-  inline unsigned char DATA(size_t idx) const
+  inline uint8_t DATA(size_t idx) const
   {
     return operator[](1 + idx);
   }
 
-  inline const unsigned char* DATA() const
+  inline const uint8_t* DATA() const
   {
     return &operator[](1);
   }
 
   inline size_t SizeofDATA() const
   {
-    return std::string::size() - sizeof(_PacketHeader) - 1;
+    return std::string::size() - ProtectedArea() - 1;
   }
 };
 
-using Packet = NotEncryptedPacket;
+class EncryptedPacket : public ProtectedPacket
+{
+public:
+  inline size_t SEC_BLK_LEN() const
+  {
+    if (!Header().CTRL.SCB)
+      return 0;
+
+    return operator[](0);
+  }
+
+  inline uint8_t SEC_BLK_TYPE() const
+  {
+    return SEC_BLK_LEN() ? operator[](1) : 0;
+  }
+
+  inline const uint8_t* SEC_BLK_DATA() const
+  {
+    return SEC_BLK_LEN() ? &operator[](2) : nullptr;
+  }
+
+  inline const size_t SizeofSEC_BLK_DATA() const
+  {
+    return SEC_BLK_LEN() >= 2 ? SEC_BLK_LEN() - 2 : 0;
+  }
+
+  inline uint8_t CMND() const
+  {
+    return operator[](SEC_BLK_LEN());
+  }
+
+  inline uint8_t REPLY() const
+  {
+    return operator[](SEC_BLK_LEN());
+  }
+
+  inline uint8_t DATA(size_t idx) const
+  {
+    return operator[](SEC_BLK_LEN() + 1 + idx);
+  }
+
+  inline const uint8_t* DATA() const
+  {
+    return &operator[](SEC_BLK_LEN() + 1);
+  }
+
+  inline size_t SizeofDATA() const
+  {
+    return std::string::size() - ProtectedArea() - SEC_BLK_LEN() - 1;
+  }
+
+  inline bool AddSecureBlock(const std::string& scb)
+  {
+    if (Header().CTRL.SCB)
+      return false;
+
+    static thread_local std::string temporary;
+    temporary.resize(std::string::size() + scb.size());
+
+    char* newData = const_cast<char*>(temporary.data());
+    char* oldData = const_cast<char*>(std::string::data());
+    memcpy(newData, oldData, ProtectedArea());
+    newData += ProtectedArea();
+    oldData += ProtectedArea();
+    memcpy(newData, scb.data(), scb.size());
+    newData += scb.size();
+    memcpy(newData, oldData, std::string::size() - ProtectedArea());
+    temporary.swap(*reinterpret_cast<std::string*>(this));
+
+    Header().CTRL.SCB = 1;
+    return true;
+  }
+
+  inline bool ClipDataTail(size_t size)
+  {
+    if (SizeofDATA() < size)
+      return false;
+
+    std::string::resize(std::string::size() - size);
+    return true;
+  }
+};
+
+using Packet = EncryptedPacket;
 
 //-------------------------------------------------------------------------------------------------
 } // namespace Osdp

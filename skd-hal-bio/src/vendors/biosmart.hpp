@@ -13,8 +13,10 @@
 
 #include "runtime/task_config.h"
 
+#include <bs4_cdefs.h>
+#include <bs5m_cdefs.h>
+#include <bsquasar_cdefs.h>
 #include <devicesdk.h>
-#include <proxe_cdefs.h>
 
 #include <cstring>
 #include <ctime>
@@ -495,6 +497,8 @@ protected:
 
   void BackgroundProcess();
 
+  virtual void InitSystemParameters(const HDevice& hdev) = 0;
+
 private:
   std::thread BackgroundThread;
   int BackgroundThreadRun = 0;
@@ -522,6 +526,12 @@ public:
   {
     return "BioSmart 5M";
   }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{BS5M_SYS_KEY_IDENT_TYPE, BS5M_SYS_KEY_IDENT_TYPE_CARD_OR_FINGER},
+                              {BS5M_SYS_KEY_WIEGAND_OUT_MODE, BS5M_SYS_KEY_WIEGAND_OUT_MODE_32}});
+  }
 };
 
 class _Quasar : public Terminal
@@ -542,6 +552,96 @@ public:
   virtual std::string DeviceTypeStr() override
   {
     return "BioSmart Quasar";
+  }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{BSQ_SYS_KEY_WIEGAND_OUT_MODE, BSQ_WIEGAND_OUT_MODE_W32},
+                              {BSQ_SYS_KEY_WIEGAND_OUT_TYPE, BSQ_WIEGAND_OUT_TYPE_CARD}});
+  }
+};
+
+class _4 : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  ~_4()
+  {
+    StopBackgroundThread();
+  }
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_4;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "BioSmart 4";
+  }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{BS4_SYS_KEY_IDENT_TYPE, BS4_SYS_KEY_IDENT_TYPE_TEMPL_OR_CARD},
+                              {BS4_SYS_KEY_WIEGAND_OUT_MODE, BS4_SYS_KEY_WIEGAND_OUT_MODE_32},
+                              {BS4_SYS_KEY_WIEGAND_OUT_DATATYPE, BS4_SYS_KEY_WIEGAND_OUT_DATATYPE_UID_CARDID}});
+  }
+};
+
+class _WTC2 : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  ~_WTC2()
+  {
+    StopBackgroundThread();
+  }
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_WTC2;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "BioSmart WTC2";
+  }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    /*hdev.SetSystemParamaters({{BS4_SYS_KEY_IDENT_TYPE, BS4_SYS_KEY_IDENT_TYPE_TEMPL_OR_CARD},
+                              {BS4_SYS_KEY_WIEGAND_OUT_MODE, BS4_SYS_KEY_WIEGAND_OUT_MODE_32},
+                              {BS4_SYS_KEY_WIEGAND_OUT_DATATYPE, BS4_SYS_KEY_WIEGAND_OUT_DATATYPE_UID_CARDID}});*/
+  }
+};
+
+class _PVWTC2 : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  ~_PVWTC2()
+  {
+    StopBackgroundThread();
+  }
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_PVWTC2;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "BioSmart PV-WTC";
+  }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    /*hdev.SetSystemParamaters({{BS4_SYS_KEY_IDENT_TYPE, BS4_SYS_KEY_IDENT_TYPE_TEMPL_OR_CARD},
+                              {BS4_SYS_KEY_WIEGAND_OUT_MODE, BS4_SYS_KEY_WIEGAND_OUT_MODE_32},
+                              {BS4_SYS_KEY_WIEGAND_OUT_DATATYPE, BS4_SYS_KEY_WIEGAND_OUT_DATATYPE_UID_CARDID}});*/
   }
 };
 

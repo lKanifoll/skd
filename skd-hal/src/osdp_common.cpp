@@ -11,6 +11,8 @@
 
 #include <chrono>
 #include <fstream>
+#include <iomanip>
+#include <sstream>
 
 #include <cstdio>
 
@@ -109,13 +111,17 @@ bool IsValidPacketHeader(const void* data)
 }
 
 //-------------------------------------------------------------------------------------------------
-bool IsValidReply(const Packet& packet)
+bool IsValidReply(const Packet& response, const Packet& request)
 {
-  if (!packet)
+  if (!response)
     return false;
-  if (RepType::NAK == static_cast<RepType>(packet.REPLY()))
+  if (RepType::NAK == static_cast<RepType>(response.REPLY()))
     return false;
-  if (RepType::BUSY == static_cast<RepType>(packet.REPLY()))
+  if (RepType::BUSY == static_cast<RepType>(response.REPLY()))
+    return false;
+  if (request && response.Header().ADDR != request.Header().ADDR)
+    return false;
+  if (request && response.CtrlPrms().In.RequestCode != request.CMND())
     return false;
 
   return true;
@@ -176,6 +182,48 @@ std::string MakeDeviceAddressString(int addr)
   if (addr == Osdp::InternalProxyAddress)
     return "/0";
   return "/" + std::to_string(RootEntry::Instance()->Settings().ChannelId) + "/" + std::to_string(addr);
+}
+
+//-------------------------------------------------------------------------------------------------
+std::string NakCodeToString(int code)
+{
+  switch (code)
+  {
+  case 0x00:
+    return "No error";
+  case 0x01:
+    return "Message check character(s) error (bad cksum/crc)";
+  case 0x02:
+    return "Command length error";
+  case 0x03:
+    return "Unknown Command Code – Command not implemented by PD";
+  case 0x04:
+    return "Unexpected sequence number detected in the header";
+  case 0x05:
+    return "This PD does not support the security block that was received";
+  case 0x06:
+    return "Encrypted communication is required to process this command";
+  case 0x07:
+    return "BIO_TYPE not supported";
+  case 0x08:
+    return "BIO_FORMAT not supported";
+  case 0x09:
+    return "Unable to process command record";
+  }
+  return "";
+}
+
+//-------------------------------------------------------------------------------------------------
+std::string MakeDump(const std::string& str)
+{
+  std::stringstream ss;
+  for (const auto& x : str)
+  {
+    ss << std::uppercase << std::setfill('0') << std::setw(2) << std::hex
+       << static_cast<int>(static_cast<unsigned char>(x));
+    ss << " ";
+  }
+  return ss.str();
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -12,6 +12,7 @@
 #include <string>
 
 //-------------------------------------------------------------------------------------------------
+std::string GetBCMSerialNumber();
 bool CheckLicense(const std::string& serial, const std::string& license, const std::string& signature);
 
 //-------------------------------------------------------------------------------------------------
