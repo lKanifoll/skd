@@ -1,4 +1,5 @@
 const path = require('path')
+const { v1: genUuid } = require('uuid')
 const BasicJobImpl = require(path.join(__dirname, './basic-job-impl'))
 const configurator = require(path.join(__dirname, '../configurator'))
 
@@ -32,7 +33,7 @@ class SetLicenceJob extends BasicJobImpl {
     }
 
     configurator.addHandler(this.handlerId_, handler)
-    configurator.upgradeLicence(this.handlerId_, this.options.licence)
+    configurator.upgradeLicence(this.handlerId_, this.options_.licence)
 
     this.progress_ = 10
   }

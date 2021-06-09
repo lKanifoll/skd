@@ -4,12 +4,11 @@ const path = require('path')
 const mqtt = require('mqtt')
 const { v1: genUuid } = require('uuid')
 const EventEmitter = require('events')
-const { emit } = require('process')
 const RemoteJobState = require(path.join(__dirname, './remote-job-state'))
 const SetLicenceJob = require(path.join(__dirname, './set-licence-job'))
 
-const CTL_TOPIC = `/${config.serial}${config.remote_jobs_ctl}`
-const EVENTS_TOPIC = `/${config.serial}${config.remote_jobs_exec}`
+const CTL_TOPIC = config.remote_jobs_ctl
+const EVENTS_TOPIC = config.remote_jobs_exec
 
 const log = intel.getLogger('REST.REMOTE_JOBS.CTL')
 const client = mqtt.connect(config.mqtt_server)
@@ -41,7 +40,7 @@ class RemoteJobsCtl extends EventEmitter {
 
     const remote = new RemoteJobState(type, request.req_id, controllers, options, timeoutSec)
     this.remoteJobs_.push(remote)
-    remote.on('complete', () => this.onRemoteComplete_)
+    remote.on('complete', this.onRemoteComplete_)
 
     client.publish(CTL_TOPIC, JSON.stringify(request), { qos: 2 })
 
@@ -85,7 +84,7 @@ class RemoteJobsCtl extends EventEmitter {
       case 'CANCEL': // Cancel remote job
         break
       case 'STATUS':
-        this.onRemoteStatusChanged()
+        this.onRemoteStatusChanged(event)
         break
       default: break
     }
@@ -101,8 +100,8 @@ class RemoteJobsCtl extends EventEmitter {
   onRemoteComplete(remote) {
     log.info(`Remote job ${remote.type} ${remote.id} complete`)
     this.remoteJobs_ = this.remoteJobs_.filter(item => item.id !== remote.id)
-    remote.off()
-    emit('jobFinished', job.id, job.complete_status)
+    remote.off('complete', this.onRemoteComplete_)
+    this.emit('jobFinished', remote.id, remote.complete_status)
   }
 
   sendStatusUpdate(job) {
@@ -152,7 +151,7 @@ client.on('message', (_topic, message) => {
     const event = JSON.parse(message)
     ctl.onMessage(event)
   } catch (err) {
-    log.error(`Error handling MQTT message ${message}`)
+    log.error(`Error handling MQTT message ${message}: ${err.message}`)
   }
 })
 

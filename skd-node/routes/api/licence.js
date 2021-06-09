@@ -24,11 +24,11 @@ router.post('/', upload.single('licence'), (req, res) => {
     return res.status(400).json({ success: false, message: 'Bad licence file format' })
   }
 
-  // const jobId = remoteJobsCtl.executeRemoteJob(remoteJobsCtl.SET_LICENCE_TYPE, { licence }, replicator.vpn_members, 10000)
+  // const jobId = remoteJobsCtl.executeRemoteJob(remoteJobsCtl.SET_LICENCE_TYPE, { licence }, replicator.vpn_members, 20000)
 
   // const finishHandler = (id, status) => {
   //   if (id !== jobId) { return }
-  //   remoteJobsCtl.off('jobFinished')
+  //   remoteJobsCtl.off('jobFinished', finishHandler)
   //   const controllers = Object.keys(status)
   //   if (controllers.every(ctl => status[ctl].status === 'COMPLETE')) {
   //     res.status(200).json({ success: true, message: 'OK' })
@@ -40,8 +40,6 @@ router.post('/', upload.single('licence'), (req, res) => {
   //       res.status(500).json({ success: true, message: 'Unknown error' })
   //     }
   //   }
-
-  //   remoteJobsCtl.off('jobFinished', finishHandler)
   // }
 
   // remoteJobsCtl.on('jobFinished', finishHandler)

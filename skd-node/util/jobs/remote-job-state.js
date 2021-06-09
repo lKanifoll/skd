@@ -4,7 +4,7 @@ const intel = require('intel')
 class RemoteJobState extends EventEmitter {
   constructor(type, id, controllers, options, timeoutSec) {
     super()
-    this.log_ = intel.getLogger(`REST.REMOTE_JOB.${id}`)
+    this.log_ = intel.getLogger(`REST.REMOTE_JOB.${type}`)
     this.type_ = type,
     this.id_ = id,
     this.controllers_ = controllers
@@ -33,10 +33,10 @@ class RemoteJobState extends EventEmitter {
     this.statuses_[event.controller] = { ...event.status, status_ts: Date.now() }
     this.progress_ = Math.floor(this.controllers_.reduce((acc, ctl) => acc += this.statuses_[ctl].progress, 0)/this.controllers_.length)
 
-    if (this.progress_ === 100 || controllers.every(ctl => controllers[ctl].status !== 'STARTED')) {
+    if (this.progress_ === 100 || this.controllers_.every(ctl => this.statuses_[ctl].status !== 'STARTED')) {
       this.status_ = 'COMPLETED'
       clearTimeout(this.timer_)
-      emit('complete', this)
+      this.emit('complete', this)
     }
   }
 
@@ -51,7 +51,7 @@ class RemoteJobState extends EventEmitter {
     }
 
     this.status_ = 'COMPLETED'
-    emit('complete', this)
+    this.emit('complete', this)
   }
 }
 
