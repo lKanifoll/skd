@@ -202,7 +202,7 @@ export default class StaffMassEditor extends StatusForm {
       const employeeUpdate = this.updateEmployeeByFormData(employee, this.formOptions.formData)
       if (employeeUpdate.result) {
         await employee.save()
-        this.log_.addSuccess(`Данные сотрудника [${employee.full_name}] сохранены`)
+        this.log_.countingSuccess()
       } else {
         employeeUpdate.errProp.forEach(err => this.log_.addError(`${employee.full_name} ${err.msg ? `Ошибка редактирования ${err.msg}` : 'Ошибка редактирования поля'} ${err.display_name}`))
       }
