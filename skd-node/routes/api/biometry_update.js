@@ -10,7 +10,7 @@ const client = mqtt.connect(config.mqtt_server)
 const cmdTopic = '/' + config.serial + config.biometry_update_cmd
 const eventsTopic = '/' + config.serial + config.biometry_update_events
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
-const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
+// const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
 
 let status = 'STOPPED'
 const devicesStats = {}
