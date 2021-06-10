@@ -10,6 +10,7 @@ const client = mqtt.connect(config.mqtt_server)
 const cmdTopic = '/' + config.serial + config.biometry_update_cmd
 const eventsTopic = '/' + config.serial + config.biometry_update_events
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
+const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
 
 let status = 'STOPPED'
 const devicesStats = {}
@@ -18,7 +19,8 @@ let timeoutTimer = null
 function stopUpdate(errorStatus) {
   status = 'STOPPED'
   sseEmitter.sendMessage('biometry_update', JSON.stringify({
-    status, devices: Object.keys(devicesStats).map(uuid => {
+    status,
+    devices: Object.keys(devicesStats).map(uuid => {
       const stat = devicesStats[uuid]
       stat.status = 'STOPPED'
       if (errorStatus) { stat.error_status = errorStatus }

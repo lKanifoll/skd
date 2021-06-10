@@ -81,8 +81,6 @@ class RemoteJobsCtl extends EventEmitter {
         log.info(`Got new remote job ${event.job_type} from controller ${event.master}`)
         this.startNewLocalJob(event.job_type, event.req_id, event.job_options)
         break
-      case 'CANCEL': // Cancel remote job
-        break
       case 'STATUS':
         this.onRemoteStatusChanged(event)
         break
@@ -95,6 +93,7 @@ class RemoteJobsCtl extends EventEmitter {
     if (!remote) { return }
 
     remote.onStatusUpdate(event)
+    this.emit('jobStatusChanged', remote.id, remote.complete_status)
   }
 
   onRemoteComplete(remote) {
