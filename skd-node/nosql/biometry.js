@@ -125,7 +125,82 @@ class BiometryModel extends BasicModelImpl {
     ]
   }
 
-  /** @type {String} */
+  /**
+   * Get devices with biometry readers
+   * @returns {Promise<string[]>} - biometry devices UUIDs list
+   */
+  static async getBiometryDevices() {
+    const ids = await this.readAllIds()
+    const mBioDevices = {}
+
+    let multi = db.multi()
+    ids.forEach(id => multi.hget(`${this.DB_NAMESPACE}${id}`, 'subdevice', (err, res) => {
+      if (!err && res) { mBioDevices[id] = res.split(':')[0] }
+    }))
+
+    await new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading biometry subdevices: ${err.message}`)) }
+        else { resolve() }
+      })
+    })
+
+    return mBioDevices
+  }
+
+  /**
+   * Get controllers with connected biometry readers
+   * @async
+   * @returns {Promise<string[]>} - controllers list
+   */
+  static async getBiometryControllers() {
+    const mBioDevices = await this.getBiometryDevices()
+    const devIds = Object.keys(mBioDevices).map(bio => mBioDevices[bio])
+    if (!devIds.length) { return [] }
+
+    const controllers = []
+    multi = db.multi()
+    multi.select(config.redis_config.db)
+    devIds.forEach(id => multi.hget(`device:${id}`, 'controller', (err, res) => { if (!err && res) { controllers.push(res) } }))
+    multi.select(config.redis_main.db)
+
+    await new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading devices controllers: ${err.message}`)) }
+        else { resolve() }
+      })
+    })
+
+    return controllers
+  }
+
+  /**
+   * Get biometry devices connected to specified controller
+   * @param {string} controller - controller to find bio on
+   * @returns {Promise<string[]>} - biometries list
+   */
+  static async getBiometriesByController(controller) {
+    const mBioDevices = await this.getBiometryDevices()
+
+    multi = db.multi()
+    multi.select(config.redis_config.db)
+    const bios = Object.keys(mBioDevices)
+    const ret = []
+    for (const bio of bios) {
+      const id = mBioDevices[bio]
+      multi.hget(`device:${id}`, 'controller', (err, res) => { if (!err && res) { if (res === controller) { ret.push(bio) } } })
+    }
+    multi.select(config.redis_main.db)
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading devices controllers: ${err.message}`)) }
+        else { resolve(ret) }
+      })
+    })
+  }
+
+  /** @type {string} */
   get audit_name() {
     return `Биометрия ${super.uuid}`;
   }

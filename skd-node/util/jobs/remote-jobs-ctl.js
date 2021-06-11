@@ -1,11 +1,19 @@
+/**
+ * Remote jobs control module
+ * @module util/jobs/remote-jobs-ctl
+ * @see RemoteJobCtl
+ * @see RemoteJobWatcher
+ * @see BiometryUpdateJob
+ */
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const mqtt = require('mqtt')
 const { v1: genUuid } = require('uuid')
 const EventEmitter = require('events')
-const RemoteJobState = require(path.join(__dirname, './remote-job-state'))
+const RemoteJobWatcher = require(path.join(__dirname, './remote-job-watcher'))
 const SetLicenceJob = require(path.join(__dirname, './set-licence-job'))
+const BiometryUpdateJob = require(path.join(__dirname, './biometry-update-job'))
 
 const CTL_TOPIC = config.remote_jobs_ctl
 const EVENTS_TOPIC = config.remote_jobs_exec
@@ -16,9 +24,24 @@ const client = mqtt.connect(config.mqtt_server)
 const JOB_TYPES = {}
 JOB_TYPES[SetLicenceJob.TYPE] = SetLicenceJob
 
+/**
+ * Singleton
+ * New job starts with executeRemoteJob method
+ * Generates events jobFinished and jobStatusChanged
+ * @class RemoteJobsCtl implements remote jobs control
+ * @alias RemoteJobCtl
+ * @extends EventEmitter
+ */
 class RemoteJobsCtl extends EventEmitter {
+  /** @type {string} */
   get SET_LICENCE_TYPE() { return SetLicenceJob.TYPE }
 
+  /** @type {string} */
+  get BIOMETRY_UPDATE_TYPE() { return BiometryUpdateJob.TYPE }
+
+  /**
+   * Create new instance of RemoteJobCtl
+   */
   constructor() {
     super()
     this.localJobs_ = []
@@ -28,7 +51,15 @@ class RemoteJobsCtl extends EventEmitter {
     this.onRemoteComplete_ = remote => this.onRemoteComplete(remote)
   }
 
-  executeRemoteJob(type, options, controllers, timeoutSec = 10000) {
+  /**
+   *
+   * @param {string}    type        - job type
+   * @param {object}    options     - job options
+   * @param {string[]}  controllers - controllers to execute job on
+   * @param {number}    timeoutSec  - job execution timeout in seconds
+   * @returns {string} remote job id
+   */
+  executeRemoteJob(type, options, controllers, timeoutSec = 10) {
     const request = {
       type: 'EXECUTE',
       req_id: genUuid(),
@@ -38,7 +69,7 @@ class RemoteJobsCtl extends EventEmitter {
       master: config.serial,
     }
 
-    const remote = new RemoteJobState(type, request.req_id, controllers, options, timeoutSec)
+    const remote = new RemoteJobWatcher(type, request.req_id, controllers, options, timeoutSec)
     this.remoteJobs_.push(remote)
     remote.on('complete', this.onRemoteComplete_)
 
@@ -113,6 +144,7 @@ class RemoteJobsCtl extends EventEmitter {
         stop_ts: job.stop_ts,
         status: job.status,
         error: job.error,
+        details: job.details
       },
       controller: config.serial,
     }
@@ -136,6 +168,7 @@ class RemoteJobsCtl extends EventEmitter {
   }
 }
 
+// Singleton
 const ctl = new RemoteJobsCtl()
 
 client.on('connect', () => {

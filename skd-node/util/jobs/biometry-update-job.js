@@ -7,6 +7,12 @@ const CMD_TOPIC = `/${config.serial}${config.biometry_update_cmd}`
 const EVENTS_TOPIC = `/${config.serial}${config.biometry}`
 
 class BiometryUpdateJob extends BasicJobImpl {
+  /** @type {string} */
+  static get TYPE() { 'BIOMETRY_UPDATE' }
+
+  /** @type {string} */
+  static get NAME() { return 'Обновление баз данных биометрических считывателей' }
+
   constructor(id, options) {
     super(id, options)
     this.devStatuses_ = {}
@@ -14,6 +20,8 @@ class BiometryUpdateJob extends BasicJobImpl {
 
     this.setupMqttClient()
   }
+
+  get details() { return this.devStatuses_ }
 
   setupMqttClient() {
     this.client_.on('connect', () => {
