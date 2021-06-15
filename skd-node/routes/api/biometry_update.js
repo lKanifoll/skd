@@ -63,7 +63,7 @@ function onUpdateJobFinished(id, completeStatus, progress) {
   log.info(`Remote job finished with progress ${progress}`)
 
   const ctls = Object.keys(completeStatus)
-  for (ctl of ctls) {
+  for (const ctl of ctls) {
     const stat = completeStatus[ctl]
     const devStats = stat.details
     devicesStats = { ...devicesStats, ...devStats }

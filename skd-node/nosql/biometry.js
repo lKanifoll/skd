@@ -133,7 +133,7 @@ class BiometryModel extends BasicModelImpl {
     const ids = await this.readAllIds()
     const mBioDevices = {}
 
-    let multi = db.multi()
+    const multi = db.multi()
     ids.forEach(id => multi.hget(`${this.DB_NAMESPACE}${id}`, 'subdevice', (err, res) => {
       if (!err && res) { mBioDevices[id] = res.split(':')[0] }
     }))
