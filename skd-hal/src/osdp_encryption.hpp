@@ -57,6 +57,8 @@ public:
   {
     if (!ExternalParserCallback)
       return;
+    if (!packet)
+      ExternalParserCallback(std::move(packet));
 
     if (ProcessPacket(packet))
     {
