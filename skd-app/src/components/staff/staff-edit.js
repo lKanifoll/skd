@@ -839,7 +839,7 @@ export default class Employee {
 
   createRadioButton(card) {
     const employee = this.employee_
-    const isSelected = card.code === employee.biometry_card_code && !!employee.biometry_card_code
+    const isSelected = !!employee.biometry_card_code && card.code === employee.biometry_card_code
 
     if (employee.biometry_models.length) {
       return m(`.btn.btn-outline-success.active-pulse${isSelected ? '.active' : ''}`, {
@@ -888,17 +888,27 @@ export default class Employee {
 
       m('.d-flex', [
         m('button.btn.btn-outline-primary.flex-fill', {
+          type: 'button',
           onclick: async () => {
             await this.setBiometryReadersInUse()
             this.biometry_.dialog.displayType = 'add'
+            m.redraw()
           }
         }, 'Добавить биометрию'),
         m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
-          onclick: () => { this.biometry_.dialog.displayType = 'delete' },
+          type: 'button',
+          onclick: () => {
+            this.biometry_.dialog.displayType = 'delete'
+            m.redraw()
+          },
           disabled
         }, 'Удалить биометрию'),
         m('button.btn.btn-outline-danger.flex-fill', {
-          onclick: () => { this.biometry_.dialog.displayType = 'deleteAll' },
+          type: 'button',
+          onclick: () => {
+            this.biometry_.dialog.displayType = 'deleteAll'
+            m.redraw()
+          },
           disabled
         }, 'Удалить все биометрии'),
       ])
