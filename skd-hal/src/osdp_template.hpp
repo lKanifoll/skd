@@ -39,7 +39,7 @@ public:
     if (!ExternalParserCallback)
       return;
 
-    ExternalParserCallback(std::move(packet));
+    return ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
