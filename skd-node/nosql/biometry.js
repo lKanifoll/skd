@@ -4,7 +4,7 @@
  * @see BiometryModel
  */
 
-const { redis_main } = require('config')
+const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
@@ -15,7 +15,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.BIOMETRY')
-const db = dbManager.createConnection(redis_main, log)
+const db = dbManager.createConnection(config.redis_main, log)
 
 replicator.on('biometryListUpdated', () => {
   configurator.sendRequest({ type: 'RELOAD HAL BIOMETRY LIST' })
@@ -159,7 +159,7 @@ class BiometryModel extends BasicModelImpl {
     if (!devIds.length) { return [] }
 
     const controllers = []
-    multi = db.multi()
+    const multi = db.multi()
     multi.select(config.redis_config.db)
     devIds.forEach(id => multi.hget(`device:${id}`, 'controller', (err, res) => { if (!err && res) { controllers.push(res) } }))
     multi.select(config.redis_main.db)
@@ -182,7 +182,7 @@ class BiometryModel extends BasicModelImpl {
   static async getBiometriesByController(controller) {
     const mBioDevices = await this.getBiometryDevices()
 
-    multi = db.multi()
+    const multi = db.multi()
     multi.select(config.redis_config.db)
     const bios = Object.keys(mBioDevices)
     const ret = []

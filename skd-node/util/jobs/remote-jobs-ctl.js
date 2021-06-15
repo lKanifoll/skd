@@ -3,7 +3,9 @@
  * @module util/jobs/remote-jobs-ctl
  * @see RemoteJobCtl
  * @see RemoteJobWatcher
+ * @see BasicJobImpl
  * @see BiometryUpdateJob
+ * @see SetLicenceJob
  */
 const config = require('config')
 const intel = require('intel')
@@ -23,6 +25,7 @@ const client = mqtt.connect(config.mqtt_server)
 
 const JOB_TYPES = {}
 JOB_TYPES[SetLicenceJob.TYPE] = SetLicenceJob
+JOB_TYPES[BiometryUpdateJob.TYPE] = BiometryUpdateJob
 
 /**
  * Singleton
@@ -46,13 +49,15 @@ class RemoteJobsCtl extends EventEmitter {
     super()
     this.localJobs_ = []
     this.remoteJobs_ = []
+
+    // Setup callbacks
     this.onStatusChanged_ = (status, job) => this.onLocalStatusChanged(status, job)
     this.onProgressChanged_ = (progress, job) => this.onLocalProgressChanged(progress, job)
     this.onRemoteComplete_ = remote => this.onRemoteComplete(remote)
   }
 
   /**
-   *
+   * Execute job on specified controllers
    * @param {string}    type        - job type
    * @param {object}    options     - job options
    * @param {string[]}  controllers - controllers to execute job on
@@ -78,15 +83,31 @@ class RemoteJobsCtl extends EventEmitter {
     return remote.id
   }
 
+  /**
+   * Get all actual remote jobs statuses
+   * @returns {object} job status
+   */
   getRemoteJobsStatus() {
-    return this.remoteJobs_.map(item => ({ status: item.status, progress: item.process }))
+    return this.remoteJobs_.map(item => ({ id: item.id, status: item.status, progress: item.process }))
   }
 
+  /**
+   * Get remote job status
+   * @param {string} id - job id
+   * @returns {object}
+   */
   getRemoteJobStatus(id) {
     const remote = this.remoteJobs_.find(item => item.id === id)
     return remote ? { status: remote.status, progress: remote.process } : null
   }
 
+  /**
+   * Start new job execution on local machine
+   * @private
+   * @param {string} type    - job type
+   * @param {string} id      - job id
+   * @param {object} options - job parameters
+   */
   startNewLocalJob(type, id, options) {
     const JobClass = JOB_TYPES[type]
     if (!JobClass) {
@@ -97,14 +118,20 @@ class RemoteJobsCtl extends EventEmitter {
     try {
       const job = new JobClass(id, options)
       job.on('statusChanged', this.onStatusChanged_)
+      job.on('progressChanged', this.onProgressChanged_)
       job.start()
-      log.info(`Started new job ${type}`)
+      log.info(`Started new job ${type} ${id}`)
       this.localJobs_.push(job)
     } catch (err) {
-      log.error(`Error starting job ${type}: ${err.message}`)
+      log.error(`Error starting job ${type} ${id}: ${err.message}`)
     }
   }
 
+  /**
+   * Handle control protocol message
+   * @private
+   * @param {object} event - remote jobs control event
+   */
   onMessage(event) {
     switch (event.type) {
       case 'EXECUTE': // Execute remote job
@@ -119,21 +146,37 @@ class RemoteJobsCtl extends EventEmitter {
     }
   }
 
+  /**
+   * Handle remote job status update
+   * @private
+   * @param {object} event - remote jobs status event
+   */
   onRemoteStatusChanged(event) {
     const remote = this.remoteJobs_.find(item => item.id === event.req_id)
     if (!remote) { return }
 
     remote.onStatusUpdate(event)
-    this.emit('jobStatusChanged', remote.id, remote.complete_status)
+    this.emit('jobStatusChanged', remote.id, remote.complete_status, remote.progress)
   }
 
+  /**
+   * Handle remote job completion
+   * @private
+   * @param {RemoteJobWatcher} remote - instance of remote job watcher
+   */
   onRemoteComplete(remote) {
     log.info(`Remote job ${remote.type} ${remote.id} complete`)
     this.remoteJobs_ = this.remoteJobs_.filter(item => item.id !== remote.id)
     remote.off('complete', this.onRemoteComplete_)
-    this.emit('jobFinished', remote.id, remote.complete_status)
+    remote.off('progressChanged', this.onProgressChanged_)
+    this.emit('jobFinished', remote.id, remote.complete_status, remote.progress)
   }
 
+  /**
+   * Send local job status udpate
+   * @private
+   * @param {BasicJobImpl} job - instance of one of local jobs
+   */
   sendStatusUpdate(job) {
     const event = {
       type: 'STATUS',
@@ -152,6 +195,12 @@ class RemoteJobsCtl extends EventEmitter {
     client.publish(EVENTS_TOPIC, JSON.stringify(event), { qos: 2 })
   }
 
+  /**
+   * Handle local job status update
+   * @private
+   * @param {string} status - local job status
+   * @param {BasicJobImpl} job - instance of local job which status changed
+   */
   onLocalStatusChanged(status, job) {
     log.debug(`Job ${job.type} status changed to: ${status}`)
     this.sendStatusUpdate(job)
@@ -162,6 +211,12 @@ class RemoteJobsCtl extends EventEmitter {
     }
   }
 
+  /**
+   * Handle local job progress changed
+   * @private
+   * @param {number} progress - local job progress
+   * @param {BasicJobImpl} job - instance of local job which progress changed
+   */
   onLocalProgressChanged(progress, job) {
     log.debug(`Job ${job.type} progress changed to: ${progress}`)
     this.sendStatusUpdate(job)
