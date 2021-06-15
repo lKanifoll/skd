@@ -1,6 +1,7 @@
 import m from 'mithril'
 import jquery from 'jquery'
 import listener from '../../services/sse-listener'
+import notification from '../../services/notification'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
@@ -47,6 +48,7 @@ export default class Employee {
       options: [this.emptyOption_],
       description: 'отсутствуют',
       sseData: '',
+      readersInUse: [],
       dialog: {
         displayType: 'none',
         showSpinner: false,
@@ -56,6 +58,7 @@ export default class Employee {
         readerModels: [],
         errors: [],
         status: '',
+        description: '',
         progress: 0,
         readersUpdateStatus: {}
       }
@@ -63,6 +66,10 @@ export default class Employee {
 
     this.saving_ = false
     this.operationSuccess_ = false
+  }
+
+  oninit() {
+    this.setBiometryReadersInUse()
   }
 
   oncreate() {
@@ -92,7 +99,8 @@ export default class Employee {
         })
     }
 
-    promise.then(() => DirectoryModel.loadAll())
+    promise.then(() => this.setBiometryReadersInUse())
+      .then(() => DirectoryModel.loadAll())
       .then(dirs => {
         this.dirs_ = dirs
         return StaffPropertyModel.loadAll()
@@ -156,9 +164,11 @@ export default class Employee {
     dialog.cardCode = ''
     dialog.readerUuid = ''
     dialog.status = ''
+    dialog.description = ''
     dialog.errors = []
     dialog.progress = 0
     dialog.showSpinner = false
+    dialog.showTimer = false
     dialog.readerModels = []
     dialog.readersUpdateStatus = {}
     biometry.models.forEach(model => { dialog.readersUpdateStatus[model.uuid] = { progress: 0, stage: '', status: '' } })
@@ -368,41 +378,13 @@ export default class Employee {
   handleNewBiometry(data) {
     // SSE
     const biometry = this.biometry_
-    const dialog = biometry.dialog
+    const parsedData = JSON.parse(data)
 
-    if (dialog.displayType !== 'add') { dialog.displayType = 'add' }
-    biometry.sseData = JSON.parse(data)
-
-    switch (biometry.sseData.status) {
-      case 'READER READY':
-        dialog.showSpinner = false
-        dialog.showTimer = true
-        dialog.status = 'Устройство готово к считыванию биометрии'
-        m.redraw()
-        break
-      case 'GOT BIOMETRY DATA':
-        dialog.status = 'Биометрия успешно считана!'
-        this.updateEmployee()
-          .then(() => {
-            dialog.showSpinner = false
-            dialog.showTimer = false
-          })
-          .catch(err => {
-            throw err
-          })
-        break
-      case 'ERROR':
-        dialog.showSpinner = false
-        dialog.showTimer = false
-        dialog.status = dialog.sseData.error
-          ? dialog.sseData.error
-          : 'Ой, что-то пошло не так =('
-        break
-      default:
-        dialog.status = 'Ой, что-то пошло не так =('
-        dialog.showSpinner = false
-        break
-    }
+    biometry.sseData = parsedData
+    this.setBiometryReadersInUse()
+      .then(() => {
+        this.setBiometryDialogStatus()
+      })
   }
 
   handleBiometryUpdate(data) {
@@ -451,6 +433,149 @@ export default class Employee {
 
       m.redraw()
     }
+  }
+
+  async setBiometryReadersInUse() {
+    const biometry = this.biometry_
+    return new Promise((res, rej) => {
+      StaffModel.getBiometryReadersInUse()
+        .then((readers) => {
+          biometry.readersInUse = readers
+          res()
+        })
+        .catch(err => { rej(err) })
+    })
+  }
+
+  setBiometryReaderInUseStatus() {
+    const biometry = this.biometry_
+    const dialog = biometry.dialog
+
+    dialog.showTimer = false
+    dialog.showSpinner = true
+    dialog.status = 'inProcess'
+    dialog.description = 'Считыватель используется, подождите'
+  }
+
+  clearDialogStatus() {
+    const biometry = this.biometry_
+    const dialog = biometry.dialog
+
+    dialog.showSpinner = false
+    dialog.showTimer = false
+    dialog.status = ''
+    dialog.description = ''
+  }
+
+  isReaderInUse(readerUuid) {
+    const biometry = this.biometry_
+    return biometry.readersInUse.some(reader => reader.biometry_uuid === readerUuid)
+  }
+
+  isReaderInUseForCurrentEmployee() {
+    const biometry = this.biometry_
+    return biometry.readersInUse.some(reader => reader.user_uuid === this.employee_.uuid)
+  }
+
+  checkReaderInUseStatus() {
+    const biometry = this.biometry_
+    const dialog = biometry.dialog
+
+    if (biometry.readersInUse.length && !dialog.showSpinner && !dialog.showTimer) {
+      const readerInUseForCurrentEmployee = biometry.readersInUse.find(reader => (
+        reader.user_uuid === this.employee_.uuid
+        && biometry.options.some(opt => opt.value === reader.biometry_uuid)
+      ))
+
+      if (this.isReaderInUse(dialog.readerUuid)) {
+        this.setBiometryReaderInUseStatus()
+      } else if (readerInUseForCurrentEmployee) {
+        dialog.readerUuid = readerInUseForCurrentEmployee.biometry_uuid
+        dialog.cardCode = readerInUseForCurrentEmployee.card_code
+        this.setBiometryReaderInUseStatus()
+      }
+    }
+  }
+
+  setBiometryDialogStatus() {
+    const biometry = this.biometry_
+    const dialog = biometry.dialog
+    const readerName = biometry.options.find(opt => opt.value === biometry.sseData.biometry_uuid)?.name
+    const isSseForCurrentEmployee = biometry.sseData.user_uuid === this.employee_.uuid
+
+    if (!isSseForCurrentEmployee) {
+      this.clearDialogStatus()
+      this.checkReaderInUseStatus()
+      m.redraw()
+      return
+    }
+
+    switch (biometry.sseData.status) {
+      case 'READER READY':
+        if (dialog.displayType === 'add') {
+          dialog.showSpinner = false
+          dialog.showTimer = true
+          dialog.status = 'ready'
+          dialog.description = 'Устройство готово к считыванию биометрии'
+        } else {
+          notification.addInfo({
+            header: 'Считывание биометрии',
+            body: `Считыватель ${readerName} готов к считыванию биометрии!`
+          })
+        }
+        break
+      case 'GOT BIOMETRY DATA':
+        this.updateEmployee()
+          .then(() => {
+            dialog.showSpinner = false
+            dialog.showTimer = false
+
+            if (dialog.displayType === 'add') {
+              dialog.status = 'finished'
+              dialog.description = 'Биометрия успешно считана!'
+            } else {
+              notification.addSuccess({
+                header: 'Биометрия успешно считана!',
+                body: `Считывателем ${readerName} успешно считана биометрия сотрудника ${this.employee_.full_name}`
+              })
+            }
+          })
+          .catch(err => {
+            throw err
+          })
+        break
+      case 'ERROR':
+        dialog.showSpinner = false
+        dialog.showTimer = false
+
+        if (dialog.displayType === 'add') {
+          dialog.status = 'error'
+          dialog.description = dialog.sseData.error
+            ? dialog.sseData.error
+            : 'Ой, что-то пошло не так =('
+        } else {
+          notification.addError({
+            header: 'Ошибка считывания биометрии!',
+            body: `${dialog.sseData.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
+          })
+        }
+        break
+      default:
+        dialog.showSpinner = false
+        dialog.showTimer = false
+
+        if (dialog.displayType === 'add') {
+          dialog.status = 'error'
+          dialog.description = 'Ой, что-то пошло не так =('
+        } else {
+          notification.addError({
+            header: 'Ошибка считывания биометрии!',
+            body: `Ой, что-то пошло не так =(\nСчитыватель ${readerName}`
+          })
+        }
+        break
+    }
+    m.redraw()
   }
 
   createPropInput(prop) {
@@ -714,7 +839,7 @@ export default class Employee {
 
   createRadioButton(card) {
     const employee = this.employee_
-    const isSelected = card.code === employee.biometry_card_code
+    const isSelected = card.code === employee.biometry_card_code && !!employee.biometry_card_code
 
     if (employee.biometry_models.length) {
       return m(`.btn.btn-outline-success.active-pulse${isSelected ? '.active' : ''}`, {
@@ -758,12 +883,16 @@ export default class Employee {
             dialog.status = 'opened'
             dialog.displayType = 'subdevicesUpdate'
           },
-          disabled
         }, m('i.fas.fa-upload')))
       ]),
 
       m('.d-flex', [
-        m('button.btn.btn-outline-primary.flex-fill', { onclick: () => { this.biometry_.dialog.displayType = 'add' } }, 'Добавить биометрию'),
+        m('button.btn.btn-outline-primary.flex-fill', {
+          onclick: async () => {
+            await this.setBiometryReadersInUse()
+            this.biometry_.dialog.displayType = 'add'
+          }
+        }, 'Добавить биометрию'),
         m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
           onclick: () => { this.biometry_.dialog.displayType = 'delete' },
           disabled
@@ -782,10 +911,12 @@ export default class Employee {
     const employee = this.employee_
 
     const confirmAdd = () => {
-      dialog.status = 'Ожидается ответ от считывателя...'
+      dialog.status = 'opened'
+      dialog.description = 'Ожидается ответ от считывателя...'
       dialog.showSpinner = true
 
       employee.createBiometry(dialog.readerUuid, dialog.cardCode)
+        .then(() => this.setBiometryReadersInUse())
         .then(() => { this.updateEmployee() })
         .catch(err => {
           throw err
@@ -798,6 +929,8 @@ export default class Employee {
 
     switch (dialog.displayType) {
       case 'add':
+        this.checkReaderInUseStatus()
+
         return m(CustomDialog, {
           header: 'Считывание биометрических данных',
           showConfirmBtn: false,
@@ -809,7 +942,8 @@ export default class Employee {
                 name: 'Биометрический считыватель',
                 model: dialog,
                 model_prop: 'readerUuid',
-                options: biometry.options
+                options: biometry.options,
+                disabled: this.isReaderInUseForCurrentEmployee()
               })
             ]),
             m('.mb-4', [
@@ -817,32 +951,35 @@ export default class Employee {
                 name: 'Карта сотрудника',
                 model: dialog,
                 model_prop: 'cardCode',
+                disabled: this.isReaderInUseForCurrentEmployee(),
                 options: [
                   this.emptyOption_,
                   ...this.myCards_.map(card => ({ name: card.code, value: card.code }))
                 ],
               })
             ]),
-            dialog.status
+            (dialog.status && (this.isReaderInUse(dialog.readerUuid) || biometry.sseData.biometry_uuid === dialog.readerUuid))
               ? m(
                 '.d-flex.align-items-center', { style: { height: '36px' } },
                 [
                   m('.text-md-center', { style: { width: '64px' } }, [
                     dialog.showSpinner ? m('.spinner-border.spinner-border-sm.mx-4') : null,
                     dialog.showTimer ? m(PieTimer, { seconds: 60 }) : null,
+                    dialog.status === 'finished' ? m('i.fas.fa-check-circle.text-success.fa-2x') : null,
+                    dialog.status === 'error' ? m('i.fas.fa-exclamation-triangle.text-danger.fa-2x') : null,
                   ]),
-                  m('', dialog.status)
+                  m('.font-weight-bold', dialog.description)
                 ]
               )
               : m('', { style: { height: '36px' } })
           ],
           footer: [
-            m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+            m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, dialog.status === 'finished' ? 'Ок' : 'Закрыть'),
             m(
               'button.btn.btn-outline-primary.ml-2',
               {
                 type: 'button',
-                disabled: !dialog.readerUuid || dialog.showSpinner,
+                disabled: !dialog.readerUuid || this.isReaderInUseForCurrentEmployee() || (!this.isReaderInUseForCurrentEmployee() && this.isReaderInUse(dialog.readerUuid)),
                 onclick: () => confirmAdd(),
               },
               'Включить режим считывания биометрии'

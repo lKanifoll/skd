@@ -141,7 +141,7 @@ router.get('/:uuid', (req, res) => {
  */
 router.get('/biometry/status', (req, res) => {
   res.status(200).json({
-    readers_in_use: Object.keys(blockMap)
+    readers_in_use: Object.keys(blockMap).map(key => blockMap[key]),
   })
 })
 
@@ -324,7 +324,8 @@ router.post('/biometry/', async (req, res) => {
   if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
 
   log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
-  blockMap[userBiometryMap[req_id] = biometry_uuid] = req_id
+  userBiometryMap[req_id] = biometry_uuid
+  blockMap[biometry_uuid] = { biometry_uuid, user_uuid, card_code }
 
   const biometry_model = await new Promise((resolve, reject) => { // biometry_model
     const db = dbManager.createConnection(config.redis_main, log)
@@ -530,7 +531,7 @@ router.delete('/:user_uuid/biometry', (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
 
   StaffBioModel.deleteById(user_uuid).then(() => {
-  res.status(200).json({ success: true, message: 'OK' })
+    res.status(200).json({ success: true, message: 'OK' })
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
   })
