@@ -200,6 +200,29 @@ class BiometryModel extends BasicModelImpl {
     })
   }
 
+  /**
+   * Filter devices that does not attached to any controller
+   * @param {string[]} devices - devices UUIDs list
+   * @returns {string[]} unserved devices list
+   */
+  static async filterUnServed(devices) {
+    const ret = []
+    const multi = db.multi()
+
+    devices.forEach(dev => {
+      db.hget(`${this.DB_NAMESPACE}${dev}`, 'subdevice', (err, res) => {
+        if (!err && !res) { ret.push(dev) }
+      })
+    })
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading biometry data from db: ${err}`)) }
+        else { resolve(ret) }
+      })
+    })
+  }
+
   /** @type {string} */
   get audit_name() {
     return `Биометрия ${super.uuid}`;

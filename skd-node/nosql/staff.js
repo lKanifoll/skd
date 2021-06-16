@@ -363,8 +363,8 @@ class StaffModel {
       delete this.data_.pin
       delete this.data_.banned
       delete this.data_.car_number
-      delete this.data_.biometry
     }
+    delete this.data_.biometry
 
     Object.keys(this.data_).forEach(key => {
       const prop = props[key]

@@ -103,11 +103,13 @@ router.post('/', async (_req, res) => {
     }
 
     const readers = await BiometryModel.readAllIds()
+    const unserved = await BiometryModel.filterUnServed(readers)
 
     log.info('Starting biometry devices data base update')
     status = 'STARTED'
     devicesStats = {}
     readers.forEach(reader => devicesStats[reader] = { status: 'STARTED', progress: 0 })
+    unserved.forEach(reader => devicesStats[reader] = { status: 'STOPPED', progress: 100 })
 
     jobId = remoteJobsCtl.executeRemoteJob(remoteJobsCtl.BIOMETRY_UPDATE_TYPE, {}, controllers, 20)
     remoteJobsCtl.on('jobFinished', onUpdateJobFinished)
