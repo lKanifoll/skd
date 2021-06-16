@@ -7,6 +7,7 @@
 @import '_list-group';
 @import '_widget';
 @import '_dropdown';
+@import '_card';
 
 .label-xxl {
   @include media((
@@ -777,6 +778,14 @@
   .custom-hover:hover {
     background-color: rgba(0,0,0,0.075);
   }
+}
+
+.title-post-security {
+  padding: 4px 15px;
+  background: #f7f7f7;
+  border: 1px solid #dfdfdf;
+  border-radius: 4px;
+  text-align: center;
 }
 
 // ===TEXT STYLE ===
