@@ -168,7 +168,6 @@ class RemoteJobsCtl extends EventEmitter {
     log.info(`Remote job ${remote.type} ${remote.id} complete`)
     this.remoteJobs_ = this.remoteJobs_.filter(item => item.id !== remote.id)
     remote.off('complete', this.onRemoteComplete_)
-    remote.off('progressChanged', this.onProgressChanged_)
     this.emit('jobFinished', remote.id, remote.complete_status, remote.progress)
   }
 
@@ -207,6 +206,7 @@ class RemoteJobsCtl extends EventEmitter {
 
     if (status !== 'STARTED') {
       job.off('statusChanged', this.onStatusChanged_)
+      job.off('progressChanged', this.onProgressChanged_)
       this.localJobs_ = this.localJobs_.filter(item => item.id !== job.id)
     }
   }

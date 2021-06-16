@@ -64,7 +64,7 @@ class RemoteJobWatcher extends EventEmitter {
 
     if (event.status.status === 'FAILED') { this.log_.warn(`Remote job ${this.type} ${this.id} failed on ${event.controller}`) }
 
-    if (this.progress_ === 100 || this.controllers_.every(ctl => this.statuses_[ctl].status !== 'STARTED')) {
+    if (this.controllers_.every(ctl => this.statuses_[ctl].status !== 'STARTED')) {
       this.progress_ = 100
       this.status_ = 'COMPLETED'
       clearInterval(this.timer_)

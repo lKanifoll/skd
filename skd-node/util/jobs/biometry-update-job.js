@@ -59,7 +59,7 @@ class BiometryUpdateJob extends BasicJobImpl {
           this.log_.error(`Error subscribing to events topic: ${err.message}`)
           this.fail('Ошибка продключения к шине данных')
         } else {
-          this.log_.info('Successfully connected to MQTT client')
+          this.log_.debug('Successfully connected to MQTT client')
         }
       })
     })
