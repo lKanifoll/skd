@@ -86,6 +86,7 @@ const modifiedEmployee = {
   cards: ['111111', '999999'],
   image_hash: '',
   biometry: {
+    card_code: '111111',
     models: []
   }
 }
