@@ -4,7 +4,7 @@
  * @see StaffBioModel
  */
 
-const { redis_main } = require('config')
+const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
@@ -14,7 +14,7 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 
 const log = intel.getLogger('REST.MODEL.STAFF_BIO')
-const db = dbManager.createConnection(redis_main, log)
+const db = dbManager.createConnection(config.redis_main, log)
 
 /**
  * @class StaffBioModel represents directory in database

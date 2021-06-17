@@ -198,7 +198,7 @@ class BasicModelImpl {
 
           if (replicate) {
             replicator.replicate(this.DELETE_SCRIPT, [id], [])
-            .catch(err => this.LOG.error(`Error replicating "${id}" with ${this.MODEL_DESCRIPTION}: ${err.message}`))
+              .catch(err => this.LOG.error(`Error replicating "${id}" with ${this.MODEL_DESCRIPTION}: ${err.message}`))
           }
           resolve()
         })
