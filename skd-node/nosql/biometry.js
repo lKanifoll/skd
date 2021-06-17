@@ -30,13 +30,13 @@ class BiometryModel extends BasicModelImpl {
   /**
    * @typedef BiometryModel.Params
    * @type {Object}
-   * @property {String} uuid
-   * @property {String} serial
-   * @property {String} name
-   * @property {String} model
-   * @property {String} ip
-   * @property {String} identification_method
-   * @property {String} subdevice - device_UUID:subdevAddr
+   * @property {String} uuid                   - device UUID
+   * @property {String} serial                 - serial number
+   * @property {String} name                   - user defined device name
+   * @property {String} model                  - device model
+   * @property {String} ip                     - device ip address
+   * @property {String} identification_method  - method to identify user
+   * @property {String} subdevice              - device_UUID:subdevAddr
    */
 
   /**
@@ -224,9 +224,11 @@ class BiometryModel extends BasicModelImpl {
   }
 
   /** @type {string} */
-  get audit_name() {
-    return `Биометрия ${super.uuid}`;
-  }
+  get name() { return this.data_.name }
+  /** @type {string} */
+  get model() { return this.data_.model }
+  /** @type {string} */
+  get audit_name() { return `Биометрическое устройство "${this.name}"` }
 
   /**
    * Create new model record in db.
@@ -304,6 +306,28 @@ class BiometryModel extends BasicModelImpl {
       } else {
         reject(new Error(`${this.constructor.MODEL_DESCRIPTION} sha1 was not found`))
       }
+    })
+  }
+
+  /**
+   * Read device controller
+   * @returns {Promise<string|null>} - bio device controller
+   */
+  getController() {
+    const devId = this.data_.subdevice.split(':')[0]
+    if (!devId) { return Promise.resolve(null) }
+
+    let controller = null
+    const multi = db.multi()
+    multi.select(config.redis_config.db)
+    multi.hget(`device:${devId}`, 'controller', (err, res) => { if (!err && res) { controller = res } })
+    multi.select(config.redis_main.db)
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading bio device ${this.uuid} controllers: ${err.message}`)) }
+        else { resolve(controller) }
+      })
     })
   }
 }

@@ -133,29 +133,33 @@ class StaffBioModel extends BasicModelImpl {
   }
 
   /**
-   *
-   * @param {string} user_uuid
-   * @param {string} biometry_model
+   * Delete biometry data for specified biometry device model
+   * @param {string} user_uuid      - user UUID
+   * @param {string} biometry_model - biometry model
+   * @returns {Promise}
    */
-  static async deleteSpecifyBio(user_uuid, biometry_model) {
+  static async deleteBioDataByModel(user_uuid, biometry_model) {
     const model = await StaffBioModel.findById(user_uuid)
     if (model && model.data_) {
-      delete model.data_[biometry_model]
-      await model.update(model.json())
+      const data = { ...model.json() }
+      delete data[biometry_model]
+      await model.readRevision()
+      await model.update(data)
     } else {
       throw new RequestError(400, 'Bad user_uuid')
     }
   }
 
   /**
-   *
-   * @param {string} user_uuid
-   * @param {string} card_code
+   * Set user biometry card
+   * @param {string} user_uuid - user uuid
+   * @param {string} card_code - card code
+   * @returns {Promise}
    */
-  static async addCardCode(user_uuid, card_code) {
+  static async setCardCode(user_uuid, card_code) {
     let model = await StaffBioModel.findById(user_uuid)
     if (!model) {
-      model = new StaffBioModel( { uuid: user_uuid } )
+      model = new StaffBioModel( { uuid: user_uuid, card_code } )
       await model.create()
     }
 
@@ -164,33 +168,39 @@ class StaffBioModel extends BasicModelImpl {
       throw new RequestError(400, 'Bad user_uuid')
     }
 
-    const staffCards = staff.token_.data_.cards
-    if (staffCards && staffCards.length > 0 && staffCards.indexOf(card_code) !== -1) {
-      model.data_.card_code = card_code
-      await model.update(model.json())
+    const staffCards = staff.cards
+    if (staffCards.length > 0 && staffCards.indexOf(card_code) !== -1) {
+      const data = { ...model.json() }
+      data.card_code = card_code
+      await model.readRevision()
+      await model.update(data)
     } else {
       throw new RequestError(400, 'Card does not belong to this user')
     }
   }
 
   /**
-   *
-   * @param {string} user_uuid
+   * Delete card from biometry
+   * @param {string} user_uuid - user UUID
+   * @returns {Promise} empty promise
    */
   static async deleteCardCode(user_uuid) {
     const model = await StaffBioModel.findById(user_uuid)
-    if (model && model.data_) {
-      delete model.data_.card_code
-      await model.update(model.json())
+    if (model) {
+      const data = { ...model.json() }
+      delete data.card_code
+      await model.readRevision()
+      await model.update(data)
     } else {
       throw new RequestError(400, 'Bad user_uuid')
     }
   }
 
-  /** @type {String} */
-  get audit_name() {
-    return `Биометрия сотрудника ${this.uuid}`
-  }
+  /** @type {string} */
+  get audit_name() { return `Биометрия сотрудника ${this.uuid}` }
+
+  /** @type {string} @param {string} value */
+  set card_code(value) { this.data_.card_code = value }
 }
 
 module.exports = StaffBioModel

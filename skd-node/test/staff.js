@@ -175,11 +175,11 @@ describe('staff', () => {
     chai.request(server).post('/api/v1/staff/biometry').send(testGetBiometry).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
-      res.should.have.status(200)
+      res.should.have.status(400)
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('success')
-      res.body.success.should.equal(true)
+      res.body.success.should.equal(false)
       done()
     })
   })

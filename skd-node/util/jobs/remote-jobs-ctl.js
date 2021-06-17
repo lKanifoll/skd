@@ -16,6 +16,7 @@ const EventEmitter = require('events')
 const RemoteJobWatcher = require(path.join(__dirname, './remote-job-watcher'))
 const SetLicenceJob = require(path.join(__dirname, './set-licence-job'))
 const BiometryUpdateJob = require(path.join(__dirname, './biometry-update-job'))
+const GetConvolutionJob = require(path.join(__dirname, './get-convolution-job'))
 
 const CTL_TOPIC = config.remote_jobs_ctl
 const EVENTS_TOPIC = config.remote_jobs_exec
@@ -26,6 +27,7 @@ const client = mqtt.connect(config.mqtt_server)
 const JOB_TYPES = {}
 JOB_TYPES[SetLicenceJob.TYPE] = SetLicenceJob
 JOB_TYPES[BiometryUpdateJob.TYPE] = BiometryUpdateJob
+JOB_TYPES[GetConvolutionJob.TYPE] = GetConvolutionJob
 
 /**
  * Singleton
@@ -41,6 +43,9 @@ class RemoteJobsCtl extends EventEmitter {
 
   /** @type {string} */
   get BIOMETRY_UPDATE_TYPE() { return BiometryUpdateJob.TYPE }
+
+  /** @type {string} */
+  get GET_CONVOLUTION_TYPE() { return GetConvolutionJob.TYPE }
 
   /**
    * Create new instance of RemoteJobCtl
@@ -64,7 +69,7 @@ class RemoteJobsCtl extends EventEmitter {
    * @param {number}    timeoutSec  - job execution timeout in seconds
    * @returns {string} remote job id
    */
-  executeRemoteJob(type, options, controllers, timeoutSec = 10) {
+  executeRemoteJob(type, options, controllers, timeoutSec = 15) {
     const request = {
       type: 'EXECUTE',
       req_id: genUuid(),

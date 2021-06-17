@@ -233,6 +233,23 @@ class BasicModelImpl {
   set uuid(value) { this.data_.uuid = value }
 
   /**
+   * Read model revision id from db
+   * @return {Promise<number>}      promise with revision id
+   */
+  readRevision() {
+    return new Promise((resolve, reject) => {
+      this.constructor.DB.hget(this.constructor.DB_NAMESPACE + this.uuid, 'rev_id', (err, res) => {
+        if (err) { return reject(new Error(`Error reading revision id: ${err}`)) }
+        if (res === null) { return resolve(0) }
+        let revision = Number.parseInt(res, 10)
+        if (Number.isNaN(revision)) { revision = 0 }
+        this.data_.rev_id = revision
+        resolve()
+      })
+    })
+  }
+
+  /**
    * Set model replication revision
    * @param {number|string} revision - model revision
    * @returns {Promise} empty promise on success
@@ -241,6 +258,7 @@ class BasicModelImpl {
     return new Promise((resolve, reject) => {
       this.constructor.DB.hset(this.constructor.DB_NAMESPACE + this.id, 'rev_id', revision, err => {
         if (err) { return reject(new Error(`Error setting revision to ${this.constructor.MODEL_DESCRIPTION} ${this.id}: ${err.message}`)) }
+        this.rev_id = revision
         resolve()
       })
     })
