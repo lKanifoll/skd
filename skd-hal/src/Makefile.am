@@ -13,15 +13,19 @@ skd_hal_SOURCES = \
   runtime/locale.hpp \
   serial_port.hpp \
   osdp_link.hpp \
+  osdp_encryption.hpp \
   osdp_transport.hpp \
   osdp_io_statistics.hpp \
   osdp_command.hpp \
   osdp_application.hpp \
   osdp_service.hpp \
   osdp_mkd_redundancy.hpp \
+  osdp_secure_session.hpp \
   osdp_poll.hpp \
+  osdp_management.hpp \
   osdp_template.hpp \
   osdp_common.cpp osdp_common.h \
+  osdp_crypto.cpp osdp_crypto.h \
   osdp_packet.hpp \
   mqtt_client.hpp \
   redis_client.hpp \

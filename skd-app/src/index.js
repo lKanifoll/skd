@@ -19,6 +19,7 @@ import StaffView from './views/staff'
 import EmployeeView from './views/employee'
 import AccessPointsView from './views/access-points'
 import JournalView from './views/journal'
+import SecurityView from './views/security-post'
 import SchedulesView from './views/schedules'
 import SchedulesCreateView from './views/schedules-create'
 import ScheduleView from './views/schedule'
@@ -41,6 +42,7 @@ m.route(document.body, '/', {
   '/employee/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
   '/journal': JournalView,
+  '/security_post': SecurityView,
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
   '/schedules/:uuid': ScheduleView,

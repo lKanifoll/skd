@@ -122,14 +122,14 @@ public:
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidReply(packet))
+        const Packet& LastSentPacket = Actions.List.front();
+        if (!IsValidReply(packet, LastSentPacket))
         {
           Message(ml::info, "Last command execution failed\n");
-          const Packet& LastSendPacket = Actions.List.front();
-          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
+          if (Actions.IncompleteCounter > LastSentPacket.CtrlPrms().Out.RetryCounter)
           {
-            int address = LastSendPacket.Header().ADDR;
-            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
+            int address = LastSentPacket.Header().ADDR;
+            if (LastSentPacket.CtrlPrms().Out.RetryCounter)
             {
               Message(ml::info, "Too many retries. Delete the command for device %d\n", address);
             }
@@ -373,7 +373,7 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      if (Osdp::InternalProxyAddress != packet.Header().ADDR)
+      if (InternalProxyAddress != packet.Header().ADDR)
       {
         const std::string subdev = "/tamper";
         if (0 == DATA[0])
@@ -634,7 +634,7 @@ public:
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
-        Packet& outPacket = Actions.List.front();
+        Packet outPacket = Actions.List.front();
         if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();

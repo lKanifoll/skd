@@ -31,6 +31,7 @@ const EVENT_TYPE_DELETE = 'DELETE'
 const EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED = 'EXECUTE_TOKEN_ACCEPTED'
 const EVENT_TYPE_EXECUTE_TOKEN_REJECTED = 'EXECUTE_TOKEN_REJECTED'
 const EVENT_TYPE_INTERNAL_MODIFY_DATA = 'INTERNAL_MODIFY_DATA'
+const EVENT_TYPE_INTERNAL_MODIFY_TOKEN = 'INTERNAL_MODIFY_TOKEN'
 
 /**
  * @class EventSender represents event sending utility for MQTT system bus
@@ -84,6 +85,11 @@ class EventSender {
    * @type {string}
    */
   static get EVENT_TYPE_INTERNAL_MODIFY_DATA() { return EVENT_TYPE_INTERNAL_MODIFY_DATA }
+  /**
+   * @readonly
+   * @type {string}
+   */
+  static get EVENT_TYPE_INTERNAL_MODIFY_TOKEN() { return EVENT_TYPE_INTERNAL_MODIFY_TOKEN }
 
   /**
    * Write event to MQTT bus
@@ -102,6 +108,7 @@ class EventSender {
         params.type = 'DATA'
         break
       case EVENT_TYPE_MODIFY_TOKEN:
+      case EVENT_TYPE_INTERNAL_MODIFY_TOKEN:
         params.type = 'ACCESS'
         break
       case EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED:

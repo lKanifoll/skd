@@ -191,7 +191,7 @@ void Terminal::BackgroundProcess()
         }
       }*/
 
-      // hdev.SetSystemParamaters({{PROXE_SYS_KEY_IDENT_MODE, 0}});
+      InitSystemParameters(hdev);
 
       Message(ml::info, "Configuration is complete [%s]\n", Uuid.c_str());
 

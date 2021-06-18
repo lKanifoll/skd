@@ -34,6 +34,7 @@ class AuditEventModel extends EventModel
       { reason: 'MODIFY_DATA', type: 'DATA', description: 'Данные объекта изменены пользователем' },
       { reason: 'MODIFY_TOKEN', type: 'ACCESS', description: 'Права доступа объекта изменены пользователем' },
       { reason: 'INTERNAL_MODDIFY_DATA', type: 'DATA', description: 'Данные объекта изменены системой' },
+      { reason: 'INTERNAL_MODIFY_TOKEN', type: 'ACCESS', description: 'Права доступа объекта изменены системой' },
       { reason: 'EXECUTE_TOKEN_ACCEPTED', type: 'EXECUTE_TOKEN', description: 'Пользователь успешно вошёл в систему' },
       { reason: 'EXECUTE_TOKEN_REJECTED', type: 'EXECUTE_TOKEN', description: 'Неудачная попытка входа в систему' },
     ]
