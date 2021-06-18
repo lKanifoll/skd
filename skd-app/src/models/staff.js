@@ -154,6 +154,21 @@ class StaffModel {
   }
 
   /**
+   * get readers in use array
+   */
+  static getBiometryReadersInUse() {
+    return new Promise((resolve, reject) => m.request({
+      method: 'GET',
+      url: '/api/v1/staff/biometry/status',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(res => {
+      resolve(res.readers_in_use)
+    })
+      .catch(err => reject(err)))
+  }
+
+  /**
    * Constructs new employee from server data
    * @param {object} data - employee description
    */
@@ -170,7 +185,10 @@ class StaffModel {
       access_point: '',
       cards: [],
       pin: '',
-      biometry: {}
+      biometry: {
+        card_code: '',
+        models: []
+      }
     }
 
     this.data_.surname = capFirst(this.data_.surname)
@@ -227,7 +245,7 @@ class StaffModel {
   get biometry() { return this.data_.biometry }
 
   /** @type {string} */
-  get biometry_card_code() { return this.data_.biometry.card_code || '' }
+  get biometry_card_code() { return this.data_.biometry.card_code }
 
   /** @type {array} */
   get biometry_models() { return this.data_.biometry.models || [] }
@@ -275,7 +293,7 @@ class StaffModel {
   set biometry_card_code(value) { this.data_.biometry.card_code = value }
 
   /** @type {array} */
-  set biometry_models(value) { this.data_.biometry.models = [] }
+  set biometry_models(value) { this.data_.biometry.models = [value] }
 
   /**
    * Get staff property (one of properties defined by user)

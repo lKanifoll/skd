@@ -139,7 +139,7 @@ router.get('/:uuid', (req, res) => {
  */
 router.get('/biometry/status', (req, res) => {
   res.status(200).json({
-    readers_in_use: Object.keys(blockMap)
+    readers_in_use: Object.keys(blockMap).map(key => blockMap[key]),
   })
 })
 
