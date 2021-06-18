@@ -279,7 +279,7 @@ router.post('/biometry/', async (req, res) => {
         }))
       } else {
         log.info(`Failed to get biometry convolution for ${userId}`)
-        Notifier.notify(Notifier.WARN, `Не удалось получить Биометрическую информацию пользователя ${user.full_name}`, Notifier.SERVICE, 'REST API сервис')
+        Notifier.notify(Notifier.WARN, `Не удалось получить биометрическую информацию пользователя ${user.full_name}`, Notifier.SERVICE, 'REST API сервис')
 
         sseEmitter.sendMessage('staff_biometry', JSON.stringify({
           user_uuid: userId,
