@@ -66,7 +66,7 @@ class OsdpLinesBackupModel {
     multi.hgetall(this.DB_KEY, (err, res) => {
       if (err) { log.error(`Error reading main hash from db: ${err}`) }
       else {
-        mainHash = res || {}
+        mainHash = res || { rev_id: 0 }
       }
     })
 
@@ -93,9 +93,6 @@ class OsdpLinesBackupModel {
   constructor(data) {
     this.data_ = data
   }
-
-  /** @type {number|string} */
-  get rev_id() { return this.data_.rev_id }
 
   async update(data) {
     const sha = LuaReader.getScriptSha('osdp-lines-backup/update.lua')
