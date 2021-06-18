@@ -171,7 +171,6 @@ export default class StaffMassEditor extends StatusForm {
         for (const empl of res.staff) {
           await this.saveStaff(empl)
         }
-        await this.saveStaff(res.staff)
         options.cursor = res.cursor
       } while (res.cursor)
     } catch (err) {
@@ -185,7 +184,6 @@ export default class StaffMassEditor extends StatusForm {
       try {
         const staff = await StaffModel.loadPage(page)
         if (!staff.length) { return }
-        await this.saveStaff(staff)
         for (const empl of staff) {
           await this.saveStaff(empl)
         }
@@ -366,7 +364,8 @@ export default class StaffMassEditor extends StatusForm {
               m(TableExporter, {
                 name: 'Экспорт ошибок',
                 rows: this.exceptionRows_,
-                keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+                // keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
+                keys: ['full_name'],
                 format: this.format_,
                 delimiter: this.delimiter_,
                 fileName: 'cards_error_export_'
