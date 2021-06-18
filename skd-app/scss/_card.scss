@@ -106,25 +106,47 @@
 
     background: #f7f7f7;
   }
-  .card-footer-success {
+  .card-footer-default {
+    color: #c1c3c3;
+  }
+  .card-footer-success, .text-success {
     color: #28a745;
     background: #d4edda;
   }
-  .card-footer-danger {
+  .card-footer-danger, .text-danger {
     color: #721c24;
     background: #f8d7da;
   }
-  .card-footer-warning {
+  .card-footer-warning, .text-warning {
     color: #856404;
     background: #fff3cd;
   }
-  .card-footer-info {
+  .card-footer-info, .text-info {
     color: #0c5460;
     background: #d1ecf1;
   }
 }
 
 .card-security-big {
+  .img-block {
+    &.noImg {
+      display: flex;
+      align-items: center;
+      height: 455.98px;
+      margin: 0 5px;
+      background: #C1C3C3;
+      color: #FFFFFF;
+
+      &>* {
+        display: block;
+        flex-basis: 100%;
+        font-size: 24px;
+        line-height: 28px;
+        text-align: center;
+      }
+    }
+  }
+
   .persone-name {
     font-size: 21px;
     text-align: center;
