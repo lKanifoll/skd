@@ -32,6 +32,8 @@ export default class SecurityPost {
 
     this.last_uuid_ = null
     this.last_employee_ = new StaffModel()
+
+    this.erroreMessage_ = ''
     this.demo_persone_ = null
     this.demo_image_ = null
 
@@ -115,7 +117,6 @@ export default class SecurityPost {
         }
       },
       on_input_cb_2: value => {
-        console.log(value)
         this[prop.filterName] = value
       },
       accept_new_values: true
@@ -133,7 +134,7 @@ export default class SecurityPost {
       }).then(image => {
         employee_event.image_data = image.image_data
       }).catch(err => {
-        console.log(err)
+        this.erroreMessage_ = err
       })
 
     return employee_event
@@ -147,12 +148,7 @@ export default class SecurityPost {
       this.status_.error = `Ошибка при обработке события: ${err.message}`
       return
     }
-    console.log(event.access_point_uuid)
-    if (this.accessPointFilter[0] && this.accessPointFilter[0].value === event.access_point_uuid) {
-      console.log(this.accessPointFilter[0].val === event.access_point_uuid)
-    }
     if (this.accessPointFilter[0] && this.accessPointFilter[0].val === event.access_point_uuid) {
-      console.log('1')
       if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
       // Glue events if needed
       const findEvent = this.employees_events_.find((item, idx) => {
@@ -163,7 +159,7 @@ export default class SecurityPost {
         return false
       })
       if (!findEvent) {
-        console.log(event)
+        // console.log(event)
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
@@ -177,7 +173,7 @@ export default class SecurityPost {
 
       this.searchCount_ = this.employees_events_.length
 
-      console.log(this.employees_events_)
+      // console.log(this.employees_events_)
     }
     m.redraw()
   }
@@ -240,6 +236,12 @@ export default class SecurityPost {
 
   createBigCard(employee_event = { employee: null, event: null, image_data: null }) {
     const cssClass_footerStatus = employee_event.event && employee_event.event.text_class ? `.${employee_event.event.text_class}` : '.card-footer-default'
+    let photoText = ''
+    if (this.accessPointFilter.length === 0) {
+      photoText = 'Не выбрана точка прохода'
+    } else {
+      photoText = employee_event.employee && !employee_event.image_data ? 'Фото не загружено в систему' : 'Система успешно запущена'
+    }
 
     // console.log(employee_event)
 
@@ -251,7 +253,7 @@ export default class SecurityPost {
           m('.angle'),
           m('span', employee_event.event ? DateTime.fromMillis(employee_event.event.timestamp).toFormat('HH:mm') : '__:__')
         ])),
-      employee_event.image_data ? m('img.card-img-top', { src: employee_event.image_data }) : m('.img-block.noImg', m('div', 'Система успешно запущена')),
+      employee_event.image_data ? m('img.card-img-top', { src: employee_event.image_data }) : m('.img-block.noImg', m('div', photoText)),
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
