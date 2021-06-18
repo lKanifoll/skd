@@ -5,11 +5,15 @@ export default class AccessPointCloneDialog {
   constructor() {
     this.point_ = null
     this.controllers_ = []
+    this.controller_ = ''
+    this.name_ = ''
   }
 
   oninit(vnode) {
     this.point_ = vnode.attrs.point
     this.controllers_ = vnode.attrs.controllers
+    this.controller_ = this.controllers_.length ? this.controllers_[0] : ''
+    this.name_ = `Сделана на основе ${this.point_.name}`
   }
 
   oncreate() {
@@ -17,10 +21,8 @@ export default class AccessPointCloneDialog {
   }
 
   view(vnode) {
-    this.oninit(vnode)
-
-    let name = `Сделана на основе ${this.point_.name}`
-    let controller = this.controllers_.length ? this.controllers_[0] : ''
+    this.point_ = vnode.attrs.point
+    this.controllers_ = vnode.attrs.controllers
 
     return m('.modal', { tabindex: '-1', role: 'dialog', id: `${this.point_.uuid}_clone_dialog` }, [
       m('.modal-dialog', { role: 'document' }, [
@@ -36,8 +38,8 @@ export default class AccessPointCloneDialog {
               m('.input-group-prepend', m('span.input-group-text', 'Имя')),
               m('input.form-control', {
                 type: 'text',
-                value: name,
-                oninput: m.withAttr('value', value => { name = value })
+                value: this.name_,
+                oninput: m.withAttr('value', value => { this.name_ = value })
               })
             ]),
 
@@ -45,9 +47,9 @@ export default class AccessPointCloneDialog {
             m('.input-group', [
               m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
               m('select.custom-select', {
-                value: controller,
-                onchange: m.withAttr('value', value => { controller = value })
-              }, this.controllers_.map(ctl => m('option', { key: ctl, value: ctl, selected: ctl === controller }, ctl)))
+                value: this.controller_,
+                onchange: m.withAttr('value', value => { this.controller_ = value })
+              }, this.controllers_.map(ctl => m('option', { key: ctl, value: ctl, selected: ctl === this.controller_ }, ctl)))
             ]),
           ]), // body
           m('.modal-footer', [
@@ -56,8 +58,7 @@ export default class AccessPointCloneDialog {
               type: 'button',
               onclick: event => {
                 jquery(`#${this.point_.uuid}_clone_dialog`).modal('hide')
-                vnode.attrs.on_submit_cb(name, controller)
-                // this.cloneModel(name, controller)
+                vnode.attrs.on_submit_cb(this.name_, this.controller_)
                 event.stopPropagation()
               }
             }, 'Создать')
