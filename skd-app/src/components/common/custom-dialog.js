@@ -68,7 +68,7 @@ class CustomDialog {
     }
 
     document.addEventListener('keydown', this.handleKeyDown)
-    this.modalContent_.querySelectorAll(this.focusableElements_)[0].focus()
+    this.modalContent_.querySelectorAll(this.focusableElements_)[0]?.focus()
   }
 
   onremove() {
