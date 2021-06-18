@@ -66,7 +66,7 @@ class OsdpLinesBackupModel {
     multi.hgetall(this.DB_KEY, (err, res) => {
       if (err) { log.error(`Error reading main hash from db: ${err}`) }
       else {
-        mainHash = res || {}
+        mainHash = res || { rev_id: 0 }
       }
     })
 
