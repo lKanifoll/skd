@@ -27,60 +27,60 @@ export default class SecurityPost {
     this.searchCount_ = 0
     this.autoEventsCount_ = 0
 
-    this.accessPointFilter = []
+    this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
 
     this.last_uuid_ = null
     this.last_employee_ = new StaffModel()
 
     this.erroreMessage_ = ''
-    this.demo_persone_ = null
-    this.demo_image_ = null
+    this.autoEmploeeEventsCount_ = 0
+    this.autoEventsCount_ = 0
 
     this.showSetttings_ = false
+    this.pageSettings = {
+      accessPoint: null,
+      fromA: '',
+      fromB: '',
+    }
   }
 
   oninit() {
     AccessPointsFactory.loadAll().then(points => {
       this.accessPointsList_ = points
     }).then(() => {
+      const point_uuid = sessionStorage.getItem('accessPoint')
+      if (point_uuid) {
+        this.accessPointsList_.forEach(point => {
+          if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
+        })
+      }
+    }).then(() => {
       this.onStart()
-    }).catch(err => {
-      if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
-      this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
     })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
+        this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
+      })
   }
 
   oncreate() {
-    // StaffModel.load('8d893c90-71db-11eb-98d1-cf040e72b230')
-    //   .then(employee => {
-    //     this.demo_persone_ = employee
-    //     return ImageModel.load(this.demo_persone_.uuid)
-    //   })
-    //   .then(image => {
-    //     this.demo_image_ = image
-    //   })
-    //   .catch(err => {
-    //     if (err.status === 401) { m.route.set('/login'); return }
-    //     if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}` }
-    //     this.createImage()
-    //   })
   }
 
   onupdate() {
-    // if (this.last_uuid_ && this.last_uuid_ !== this.last_employee_.uuid) {
-    //   this.last_event_ = this.events_[0]
-    //   StaffModel.load(this.last_uuid_)
-    //     .then(employee => {
-    //       this.last_employee_ = employee
-    //       this.crossEmployeeEvent(employee)
-    //       return ImageModel.load(this.last_employee_.uuid)
-    //     }).then(image => {
-    //       this.employees_events_[0].image_data = image.image_data
-    //     }).catch(err => {
-    //       console.log(err)
-    //     })
-    // }
+    if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
+      this.pageSettings.accessPoint = this.accessPointFilter_[0]
+      sessionStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
+    }
+  }
+
+  onremove() {
+    Object.keys(this.eventsCtx_).forEach(key => {
+      listener.unsubscribe(key, this.eventsCtx_[key].on_event)
+    })
+
+    listener.unsubscribe('error', this.onListenerError_)
+    listener.unsubscribe('connect', this.onListenerConnect_)
   }
 
   async onStart() {
@@ -140,15 +140,20 @@ export default class SecurityPost {
     return employee_event
   }
 
+  checkSelectedAccesPoints(point_uuid) {
+    return this.accessPointFilter_.findIndex(point => point.val === point_uuid) !== -1
+  }
+
   onAccessEvent(message) {
     let event
     try {
       event = new AccessEventModel(JSON.parse(message))
     } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
       this.status_.error = `Ошибка при обработке события: ${err.message}`
       return
     }
-    if (this.accessPointFilter[0] && this.accessPointFilter[0].val === event.access_point_uuid) {
+    if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
       // Glue events if needed
       const findEvent = this.employees_events_.find((item, idx) => {
@@ -159,21 +164,16 @@ export default class SecurityPost {
         return false
       })
       if (!findEvent) {
-        // console.log(event)
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
         this.last_event_ = event
-        // this.events_.unshift(event)
         this.employees_events_.unshift(emp)
-        // if (this.selectedRow_ === null) { this.selectedRow_ = 0 } else if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
       } else {
-        ++this.autoEventsCount_
+        ++this.autoEmploeeEventsCount_
       }
 
       this.searchCount_ = this.employees_events_.length
-
-      // console.log(this.employees_events_)
     }
     m.redraw()
   }
@@ -183,6 +183,7 @@ export default class SecurityPost {
     try {
       event = new Model(JSON.parse(message))
     } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
       this.status_.error = `Ошибка при обработке события: ${err.message}`
       return
     }
@@ -190,8 +191,6 @@ export default class SecurityPost {
     if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
     this.events_.unshift(event)
     this.searchCount_ = this.events_.length
-
-    // if (this.selectedRow_ === null) { this.selectedRow_ = 0 } else if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
 
     ++this.autoEventsCount_
 
@@ -211,7 +210,7 @@ export default class SecurityPost {
               optionsList: this.accessPointsList_,
               val_cell: 'uuid',
               title_cell: 'name',
-              filterName: 'accessPointFilter',
+              filterName: 'accessPointFilter_',
               search_value: 'search_accessPoint_value_'
             })),
           ]),
@@ -237,13 +236,11 @@ export default class SecurityPost {
   createBigCard(employee_event = { employee: null, event: null, image_data: null }) {
     const cssClass_footerStatus = employee_event.event && employee_event.event.text_class ? `.${employee_event.event.text_class}` : '.card-footer-default'
     let photoText = ''
-    if (this.accessPointFilter.length === 0) {
+    if (this.accessPointFilter_.length === 0) {
       photoText = 'Не выбрана точка прохода'
     } else {
       photoText = employee_event.employee && !employee_event.image_data ? 'Фото не загружено в систему' : 'Система успешно запущена'
     }
-
-    // console.log(employee_event)
 
     return m('.card.card-security-big.shadow', {
       class: !employee_event.event ? 'card-security-empty' : ''
@@ -258,7 +255,7 @@ export default class SecurityPost {
         m('.label-out-top-left.last-time', [
           m('.angle'),
           m('i.fas.fa-history.mr-1'),
-          m('span', '__:__')
+          m('span', m.trust('&nbsp;'))
         ]),
         employee_event.employee ? m('p.persone-name.', m('strong', employee_event.employee.full_name)) : null
       ]),
@@ -296,20 +293,21 @@ export default class SecurityPost {
   view() {
     return m('securityPost', [
       m('.row.justify-content-center', [
-        m('.col-md-10.col-lg-5.col-xl-7', m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
+        m('.col-md-10.col-lg-5.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
           m('.row.align-items-center', [
-            m('.col-8.offset-2', [m('h6.mb-1', 'Точка прохода'), m('h5', this.accessPointFilter[0] ? this.accessPointFilter[0].title : 'не выбрана')]),
+            m('.col-8.offset-2', [m('h6.mb-1', 'Точка прохода'), m('h5', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')]),
             m('.col-2.text-right',
               m('button.btn.btn-outline-secondary', {
                 type: 'button',
                 onclick: () => {
                   this.showSetttings_ = !this.showSetttings_
+                  m.redraw()
                 }
               }, m('i.fas.fa-cog')))
           ]),
         ])),
         m('.w-100'),
-        m('.col-md-10.col-lg-5.col-xl-7.mb-3.position-relative', this.showSetttings_ ? this.settingsBlock() : null),
+        m('.col-md-10.col-lg-5.col-xl-7.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
         m('.w-100'),
 
         // Start col big card
