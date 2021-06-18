@@ -12,7 +12,6 @@ import SelectControl from '../common/mass-editor/select-control'
 import DropDownControl from '../common/mass-editor/dropdown-control'
 import Log from '../common/log/log'
 import LogAccordion from '../common/log/log-accordion/view'
-import TableExporter from '../common/table-exporter'
 
 export default class StaffMassEditor extends StatusForm {
   constructor() {
@@ -200,7 +199,7 @@ export default class StaffMassEditor extends StatusForm {
       const employeeUpdate = this.updateEmployeeByFormData(employee, this.formOptions.formData)
       if (employeeUpdate.result) {
         await employee.save()
-        this.log_.addSuccess(`Данные сотрудника [${employee.full_name}] сохранены`)
+        this.log_.addSuccess(`Данные сотрудника ${employee.full_name} сохранены`)
       } else {
         employeeUpdate.errProp.forEach(err => this.log_.addError(`${employee.full_name} ${err.msg ? `Ошибка редактирования ${err.msg}` : 'Ошибка редактирования поля'} ${err.display_name}`))
       }
@@ -277,6 +276,8 @@ export default class StaffMassEditor extends StatusForm {
     } else {
       await this.saveAll()
     }
+
+    this.log_.addSuccess('Редактирование завершено')
   }
 
   checkPropertyValue() {
@@ -351,26 +352,14 @@ export default class StaffMassEditor extends StatusForm {
               m('.card-header.border-danger', m('h4.text-danger', 'Проблемные записи')),
               m('ul.list-group.list-group-flush',
                 [
-                  this.warningList.map(employee => m(`a[href='/#!/employee/${employee.uuid}'].list-group-item.list-group-item-action.text-danger.border-danger`, `${employee.surname} ${employee.name} ${employee.second_name}`))
+                  this.warningList.map(employee => m(`a[href='/#!/employee/${employee.uuid}'].list-group-item.list-group-item-action.text-danger.border-danger`, `${employee.full_name}`))
                 ])))
           : null
       ]),
       m('.row', m('.col-lg-8.col-xl-10',
         m(LogAccordion, {
           logState: this.log_,
-          name: 'Редактирование',
-          children: [
-            this.exceptionRows_.length !== 0 && m('.card.mb-2',
-              m(TableExporter, {
-                name: 'Экспорт ошибок',
-                rows: this.exceptionRows_,
-                // keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
-                keys: ['full_name'],
-                format: this.format_,
-                delimiter: this.delimiter_,
-                fileName: 'cards_error_export_'
-              }))
-          ]
+          name: 'Журнал редактирования'
         })))
     ])
   }
