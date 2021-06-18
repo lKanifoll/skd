@@ -45,6 +45,7 @@ void Terminal::BackgroundProcess()
   Mqtt::Client mqtt{"Biosmart:" + Uuid, true};
   std::string ConfigSetTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/set";
   std::string ConfigReplyTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/config/reply";
+  std::string HardwareEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/events/hardware";
   std::string BioUpdateCommandsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/biometry_update/commands";
   std::string BioUpdateEventsTopic = "/" + RootEntry::Instance()->Settings().MachineId + "/biometry_update/events";
 
@@ -151,6 +152,21 @@ void Terminal::BackgroundProcess()
   mqtt.OnMessageCallback = std::bind(MqttOnMessageCallback, std::placeholders::_1, std::placeholders::_2);
   mqtt.OnConnectCallback = MqttSubscribes;
 
+  bool LinkStatus = true;
+
+  auto sendHardwareEvent = [&](const std::string& type, const std::string& status) {
+    Json::Value newEvent;
+    newEvent["type"] = type;
+    newEvent["biometry_uuid"] = Uuid;
+    newEvent["status"] = status;
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+    mqtt.publish(nullptr, HardwareEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 0 /*QoS*/);
+  };
+
+  Bio::IConv ic(StringsFormat().c_str(), "UTF-8");
+
   while (BackgroundThreadRun)
   {
     std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -164,7 +180,9 @@ void Terminal::BackgroundProcess()
     {
       int res;
       HDevice hdev(handle, DeviceType(), Serial);
-      hdev.Connect(Host);
+      res = hdev.Connect(Host);
+      if (res)
+        throw std::runtime_error("Connection failed");
 
       auto version = hdev.GetFirmwareVersion();
       if (!version.empty())
@@ -182,14 +200,17 @@ void Terminal::BackgroundProcess()
         std::this_thread::sleep_for(std::chrono::seconds(10));
       }*/
 
-      auto sysparams = hdev.GetSystemParamaters();
-      /*if (!sysparams.empty())
+      if (Message(ml::debug, "System parameters:\n"))
       {
-        for (const auto& x : sysparams)
+        auto sysparams = hdev.GetSystemParamaters();
+        if (!sysparams.empty())
         {
-          Message(ml::debug, "sys param: %d %d\n", x.first, x.second);
+          for (const auto& x : sysparams)
+          {
+            Message(ml::debug, "p %d = %d\n", x.first, x.second);
+          }
         }
-      }*/
+      }
 
       InitSystemParameters(hdev);
 
@@ -197,7 +218,33 @@ void Terminal::BackgroundProcess()
 
       while (BackgroundThreadRun)
       {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+        auto logs = hdev.GetLogCache();
+        if (logs.size())
+        {
+          for (const auto& x : logs)
+          {
+            Message(ml::info, "log x.serial = %d, x.user = %d, x.event = %d\n", x.serial, x.user, x.event);
+            if (isAccessDeniedEvent(x))
+            {
+              sendHardwareEvent("BIOMETRIC TERMINAL STATUS", "INVALID ACCESS");
+            }
+          }
+        }
+
+        if (hdev.GetLinkStatus())
+        {
+          if (!LinkStatus)
+          {
+            sendHardwareEvent("BIOMETRIC TERMINAL LINK STATUS", "OK");
+          }
+          LinkStatus = true;
+        }
+        else
+        {
+          throw std::runtime_error("Connection failed");
+        }
 
         try
         {
@@ -242,7 +289,7 @@ void Terminal::BackgroundProcess()
                 Message(ml::info, "Biometric templates were not scanned (%s, %d, %d)\n", bio.empty() ? "empty" : "full",
                         bio.FingerId, bio.Quality);
               }
-              else if (bio.Quality < 85)
+              else if (bio.Quality < 70)
               {
                 sendReply("ERROR");
                 Message(ml::info, "Biometric template quality too low (%d)\n", bio.Quality);
@@ -288,178 +335,6 @@ void Terminal::BackgroundProcess()
 
                 sendReply("gotConvolution", Json::FastWriter().write(jsonConfigurationNew));
               }
-            }
-            else if (message["type"].asString() == "INIT BIOMETRY TERMINAL (USERS & CARDS)")
-            {
-              Message(ml::debug, "INIT BIOMETRY TERMINAL (USERS & CARDS)\n");
-
-              rcli.SELECT(0);
-              const size_t numberOfUsers = rcli.LLEN("staff_all");
-              size_t numberOfProcessedUsers = 0;
-              size_t numberOfSelectedUsers = 0;
-              size_t numberOfAddedUsers = 0;
-
-              auto progressIndicator = [&]() {
-                float progress = 0;
-                if (numberOfUsers > numberOfProcessedUsers)
-                {
-                  progress += 50 * (1.0 - ((float)numberOfUsers - numberOfProcessedUsers) / numberOfUsers);
-                }
-                else
-                {
-                  progress += 50;
-                  if (numberOfSelectedUsers > numberOfAddedUsers)
-                  {
-                    progress +=
-                        50 * (1.0 - ((float)numberOfSelectedUsers - numberOfAddedUsers) / numberOfSelectedUsers);
-                  }
-                  else
-                  {
-                    progress += 50;
-                  }
-                }
-                return static_cast<size_t>(progress + 0.5);
-              };
-
-              initTerminalStatus.Progress = 0;
-              initTerminalStatus.Status = "STARTED";
-              initTerminalStatus.ErrorStatus = "";
-              pubTerminalStatus();
-
-              std::list<Biosmart::HDevice::UserData> biosmartUsers;
-              std::mutex biosmartUsersMutex;
-
-              // Asynchronously making the user list
-              bool makeUserListInProgress = true;
-              std::thread makeUserList([&] {
-                rcli.LRANGE("staff_all", 0, -1, [&](const std::string& userUuid) {
-                  if (!BackgroundThreadRun)
-                    return true;
-
-                  numberOfProcessedUsers++;
-                  initTerminalStatus.Progress = progressIndicator();
-                  pubTerminalStatus();
-                  Biosmart::HDevice::UserData biosmartUser;
-                  std::string staffName;
-                  std::string staffSurname;
-
-                  rcli.HGETALL("staff:" + userUuid, [&](const std::string& key, const std::string& val) {
-                    if (key == "name")
-                      staffName = val;
-                    if (key == "surname")
-                      staffSurname = val;
-                    return staffName.size() && staffSurname.size();
-                  });
-
-                  if (staffName.empty() || staffSurname.empty())
-                    return false;
-
-                  Message(ml::info, "[%03u%%] User %s %s is founded\n", progressIndicator(), staffName.c_str(),
-                          staffSurname.c_str());
-
-                  biosmartUser.name(staffName);
-                  biosmartUser.surname(staffSurname);
-                  std::list<std::string> cardCodes;
-
-                  rcli.HGETALL("token:" + userUuid, [&](const std::string& key, const std::string& val) {
-                    if ("card:" == key.substr(0, 5))
-                      cardCodes.emplace_back(val);
-                    return false;
-                  });
-
-                  if (cardCodes.empty())
-                    return false;
-
-                  auto CardCodeToBiosmartFormat = [](const std::string& code) -> uint32_t {
-                    try
-                    {
-                      unsigned long long ui64code = std::stoull(code);
-                      if (ui64code > 0xFFFFFFFF)
-                        throw std::runtime_error("Invalid card code");
-                      return ui64code;
-                    }
-                    catch (std::exception& e)
-                    {
-                      Message(ml::error, "Error: %s\n", e.what());
-                    }
-                    return 0;
-                  };
-
-                  for (const auto& code : cardCodes)
-                  {
-                    uint32_t biosmartCardCode = CardCodeToBiosmartFormat(code);
-                    if (0 == biosmartCardCode)
-                    {
-                      Message(ml::error, "Invalid card code %s\n", code.c_str());
-                      continue;
-                    }
-
-                    biosmartUser.uid = biosmartCardCode;
-                    biosmartUser.card = biosmartCardCode;
-                    biosmartUsers.emplace_back(biosmartUser);
-
-                    Message(ml::info, "[%03u%%] User %s %s is selected\n", progressIndicator(),
-                            DSDK_USER_DATA(biosmartUser).name, DSDK_USER_DATA(biosmartUser).surname);
-                    numberOfSelectedUsers++;
-                  }
-
-                  return false;
-                });
-                makeUserListInProgress = false;
-              });
-
-              bool init = false;
-              while (makeUserListInProgress || !biosmartUsers.empty())
-              {
-                if (!BackgroundThreadRun)
-                  break;
-
-                if (!biosmartUsers.empty())
-                {
-                  if (!init)
-                  {
-                    hdev.Init();
-                    init = true;
-                  }
-
-                  std::lock_guard<std::mutex> lk(biosmartUsersMutex);
-                  const auto& user = biosmartUsers.front();
-
-                  if (0 != hdev.AddUser(user))
-                  {
-                    Message(ml::warning, "User %s %s was not added\n", DSDK_USER_DATA(user).name,
-                            DSDK_USER_DATA(user).surname);
-                  }
-                  else
-                  {
-                    Message(ml::info, "[%03u%%] User %s %s is added\n", progressIndicator(), DSDK_USER_DATA(user).name,
-                            DSDK_USER_DATA(user).surname);
-                  }
-
-                  biosmartUsers.pop_front();
-                  numberOfAddedUsers++;
-                  initTerminalStatus.Progress = progressIndicator();
-                  pubTerminalStatus();
-                }
-                else
-                {
-                  std::this_thread::sleep_for(std::chrono::milliseconds(100));
-                }
-              }
-
-              if (!init)
-              {
-                hdev.Init();
-              }
-
-              makeUserList.join();
-
-              initTerminalStatus.Progress = 100;
-              initTerminalStatus.Status = "STOPPED";
-              initTerminalStatus.ErrorStatus = "";
-              pubTerminalStatus();
-
-              Message(ml::info, "Reconfiguration is complete [%s]\n", Uuid.c_str());
             }
             else if ((message["type"].asString() == "INIT BIOMETRY TERMINAL") ||
                      (topic == BioUpdateCommandsTopic && message["type"].asString() == "START"))
@@ -530,11 +405,12 @@ void Terminal::BackgroundProcess()
                     if (staffName.empty() || staffSurname.empty())
                       return false;
 
-                    Message(ml::debug, "[%03u%%] User %s %s is founded\n", progressIndicator(), staffName.c_str(),
+                    Message(ml::debug, "[%03u%%] User %s %s is found\n", progressIndicator(), staffName.c_str(),
                             staffSurname.c_str());
 
-                    biosmartUser.name(staffName);
-                    biosmartUser.surname(staffSurname);
+                    biosmartUser.name(ic.Convert(staffName));
+                    biosmartUser.surname(ic.Convert(staffSurname));
+                    std::string pinCode;
                     std::string cardCode;
                     std::string configuration;
 
@@ -583,6 +459,10 @@ void Terminal::BackgroundProcess()
                     };
 
                     {
+                      pinCode = rcli.HGET("token:" + userUuid, "pin");
+                    }
+
+                    {
                       uint32_t biosmartCardCode = CardCodeToBiosmartFormat(cardCode);
                       if (0 == biosmartCardCode)
                       {
@@ -590,8 +470,15 @@ void Terminal::BackgroundProcess()
                         return false;
                       }
 
+                      uint32_t biosmartPinCode = CardCodeToBiosmartFormat(pinCode);
+                      if (0 == biosmartPinCode)
+                      {
+                        Message(ml::info, "Invalid pin code %s\n", pinCode.c_str());
+                      }
+
                       biosmartUser.uid = biosmartCardCode;
                       biosmartUser.card = biosmartCardCode;
+                      biosmartUser.pin = biosmartPinCode;
                       biosmartUsers.emplace_back(biosmartUser, biometrics);
 
                       Message(ml::debug, "[%03u%%] User %s %s is selected\n", progressIndicator(),
@@ -617,6 +504,8 @@ void Terminal::BackgroundProcess()
 
                 if (!biosmartUsers.empty())
                 {
+                  int res;
+
                   if (!init)
                   {
                     hdev.Init();
@@ -627,10 +516,10 @@ void Terminal::BackgroundProcess()
                   const auto& user = biosmartUsers.front().first;
                   const auto& biometrics = biosmartUsers.front().second;
 
-                  if (0 != hdev.AddUser(user, biometrics))
+                  if (0 != (res = hdev.AddUser(user, biometrics)))
                   {
-                    Message(ml::warning, "User %s %s was not added\n", DSDK_USER_DATA(user).name,
-                            DSDK_USER_DATA(user).surname);
+                    Message(ml::warning, "User %s %s was not added (res = %d)\n", DSDK_USER_DATA(user).name,
+                            DSDK_USER_DATA(user).surname, res);
                   }
                   else
                   {
@@ -681,8 +570,22 @@ void Terminal::BackgroundProcess()
     }
     catch (std::exception& e)
     {
-      Message(ml::error, "[%s]Biosmart thread exception: %s\n", Uuid.c_str(), e.what());
-      std::this_thread::sleep_for(std::chrono::seconds(5));
+      if (LinkStatus)
+      {
+        sendHardwareEvent("BIOMETRIC TERMINAL LINK STATUS", "ERROR");
+        LinkStatus = false;
+      }
+
+      if (std::string("Connection failed") == e.what())
+      {
+        Message(ml::info, "[%s]Biosmart thread exception: %s\n", Uuid.c_str(), e.what());
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+      }
+      else
+      {
+        Message(ml::error, "[%s]Biosmart thread exception: %s\n", Uuid.c_str(), e.what());
+        std::this_thread::sleep_for(std::chrono::seconds(5));
+      }
     }
   }
 }
