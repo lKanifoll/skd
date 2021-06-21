@@ -346,7 +346,9 @@ class StaffModel {
     this.token_ = null
 
     delete data.image_hash
+    delete data.biometry
     this.data_ = data
+
     if (data.cards) {
       this.token_ = new AccessTokenModel({
         uuid: data.uuid,
@@ -363,7 +365,6 @@ class StaffModel {
       delete this.data_.pin
       delete this.data_.banned
       delete this.data_.car_number
-      delete this.data_.biometry
     }
 
     Object.keys(this.data_).forEach(key => {
@@ -421,9 +422,11 @@ class StaffModel {
   get token_modified() { return this.token_.modified }
   /** @type {number|string|undefined} */
   get rev_id() { return this.token_.rev_id }
+  /** @type {string[]} */
+  get cards() { return this.token.cards }
 
-  /** @type {boolean} */
-  set banned(value) { this.token_.data_.banned = value }
+  /** @type {boolean} @param {boolean} value */
+  set banned(value) { this.token.banned = value }
 
   /**
    * Access token
@@ -551,27 +554,30 @@ class StaffModel {
     })
   }
 
+  /**
+   * Read additional staff data
+   * @returns {Promise}
+   */
   onRead() {
-    return this.readAccessToken().then(() => this.readImageHash()).then(() => {
-      return new Promise((resolve, reject) => {
-        db.hgetall(`token:bio:${this.uuid}`, (err, res) => {
-          if (err) { return reject(new Error(`Error reading Biometry from db: ${err}`)) }
-          else {
-            if (res) {
-              delete res.rev_id
-              delete res.uuid
-              const card_code = res.card_code
-              delete res.card_code
-              this.data_.biometry = { models: Object.keys(res) }
-              if (card_code) { this.data_.biometry.card_code = card_code }
-            } else {
-              this.data_.biometry = {}
-            }
+    return this.readAccessToken()
+      .then(() => this.readImageHash())
+      .then(() => {
+        return new Promise((resolve, reject) => {
+          db.hgetall(`token:bio:${this.uuid}`, (err, res) => {
+            if (err) { reject(new Error(`Error reading Biometry from db: ${err}`)); return }
+            if (!res) { this.data_.biometry = {}; resolve(); return }
+
+            delete res.rev_id
+            delete res.uuid
+            const card_code = res.card_code
+            delete res.card_code
+
+            this.data_.biometry = { card_code, models: Object.keys(res) }
+
             resolve()
-          }
+          })
         })
       })
-    })
   }
 
   /**

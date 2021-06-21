@@ -100,7 +100,7 @@ protected:
   void RunExternalParser(Packet&& packet)
   {
     if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+      return ExternalParserCallback(std::move(packet));
   }
 
   // clang-format off

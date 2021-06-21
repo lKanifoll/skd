@@ -36,6 +36,9 @@ else
   tokenParams.rev_id = rev_id + 1
 end
 
+local bioCard = redis.call('hget', 'token:bio:'..uuid, 'card_code')
+local bioCardRemoved = true
+
 local newCards = {}
 for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
@@ -45,12 +48,21 @@ for i, v in ipairs(tokenParams.cards) do
     return { 'error', 'One or few of supplied cards alreay attached to another user' }
   end
 
+  if bioCard == v then
+    bioCardRemoved = false
+  end
+
   tokenParams[id] = v
   table.insert(newCards, id)
 end
 
 if #newCards ~= 0 and redis.call('exists', unpack(newCards)) ~= #newCards then
   return { 'error', 'One or few of supplied cards do not exist!' }
+end
+
+-- Remove bio card
+if bioCardRemoved then
+  redis.call('hdel', 'token:bio:'..uuid, 'card_code')
 end
 
 -- Remove old pin link
@@ -80,10 +92,6 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
     end
   end
   redis.call('hdel', tokenKey, id)
-  if redis.call('exists', 'token:bio:'..uuid) ~= 0 and
-    redis.call('hget', 'token:bio:'..uuid, 'card_code') == v then
-    redis.call('hdel', 'token:bio:'..uuid, 'card_code')
-  end
 end
 
 -- Record staff data
