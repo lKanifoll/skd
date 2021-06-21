@@ -9,6 +9,8 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include <iconv.h>
+
 #include <functional>
 #include <string>
 #include <type_traits>
@@ -26,63 +28,42 @@ std::string GetUuid();
 
 void PrintBufferedData(const char* data, size_t size, const char* prefix = "");
 
-std::string decode64(const std::string &val);
-std::string encode64(const std::string &val);
+std::string decode64(const std::string& val);
+std::string encode64(const std::string& val);
 
 //-------------------------------------------------------------------------------------------------
-inline std::string ToBigEndian(uint16_t value)
+class IConv
 {
-  std::string out(sizeof value, 0);
-  out[0] = (value >> 8) & 0xFF;
-  out[1] = (value >> 0) & 0xFF;
-  return out;
-}
+public:
+  IConv(const char* tocode, const char* fromcode)
+  {
+    ic = iconv_open(tocode, fromcode);
+  }
+  ~IConv()
+  {
+    iconv_close(ic);
+  }
 
-inline std::string ToLittleEndian(uint16_t value)
-{
-  std::string out(sizeof value, 0);
-  out[0] = (value >> 0) & 0xFF;
-  out[1] = (value >> 8) & 0xFF;
-  return out;
-}
+  std::string Convert(std::string in)
+  {
+    std::string out = in;
+    char* inbuf = const_cast<char*>(in.data());
+    size_t inbytesleft = in.size();
+    char* outbuf = const_cast<char*>(out.data());
+    size_t outbytesleft = out.size();
 
-inline std::string ToBigEndian(uint32_t value)
-{
-  std::string out(sizeof value, 0);
-  out[0] = (value >> 24) & 0xFF;
-  out[1] = (value >> 16) & 0xFF;
-  out[2] = (value >> 8) & 0xFF;
-  out[3] = (value >> 0) & 0xFF;
-  return out;
-}
+    size_t res = iconv(ic, &inbuf, &inbytesleft, &outbuf, &outbytesleft);
+    if (res)
+      return in;
 
-inline std::string ToLittleEndian(uint32_t value)
-{
-  std::string out(sizeof value, 0);
-  out[0] = (value >> 0) & 0xFF;
-  out[1] = (value >> 8) & 0xFF;
-  out[2] = (value >> 16) & 0xFF;
-  out[3] = (value >> 24) & 0xFF;
-  return out;
-}
+    out.resize(out.size() - outbytesleft);
+    printf("in = %s, out = %s, (%zu %zu) (%zu)", in.data(), out.data(), inbytesleft, outbytesleft, out.size());
+    return out;
+  }
 
-inline uint16_t ReorderBytes(uint16_t value)
-{
-  uint16_t out = 0;
-  out |= (value << 8) & 0xFF00;
-  out |= (value >> 8) & 0x00FF;
-  return out;
-}
-
-inline uint32_t ReorderBytes(uint32_t value)
-{
-  uint32_t out = 0;
-  out |= (value << 24) & 0xFF000000;
-  out |= (value << 8) & 0x00FF0000;
-  out |= (value >> 8) & 0x0000FF00;
-  out |= (value >> 24) & 0x000000FF;
-  return out;
-}
+private:
+  iconv_t ic;
+};
 
 //-------------------------------------------------------------------------------------------------
 /** @brief Watching POLL requests and allow replace their by other requests
