@@ -18,7 +18,6 @@ const ReplicaQueueCleaner = require(path.join(__dirname, './replica-queue-cleane
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000
 const MAX_REPLICATIONS = config.max_replications_sends
 
-// const queueCleaner = new ReplicaQueueCleaner()
 const db = redis.createClient(config.redis_replica_queue)
 const log = intel.getLogger('DISPATCHER.REPLICA')
 const cmdTopic = config.replica_cmd
@@ -269,6 +268,19 @@ class Replicator extends EventEmitter {
   }
 
   /**
+   * Set right type of event props
+   * @param {object} event - SKD event
+   */
+  updateEventPropsTypes(event) {
+    const numProps = [ 'timestamp', 'request_ts', 'response_ts', 'card_privilege', 'tz_offset', 'error_code' ]
+    numProps.forEach(prop => {
+      if (prop in event) {
+        event[prop] = Number.parseInt(event[prop], 10)
+      }
+    })
+  }
+
+  /**
    * Replication command retry timer callback
    */
   async onRetryTimer() {
@@ -332,13 +344,16 @@ class Replicator extends EventEmitter {
         receivers = res[2].filter(rcv => pinger.isAvailable(rcv) && sendsPerController[rcv] < maxControllerSends)
         if (!receivers.length) { continue }
 
-        const timestamp = res[0]
+        const timestamp = Number.parseInt(res[0], 10)
         const event_type = res[1]
         const data = res[3]
         const event = {}
         for (let i = 0; i < data.length; i += 2) {
           event[data[i]] = data[i+1]
         }
+
+        this.updateEventPropsTypes(event)
+
         const command = {
           req_id: id,
           controller: config.serial,
