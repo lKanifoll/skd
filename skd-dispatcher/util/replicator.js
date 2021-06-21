@@ -272,7 +272,7 @@ class Replicator extends EventEmitter {
    * @param {object} event - SKD event
    */
   updateEventPropsTypes(event) {
-    const numProps = [ 'timestamp', 'request_ts', 'response_ts', 'card_privilege', 'tz_offset', 'error_code' ]
+    const numProps = [ 'timestamp', 'request_ts', 'response_ts', 'card_privilege', 'tz_offset', 'error_code', 'card_privilege', 'access_point_privilege' ]
     numProps.forEach(prop => {
       if (prop in event) {
         event[prop] = Number.parseInt(event[prop], 10)
