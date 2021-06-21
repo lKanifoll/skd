@@ -26,6 +26,7 @@
 #include <iostream>
 #include <list>
 #include <map>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -544,9 +545,30 @@ protected:
     return (e.user == 0 || e.user == -1) && e.event == 56;
   }
 
+  bool IsTemplateCompatible(const std::string& deviceType)
+  {
+    const std::vector<std::set<std::string>> compatibility = {
+        {"BioSmart 5M", "BioSmart 4", "BioSmart WTC2"}, {"BioSmart Quasar"}, {"BioSmart PV-WTC"}};
+
+    if (CompatibleTemplates.empty())
+    {
+      for (const auto& x : compatibility)
+      {
+        if (x.count(DeviceTypeStr()))
+        {
+          CompatibleTemplates = x;
+        }
+      }
+    }
+
+    return CompatibleTemplates.count(deviceType) > 0;
+  };
+
 private:
   std::thread BackgroundThread;
   int BackgroundThreadRun = 0;
+
+  std::set<std::string> CompatibleTemplates;
 
 private:
   __disallow_copy_and_move(Terminal);
