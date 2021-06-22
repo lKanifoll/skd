@@ -220,6 +220,34 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
   vendor["oui"] = vendorCode;
   desc["vendor"] = vendor;
 
+  { // Add link device
+    auto& configSubdevices = desc["subdevices"];
+
+    auto FindSubdevice = [&](const std::string address) -> Json::Value* {
+      for (int i = 0; i < configSubdevices.size(); i++)
+      {
+        if (configSubdevices[i].isMember("address"))
+        {
+          if (configSubdevices[i]["address"].asString() == address)
+          {
+            return &configSubdevices[i];
+          }
+        }
+      }
+      return nullptr;
+    };
+
+    if (!FindSubdevice("/link"))
+    {
+      std::string address = "/link";
+      Json::Value subdev;
+      subdev["address"] = address;
+      subdev["type"] = "link";
+      subdev["name"] = "Link";
+      configSubdevices.append(subdev);
+    }
+  }
+
   return desc;
 }
 
@@ -308,16 +336,6 @@ Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PD
     }
     break;
     }
-  }
-
-  if (!FindSubdevice("/link")) // Add link device
-  {
-    std::string address = "/link";
-    Json::Value subdev;
-    subdev["address"] = address;
-    subdev["type"] = "link";
-    subdev["name"] = "Link";
-    configSubdevices.append(subdev);
   }
 
   return devDesc;
