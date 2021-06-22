@@ -100,6 +100,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
           else
           {
             const Json::Value& array = devices[i]["model"];
+            checkModel = array.empty();
             for (int j = 0; !checkModel && j < array.size(); j++)
             {
               checkModel = (array[j].asInt() == modelNumber);
@@ -122,6 +123,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
           else
           {
             const Json::Value& array = devices[i]["version"];
+            checkVersion = array.empty();
             for (int j = 0; !checkVersion && j < array.size(); j++)
             {
               checkVersion = (array[j].asInt() == modelVersion);
