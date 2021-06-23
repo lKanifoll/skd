@@ -1,13 +1,14 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
+import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
+import TextInput from '../common/controls/text-input'
 
 const MAX_AUTO_UPDATE_EVENTS = 10
 // const new_employee_event = {}
@@ -16,48 +17,75 @@ export default class SecurityPost {
   constructor() {
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
-      [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditOrNotificationEvent(message, AuditEventModel) },
       [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditOrNotificationEvent(message, NotificationEventModel) },
     }
     this.accessPointsList_ = []
     this.employees_events_ = []
     this.events_ = []
-    this.last_event_ = {}
+    this.last_event_ = {} // ?
 
     this.searchCount_ = 0
     this.autoEventsCount_ = 0
 
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
+    this.propSelectAccessPoint = {}
 
     this.last_uuid_ = null
     this.last_employee_ = new StaffModel()
+    this.employeePropsList_ = []
+    this.employeePropsFilter_ = []
+
+    this.showSetttings_ = false
+    this.inputFromA_ = ''
+    this.inputFromB_ = ''
+    this.inputPosition_ = []
+    this.inputDepartament_ = []
+    this.inputAdditional_ = []
 
     this.erroreMessage_ = ''
     this.autoEmploeeEventsCount_ = 0
     this.autoEventsCount_ = 0
 
-    this.showSetttings_ = false
     this.pageSettings = {
       accessPoint: null,
+      points: '',
+      departament: '',
       fromA: '',
       fromB: '',
     }
   }
 
   oninit() {
-    AccessPointsFactory.loadAll().then(points => {
-      this.accessPointsList_ = points
-    }).then(() => {
-      const point_uuid = sessionStorage.getItem('accessPoint')
-      if (point_uuid) {
-        this.accessPointsList_.forEach(point => {
-          if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
-        })
-      }
-    }).then(() => {
-      this.onStart()
-    })
+    AccessPointsFactory.loadAll()
+      .then(points => {
+        this.accessPointsList_ = points
+      })
+      .then(() => {
+        const point_uuid = sessionStorage.getItem('accessPoint')
+        this.inputFromA_ = sessionStorage.getItem('fromA')
+        this.inputFromB_ = sessionStorage.getItem('fromB')
+        if (point_uuid) {
+          this.accessPointsList_.forEach(point => {
+            if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
+          })
+        }
+        return StaffPropertyModel.loadAll()
+      })
+      .then((props) => {
+        const propsFilter = props.filter(prop => prop.serverName_ !== 'surname' && prop.serverName_ !== 'name' && prop.serverName_ !== 'second_name')
+        this.employeePropsList_ = propsFilter.map((prop) => ({ id: prop.serverName_, name: prop.display_name }))
+        this.employeePropsFilter_ = this.employeePropsList_.slice()
+      })
+      .then(() => {
+        const position = sessionStorage.getItem('position')
+        this.inputPosition_ = this.employeePropsList_.filter(prop => prop.id === position).map(prop => ({ val: prop.id, title: prop.name }))
+        const departament = sessionStorage.getItem('departament')
+        this.inputDepartament_ = this.employeePropsList_.filter(prop => prop.id === departament).map(prop => ({ val: prop.id, title: prop.name }))
+      })
+      .then(() => {
+        this.onStart()
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
         this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
@@ -71,6 +99,29 @@ export default class SecurityPost {
     if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
       this.pageSettings.accessPoint = this.accessPointFilter_[0]
       sessionStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
+      this.propSelectAccessPoint = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
+      m.redraw()
+    }
+    if (this.pageSettings.fromA !== this.inputFromA_) {
+      this.pageSettings.fromA = this.inputFromA_
+      sessionStorage.setItem('fromA', this.pageSettings.fromA)
+    }
+    if (this.pageSettings.fromB !== this.inputFromB_) {
+      this.pageSettings.fromB = this.inputFromB_
+      sessionStorage.setItem('fromB', this.pageSettings.fromB)
+    }
+
+    if (this.inputPosition_.length > 0 && this.pageSettings.position !== this.inputPosition_[0].val) {
+      this.pageSettings.position = this.inputPosition_[0].val
+      sessionStorage.setItem('position', this.pageSettings.position)
+      this.updatePropsList()
+      m.redraw()
+    }
+    if (this.inputDepartament_.length > 0 && this.pageSettings.departament !== this.inputDepartament_[0].val) {
+      this.pageSettings.departament = this.inputDepartament_[0].val
+      sessionStorage.setItem('departament', this.pageSettings.departament)
+      this.updatePropsList()
+      m.redraw()
     }
   }
 
@@ -98,6 +149,35 @@ export default class SecurityPost {
       this.status_.error = `Ошибка во время загрузки событий: ${error.message}`
       this.autoUpdate_ = false
     }
+  }
+
+  updatePropsList() {
+    this.employeePropsFilter_ = this.employeePropsList_.slice()
+    if (this.inputPosition_.length > 0) {
+      const i = this.employeePropsFilter_.findIndex(prop => prop.id === this.inputPosition_[0].val)
+      if (i > -1) this.employeePropsFilter_.splice(i, 1)
+    }
+    if (this.inputDepartament_.length > 0) {
+      const i = this.employeePropsList_.findIndex(prop => prop.id === this.inputDepartament_[0].val)
+      if (i > -1) this.employeePropsFilter_.splice(i, 1)
+    }
+  }
+
+  setupStaffProperties() {
+    this.props_.forEach(prop => {
+      if (prop.type === 'directory_entry') {
+        const dir = this.dirs_.find(item => item.name === prop.value_directory)
+        if (dir && dir.values.length) {
+          if (prop.required) {
+            if (!this.employee_.getProperty(prop.name)) {
+              this.employee_.setProperty(prop.name, '')
+            }
+          } else if (!dir.values.find(value => value === '')) {
+            dir.values.unshift('')
+          }
+        }
+      }
+    })
   }
 
   createNewDropdownFilter(prop) {
@@ -167,7 +247,7 @@ export default class SecurityPost {
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
-        this.last_event_ = event
+        this.last_event_ = event // ?
         this.employees_events_.unshift(emp)
       } else {
         ++this.autoEmploeeEventsCount_
@@ -202,7 +282,7 @@ export default class SecurityPost {
       style: 'position: absolute; left: 15px; right: 15px; top: 10px; z-index: 100'
     }, [
       m('.row', [
-        m('.col-6', [
+        m('.col-12', [
           m('.form-group.form-row', [
             m('.col-12', this.createNewDropdownFilter({
               label: 'Точка прохода',
@@ -214,23 +294,99 @@ export default class SecurityPost {
               search_value: 'search_accessPoint_value_'
             })),
           ]),
-          m('.form-group.form-row', [
-            m('label.col-5.col-form-label', 'параметр 2'),
-            m('.col-7', m('input.form-control')),
-          ])
         ]),
-        m('.col-6', [
+        m('.col', [
           m('.form-group.form-row', [
-            m('label.col-5.col-form-label', 'параметр 3'),
-            m('.col-7', m('input.form-control')),
+            m('.col-12', this.createNewDropdownFilter({
+              label: 'Должность',
+              func_mode: 'searchInput',
+              optionsList: this.employeePropsFilter_,
+              val_cell: 'id',
+              title_cell: 'name',
+              filterName: 'inputPosition_',
+              search_value: 'search_accessPoint_value_'
+            })),
           ]),
           m('.form-group.form-row', [
-            m('label.col-5.col-form-label', 'параметр 4'),
-            m('.col-7', m('input.form-control')),
+            m('.col-12', this.createNewDropdownFilter({
+              label: 'Отдел',
+              func_mode: 'searchInput',
+              optionsList: this.employeePropsFilter_,
+              val_cell: 'id',
+              title_cell: 'name',
+              filterName: 'inputDepartament_',
+              search_value: 'search_accessPoint_value_'
+            })),
           ])
         ]),
+        this.propSelectAccessPoint.type !== 'single' ? m('.col-6', [
+          m('.form-group.form-row', [
+            m('.col-12', m(TextInput, {
+              name: 'Движение из А в В',
+              model: this,
+              model_prop: 'inputFromA_',
+              required: false,
+            })),
+          ]),
+          m('.form-group.form-row', [
+            m('.col-12', m(TextInput, {
+              name: 'Движение из В в А',
+              model: this,
+              model_prop: 'inputFromB_',
+              required: false,
+            })),
+          ]),
+        ]) : null,
+      ]),
+      m('.form-group.form-row', [
+        m('.col-12', this.createNewDropdownFilter({
+          label: 'Дополнительные поля',
+          func_mode: 'searchInput, multiselect',
+          optionsList: this.employeePropsFilter_,
+          val_cell: 'id',
+          title_cell: 'name',
+          filterName: 'inputAdditional_',
+          search_value: 'search_accessPoint_value_'
+        }))
       ])
     ])
+  }
+
+  rowPositionAndDepartament(employee_data) {
+    const result_row = []
+    if (this.inputPosition_.length > 0) result_row.push(employee_data[this.inputPosition_[0].val])
+    if (this.inputDepartament_.length > 0) result_row.push(employee_data[this.inputDepartament_[0].val])
+    if (result_row.length === 0) return null
+    return m('.row', m('.col.text-center', m('span', result_row.join(' - '))))
+  }
+
+  titleTrend(side_from, side_to) {
+    if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
+      return m('.col.text-center', this.pageSettings.fromA)
+    }
+    if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
+      return m('.col.text-center', this.pageSettings.fromB)
+    }
+    if (side_from && this.propSelectAccessPoint.type === 'single') {
+      return m('.col.text-center', `Из ${side_from}`)
+    }
+    return [
+      m('.col.text-right', m('i.fas.fa-draw-polygon'), side_from || ''),
+      m('.col-auto', '-->'),
+      m('.col.text-left', m('i.fas.fa-draw-polygon'), side_to || ''),
+    ]
+  }
+
+  shortTitleTrend(side_from) {
+    if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
+      return m('.col', this.pageSettings.fromA)
+    }
+    if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
+      return m('.col', this.pageSettings.fromB)
+    }
+    return [
+      m('.col', `Из ${side_from}`),
+    ]
   }
 
   createBigCard(employee_event = { employee: null, event: null, image_data: null }) {
@@ -257,14 +413,12 @@ export default class SecurityPost {
           m('i.fas.fa-history.mr-1'),
           m('span', m.trust('&nbsp;'))
         ]),
-        employee_event.employee ? m('p.persone-name.', m('strong', employee_event.employee.full_name)) : null
+        employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
+        employee_event.employee ? this.rowPositionAndDepartament(employee_event.employee.data_) : null,
       ]),
       m('.card-body.trend-access', [
-        m('.row.justify-content-center', employee_event.event ? [
-          m('.col.text-right', m('i.fas.fa-draw-polygon'), employee_event.event ? employee_event.event.from : ''),
-          m('.col-auto', '-->'),
-          m('.col.text-left', m('i.fas.fa-draw-polygon'), employee_event.event ? employee_event.event.to : ''),
-        ] : m('.col', m.trust('&nbsp;')))
+        m('.row.justify-content-center', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
+        (employee_event.event && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center', m('.col-auto.py-1', `${data.title}: ${employee_event.employee.data_[data.val]}`))) : null
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
     ])
@@ -283,7 +437,7 @@ export default class SecurityPost {
           m('.col-6', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : null,),
           m('.col-6.py-1',
             m('.row.mt-4', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m('span', employee_event.employee.full_name)) : null)),
-            m('.row', m('.col', 'Выход')))
+            m('.row', this.shortTitleTrend(employee_event.event.from)))
         ]),
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, m('.row.row-status.no-gutters', m('.col-6', employee_event.event.type))),
@@ -291,9 +445,9 @@ export default class SecurityPost {
   }
 
   view() {
-    return m('securityPost', [
+    return m('securityPost.d-block.min-vh-100', [
       m('.row.justify-content-center', [
-        m('.col-md-10.col-lg-5.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
+        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
           m('.row.align-items-center', [
             m('.col-8.offset-2', [m('h6.mb-1', 'Точка прохода'), m('h5', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')]),
             m('.col-2.text-right',
@@ -307,14 +461,14 @@ export default class SecurityPost {
           ]),
         ])),
         m('.w-100'),
-        m('.col-md-10.col-lg-5.col-xl-7.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
+        m('.col-md-12.col-xl-7.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
         m('.w-100'),
 
         // Start col big card
-        m('.col-md-10.col-lg-5.col-xl-4', this.createBigCard(this.employees_events_[0])),
+        m('.col-md-7.col-xl-4', this.createBigCard(this.employees_events_[0])),
         // End col big card
         // Start col small card
-        m('.col-md-10.col-lg-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
+        m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
           if (i !== 0) {
             return this.createSmallCard(employee_event)
           }
