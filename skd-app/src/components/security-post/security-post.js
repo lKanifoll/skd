@@ -1,5 +1,6 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import Status from '../status'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -11,7 +12,6 @@ import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
 
 const MAX_AUTO_UPDATE_EVENTS = 10
-// const new_employee_event = {}
 
 export default class SecurityPost {
   constructor() {
@@ -19,13 +19,13 @@ export default class SecurityPost {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
       [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditOrNotificationEvent(message, NotificationEventModel) },
     }
+    this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
+    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
+    this.status_ = new Status()
+
     this.accessPointsList_ = []
     this.employees_events_ = []
-    this.events_ = []
-    this.last_event_ = {} // ?
-
-    this.searchCount_ = 0
-    this.autoEventsCount_ = 0
+    this.notificationEvents_ = []
 
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
@@ -45,7 +45,6 @@ export default class SecurityPost {
 
     this.erroreMessage_ = ''
     this.autoEmploeeEventsCount_ = 0
-    this.autoEventsCount_ = 0
 
     this.pageSettings = {
       accessPoint: null,
@@ -93,6 +92,8 @@ export default class SecurityPost {
   }
 
   oncreate() {
+    const element = document.getElementById('securitypost_status_container')
+    if (element) { m.mount(element, this.status_) }
   }
 
   onupdate() {
@@ -247,13 +248,10 @@ export default class SecurityPost {
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
-        this.last_event_ = event // ?
         this.employees_events_.unshift(emp)
       } else {
         ++this.autoEmploeeEventsCount_
       }
-
-      this.searchCount_ = this.employees_events_.length
     }
     m.redraw()
   }
@@ -268,11 +266,8 @@ export default class SecurityPost {
       return
     }
 
-    if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
-    this.events_.unshift(event)
-    this.searchCount_ = this.events_.length
-
-    ++this.autoEventsCount_
+    if (this.notificationEvents_.length > MAX_AUTO_UPDATE_EVENTS) { this.notificationEvents_.pop() }
+    this.notificationEvents_.unshift(event)
 
     m.redraw()
   }
@@ -417,8 +412,10 @@ export default class SecurityPost {
         employee_event.employee ? this.rowPositionAndDepartament(employee_event.employee.data_) : null,
       ]),
       m('.card-body.trend-access', [
-        m('.row.justify-content-center', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
-        (employee_event.event && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center', m('.col-auto.py-1', `${data.title}: ${employee_event.employee.data_[data.val]}`))) : null
+        m('.row.align-items-center', m('.col', [
+          m('.row.justify-content-center', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
+          (employee_event.event && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center', m('.col-auto.py-1', `${data.title}: ${employee_event.employee.data_[data.val]}`))) : null
+        ])),
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
     ])
@@ -436,7 +433,7 @@ export default class SecurityPost {
         m('.row', [
           m('.col-6', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : null,),
           m('.col-6.py-1',
-            m('.row.mt-4', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m('span', employee_event.employee.full_name)) : null)),
+            m('.row.persone-container', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m('span', employee_event.employee.full_name)) : null)),
             m('.row', this.shortTitleTrend(employee_event.event.from)))
         ]),
       ]),
@@ -446,6 +443,7 @@ export default class SecurityPost {
 
   view() {
     return m('securityPost.d-block.min-vh-100', [
+      m('#securitypost_status_container'),
       m('.row.justify-content-center', [
         m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
           m('.row.align-items-center', [
