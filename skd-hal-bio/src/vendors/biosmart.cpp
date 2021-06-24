@@ -412,21 +412,22 @@ void Terminal::BackgroundProcess()
                     biosmartUser.surname(ic.Convert(staffSurname));
                     std::string pinCode;
                     std::string cardCode;
-                    std::string configuration;
+                    std::list<std::string> configurations;
 
                     rcli.HGETALL("token:bio:" + userUuid, [&](const std::string& key, const std::string& val) {
                       if (key == "card_code")
                         cardCode = val;
-                      if (key == DeviceTypeStr())
-                        configuration = val;
+                      if (IsTemplateCompatible(key) && val.size())
+                        configurations.push_back(val);
                       return false;
                     });
 
-                    if (cardCode.empty() || configuration.empty())
+                    if (cardCode.empty() || configurations.empty())
                       return false;
 
                     std::list<Biosmart::HDevice::UserTemplate> biometrics;
 
+                    for (auto& configuration : configurations)
                     {
                       Json::Value jsonConfiguration = Json::Value(Json::arrayValue);
                       Json::Reader().parse(configuration, jsonConfiguration);
