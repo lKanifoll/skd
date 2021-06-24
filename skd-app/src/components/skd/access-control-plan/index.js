@@ -2,6 +2,7 @@ import m from 'mithril'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
+import AccessPointState from './access-point-state'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -11,8 +12,8 @@ class AccessControlPlan extends BasicComponent {
 
     this.points_ = []
     this.mBuildings_ = new Map()
-    this.stateNames_ = ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED']
     this.noBuildingName_ = 'Вне здания'
+    this.noFloorName_ = 'Без этажа'
   }
 
   oninit() {
@@ -22,8 +23,10 @@ class AccessControlPlan extends BasicComponent {
         this.points_ = points
         const mBuildings = this.mBuildings_
 
-        points.forEach(point => {
-          point.tags.forEach(tag => {
+        this.points_.forEach(point => {
+          const tags = point.tags
+          if (!tags.length) { tags.push('') }
+          tags.forEach(tag => {
             const [, floorName, buildingName] = tag.split(':')
 
             if (buildingName) {
@@ -31,12 +34,16 @@ class AccessControlPlan extends BasicComponent {
 
               if (floorName) {
                 this.addPoint(mBuildings.get(buildingName).mFloors, floorName, point)
+              } else {
+                this.addPoint(mBuildings.get(buildingName).mFloors, this.noFloorName_, point)
               }
             } else {
               this.addPoint(mBuildings, this.noBuildingName_, point, 'building')
 
               if (floorName) {
                 this.addPoint(mBuildings.get(this.noBuildingName_).mFloors, floorName, point)
+              } else {
+                this.addPoint(mBuildings.get(this.noBuildingName_).mFloors, this.noFloorName_, point)
               }
             }
           })
@@ -47,19 +54,13 @@ class AccessControlPlan extends BasicComponent {
       })
   }
 
-  oncreate() {
-    super.oncreate()
-    // console.log(this)
-  }
-
   addPoint(mAreas, areaName, point, type) {
     const area = mAreas.get(areaName)
 
     if (!area) {
       const data = {}
-      const areaState = {}
+      const areaState = new AccessPointState()
 
-      this.stateNames_.forEach(name => { areaState[name] = [] })
       areaState[point.state].push(point.uuid)
 
       data.state = areaState
@@ -82,41 +83,65 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createBuilding(buildingArr) {
-    const [key, building] = buildingArr
-    const id = `building-${key}`
+    const [buildingName, building] = buildingArr
+    const id = `building-${buildingName}`
     const isExpanded = false
-    // console.log(building)
+    const colorName = AccessPointState.getColorName(building.state.names[0])
 
-    return m(`#logAccordion${id}.card.mt-2`, [
+    return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, [
       // header
       m(
-        `#headingOne${id}.card-body.form-inline[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
+        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
         {
           onclick: e => this.handleBuildingClick(e, building),
           style: { cursor: 'pointer' },
         },
         [
-          m(ExpandArrow, { isExpanded }),
-          key,
+          m('.d-flex.align-items-center.col-md-3.col-sm-auto', [
+            m(`.text-${colorName}.mr-2`, m(ExpandArrow, { isExpanded })),
+            m('.h3.text-break', buildingName)
+          ]),
+          this.createAccessPointStateBar(building.state)
         ]
       ),
 
       // body
       m(
-        `#collapseLogAccordion${id}.collapse.card-body${building.isOpen ? '.show' : ''}[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
-        Array.from(building.mFloors).map(([floorName, floor]) => m(
-          '.card.p-2.mb-2.flex-row', [
-            m('.mr-2', floorName),
-            Object.keys(floor.state).filter(stateName => floor.state[stateName].length > 0).map(stateName => m('.badge.badge-secondary.mr-1', stateName))
-          ]
-        ))
+        `#collapseLogAccordion${id}.collapse.card-body.pt-0${building.isOpen ? '.show' : ''}[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
+        Array.from(building.mFloors).map(floorArr => this.createFloor(floorArr))
       ),
     ])
   }
 
-  componentView() {
-    // this.mBuildings_.forEach(elem => { console.log(elem) })
+  createFloor(floorArr) {
+    const [floorName, floor] = floorArr
+    const colorName = AccessPointState.getColorName(floor.state.names[0])
 
+    return m(`.card.flex-row.align-items-center.border-${colorName}.p-3.mb-3`, [
+      m('.col-md-2.col-sm-auto.align-items-center', [
+        m('.h4', [
+          floorName === this.noFloorName_ ? this.noFloorName_ : `Этаж ${floorName}`
+        ])
+      ]),
+      this.createAccessPointStateBar(floor.state)
+    ])
+  }
+
+  createAccessPointStateBar(areaState) {
+    return m('.col.d-flex.align-items-center.flex-wrap', [
+      areaState.names.map((stateName, i) => m('.mb-2.mr-3', [
+        m(
+          `.badge.font-size-16.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
+          m('.d-flex', [
+            m('i.fas.fa-circle.mr-2'),
+            m('', `${AccessPointState.getRuName(stateName)} ${areaState[stateName].length}`)
+          ])
+        )
+      ]))
+    ])
+  }
+
+  componentView() {
     return m('.row', [
       m('.col-11', [
         Array.from(this.mBuildings_).map((arr) => this.createBuilding(arr))
