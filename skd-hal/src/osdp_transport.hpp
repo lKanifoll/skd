@@ -115,7 +115,7 @@ protected:
   void RunExternalParser(Packet&& packet)
   {
     if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+      return ExternalParserCallback(std::move(packet));
   }
 
   virtual void IncomingReplyNotification()

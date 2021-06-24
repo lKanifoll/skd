@@ -42,6 +42,21 @@ class BiometryModel extends BasicModel {
     })
   }
 
+  /**
+   * get biometry sub devices update status in common and by devices
+   */
+  static getBiometryUpdateStatus() {
+    return new Promise((resolve, reject) => m.request({
+      method: 'GET',
+      url: '/api/v1/biometry_update',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(res => {
+      resolve(res)
+    })
+      .catch(err => reject(err)))
+  }
+
   constructor(data) {
     super(data)
 

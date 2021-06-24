@@ -2,6 +2,7 @@ const express = require('express')
 const intel = require('intel')
 const path = require('path')
 const validator = require('validator')
+const { v1: genUuid } = require('uuid')
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const AccessTokenModel = require(path.join(__dirname, '../../nosql/access-token'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
@@ -9,12 +10,9 @@ const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const StaffBioModel = require(path.join(__dirname, '../../nosql/staff-bio'))
 const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const configurator = require(path.join(__dirname, '../../util/configurator'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
-const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
-const config = require('config')
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
-const { v1: genUuid } = require('uuid')
+const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
 
 const router = express.Router()
 const blockMap = {}
@@ -141,7 +139,7 @@ router.get('/:uuid', (req, res) => {
  */
 router.get('/biometry/status', (req, res) => {
   res.status(200).json({
-    readers_in_use: Object.keys(blockMap)
+    readers_in_use: Object.keys(blockMap).map(key => blockMap[key]),
   })
 })
 
@@ -159,7 +157,6 @@ router.get('/:user_uuid/last_access', async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, message: `${err.message}` })
   }
-
 })
 
 /**
@@ -193,161 +190,118 @@ router.post('/', (req, res) => {
   })
 })
 
-function biometryRequestIsBlocked(res, biometry_uuid, log) {
-  if (blockMap[biometry_uuid]) {
-    const warningMsg = 'Biometry request is already in progress, skipping new request'
-    log.warning(warningMsg)
-    res.status(409).json({ success: false, message: warningMsg })
-    return true
-  }
-
-  return false
-}
-
-async function modelByIdExists(id, Model, res, log) {
-  try {
-    const model = await Model.exists(id)
-    if (!model) {
-      res.status(400).json({success: false, message: `${Model.MODEL_DESCRIPTION()} does not exists`});
-      return false
-    }
-    return true
-  } catch (err) {
-    log.error(`Error code: ${err.message}`)
-    res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
-    return false
-  }
-}
-
-function sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, paramsToAddInBase, req_id, log) {
-  const timer = setTimeout(() => {
-    configurator.removeHandler(req_id)
-    delete blockMap[userBiometryMap[req_id]]
-    delete userBiometryMap[req_id]
-
-    Notifier.notify(Notifier.WARN, 'Не удалось получить биометрическую информацию пользователя', Notifier.SERVICE, 'REST API сервис')
-
-    sseEmitter.sendMessage('staff_biometry', JSON.stringify({
-      user_uuid: user_uuid,
-      biometry_uuid: biometry_uuid,
-      status: 'ERROR',
-      error: 'Превышено время ожидания'
-    }))
-  }, 60 * 1000)
-
-  configurator.addHandler(req_id, async reply => {
-    switch(reply.biometryState) {
-      case 'allow':
-        log.debug('biometryState = allow')
-
-        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
-          user_uuid: reply.user_uuid,
-          biometry_uuid: reply.biometry_uuid,
-          status: 'READER READY'
-        }))
-        return
-      case 'gotConvolution': {
-        configurator.removeHandler(req_id)
-        clearTimeout(timer)
-
-        log.debug('biometryState = gotConvolution')
-
-        delete blockMap[userBiometryMap[req_id]]
-        delete userBiometryMap[req_id]
-
-        const staffBioExists = await StaffBioModel.exists(reply.user_uuid)
-
-        if (staffBioExists) {
-          const model = await StaffBioModel.findById(reply.user_uuid)
-          model.data_[paramsToAddInBase.biometry_model] = reply.data
-          if (paramsToAddInBase.card_code) {
-            model.data_.card_code = paramsToAddInBase.card_code
-          }
-          await model.update(model.json())
-        } else {
-          const model = new StaffBioModel({uuid: reply.user_uuid})
-          model.data_[paramsToAddInBase.biometry_model] = reply.data
-          if (paramsToAddInBase.card_code) {
-            model.data_.card_code = paramsToAddInBase.card_code
-          }
-          await model.create()
-        }
-
-        log.debug('Successfully wrote biometry convolution to db')
-
-        Notifier.notify(Notifier.INFO, 'Биометрическая информация пользователя получена', Notifier.SERVICE, 'REST API сервис')
-
-        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
-          user_uuid: reply.user_uuid,
-          biometry_uuid: reply.biometry_uuid,
-          status: 'GOT BIOMETRY DATA'
-        }))
-        break
-      }
-      default:
-        configurator.removeHandler(req_id)
-        clearTimeout(timer)
-
-        delete blockMap[userBiometryMap[req_id]]
-        delete userBiometryMap[req_id]
-
-        log.info('Разрешение на считывание биометрической информации пользователя не получено')
-
-        Notifier.notify(Notifier.WARN, 'Биометрическая информация пользователя не получена', Notifier.SERVICE, 'REST API сервис')
-
-        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
-          user_uuid: reply.user_uuid,
-          biometry_uuid: reply.biometry_uuid,
-          status: 'ERROR',
-          error: 'Ошибка считывателя'
-        }))
-        break
-    }
-  })
-
-  configurator.sendRequest({ type: 'GET BIOMETRY CONVOLUTION', biometry_uuid, user_uuid, req_id })
-}
-
 /**
  * Add biometry convolution to staff
  */
 router.post('/biometry/', async (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
-  const user_uuid = req.body.user_uuid.toLowerCase()
-  const biometry_uuid = req.body.biometry_uuid.toLowerCase()
-  const card_code = req.body.card_code
-
+  const userId = req.body.user_uuid.toLowerCase()
+  const biometryId = req.body.biometry_uuid.toLowerCase()
+  const cardCode = req.body.card_code
   const req_id = genUuid()
 
-  if (biometryRequestIsBlocked(res, biometry_uuid, log) ) { return }
-  if (!await modelByIdExists(user_uuid, StaffModel, res, log)) { return }
-  if (!await modelByIdExists(biometry_uuid, BiometryModel, res, log)) { return }
+  try {
+    if (blockMap[biometryId]) {
+      const message = `Biometry device ${biometryId} is busy`
+      log.warning(message)
+      res.status(409).json({ success: false, message: message })
+      return
+    }
 
-  log.info('Запуск получения разрешения на считывание биометрической информации пользователя')
-  blockMap[userBiometryMap[req_id] = biometry_uuid] = req_id
+    const user = await StaffModel.findById(userId)
+    if (!user) {
+      res.status(404).json({ success: false, message: `User ${userId} does not exist` })
+      return
+    }
 
-  const biometry_model = await new Promise((resolve, reject) => { // biometry_model
-    const db = dbManager.createConnection(config.redis_main, log)
-    db.hget(`${BiometryModel.DB_NAMESPACE}${biometry_uuid}`, 'model', (err, res) => {
-      if (err) {
-        db.quit()
-        reject(new Error(`Error reading biometry model from db: ${err}`)) }
-      else {
-        db.quit()
-        resolve(res)
+    const bioDev = await BiometryModel.findById(biometryId)
+    if (!bioDev) {
+      res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist`})
+      return
+    }
+
+    const controller = await bioDev.getController()
+    if (!controller) {
+      log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
+      res.status(400).json({ success: false, message: `Biometry device ${bioDev.name} (${biometryId}) is not connected to any contorller`})
+      return
+    }
+
+    if (cardCode && ! (await AccessTokenModel.checkHasCard(userId, cardCode))) {
+      res.status(404).json({ success: false, message: 'Bad card code' })
+      return
+    }
+
+    log.info(`Starting getting biometry convolution for ${userId}`)
+    userBiometryMap[req_id] = biometryId
+    blockMap[biometryId] = req_id
+
+    // Execute get convolution job
+    const options = {
+      user_uuid: userId,
+      biometry_uuid: biometryId,
+      biometry_model: bioDev.model,
+      card_code: cardCode,
+    }
+    let jobId = null
+
+    const onStatus = (id, _completeStatus, progress) => {
+      if (id !== jobId) { return }
+
+      if (progress === 50) {
+        log.info(`Biometry device ${bioDev.model} (${biometryId}) ready to generate convolution`)
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+          user_uuid: userId,
+          biometry_uuid: biometryId,
+          status: 'READER READY'
+        }))
       }
-    })
-  })
+    }
 
-  if (card_code && ! (await AccessTokenModel.checkHasCard(user_uuid, card_code))) {
-    res.status(404).json({ success: false, message: 'Bad card code' })
-    return
+    const onFinished = (id, completeStatus) => {
+      if (id !== jobId) { return }
+
+      remoteJobsCtl.off('jobStatusChanged', onStatus)
+      remoteJobsCtl.off('jobFinished', onFinished)
+
+      delete blockMap[userBiometryMap[req_id]]
+      delete userBiometryMap[req_id]
+
+      const stat = completeStatus[controller]
+      if (stat.status === 'COMPLETED') {
+        log.debug(`Successfully added biometry convolution to ${userId}`)
+        Notifier.notify(Notifier.INFO, `Получена биометрическая информация пользователя ${user.full_name}`, Notifier.SERVICE, 'REST API сервис')
+
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+          user_uuid: userId,
+          biometry_uuid: biometryId,
+          status: 'GOT BIOMETRY DATA'
+        }))
+      } else {
+        log.info(`Failed to get biometry convolution for ${userId}`)
+        Notifier.notify(Notifier.WARN, `Не удалось получить биометрическую информацию пользователя ${user.full_name}`, Notifier.SERVICE, 'REST API сервис')
+
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+          user_uuid: userId,
+          biometry_uuid: biometryId,
+          status: 'ERROR',
+          error: 'Ошибка считывателя'
+        }))
+      }
+    }
+
+    remoteJobsCtl.on('jobStatusChanged', onStatus)
+    remoteJobsCtl.on('jobFinished', onFinished)
+    jobId = remoteJobsCtl.executeRemoteJob(remoteJobsCtl.GET_CONVOLUTION_TYPE, options, [controller])
+
+    res.status(200).json({ success: true })
+  } catch (err) {
+    delete blockMap[biometryId]
+    delete userBiometryMap[req_id]
+
+    log.error(`Unexpected error during adding biometry convolution: ${err.message}`)
+    res.status(err.status || 500).json({ success: false, message: err.message })
   }
-
-  log.debug(`Data of sendRequestAllowForGetBiometry: req_id:${req_id}`)
-  sendRequestAllowForGetBiometry(biometry_uuid, user_uuid, { biometry_model, card_code }, req_id, log)
-
-  res.status(200).json({ success: true })
 })
 
 /**
@@ -387,7 +341,7 @@ router.put('/ban/:uuid', (req, res) => {
  * Add card code to employee
  */
 router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
-  StaffBioModel.addCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
+  StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
     res.status(200).json({ success: true })
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
@@ -524,16 +478,17 @@ router.delete('/:user_uuid/biometry_card', (req, res) => {
 })
 
 /**
- * Delete full biometry from staff
+ * Delete all biometry data from staff
  */
 router.delete('/:user_uuid/biometry', (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
 
-  StaffBioModel.deleteById(user_uuid).then(() => {
-  res.status(200).json({ success: true, message: 'OK' })
-  }).catch(err => {
-    res.status(500).json({ success: false, message: err.message })
-  })
+  StaffBioModel.deleteById(user_uuid)
+    .then(() => {
+      res.status(200).json({ success: true, message: 'OK' })
+    }).catch(err => {
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
 })
 
 /**
@@ -543,7 +498,7 @@ router.delete('/:user_uuid/biometry/:biometry_model', (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   const biometry_model  = req.params.biometry_model
 
-  StaffBioModel.deleteSpecifyBio(user_uuid, biometry_model).then(() => {
+  StaffBioModel.deleteBioDataByModel(user_uuid, biometry_model).then(() => {
     res.status(200).json({ success: true, message: 'OK' })
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })

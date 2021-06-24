@@ -4,7 +4,7 @@
  * @see BiometryModel
  */
 
-const { redis_main } = require('config')
+const config = require('config')
 const intel = require('intel')
 const path = require('path')
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
@@ -15,7 +15,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 
 const log = intel.getLogger('REST.MODEL.BIOMETRY')
-const db = dbManager.createConnection(redis_main, log)
+const db = dbManager.createConnection(config.redis_main, log)
 
 replicator.on('biometryListUpdated', () => {
   configurator.sendRequest({ type: 'RELOAD HAL BIOMETRY LIST' })
@@ -30,13 +30,13 @@ class BiometryModel extends BasicModelImpl {
   /**
    * @typedef BiometryModel.Params
    * @type {Object}
-   * @property {String} uuid
-   * @property {String} serial
-   * @property {String} name
-   * @property {String} model
-   * @property {String} ip
-   * @property {String} identification_method
-   * @property {String} subdevice - device_UUID:subdevAddr
+   * @property {String} uuid                   - device UUID
+   * @property {String} serial                 - serial number
+   * @property {String} name                   - user defined device name
+   * @property {String} model                  - device model
+   * @property {String} ip                     - device ip address
+   * @property {String} identification_method  - method to identify user
+   * @property {String} subdevice              - device_UUID:subdevAddr
    */
 
   /**
@@ -125,10 +125,110 @@ class BiometryModel extends BasicModelImpl {
     ]
   }
 
-  /** @type {String} */
-  get audit_name() {
-    return `Биометрия ${super.uuid}`;
+  /**
+   * Get devices with biometry readers
+   * @returns {Promise<string[]>} - biometry devices UUIDs list
+   */
+  static async getBiometryDevices() {
+    const ids = await this.readAllIds()
+    const mBioDevices = {}
+
+    const multi = db.multi()
+    ids.forEach(id => multi.hget(`${this.DB_NAMESPACE}${id}`, 'subdevice', (err, res) => {
+      if (!err && res) { mBioDevices[id] = res.split(':')[0] }
+    }))
+
+    await new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading biometry subdevices: ${err.message}`)) }
+        else { resolve() }
+      })
+    })
+
+    return mBioDevices
   }
+
+  /**
+   * Get controllers with connected biometry readers
+   * @async
+   * @returns {Promise<string[]>} - controllers list
+   */
+  static async getBiometryControllers() {
+    const mBioDevices = await this.getBiometryDevices()
+    const devIds = Object.keys(mBioDevices).map(bio => mBioDevices[bio])
+    if (!devIds.length) { return [] }
+
+    const controllers = []
+    const multi = db.multi()
+    multi.select(config.redis_config.db)
+    devIds.forEach(id => multi.hget(`device:${id}`, 'controller', (err, res) => { if (!err && res) { controllers.push(res) } }))
+    multi.select(config.redis_main.db)
+
+    await new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading devices controllers: ${err.message}`)) }
+        else { resolve() }
+      })
+    })
+
+    return controllers
+  }
+
+  /**
+   * Get biometry devices connected to specified controller
+   * @param {string} controller - controller to find bio on
+   * @returns {Promise<string[]>} - biometries list
+   */
+  static async getBiometriesByController(controller) {
+    const mBioDevices = await this.getBiometryDevices()
+
+    const multi = db.multi()
+    multi.select(config.redis_config.db)
+    const bios = Object.keys(mBioDevices)
+    const ret = []
+    for (const bio of bios) {
+      const id = mBioDevices[bio]
+      multi.hget(`device:${id}`, 'controller', (err, res) => { if (!err && res) { if (res === controller) { ret.push(bio) } } })
+    }
+    multi.select(config.redis_main.db)
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading devices controllers: ${err.message}`)) }
+        else { resolve(ret) }
+      })
+    })
+  }
+
+  /**
+   * Filter devices that does not attached to any controller
+   * @param {string[]} devices - devices UUIDs list
+   * @returns {string[]} unserved devices list
+   */
+  static async filterUnServed(devices) {
+    const ret = []
+    const multi = db.multi()
+
+    devices.forEach(dev => {
+      db.hget(`${this.DB_NAMESPACE}${dev}`, 'subdevice', (err, res) => {
+        if (!err && !res) { ret.push(dev) }
+      })
+    })
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading biometry data from db: ${err}`)) }
+        else { resolve(ret) }
+      })
+    })
+  }
+
+  /** @type {string} */
+  get name() { return this.data_.name }
+  /** @type {string} */
+  get model() { return this.data_.model }
+  /** @type {string} */
+  get audit_name() { return `Биометрическое устройство "${this.name}"` }
 
   /**
    * Create new model record in db.
@@ -206,6 +306,28 @@ class BiometryModel extends BasicModelImpl {
       } else {
         reject(new Error(`${this.constructor.MODEL_DESCRIPTION} sha1 was not found`))
       }
+    })
+  }
+
+  /**
+   * Read device controller
+   * @returns {Promise<string|null>} - bio device controller
+   */
+  getController() {
+    const devId = this.data_.subdevice.split(':')[0]
+    if (!devId) { return Promise.resolve(null) }
+
+    let controller = null
+    const multi = db.multi()
+    multi.select(config.redis_config.db)
+    multi.hget(`device:${devId}`, 'controller', (err, res) => { if (!err && res) { controller = res } })
+    multi.select(config.redis_main.db)
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err) { reject(new Error(`Error reading bio device ${this.uuid} controllers: ${err.message}`)) }
+        else { resolve(controller) }
+      })
     })
   }
 }
