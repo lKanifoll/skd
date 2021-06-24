@@ -43,6 +43,7 @@ import ControllerReboot from '../components/controller/controller-reboot'
 import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
 import ControllerBackup from '../components/controller/controller-backup'
+import AccessControlPlan from '../components/skd/access-control-plan'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
@@ -154,7 +155,8 @@ const roleMenu = {
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition },
-        { path: 'biometry', name: 'Биометрия', component: Biometry }
+        { path: 'biometry', name: 'Биометрия', component: Biometry },
+        { path: 'access_control_plan', name: 'Графплан', component: AccessControlPlan }
       ]
     },
     controller_settings,
