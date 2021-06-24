@@ -18,6 +18,7 @@ const replicator  = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 const Notifier = require(path.join(__dirname, '../util/notifier'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const EventSender = require(path.join(__dirname, '../util/event-sender'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -106,20 +107,29 @@ client.on('connect', () => {
   })
 })
 
-client.on('message', (_topic, message) => {
+client.on('message', async (_topic, message) => {
   try {
     const event = JSON.parse(message)
     if (event.type === 'ACCESS POINT') {
-      AccessPointModel.findById(event.access_point)
-        .then(point => {
-          if (!point) { return }
-          const data = { ...point.json() }
-          data.state = event.state
-          point.update(data, event.source)
-        })
-        .catch(err => {
-          log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
-        })
+      const point = await AccessPointModel.findById(event.access_point)
+      if (!point) { return }
+      const data = { ...point.json() }
+      data.state = event.state
+      try {
+        await point.update(data, event.source)
+      } catch (err) {
+        log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
+      }
+
+      EventSender.sendEvent({
+        reason: EventSender.EVENT_TYPE_INTERNAL_MODIFY_TOKEN,
+        object_type: AccessPointModel.TYPE,
+        object_id: point.uuid,
+        object_name: `ТП "${point.name}"`,
+        author_id: event.author_id,
+        author_name: event.author_name,
+        author_type: event.author_type
+      })
     }
   } catch (err) {
     log.error(`Error handling access points automation command "${message}": ${err.message}`)
@@ -254,6 +264,8 @@ class AccessPointModel {
   get name() { return this.data_.name }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {string} */
+  get state() { return this.data_.state }
 
   /**
    * array of attached devices UUIDs

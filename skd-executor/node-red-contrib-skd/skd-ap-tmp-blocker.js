@@ -62,7 +62,15 @@ module.exports = function(RED) {
         }
 
         // Block
-        client.publish(topic, JSON.stringify({ type: 'ACCESS POINT', access_point: point.uuid, state: blockState }), { qos: 2 })
+        client.publish(topic, JSON.stringify({
+          type: 'ACCESS POINT',
+          access_point: point.uuid,
+          state: blockState,
+          author_id: point.uuid,
+          author_name: `ТП "${point.name}"`,
+          author_type: 'access_points'
+        }), { qos: 2 })
+
         node.send({
           payload: {
             type: 'ALERT',
@@ -78,7 +86,14 @@ module.exports = function(RED) {
           checkApState(db, point.uuid, blockState)
             .then(notChanged => {
               if (notChanged) {
-                client.publish(topic, JSON.stringify({ type: 'ACCESS POINT', access_point: point.uuid, state: savedState }), { qos: 2 })
+                client.publish(topic, JSON.stringify({
+                  type: 'ACCESS POINT',
+                  access_point: point.uuid,
+                  state: savedState,
+                  author_id: point.uuid,
+                  author_name: `ТП "${point.name}"`,
+                  author_type: 'access_points'
+                }), { qos: 2 })
                 node.send({
                   payload: {
                     type: 'INFO',

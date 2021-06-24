@@ -340,9 +340,9 @@ private:
       Message(ml::io, "%s", prefix);
       for (int i = 0; i < read_bytes; i++)
       {
-        Message(ml::io, "%02X ", static_cast<unsigned char>(data[i]));
+        Message(ml::io, mf::no_mark, "%02X ", static_cast<unsigned char>(data[i]));
       }
-      Message(ml::io, "  [%zu]\n", read_bytes);
+      Message(ml::io, mf::no_mark, "  [%zu]\n", read_bytes);
     }
   }
 

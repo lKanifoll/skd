@@ -26,7 +26,7 @@ class BiometryModel extends BasicModel {
   static get API_PATH() { return '/api/v1/biometry' }
 
   static get availableReaderModels() {
-    return ['BioSmart 5M', 'BioSmart Quasar']
+    return ['BioSmart 5M', 'BioSmart Quasar', 'BioSmart PV-WTC', 'BioSmart WTC2', 'BioSmart 4']
   }
 
   static updateAllSubdevices() {
@@ -40,6 +40,21 @@ class BiometryModel extends BasicModel {
         .then(resolve())
         .catch(err => reject(err))
     })
+  }
+
+  /**
+   * get biometry sub devices update status in common and by devices
+   */
+  static getBiometryUpdateStatus() {
+    return new Promise((resolve, reject) => m.request({
+      method: 'GET',
+      url: '/api/v1/biometry_update',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then(res => {
+      resolve(res)
+    })
+      .catch(err => reject(err)))
   }
 
   constructor(data) {

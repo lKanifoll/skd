@@ -38,23 +38,22 @@ public:
   };
 
 protected:
-#define SIZEOF_COUNTERS_ARRAY 256
-  const size_t SizeofCountersArray = SIZEOF_COUNTERS_ARRAY;
+  static const size_t SizeofAddressMap = 256;
   struct
   {
     long long int Tx;
     long long int Rx;
-  } Counters[256];
+  } Counters[SizeofAddressMap] = {};
 
   void IncTxCounter(size_t idx)
   {
-    if (idx < SizeofCountersArray)
+    if (idx < SizeofAddressMap)
       Counters[idx].Tx++;
   }
 
   void IncRxCounter(size_t idx)
   {
-    if (idx < SizeofCountersArray)
+    if (idx < SizeofAddressMap)
       Counters[idx].Rx++;
   }
 
@@ -73,7 +72,7 @@ protected:
     Json::Value JsonArray = Json::Value(Json::arrayValue);
 
     DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
-      if (device.Addr >= 0 && device.Addr < SizeofCountersArray && device.Addr != Osdp::InternalProxyAddress)
+      if (device.Addr >= 0 && device.Addr < SizeofAddressMap && device.Addr != Osdp::InternalProxyAddress)
       {
         Json::Value elem;
         elem["device_addr"] = MakeDeviceAddressString(device.Addr);
@@ -145,7 +144,7 @@ public:
     if (packet)
       IncRxCounter(packet.Header().ADDR);
     if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+      return ExternalParserCallback(std::move(packet));
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)

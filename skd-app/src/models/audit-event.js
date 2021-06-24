@@ -29,6 +29,7 @@ class AuditEventModel extends EventModel {
    * @property {string} object_type - event object api path (type)
    * @property {string} author_id   - event author id
    * @property {string} author_name - event author short description
+   * @property {string} author_type - event author type
    */
 
   /**
@@ -41,6 +42,12 @@ class AuditEventModel extends EventModel {
     this.rowClass_ = ''
     this.textClass_ = ''
 
+    // User data from server if loaded
+    if (this.constructor.type_list.length) {
+      this.setupHumanType()
+      return
+    }
+
     switch (this.data_.reason) {
       case 'CREATE':
         this.humanType_ = 'создание'
@@ -48,13 +55,21 @@ class AuditEventModel extends EventModel {
         this.textClass_ = 'text-success'
         break
       case 'MODIFY_DATA':
-        this.humanType_ = 'редактирование данных'
+        this.humanType_ = 'редактирование данных пользователем'
+        this.rowClass_ = ''
+        break
+      case 'INTERNAL_MODIFY_DATA':
+        this.humanType_ = 'изменение данных системой'
         this.rowClass_ = ''
         break
       case 'MODIFY_TOKEN':
-        this.humanType_ = 'редактирование прав доступа'
+        this.humanType_ = 'редактирование прав доступа пользователем'
         this.rowClass_ = 'table-warning'
         this.textClass_ = 'text-warning'
+        break
+      case 'INTERNAL_MODIFY_TOKEN':
+        this.humanType_ = 'изменение прав доступа системой'
+        this.rowClass_ = ''
         break
       case 'DELETE':
         this.humanType_ = 'удаление'
@@ -150,6 +165,11 @@ class AuditEventModel extends EventModel {
       object_name: 'Что изменено',
       author_name: 'Имя изменившего'
     }
+  }
+
+  setupHumanType() {
+    const type = this.constructor.type_list.find(item => item.reason === `${this.data_.type}:${this.data_.reason}`)
+    if (type) { this.humanType_ = type.description } else { this.humanType_ = this.data_.reason }
   }
 }
 

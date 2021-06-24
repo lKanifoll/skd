@@ -185,6 +185,10 @@ class Replicator extends EventEmitter {
     this.emit('devicesListUpdated')
   }
 
+  onRedundancyUpdate() {
+    this.emit('devicesRedundancyUpdated')
+  }
+
   /**
    * Send notification about access point creation/updation
    * @param  {string} [uuid]   - access point uuid
@@ -440,6 +444,8 @@ class Replicator extends EventEmitter {
           this.emit('r3ConfigChanged')
         } else if (cmd.script.indexOf('staff-properties') !== -1) {
           process.emit('StaffPropsChanged')
+        } else if (cmd.script === 'osdp-lines-backup/update.lua') {
+          this.onRedundancyUpdate()
         }
 
         const reply = {

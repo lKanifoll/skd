@@ -15,11 +15,6 @@
                 "address": "/reader/0",
                 "type": "reader",
                 "name": "Card Reader"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
@@ -35,11 +30,6 @@
                 "address": "/reader/0",
                 "type": "reader",
                 "name": "Card Reader"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
@@ -65,29 +55,11 @@
           }
         },
         {
-          "hw_uuid": "091b0b3c-04b5-4bf5-8ec9-b606f2e2111b",
-          "model": [
-            3,
-            4,
-            5,
-            7,
-            8
-          ],
+          "model": [],
           "version": 4,
-          "name": "PNR-XXXXXX",
+          "name": "Считыватель PNR",
           "config": {
-            "subdevices": [
-              {
-                "address": "/reader/0",
-                "type": "reader",
-                "name": "Card Reader"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
-              }
-            ]
+            "subdevices": []
           }
         }
       ]
@@ -97,7 +69,6 @@
       "name": "ACX",
       "devices": [
         {
-          "hw_uuid": "157da078-8e2f-4cdf-a8eb-cb7ad11c1e12",
           "model": 88,
           "version": 2,
           "name": "X1/X2",
@@ -112,17 +83,11 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
         },
         {
-          "hw_uuid": "3547bb36-8e7a-4b4f-aaa3-b2e3ad5e3365",
           "model": 70,
           "version": 1,
           "name": "F1/F2",
@@ -137,17 +102,11 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
         },
         {
-          "hw_uuid": "a05a3392-6275-4331-9e12-4ce806504474",
           "model": 70,
           "version": 7,
           "name": "F7",
@@ -162,17 +121,11 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
         },
         {
-          "hw_uuid": "5504ab59-bc91-4543-b50e-a2aa3e2db34b",
           "model": 70,
           "version": 8,
           "name": "F8",
@@ -187,13 +140,22 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
+          }
+        }
+      ]
+    },
+    {
+      "oui": "03:1D:20",
+      "name": "РОНЕКС",
+      "devices": [
+        {
+          "model": 1,
+          "version": 1,
+          "name": "РК2-СМН",
+          "config": {
+            "subdevices": []
           }
         }
       ]
@@ -203,7 +165,6 @@
       "name": "SUPREMA",
       "devices": [
         {
-          "hw_uuid": "d6bed7c0-57f5-41c0-b095-ac165f5307ad",
           "model": 22,
           "version": 49,
           "name": "XPass D2",
@@ -218,11 +179,6 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
@@ -257,11 +213,6 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
@@ -271,7 +222,8 @@
           "model": 1,
           "version": [
             1,
-            2
+            2,
+            3
           ],
           "name": "STR1-AP",
           "config": {
@@ -330,31 +282,20 @@
                 "address": "/tamper",
                 "type": "tamper",
                 "name": "Tamper"
-              },
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
               }
             ]
           }
         },
         {
-          "hw_uuid": "3c03a80e-8400-4fe8-a120-bafb03b39ee8",
           "model": 101,
           "version": [
             1,
-            2
+            2,
+            3
           ],
           "name": "STR1-AP (bootloader)",
           "config": {
-            "subdevices": [
-              {
-                "address": "/link",
-                "type": "link",
-                "name": "Link"
-              }
-            ]
+            "subdevices": []
           }
         }
       ]

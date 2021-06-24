@@ -105,7 +105,7 @@ router.post('/:uuid/state/:state', (req, res) => {
     })
     .then(() => {
       log.info(`Successfully set state of point ${uuid} to ${req.params.state}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, point, req.user)
       res.status(200).json({ success: true, message: 'OK' })
     })
     .catch(err => {
@@ -181,12 +181,14 @@ router.put('/:type/:uuid', (req, res) => {
   }
 
   let point = undefined
+  let stateChanged = false
   AccessPointModel.findById(uuid)
     .then(found => {
       point = found
       if (point) {
         log.debug(`Updating access point ${req.params.uuid} with: ${JSON.stringify(req.body)}`)
         req.body.uuid = uuid
+        stateChanged = req.body.state !== point.state
         return point.update(req.body)
       } else {
         throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)
@@ -195,8 +197,8 @@ router.put('/:type/:uuid', (req, res) => {
     .then(() => {
       log.info(`Successfully updated access point ${req.params.uuid}`)
       sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
+      if (stateChanged) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, point, req.user) }
       res.status(200).json({ success: true })
-
     })
     .catch(err => {
       if (err.status) { res.status(err.status) }
