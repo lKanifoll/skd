@@ -12,6 +12,7 @@ import DropdownInputSearch from '../dropdown-input-search'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import TableViewToggle from '../common/table-view-toggle'
 import SearchInput from '../common/controls/search-input'
+import CustomDialog from '../common/custom-dialog'
 
 class TemporaryAccess extends BasicComponent {
   constructor() {
@@ -36,6 +37,11 @@ class TemporaryAccess extends BasicComponent {
       employeeName: '',
       employeeUuid: '',
       date: '',
+    }
+
+    this.deleteDialog_ = {
+      header: 'Вы действительно хотите удалить разовый доступ?',
+      body: null
     }
   }
 
@@ -75,7 +81,7 @@ class TemporaryAccess extends BasicComponent {
       this.accessCards_.push(cardClone)
 
       this.clearNewCard()
-      notification.addSuccess({ header: 'Разовоый доступ успешно создан!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно созданы.` })
+      notification.addSuccess({ header: 'Разовый доступ успешно создан!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно созданы.` })
     } catch (err) {
       this.onError(err, 'Ошибка при создании прав разового доступа')
       notification.addError({ header: 'Ошибка при создании разового доступа :(', body: `Создание прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
@@ -87,11 +93,25 @@ class TemporaryAccess extends BasicComponent {
       accessCard.model.delete()
       const index = this.accessCards_.findIndex(card => card.model.uuid === accessCard.model.uuid)
       this.accessCards_.splice(index, 1)
-      notification.addSuccess({ header: 'Разовоый доступ успешно удален!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно удалены.` })
+      notification.addSuccess({ header: 'Разовый доступ успешно удален!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно удалены.` })
     } catch (err) {
       this.onError(err, 'Ошибка при удалении прав разового доступа')
       notification.addError({ header: 'Ошибка при удалении разового доступа :(', body: `Удаление прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
     }
+  }
+
+  async showDeleteDialog(accessCard) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header,
+        confirmCb: async () => {
+          await this.onDeleteAccessCard(accessCard)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() },
+      }
+    )
   }
 
   clearNewCard() {
@@ -319,7 +339,7 @@ class TemporaryAccess extends BasicComponent {
             disabled: !tmpAccess.user_uuid
           },
           m('i.far.fa-save')),
-        m('button.btn.btn-outline-danger', { onclick: () => { this.onDeleteAccessCard(accessCard) } }, m('i.fa.fa-trash-alt')),
+        m('button.btn.btn-outline-danger', { onclick: () => { this.showDeleteDialog(accessCard) } }, m('i.fa.fa-trash-alt')),
       ]
   }
 
@@ -402,7 +422,9 @@ class TemporaryAccess extends BasicComponent {
         this.isTableView_
           ? this.createTableView()
           : this.createCardView(),
-      ]))
+      ])),
+
+      this.deleteDialog_.body
     ])
   }
 }

@@ -47,6 +47,8 @@
   "events_replica": "/replica/DISPATCHER/commands",
   "licence_replica": "/replica/licence",
   "api_access_topic": "/replica/api_access",
+  "remote_jobs_ctl": "/replica/remote_jobs_ctl",
+  "remote_jobs_exec": "/replica/remote_jobs_exec",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",

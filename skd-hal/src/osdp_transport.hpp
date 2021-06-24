@@ -83,6 +83,12 @@ public:
     {
       if (packet.Header().CTRL.SQN == State.LastWriteHeader.CTRL.SQN)
       {
+        if (packet.REPLY() == static_cast<unsigned char>(Osdp::RepType::NAK) && packet.DATA(0) == 0x04)
+        {
+          Message(ml::info, "Error: %s. Clear SQN\n", NakCodeToString(0x04).c_str());
+          State.Device[packet.Header().ADDR].SQN = 0;
+        }
+
         State.LastWriteHeader = {};
         Message(ml::trace, "Last write packet reply is received\n");
         IncomingReplyNotification();
@@ -109,7 +115,7 @@ protected:
   void RunExternalParser(Packet&& packet)
   {
     if (ExternalParserCallback)
-      ExternalParserCallback(std::move(packet));
+      return ExternalParserCallback(std::move(packet));
   }
 
   virtual void IncomingReplyNotification()

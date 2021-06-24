@@ -16,7 +16,7 @@ export default class TableList {
   }
 
   onupdate(vnode) {
-    if (this.dataTitle_ !== vnode.attrs.data_title || this.dataRows_ !== vnode.attrs.data_rows) {
+    if (this.dataTitle_ !== vnode.attrs.data_title) {
       this.oninit(vnode)
       m.redraw()
     }
@@ -47,7 +47,8 @@ export default class TableList {
     return m('td', item.display_name)
   }
 
-  view() {
+  view(vnode) {
+    this.dataRows_ = vnode.attrs.data_rows || []
     return m('div', [
       m('.form-inline.mb-2', [
         this.buttonGroup_.map((btn, idx) => m(`button.btn${btn.class}.mr-1`, {

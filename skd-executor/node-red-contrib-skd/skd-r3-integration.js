@@ -139,10 +139,16 @@ function r3Integration(RED) {
           zpoints.forEach(point => {
             readApState(mainDb, point)
               .then(state => {
+                const author = {
+                  author_id: 'integration',
+                  author_name: 'R3',
+                  author_type: 'r3'
+                }
+
                 if (zone.status === 'SECURITY ON') {
-                  if (state !== 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'GUARDED', source: 'R3' })) }
+                  if (state !== 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'GUARDED', source: 'R3', ...author })) }
                 } else {
-                  if (state === 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'NORMAL', source: 'R3' })) }
+                  if (state === 'GUARDED') { client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: point, state: 'NORMAL', source: 'R3', ...author })) }
                 }
               })
               .catch(err => log.error(err.message))

@@ -29,6 +29,15 @@ function readUserAccessPoint(db, user) {
   })
 }
 
+function readUserName(db, user) {
+  return new Promise((resolve, reject) => {
+    db.hmget(`staff:${user}`, 'surname', 'name', 'second_name', (err, res) => {
+      if (err) { return reject(new Error(`Error reading user ${user} name: ${err}`)) }
+      resolve(`${res[0]} ${res[1]}${res[2] ? (' ' + res[2]) : ''}`)
+    })
+  })
+}
+
 module.exports = function(RED) {
   function codeHandler(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -87,6 +96,17 @@ module.exports = function(RED) {
         if (allowed) {
           // If delay setting on guard flag on
           const timeout = event.access_point.on_guard_set_by_code_timeout_sec
+
+          const command = {
+            type: 'ACCESS POINT',
+            access_point: event.access_point.uuid,
+            state,
+            user: card.user_uuid,
+            author_id: card.user_uuid,
+            author_name: await readUserName(db, card.user_uuid),
+            author_type: 'staff'
+          }
+
           if (timeout && state === 'GUARDED') {
             msg.payload.type = 'ON GUARD TIMER ON'
             node.send([msg, {
@@ -97,11 +117,14 @@ module.exports = function(RED) {
                 source_type: 'STAFF'
               }
             }])
-            setTimeout(() => client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: event.access_point.uuid, state, user: card.user_uuid })), timeout*1000)
+
+            setTimeout(() => client.publish(autoTopic, JSON.stringify(command), { qos: 2 }), timeout*1000)
+
             return
           }
 
-          client.publish(autoTopic, JSON.stringify({ type: 'ACCESS POINT', access_point: event.access_point.uuid, state, user: card.user_uuid }))
+          client.publish(autoTopic, JSON.stringify(command), { qos: 2 })
+
           node.send([null, {
             payload: {
               type: 'WARN',

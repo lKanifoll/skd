@@ -433,7 +433,7 @@ class CardList {
     const obj = {}
     let user = null
     if (validator.isUUID(card.user_uuid)) {
-      user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link }, card.user_name)
+      user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
     } else {
       user = 'не привязана'
     }
@@ -445,7 +445,7 @@ class CardList {
       onclick: () => { card.checked = !card.checked }
     }), m('label.custom-control-label', { for: `${card.code}_check` }))
     obj._idx = this.startIdx_ + idx
-    obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link }, card.code)
+    obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.code)
     obj.privilege = card.privilege
     obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
     obj.expire = card.expire < Date.now() ? m('span.text-danger', card.expire_string) : card.expire_string
