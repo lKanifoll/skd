@@ -69,6 +69,9 @@ export default class Employee {
 
     this.saving_ = false
     this.operationSuccess_ = false
+
+    this.handleNewBiometry_ = data => { this.onNewBiometry(data) }
+    this.handleBiometryUpdate_ = data => { this.onBiometryUpdate(data) }
   }
 
   oninit() {
@@ -85,8 +88,8 @@ export default class Employee {
 
     jquery('[data-toggle="tooltip"]').tooltip()
 
-    listener.subscribe('staff_biometry', data => { this.handleNewBiometry(data) })
-    listener.subscribe('biometry_update', data => { this.handleBiometryUpdate(data) })
+    listener.subscribe('staff_biometry', this.handleNewBiometry_)
+    listener.subscribe('biometry_update', this.handleBiometryUpdate_)
 
     // Load employee
     const uuid = m.route.param('uuid')
@@ -159,8 +162,8 @@ export default class Employee {
 
   onremove() {
     m.mount(document.getElementById('photo_picker_container'), null)
-    listener.unsubscribe('staff_biometry', data => { this.handleNewBiometry(data) })
-    listener.unsubscribe('biometry_update', data => { this.handleBiometryUpdate(data) })
+    listener.unsubscribe('staff_biometry', this.handleNewBiometry_)
+    listener.unsubscribe('biometry_update', this.handleBiometryUpdate_)
   }
 
   closeBiometryDialog() {
@@ -380,7 +383,7 @@ export default class Employee {
       })
   }
 
-  handleNewBiometry(data) {
+  onNewBiometry(data) {
     // SSE
     const biometry = this.biometry_
     const parsedData = JSON.parse(data)
@@ -388,11 +391,11 @@ export default class Employee {
     biometry.sseData = parsedData
     this.setBiometryReadersInUse()
       .then(() => {
-        this.setBiometryDialogStatus()
+        this.setNewBiometryDialogStatus()
       })
   }
 
-  handleBiometryUpdate(data) {
+  onBiometryUpdate(data) {
     // SSE
     const biometry = this.biometry_
     const dialog = biometry.dialog
@@ -404,7 +407,7 @@ export default class Employee {
     }
   }
 
-  async setBiometryReadersInUse() {
+  setBiometryReadersInUse() {
     const biometry = this.biometry_
     return new Promise((res, rej) => {
       StaffModel.getBiometryReadersInUse()
@@ -542,7 +545,7 @@ export default class Employee {
     }
   }
 
-  setBiometryDialogStatus() {
+  setNewBiometryDialogStatus() {
     const biometry = this.biometry_
     const dialog = biometry.dialog
     const readerName = biometry.options.find(opt => opt.value === biometry.sseData.biometry_uuid)?.name
