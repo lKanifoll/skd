@@ -4,10 +4,10 @@ import AccessPointsFactory from '../../../models/access-point/access-points-fact
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import AccessPointState from './access-point-state'
 
-class AccessControlPlan extends BasicComponent {
+class AddressMap extends BasicComponent {
   constructor() {
     super()
-    this.componentName_ = 'access_control_plan'
+    this.componentName_ = 'address_map'
     this.componentPath_ = '/skd/access_control_plan'
 
     this.points_ = []
@@ -68,6 +68,8 @@ class AccessControlPlan extends BasicComponent {
       if (type === 'building') {
         data.mFloors = new Map()
         data.isOpen = false
+      } else {
+        data.tags = point.tags
       }
 
       mAreas.set(areaName, data)
@@ -98,8 +100,8 @@ class AccessControlPlan extends BasicComponent {
         },
         [
           m('.d-flex.align-items-center.col-md-3.col-sm-auto', [
-            m(`.text-${colorName}.mr-2`, m(ExpandArrow, { isExpanded })),
-            m('.h3.text-break', buildingName)
+            m(`.text-${colorName}.mr-2.mb-2`, m(ExpandArrow, { isExpanded })),
+            m('.h4.text-break', buildingName)
           ]),
           this.createAccessPointStateBar(building.state)
         ]
@@ -116,10 +118,16 @@ class AccessControlPlan extends BasicComponent {
   createFloor(floorArr) {
     const [floorName, floor] = floorArr
     const colorName = AccessPointState.getColorName(floor.state.names[0])
+    const tag = floor.tags[0] || 'noBuildingNoFloor'
 
-    return m(`.card.flex-row.align-items-center.border-${colorName}.p-3.mb-3`, [
+    return m(`.card.flex-row.align-items-center.border-${colorName}.p-3.mb-3#${tag}`, {
+      style: { cursor: 'pointer' },
+      onmouseenter: () => { document.getElementById(tag).classList.add('bg-light') },
+      onmouseleave: () => { document.getElementById(tag).classList.remove('bg-light') },
+      onclick: () => { m.route.set(`${this.componentPath_}/${tag}`) }
+    }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
-        m('.h4', [
+        m('.h5', [
           floorName === this.noFloorName_ ? this.noFloorName_ : `Этаж ${floorName}`
         ])
       ]),
@@ -131,7 +139,7 @@ class AccessControlPlan extends BasicComponent {
     return m('.col.d-flex.align-items-center.flex-wrap', [
       areaState.names.map((stateName, i) => m('.mb-2.mr-3', [
         m(
-          `.badge.font-size-16.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
+          `.badge.font-size-13.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
           m('.d-flex', [
             m('i.fas.fa-circle.mr-2'),
             m('', `${AccessPointState.getRuName(stateName)} ${areaState[stateName].length}`)
@@ -150,4 +158,4 @@ class AccessControlPlan extends BasicComponent {
   }
 }
 
-export default AccessControlPlan
+export default AddressMap
