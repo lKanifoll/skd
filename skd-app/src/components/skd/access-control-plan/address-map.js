@@ -124,7 +124,6 @@ class AddressMap extends BasicComponent {
       style: { cursor: 'pointer' },
       onmouseenter: () => { document.getElementById(tag).classList.add('bg-light') },
       onmouseleave: () => { document.getElementById(tag).classList.remove('bg-light') },
-      // onclick: () => { m.route.set(`${this.componentPath_}/111`) }
       onclick: () => { m.route.set(`${this.componentPath_}/${tag}`) }
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
