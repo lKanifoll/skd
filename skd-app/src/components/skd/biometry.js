@@ -4,6 +4,7 @@ import BasicComponent from '../common/basic-component'
 import BiometryModel from '../../models/biometry'
 import VpnMember from '../../models/vpn-members'
 import DeviceModel from '../../models/device'
+import StaffModel from '../../models/staff'
 import Validations from '../../utils/validations'
 
 import CardForm from '../common/card-form'
@@ -13,13 +14,13 @@ import DoubleSelectInput from '../common/controls/double-select-input'
 import CustomDialog from '../common/custom-dialog'
 import ProgressBar from '../progress-bar'
 import listener from '../../services/sse-listener'
+import notification from '../../services/notification'
 
 class Biometry extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'biometry'
     this.componentPath_ = '/skd/biometry'
-    this.updateStatus_ = 'STARTED'
     this.emptyOption_ = { name: '', value: '' }
     this.controllerOptions_ = [{ name: 'выберите контроллер', value: '' }]
     this.cardsOrder_ = []
@@ -29,68 +30,25 @@ class Biometry extends BasicComponent {
       model: new BiometryModel(),
       subdevicesOptions: [this.emptyOption_]
     }
+    this.readersInUse_ = []
+    this.subdevicesUpdate_ = {
+      status: 'STOPPED',
+      devices: []
+    }
     this.dialog_ = {
       displayType: 'none',
       status: '',
       progress: 0,
-      errors: [],
-      subdevicesUpdateStatus: {}
+      mErrors: new Map(),
     }
 
-    this.newCard_ = new BiometryModel()
-    this.controls_ = [
-      {
-        class: TextInput,
-        attrs: {
-          model_prop: 'name',
-          name: 'Имя',
-          required: true
-        }
-      },
-      {
-        class: TextInput,
-        attrs: {
-          model_prop: 'serial',
-          name: 'Серийный номер',
-          required: true
-        }
-      },
-      {
-        class: TextInput,
-        attrs: {
-          model_prop: 'ip',
-          name: 'IP адрес',
-          placeholder: 'формат 255.255.255.255',
-          required: true,
-          validation: {
-            text: 'Не соответствует формату 255.255.255.255',
-            callback: (value) => Validations.ip(value)
-          }
-        }
-      },
-      {
-        class: SelectInput,
-        attrs: {
-          model_prop: 'model',
-          name: 'Модель',
-          options: BiometryModel.availableReaderModels.map(model => ({ name: model, value: model })),
-          required: true
-        }
-      },
-      {
-        class: SelectInput,
-        attrs: {
-          model_prop: 'identification_method',
-          name: 'Способ идентификации',
-          options: [
-            { name: 'Только биометрия', value: 'bio' },
-            { name: 'Пропуск и биометрия', value: 'card_and_bio' },
-            { name: 'Пропуск, ПИН-код и биометрия', value: 'card_and_pin_and_bio' },
-          ],
-          required: true
-        }
-      }
-    ]
+    this.privState_ = {
+      subdevicesUpdateStatus: 'STOPPED',
+      readersInUseLength: 0
+    }
+
+    this.handleNewBiometry_ = () => { this.onNewBiometry() }
+    this.handleBiometryUpdate_ = data => { this.onBiometryUpdate(data) }
   }
 
   oninit() {
@@ -102,8 +60,10 @@ class Biometry extends BasicComponent {
             ...res.members.map(model => ({ name: model.serial, value: model.serial }))
           ]
         }
-        return BiometryModel.loadAll()
+        return this.setBiometryReadersInUse()
       })
+      .then(() => this.setSubdevicesUpdate())
+      .then(() => BiometryModel.loadAll())
       .then(biometryModels => {
         if (biometryModels?.length) {
           biometryModels.forEach((model, i) => {
@@ -114,7 +74,6 @@ class Biometry extends BasicComponent {
               subdevicesOptions: [this.emptyOption_]
             }
             this.cardsOrder_.push(model.uuid)
-            this.dialog_.subdevicesUpdateStatus[model.uuid] = { progress: 0, stage: '', status: '' }
 
             if (model.subdevice) {
               const cardState = this.cardsState_[model.uuid]
@@ -135,7 +94,13 @@ class Biometry extends BasicComponent {
                     cardState.errorText = `Возможно контроллер ${model.controller} был удален, выберите другой`
                   }
                 })
-                .catch(this.onError.bind(this))
+                .catch(err => {
+                  cardState.showSpinner = false
+                  notification.addError({
+                    header: err.status === 404 ? `Не найден считыватель для ${model.name}` : `Проблема со считывателем для ${model.name}`,
+                    body: err.message
+                  })
+                })
             }
           })
         }
@@ -145,17 +110,147 @@ class Biometry extends BasicComponent {
         this.connError_ = false
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
-      .catch(this.onError.bind(this))
   }
 
   oncreate() {
     super.oncreate()
-    listener.subscribe('biometry_update', data => { this.handleBiometryUpdate(data) })
+    listener.subscribe('staff_biometry', this.handleNewBiometry_)
+    listener.subscribe('biometry_update', this.handleBiometryUpdate_)
   }
 
   onremove() {
     super.onremove()
-    listener.unsubscribe('biometry_update', data => { this.handleBiometryUpdate(data) })
+    listener.unsubscribe('staff_biometry', this.handleNewBiometry_)
+    listener.unsubscribe('biometry_update', this.handleBiometryUpdate_)
+  }
+
+  onNewBiometry() {
+    // SSE
+    this.setBiometryReadersInUse()
+    m.redraw()
+  }
+
+  onBiometryUpdate(data) {
+    // SSE
+    const dialog = this.dialog_
+
+    this.privState_.subdevicesUpdateStatus = this.subdevicesUpdate_.status
+
+    if (dialog.progress < 100) {
+      const parsedData = JSON.parse(data)
+
+      this.setSubdevicesUpdateProgress(parsedData)
+
+      this.setSomeNotifications()
+    }
+  }
+
+  setSomeNotifications() {
+    const subdevicesUpdate = this.subdevicesUpdate_
+    const readersInUse = this.readersInUse_
+    const privState = this.privState_
+
+    if (privState.subdevicesUpdateStatus === 'STOPPED' && subdevicesUpdate.status === 'STARTED') {
+      notification.addInfo({
+        header: 'Обновление биометрических считывателей',
+        body: m('', {
+          onclick: () => { this.onUpdateButtonClick() },
+          style: { cursor: 'pointer' }
+        }, [
+          'Идёт обновление баз данных сотрудников на биометрических считывателях, пожалуйста, подождите.'
+        ])
+      })
+    }
+
+    if (privState.readersInUseLength === 0 && readersInUse.length > 0) {
+      notification.addInfo({
+        header: 'Считывание биометрии',
+        body: 'Один или несколько считывателей ожидают считывание биометрии.'
+      })
+    }
+  }
+
+  setBiometryReadersInUse() {
+    return new Promise((res, rej) => {
+      StaffModel.getBiometryReadersInUse()
+        .then((readers) => {
+          this.privState_.readersInUseLength = this.readersInUse_.length
+          this.readersInUse_ = readers
+          this.setSomeNotifications()
+          res()
+        })
+        .catch(err => { rej(err) })
+    })
+  }
+
+  setBiometryReaderInUseStatus(readerName) {
+    const dialog = this.dialog_
+
+    dialog.status = 'inProcess'
+    dialog.description = `Считыватель ${readerName ? `${readerName} ` : ''}используется. Пожалуйста, подождите.`
+  }
+
+  setSubdevicesUpdate() {
+    return new Promise((res, rej) => {
+      BiometryModel.getBiometryUpdateStatus()
+        .then(subdevicesUpdate => {
+          this.privState_.subdevicesUpdateStatus = this.subdevicesUpdate_.status
+          this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          this.setSomeNotifications()
+          res()
+        })
+        .catch(err => { rej(err) })
+    })
+  }
+
+  setSubdevicesUpdateProgress(data) {
+    const dialog = this.dialog_
+    const subdevicesUpdate = this.subdevicesUpdate_
+
+    subdevicesUpdate.status = data.status
+    subdevicesUpdate.devices = data.devices
+
+    if (data.devices.length) {
+      let sumWithoutErr = 0
+      let numWithoutErr = 0
+
+      if (data.status === 'STARTED') { dialog.status = 'inProcess' }
+
+      data.devices.forEach(reader => {
+        if (reader.error_status) {
+          if (!dialog.mErrors.has(reader.device_uuid)) {
+            dialog.mErrors.set(reader.device_uuid, reader.error_status)
+          }
+          return
+        }
+
+        sumWithoutErr += reader.progress
+        numWithoutErr += 1
+      })
+
+      dialog.progress = numWithoutErr > 0 ? sumWithoutErr / numWithoutErr : 0
+    }
+
+    if (dialog.progress >= 100) {
+      if (dialog.displayType === 'subdevicesUpdate') {
+        dialog.status = 'finished'
+      } else if (dialog.mErrors.size) {
+        notification.addError({
+          header: 'Биометрические базы данных обновлены с ошибкой!',
+          body: m('', [
+            'Базы данных сотрудников на биометрических считывателях были обновлены с ошибками:',
+            this.createBiometryUpdateErrorsList()
+          ])
+        })
+      } else {
+        notification.addSuccess({
+          header: 'Биометрические базы данных обновлены!',
+          body: 'Успешно обновлены базы данных сотрудников на биометрических считывателях.'
+        })
+      }
+    }
+
+    m.redraw()
   }
 
   getSubdeviceOptions(controllerSerial) {
@@ -176,7 +271,7 @@ class Biometry extends BasicComponent {
       })
   }
 
-  getDoubleSelect(cardState) {
+  getDoubleSelect(cardState, disabled) {
     return {
       class: DoubleSelectInput,
       attrs: {
@@ -197,12 +292,14 @@ class Biometry extends BasicComponent {
                 .catch(err => err)
             }
           },
-          error_text: cardState.errorText
+          error_text: cardState.errorText,
+          disabled: !!disabled
         },
         secondSelect: {
           model: cardState.model,
           model_prop: 'subdevice',
           options: cardState.subdevicesOptions,
+          disabled: !!disabled
         }
       }
     }
@@ -227,49 +324,23 @@ class Biometry extends BasicComponent {
     })
   }
 
-  handleBiometryUpdate(data) {
-    // SSE
+  onUpdateButtonClick() {
+    const readersInUse = this.readersInUse_
     const dialog = this.dialog_
 
-    if (dialog.progress < 100) {
-      const parsedData = JSON.parse(data)
+    dialog.status = 'loading'
+    dialog.displayType = 'subdevicesUpdate'
 
-      if (dialog.progress > 0 && dialog.displayType !== 'subdevicesUpdate') {
-        dialog.displayType = 'subdevicesUpdate'
-        dialog.status = 'inProcess'
-      }
-
-      parsedData.devices.forEach(subdevice => {
-        const subdeviceStatus = dialog.subdevicesUpdateStatus[subdevice.device_uuid]
-        subdeviceStatus.progress = subdevice.progress
-        subdeviceStatus.stage = subdevice.stage
-        subdeviceStatus.status = subdevice.status
-
-        if (subdevice.error_status) {
-          subdeviceStatus.error = subdevice.error_status
+    this.setSubdevicesUpdate()
+      .then(() => this.setBiometryReadersInUse())
+      .then(() => {
+        if (readersInUse.length) {
+          const readerName = this.cardsState_[readersInUse[0].biometry_uuid]?.name
+          this.setBiometryReaderInUseStatus(readerName)
         }
+        dialog.status = 'opened'
+        m.redraw()
       })
-
-      let sumWithoutErr = 0
-      let numWithoutErr = 0
-      this.cardsOrder_.forEach(cardUuid => {
-        const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]
-        if (subdeviceStatus.error) { return }
-        sumWithoutErr += subdeviceStatus.progress
-        numWithoutErr += 1
-      })
-
-      dialog.progress = sumWithoutErr / (numWithoutErr || 1)
-      if (dialog.progress === 100) {
-        this.cardsOrder_.forEach(cardUuid => {
-          const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]
-          if (subdeviceStatus.error) { dialog.errors.push(subdeviceStatus.error) }
-        })
-
-        dialog.status = 'finished'
-      }
-      m.redraw()
-    }
   }
 
   closeBiometryDialog() {
@@ -278,9 +349,7 @@ class Biometry extends BasicComponent {
     dialog.displayType = 'none'
     dialog.status = ''
     dialog.progress = 0
-    dialog.errors = []
-    dialog.subdevicesUpdateStatus = {}
-    Object.keys(this.cardsState_).forEach(biometryUuid => { dialog.subdevicesUpdateStatus[biometryUuid] = { progress: 0, stage: '', status: '' } })
+    dialog.mErrors.clear()
   }
 
   createDialog() {
@@ -289,63 +358,23 @@ class Biometry extends BasicComponent {
     const cancelCb = () => {
       this.closeBiometryDialog()
     }
-    let body = []
 
     switch (dialog.displayType) {
       case 'subdevicesUpdate':
-        switch (dialog.status) {
-          case 'opened':
-            body = m('.mx-5', { style: { height: '48px' } },
-              'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?')
-            break
-          case 'inProcess':
-            body = [
-              m(
-                '',
-                [
-                  m('.mb-2', m(ProgressBar, {
-                    progress: dialog.progress.toFixed(2),
-                    stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
-                  })),
-                  this.createBiometryUpdateAccordion(),
-                ]
-              )
-            ]
-            break
-          case 'finished':
-            if (dialog.errors.length) {
-              body = [
-                m('.mx-2.mb-2', 'Обновление завершено с ошибками:'),
-                m(
-                  '.overflow-auto-y',
-                  { style: 'max-height: 640px' },
-                  dialog.errors.map(err => m('.alert.alert-danger.alert-dismissable.fade.show', err))
-                ),
-              ]
-            } else {
-              body = m('.mx-5', { style: { height: '48px' } }, 'Обновление успешно завершено!')
-            }
-            break
-          default:
-            body = []
-            break
-        }
-
         return m(CustomDialog, {
           header: 'Обновление баз данных пользователей на биометрических считывателях',
           showCancelBtn: dialog.progress !== 100,
-          showCancelCross: false,
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',
           confirmBtnText: dialog.progress === 100 ? 'Ок' : 'Обновить',
-          confirmCb: dialog.progress === 100
+          confirmCb: dialog.progress >= 100
             ? () => { this.closeBiometryDialog() }
             : () => {
               dialog.status = 'inProcess'
               BiometryModel.updateAllSubdevices()
             },
           cancelCb,
-          body
+          body: this.createSubdeviceUpdateDialogBody()
         })
 
       default:
@@ -353,8 +382,72 @@ class Biometry extends BasicComponent {
     }
   }
 
-  createBiometryUpdateAccordion() {
+  createSubdeviceUpdateDialogBody() {
     const dialog = this.dialog_
+    const subdevicesUpdate = this.subdevicesUpdate_
+    const readersInUse = this.readersInUse_
+
+    switch (dialog.status) {
+      case 'loading':
+        return m(
+          '.mx-5',
+          m('.text-center', m('.spinner-border.text-secondary.m-5'))
+        )
+
+      case 'opened':
+        return (subdevicesUpdate.status !== 'STARTED' && readersInUse.length)
+          ? m('.d-flex.align-items-center', [
+            m('.spinner-border.text-primary.mr-4'), m('.font-weight-bold', dialog.description)
+          ])
+          : m(
+            '.mx-5',
+            'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?'
+          )
+
+      case 'inProcess':
+        return [
+          m('.mb-4', m(ProgressBar, {
+            progress: dialog.progress.toFixed(2),
+            stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
+          })),
+          this.createBiometryUpdateAccordion(),
+        ]
+
+      case 'finished':
+        if (dialog.mErrors.size) {
+          return [
+            m(
+              '.d-flex.align-items-center.mb-4', { style: { height: '36px' } },
+              [
+                m('.text-md-center', { style: { width: '64px' } }, [
+                  m('i.fas.fa-exclamation-triangle.text-danger.fa-2x'),
+                ]),
+                m('.font-weight-bold', 'Обновление завершено с ошибками:')
+              ],
+            ),
+            m(
+              '',
+              { style: 'max-height: 640px' },
+              this.createBiometryUpdateErrorsList()
+            ),
+          ]
+        }
+        return m(
+          '.d-flex.align-items-center', { style: { height: '36px' } },
+          [
+            m('.text-md-center', { style: { width: '64px' } }, [
+              m('i.fas.fa-check-circle.text-success.fa-2x'),
+            ]),
+            m('.font-weight-bold', 'Обновление успешно завершено!')
+          ]
+        )
+      default:
+        return []
+    }
+  }
+
+  createBiometryUpdateAccordion() {
+    const subdevicesUpdate = this.subdevicesUpdate_
     const isExpanded = false
 
     return m('#biometryAccordion', [
@@ -388,14 +481,14 @@ class Biometry extends BasicComponent {
         '#biometryAccordionCollapse.collapse.card.overflow-auto-y.pt-2[aria-labelledby=biometryAccordionHeader][data-parent=#biometryAccordion]',
         { style: 'max-height: 640px' },
         [
-          this.cardsOrder_.map(cardUuid => {
-            const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]
-            return m('.mb-2.mx-2', m(ProgressBar, {
-              progress: subdeviceStatus.progress.toFixed(2),
-              stage: this.cardsState_[cardUuid].model.name,
-              styleClass: subdeviceStatus.error ? '.bg-danger' : ''
-            }))
-          })
+          subdevicesUpdate.devices.map(reader => m('.mb-2.mx-2', m(
+            ProgressBar,
+            {
+              progress: reader.progress.toFixed(2),
+              stage: this.cardsState_[reader.device_uuid]?.name,
+              styleClass: reader.error_status ? '.bg-danger' : ''
+            }
+          )))
         ]
       )
     ])
@@ -408,19 +501,101 @@ class Biometry extends BasicComponent {
           'button.btn.btn-outline-dark.mb-2',
           {
             type: 'button',
-            onclick: () => {
-              this.dialog_.status = 'opened'
-              this.dialog_.displayType = 'subdevicesUpdate'
-            },
+            onclick: () => { this.onUpdateButtonClick() },
             disabled: !Object.keys(this.cardsState_).length
           },
           [
             m('i.fas.fa-upload.mr-2'),
-            'Обновление баз данных пользователей на биометрических считывателях'
+            'Обновление баз данных сотрудников на биометрических считывателях'
           ]
         )
       ])
     ])
+  }
+
+  createCard(cardState, isNew) {
+    const model = cardState.model
+    const disabled = this.subdevicesUpdate_.status === 'STARTED' || this.readersInUse_.some(reader => reader.biometry_uuid === model.uuid)
+
+    return m(
+      '.col-xl-6.mb-4',
+      m(CardForm, {
+        model,
+        name: model.name,
+        edit_form: !isNew,
+        controls: [
+          ...this.getControls(disabled),
+          this.getDoubleSelect(cardState, disabled)
+        ],
+        deleteDialog: isNew ? undefined : {
+          header: 'Удалить биометрию?',
+          redirect: this.componentPath_
+        },
+        on_deleted: isNew ? undefined : this.onDeleted.bind(this, cardState),
+        on_created: isNew ? this.onCreated.bind(this) : undefined
+      })
+    )
+  }
+
+  getControls(disabled) {
+    return [
+      {
+        class: TextInput,
+        attrs: {
+          model_prop: 'name',
+          name: 'Имя',
+          required: true,
+          disabled: !!disabled
+        }
+      },
+      {
+        class: TextInput,
+        attrs: {
+          model_prop: 'serial',
+          name: 'Серийный номер',
+          required: true,
+          disabled: !!disabled
+        }
+      },
+      {
+        class: TextInput,
+        attrs: {
+          model_prop: 'ip',
+          name: 'IP адрес',
+          placeholder: 'формат 255.255.255.255',
+          required: true,
+          validation: {
+            text: 'Не соответствует формату 255.255.255.255',
+            callback: (value) => Validations.ip(value)
+          },
+          disabled: !!disabled
+        }
+      },
+      {
+        class: SelectInput,
+        attrs: {
+          model_prop: 'model',
+          name: 'Модель',
+          options: BiometryModel.availableReaderModels.map(model => ({ name: model, value: model })),
+          required: true,
+          disabled: !!disabled
+        }
+      },
+      {
+        class: SelectInput,
+        attrs: {
+          model_prop: 'identification_method',
+          name: 'Способ идентификации',
+          options: [
+            { name: 'Только биометрия', value: 'bio' },
+            { name: 'Пропуск и биометрия', value: 'card_and_bio' },
+            { name: 'Пропуск, ПИН-код и биометрия', value: 'card_and_pin_and_bio' },
+          ],
+          required: true,
+          disabled: !!disabled
+        }
+      }
+    ]
   }
 
   componentView() {
@@ -428,42 +603,8 @@ class Biometry extends BasicComponent {
       this.createHeader(),
       m('.row', m('.col-xl-10', [
         m('.row', [
-          this.cardsOrder_.map(cardUuid => {
-            const cardState = this.cardsState_[cardUuid]
-            const model = cardState.model
-
-            return m(
-              '.col-xl-6.mb-4',
-              m(CardForm, {
-                model,
-                name: model.name,
-                edit_form: true,
-                controls: [
-                  ...this.controls_,
-                  this.getDoubleSelect(cardState)
-                ],
-                deleteDialog: {
-                  header: 'Удалить биометрию?',
-                  redirect: this.componentPath_
-                },
-                on_deleted: this.onDeleted.bind(this, cardState)
-              })
-            )
-          }),
-
-          m(
-            '.col-xl-6.mb-4',
-            m(CardForm, {
-              model: this.newCardState_.model,
-              name: this.newCardState_.model.name,
-              edit_form: false,
-              controls: [
-                ...this.controls_,
-                this.getDoubleSelect(this.newCardState_)
-              ],
-              on_created: this.onCreated.bind(this),
-            })
-          ),
+          this.cardsOrder_.map(cardUuid => this.createCard(this.cardsState_[cardUuid])),
+          this.createCard(this.newCardState_, true)
         ]),
       ])),
       this.createDialog()
