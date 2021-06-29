@@ -3,7 +3,6 @@ import { DateTime } from 'luxon'
 // import Status from '../status'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
-import NotificationEventModel from '../../models/notification-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
@@ -21,7 +20,6 @@ export default class SecurityPost extends BasicComponent {
 
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
-      [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditOrNotificationEvent(message, NotificationEventModel) },
     }
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
     this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
@@ -248,21 +246,6 @@ export default class SecurityPost extends BasicComponent {
         this.employees_events_.unshift(emp)
       }
     }
-    m.redraw()
-  }
-
-  onAuditOrNotificationEvent(message, Model) {
-    let event
-    try {
-      event = new Model(JSON.parse(message))
-    } catch (err) {
-      this.onError(err, 'Ошибка при обработке события')
-      return
-    }
-
-    if (this.notificationEvents_.length > MAX_AUTO_UPDATE_EVENTS) { this.notificationEvents_.pop() }
-    this.notificationEvents_.unshift(event)
-
     m.redraw()
   }
 
