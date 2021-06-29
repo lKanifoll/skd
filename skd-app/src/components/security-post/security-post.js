@@ -1,6 +1,5 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
-// import Status from '../status'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -62,10 +61,10 @@ export default class SecurityPost extends BasicComponent {
         this.accessPointsList_ = points
       })
       .then(() => {
-        const point_uuid = sessionStorage.getItem('accessPoint')
-        this.inputFromA_ = sessionStorage.getItem('fromA') || ''
-        this.inputFromB_ = sessionStorage.getItem('fromB') || ''
-        this.inputAdditional_ = JSON.parse(sessionStorage.getItem('inputAdditional')) || []
+        const point_uuid = localStorage.getItem('accessPoint')
+        this.inputFromA_ = localStorage.getItem('fromA') || ''
+        this.inputFromB_ = localStorage.getItem('fromB') || ''
+        this.inputAdditional_ = JSON.parse(localStorage.getItem('inputAdditional')) || []
         if (point_uuid) {
           this.accessPointsList_.forEach(point => {
             if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
@@ -77,12 +76,6 @@ export default class SecurityPost extends BasicComponent {
         const propsFilter = props.filter(prop => prop.serverName_ !== 'surname' && prop.serverName_ !== 'name' && prop.serverName_ !== 'second_name')
         this.employeePropsList_ = propsFilter.map((prop) => ({ id: prop.serverName_, name: prop.display_name }))
         this.employeePropsFilter_ = this.employeePropsList_.slice()
-      })
-      .then(() => {
-        const position = sessionStorage.getItem('position')
-        this.inputPosition_ = this.employeePropsList_.filter(prop => prop.id === position).map(prop => ({ val: prop.id, title: prop.name }))
-        const departament = sessionStorage.getItem('departament')
-        this.inputDepartament_ = this.employeePropsList_.filter(prop => prop.id === departament).map(prop => ({ val: prop.id, title: prop.name }))
       })
       .then(() => {
         this.onStart()
@@ -99,22 +92,22 @@ export default class SecurityPost extends BasicComponent {
   onupdate() {
     if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
       this.pageSettings.accessPoint = this.accessPointFilter_[0]
-      sessionStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
+      localStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
       this.propSelectAccessPoint = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
       m.redraw()
     }
     if (this.pageSettings.fromA !== this.inputFromA_) {
       this.pageSettings.fromA = this.inputFromA_
-      sessionStorage.setItem('fromA', this.pageSettings.fromA)
+      localStorage.setItem('fromA', this.pageSettings.fromA)
     }
     if (this.pageSettings.fromB !== this.inputFromB_) {
       this.pageSettings.fromB = this.inputFromB_
-      sessionStorage.setItem('fromB', this.pageSettings.fromB)
+      localStorage.setItem('fromB', this.pageSettings.fromB)
     }
 
     if (this.countInputAdditional_ !== this.inputAdditional_.length) {
       this.countInputAdditional_ = this.inputAdditional_.length
-      sessionStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
+      localStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
       this.updatePropsList()
     }
 
@@ -437,11 +430,22 @@ export default class SecurityPost extends BasicComponent {
 
   componentView() {
     return m('securityPost.d-block.min-vh-100', [
-      // m('#securitypost_status_container'),
       m('.row.justify-content-center', [
-        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
+        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
+          style: 'z-index: 101;',
+          class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
+        }, [
           m('.row.align-items-center', [
-            m('.col-8.offset-2', [m('h6.mb-1', 'Точка прохода'), m('h5', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')]),
+            m('.col-8.offset-2', [
+              m('.row.align-items-center.justify-content-center', [
+                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+                m('.col-auto', [
+                  m('h6.mb-1', 'Точка прохода'),
+                  m('h5.mb-0', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')
+                ]),
+                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+              ])
+            ]),
             m('.col-2.text-right',
               m('button.btn.btn-outline-secondary', {
                 type: 'button',
