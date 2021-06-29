@@ -519,7 +519,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       pin: event.pin,
       detach_card: event.detach_card,
       timestamp: Date.now(),
-      tz_offset: process.env.TZ_OFFSET,
+      tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
       api_request_from: event.api_request_from,
       car_number: event.car_number
     }

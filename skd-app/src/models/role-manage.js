@@ -233,6 +233,7 @@ const roleMenu = {
         { path: '/journal', name: 'Журнал событий', icon: 'i.fas.fa-clipboard-list.mr-2' },
       ]
     },
+    { path: 'security_post', name: 'Пост охраны' },
     { path: 'journal', name: 'Журнал событий' },
   ],
   installer: [

@@ -186,7 +186,6 @@ class StaffModel {
       cards: [],
       pin: '',
       biometry: {
-        card_code: '',
         models: []
       }
     }
@@ -290,7 +289,7 @@ class StaffModel {
   }
 
   /** @type {string} */
-  set biometry_card_code(value) { this.data_.biometry.card_code = value }
+  set biometry_card_code(value) { if (value) { this.data_.biometry.card_code = value } else { delete this.data_.biometry.card_code } }
 
   /** @type {array} */
   set biometry_models(value) { this.data_.biometry.models = [value] }

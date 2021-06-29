@@ -1,3 +1,5 @@
+@import '_mixin_media.scss';
+
 .card {
   .card-body-secondary {
     border-top: 1px solid #dfdfdf;
@@ -161,13 +163,18 @@
   }
 
   .trend-access {
-    padding-top: 35px; padding-bottom: 35px;
+    min-height: 97px;
+    padding-top: 10px; padding-bottom: 10px;
     font-size: 18px;
 
     & .fas {
       font-size: 1.2em;
       vertical-align: middle;
       margin-right: .5rem;
+    }
+
+    & > .row {
+      min-height: 97px;
     }
   }
 
@@ -182,16 +189,29 @@
   .card-top-plank {
     height: 12px;
   }
+  
+  .persone-container {
+    margin-top: 1.5rem;
+    min-height: 2.5rem;
+
+    &>.col {
+      align-self: center;
+    }
+  }
   .persone-photo {
     margin-top: -7px; margin-bottom: -32px;
     padding: 5px 7px;
     background: #FFFFFF;
     border: 1px solid #dfdfdf;
+
+    &.no-photo {
+      height: 140px;
+      background: #f7f7f7;
+    }
   }
 
   .persone-name {
     position: relative;
-    height: 2.375rem;
     font-size: 1rem;
     line-height: 1.2rem;
     overflow: hidden;
@@ -227,4 +247,36 @@
 
 .card-security-small + .card-security-small {
   margin-top: 15px;
+}
+
+// animation
+.card-phantom {
+  transition-property: transform, width, height, top, right, left, opacity;
+  transition-duration: .2s;
+  animation-timing-function: ease-in-out;
+  position: absolute;
+  right: 15px;
+  left: 15px;
+  width: calc(100% - 30px);
+  height: 100%;
+  background-color: #ffffff;
+  z-index: 100;
+  opacity: 1;
+
+  &.card-phantom-toright {
+    left: auto;
+    height: 160px;
+    @include media((
+      right: (lg: -426.66px, xl: -460.75px),
+      width: (lg: 396.656px, xl: 445.75px)
+    ));
+  }
+
+  &.opacity-1 {
+    opacity: 1;
+  }
+
+  &.opacity-0 {
+    opacity: .25;
+  }
 }

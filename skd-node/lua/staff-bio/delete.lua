@@ -8,6 +8,8 @@
 
 local uuid = KEYS[1]
 
+redis.call('select', 0)
+
 redis.call('del', 'token:bio:'..uuid)
 
 return 'ok'

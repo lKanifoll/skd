@@ -291,7 +291,6 @@ export default class SkdNotifications {
             class: notification.text_class,
             onchange: m.withAttr('value', value => { notification.notification_type = value })
           }, [
-            m('option.text-primary', { value: 'INFO', selected: notification.notification_type === 'INFO' }, 'Информационное сообщение'),
             m('option.text-warning', { value: 'WARN', selected: notification.notification_type === 'WARN' }, 'Предупреждение'),
             m('option.text-danger', { value: 'ALERT', selected: notification.notification_type === 'ALERT' }, 'Тревога')
           ]),

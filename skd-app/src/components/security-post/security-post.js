@@ -1,7 +1,8 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+// import Status from '../status'
 import AccessEventModel from '../../models/access-event'
-import NotificationEventModel from '../../models/notification-event'
+import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
@@ -11,21 +12,21 @@ import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
 
 const MAX_AUTO_UPDATE_EVENTS = 10
-// const new_employee_event = {}
 
-export default class SecurityPost {
+export default class SecurityPost extends BasicComponent {
   constructor() {
+    super()
+    this.componentPath_ = '/security_post'
+
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
-      [NotificationEventModel.TYPE]: { events: [], Model: NotificationEventModel, on_event: message => this.onAuditOrNotificationEvent(message, NotificationEventModel) },
     }
+    this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
+    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
+
     this.accessPointsList_ = []
     this.employees_events_ = []
-    this.events_ = []
-    this.last_event_ = {} // ?
-
-    this.searchCount_ = 0
-    this.autoEventsCount_ = 0
+    this.notificationEvents_ = []
 
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
@@ -39,13 +40,8 @@ export default class SecurityPost {
     this.showSetttings_ = false
     this.inputFromA_ = ''
     this.inputFromB_ = ''
-    this.inputPosition_ = []
-    this.inputDepartament_ = []
     this.inputAdditional_ = []
-
-    this.erroreMessage_ = ''
-    this.autoEmploeeEventsCount_ = 0
-    this.autoEventsCount_ = 0
+    this.countInputAdditional_ = 0
 
     this.pageSettings = {
       accessPoint: null,
@@ -54,6 +50,10 @@ export default class SecurityPost {
       fromA: '',
       fromB: '',
     }
+
+    this.last_event_access = null
+    this.phantomCard = null
+    this.animationTimeout = null
   }
 
   oninit() {
@@ -63,8 +63,9 @@ export default class SecurityPost {
       })
       .then(() => {
         const point_uuid = sessionStorage.getItem('accessPoint')
-        this.inputFromA_ = sessionStorage.getItem('fromA')
-        this.inputFromB_ = sessionStorage.getItem('fromB')
+        this.inputFromA_ = sessionStorage.getItem('fromA') || ''
+        this.inputFromB_ = sessionStorage.getItem('fromB') || ''
+        this.inputAdditional_ = JSON.parse(sessionStorage.getItem('inputAdditional')) || []
         if (point_uuid) {
           this.accessPointsList_.forEach(point => {
             if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
@@ -87,12 +88,12 @@ export default class SecurityPost {
         this.onStart()
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
-        this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
+        this.onError(err, 'Ошибка при обработке события')
       })
   }
 
   oncreate() {
+    super.oncreate()
   }
 
   onupdate() {
@@ -111,17 +112,15 @@ export default class SecurityPost {
       sessionStorage.setItem('fromB', this.pageSettings.fromB)
     }
 
-    if (this.inputPosition_.length > 0 && this.pageSettings.position !== this.inputPosition_[0].val) {
-      this.pageSettings.position = this.inputPosition_[0].val
-      sessionStorage.setItem('position', this.pageSettings.position)
+    if (this.countInputAdditional_ !== this.inputAdditional_.length) {
+      this.countInputAdditional_ = this.inputAdditional_.length
+      sessionStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
       this.updatePropsList()
-      m.redraw()
     }
-    if (this.inputDepartament_.length > 0 && this.pageSettings.departament !== this.inputDepartament_[0].val) {
-      this.pageSettings.departament = this.inputDepartament_[0].val
-      sessionStorage.setItem('departament', this.pageSettings.departament)
-      this.updatePropsList()
-      m.redraw()
+
+    if (this.employees_events_.length > 1 && this.last_event_access !== this.employees_events_[0].event.uuid) {
+      this.oninitEventAccesPoint()
+      this.last_event_access = this.employees_events_[0].event.uuid
     }
   }
 
@@ -144,10 +143,8 @@ export default class SecurityPost {
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
       listener.subscribe('connect', this.onListenerConnect_)
-    } catch (error) {
-      if (error.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
-      this.status_.error = `Ошибка во время загрузки событий: ${error.message}`
-      this.autoUpdate_ = false
+    } catch (err) {
+      this.onError(err, 'Ошибка при обработке события')
     }
   }
 
@@ -214,7 +211,7 @@ export default class SecurityPost {
       }).then(image => {
         employee_event.image_data = image.image_data
       }).catch(err => {
-        this.erroreMessage_ = err
+        this.onError(err)
       })
 
     return employee_event
@@ -229,8 +226,7 @@ export default class SecurityPost {
     try {
       event = new AccessEventModel(JSON.parse(message))
     } catch (err) {
-      if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
-      this.status_.error = `Ошибка при обработке события: ${err.message}`
+      this.onError(err, 'Ошибка при обработке события')
       return
     }
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
@@ -247,33 +243,37 @@ export default class SecurityPost {
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
-        this.last_event_ = event // ?
         this.employees_events_.unshift(emp)
-      } else {
-        ++this.autoEmploeeEventsCount_
       }
-
-      this.searchCount_ = this.employees_events_.length
     }
     m.redraw()
   }
 
-  onAuditOrNotificationEvent(message, Model) {
-    let event
-    try {
-      event = new Model(JSON.parse(message))
-    } catch (err) {
-      if (err.status === 401) { m.route.set('/login', { redirect: '/security_post' }); return }
-      this.status_.error = `Ошибка при обработке события: ${err.message}`
-      return
+  oninitEventAccesPoint() {
+    if (this.phantomCard !== null) {
+      this.phantomCard = null
+      clearTimeout(this.animationTimeout)
+      m.redraw()
     }
+    this.phantomCard = m('#phantom.card.shadow.card-phantom')
+    document.querySelector('#smallSlot').classList.add('invisible')
+    setTimeout(() => this.onstartEventAccesPoint(), 10)
+    m.redraw()
+  }
 
-    if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
-    this.events_.unshift(event)
-    this.searchCount_ = this.events_.length
+  onstartEventAccesPoint() {
+    const smallSlot = document.querySelector('#smallSlot')
+    const phantomCard = document.querySelector('#phantom')
+    if (phantomCard) phantomCard.classList.add('card-phantom-toright')
+    setTimeout(() => {
+      if (smallSlot) smallSlot.classList.remove('invisible')
+      if (phantomCard) phantomCard.classList.add('opacity-0')
+    }, 200)
+    this.animationTimeout = setTimeout(() => this.onendtEventAccesPoint(), 400)
+  }
 
-    ++this.autoEventsCount_
-
+  onendtEventAccesPoint() {
+    this.phantomCard = null
     m.redraw()
   }
 
@@ -297,30 +297,6 @@ export default class SecurityPost {
         ]),
         m('.col', [
           m('.form-group.form-row', [
-            m('.col-12', this.createNewDropdownFilter({
-              label: 'Должность',
-              func_mode: 'searchInput',
-              optionsList: this.employeePropsFilter_,
-              val_cell: 'id',
-              title_cell: 'name',
-              filterName: 'inputPosition_',
-              search_value: 'search_accessPoint_value_'
-            })),
-          ]),
-          m('.form-group.form-row', [
-            m('.col-12', this.createNewDropdownFilter({
-              label: 'Отдел',
-              func_mode: 'searchInput',
-              optionsList: this.employeePropsFilter_,
-              val_cell: 'id',
-              title_cell: 'name',
-              filterName: 'inputDepartament_',
-              search_value: 'search_accessPoint_value_'
-            })),
-          ])
-        ]),
-        this.propSelectAccessPoint.type !== 'single' ? m('.col-6', [
-          m('.form-group.form-row', [
             m('.col-12', m(TextInput, {
               name: 'Движение из А в В',
               model: this,
@@ -328,6 +304,8 @@ export default class SecurityPost {
               required: false,
             })),
           ]),
+        ]),
+        this.propSelectAccessPoint.type !== 'single' ? m('.col-6', [
           m('.form-group.form-row', [
             m('.col-12', m(TextInput, {
               name: 'Движение из В в А',
@@ -372,20 +350,28 @@ export default class SecurityPost {
     }
     return [
       m('.col.text-right', m('i.fas.fa-draw-polygon'), side_from || ''),
-      m('.col-auto', '-->'),
-      m('.col.text-left', m('i.fas.fa-draw-polygon'), side_to || ''),
+      m('.col-auto.align-self-center', m('.fas.fa-arrow-right')),
+      m('.col', m('i.fas.fa-draw-polygon'), side_to || ''),
     ]
   }
 
   shortTitleTrend(side_from) {
+    let string_side_from = side_from
+    let fontSize = 1
     if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
-      return m('.col', this.pageSettings.fromA)
+      string_side_from = this.pageSettings.fromA
     }
     if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
-      return m('.col', this.pageSettings.fromB)
+      string_side_from = this.pageSettings.fromB
     }
+    if (string_side_from.length > 20) fontSize = 0.8
+    if (string_side_from.length > 25) {
+      fontSize = 0.75
+      string_side_from = `${string_side_from.slice(0, 25)}...`
+    }
+
     return [
-      m('.col', `Из ${side_from}`),
+      m('.col', { style: `font-size: ${fontSize}rem` }, `Из ${string_side_from}`),
     ]
   }
 
@@ -415,10 +401,15 @@ export default class SecurityPost {
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
         employee_event.employee ? this.rowPositionAndDepartament(employee_event.employee.data_) : null,
+        (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
+          m('.col-4.text-right', `${data.title}:`),
+          m('.col', employee_event.employee.data_[data.val])
+        ])) : null,
       ]),
       m('.card-body.trend-access', [
-        m('.row.justify-content-center', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
-        (employee_event.event && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center', m('.col-auto.py-1', `${data.title}: ${employee_event.employee.data_[data.val]}`))) : null
+        m('.row.align-items-center', m('.col', [
+          m('.row.justify-content-center', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
+        ])),
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
     ])
@@ -434,9 +425,9 @@ export default class SecurityPost {
         ])),
       m('.card-body.py-0', [
         m('.row', [
-          m('.col-6', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : null,),
+          m('.col-6', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
           m('.col-6.py-1',
-            m('.row.mt-4', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m('span', employee_event.employee.full_name)) : null)),
+            m('.row.persone-container', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m('span', employee_event.employee.full_name)) : null)),
             m('.row', this.shortTitleTrend(employee_event.event.from)))
         ]),
       ]),
@@ -444,8 +435,9 @@ export default class SecurityPost {
     ])
   }
 
-  view() {
+  componentView() {
     return m('securityPost.d-block.min-vh-100', [
+      // m('#securitypost_status_container'),
       m('.row.justify-content-center', [
         m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
           m('.row.align-items-center', [
@@ -465,11 +457,16 @@ export default class SecurityPost {
         m('.w-100'),
 
         // Start col big card
-        m('.col-md-7.col-xl-4', this.createBigCard(this.employees_events_[0])),
+        m('#bigSlot.col-md-7.col-xl-4', [
+          this.phantomCard,
+          this.createBigCard(this.employees_events_[0])]),
         // End col big card
         // Start col small card
         m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
           if (i !== 0) {
+            if (i === 1) {
+              return m('#smallSlot', this.createSmallCard(employee_event))
+            }
             return this.createSmallCard(employee_event)
           }
           return null

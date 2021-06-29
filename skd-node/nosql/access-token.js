@@ -146,6 +146,8 @@ class AccessTokenModel {
   set access_profile(value) { this.data_.access_profile = value }
   /** @type {number} */
   set rev_id(value) { this.data_.rev_id = value }
+  /** @type {boolean} @param {boolean} value */
+  set banned(value) { this.data_.banned = value }
 
   /**
    * Update token with new parameters
