@@ -81,6 +81,9 @@ protected:
     if (packet.CtrlPrms().OutOfFlow)
       return;
 
+    if (!packet)
+      return;
+
     const auto addr = packet.Header().ADDR;
 
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
