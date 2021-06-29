@@ -1,6 +1,5 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
-// import Status from '../status'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -437,7 +436,6 @@ export default class SecurityPost extends BasicComponent {
 
   componentView() {
     return m('securityPost.d-block.min-vh-100', [
-      // m('#securitypost_status_container'),
       m('.row.justify-content-center', [
         m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
           m('.row.align-items-center', [
