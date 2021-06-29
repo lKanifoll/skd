@@ -437,9 +437,21 @@ export default class SecurityPost extends BasicComponent {
   componentView() {
     return m('securityPost.d-block.min-vh-100', [
       m('.row.justify-content-center', [
-        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', { style: 'z-index: 101;' }, [
+        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
+          style: 'z-index: 101;',
+          class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
+        }, [
           m('.row.align-items-center', [
-            m('.col-8.offset-2', [m('h6.mb-1', 'Точка прохода'), m('h5', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')]),
+            m('.col-8.offset-2', [
+              m('.row.align-items-center.justify-content-center', [
+                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+                m('.col-auto', [
+                  m('h6.mb-1', 'Точка прохода'),
+                  m('h5.mb-0', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')
+                ]),
+                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+              ])
+            ]),
             m('.col-2.text-right',
               m('button.btn.btn-outline-secondary', {
                 type: 'button',
