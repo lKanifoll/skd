@@ -319,6 +319,9 @@ export default class Journal {
 
   onEventsTypeChanged() {
     this.searchCursor_ = ''
+    this.searchDisabled_ = false
+    this.buttonsDisabled_ = false
+    if (!this.export_) { m.render(document.getElementById('search_btn'), m('i.fa.fa-search')) }
     Object.keys(this.eventsCtx_).forEach(key => {
       const ctx = this.eventsCtx_[key]
       ctx.events = ctx.Model.getCached()
@@ -359,17 +362,21 @@ export default class Journal {
       const ctx = this.eventsCtx_[this.eventsType_]
       const res = await ctx.Model.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
       ctx.events = ctx.Model.getCached()
-      this.searchCursor_ = res.cursor
-      this.events_ = ctx.events
+      if (this.searchDisabled_) {
+        this.searchCursor_ = res.cursor
+        this.events_ = ctx.events
+      }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
       this.searchCursor_ = ''
     }
     if (!this.export_) { m.render(element, m('i.fa.fa-search')) }
-    this.searchDisabled_ = false
+    if (this.searchDisabled_) {
+      this.searchDisabled_ = false
+      this.applySubFilter()
+    }
 
-    this.applySubFilter()
     m.redraw()
   }
 
