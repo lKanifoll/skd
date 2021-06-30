@@ -108,7 +108,6 @@ export default class SecurityPost extends BasicComponent {
     if (this.countInputAdditional_ !== this.inputAdditional_.length) {
       this.countInputAdditional_ = this.inputAdditional_.length
       localStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
-      this.updatePropsList()
     }
 
     if (this.employees_events_.length > 1 && this.last_event_access !== this.employees_events_[0].event.uuid) {
@@ -138,18 +137,6 @@ export default class SecurityPost extends BasicComponent {
       listener.subscribe('connect', this.onListenerConnect_)
     } catch (err) {
       this.onError(err, 'Ошибка при обработке события')
-    }
-  }
-
-  updatePropsList() {
-    this.employeePropsFilter_ = this.employeePropsList_.slice()
-    if (this.inputPosition_.length > 0) {
-      const i = this.employeePropsFilter_.findIndex(prop => prop.id === this.inputPosition_[0].val)
-      if (i > -1) this.employeePropsFilter_.splice(i, 1)
-    }
-    if (this.inputDepartament_.length > 0) {
-      const i = this.employeePropsList_.findIndex(prop => prop.id === this.inputDepartament_[0].val)
-      if (i > -1) this.employeePropsFilter_.splice(i, 1)
     }
   }
 
@@ -323,14 +310,6 @@ export default class SecurityPost extends BasicComponent {
     ])
   }
 
-  rowPositionAndDepartament(employee_data) {
-    const result_row = []
-    if (this.inputPosition_.length > 0) result_row.push(employee_data[this.inputPosition_[0].val])
-    if (this.inputDepartament_.length > 0) result_row.push(employee_data[this.inputDepartament_[0].val])
-    if (result_row.length === 0) return null
-    return m('.row', m('.col.text-center', m('span', result_row.join(' - '))))
-  }
-
   titleTrend(side_from, side_to) {
     if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
       return m('.col.text-center', this.pageSettings.fromA)
@@ -393,7 +372,6 @@ export default class SecurityPost extends BasicComponent {
           m('span', m.trust('&nbsp;'))
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
-        employee_event.employee ? this.rowPositionAndDepartament(employee_event.employee.data_) : null,
         (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
           m('.col-4.text-right', `${data.title}:`),
           m('.col', employee_event.employee.data_[data.val])
