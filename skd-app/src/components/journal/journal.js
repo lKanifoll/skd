@@ -88,6 +88,7 @@ export default class Journal {
     if (from !== null) { this.from_ = DateTime.fromMillis(parseInt(from, 10)) }
     const to = sessionStorage.getItem('journal_to')
     if (to !== null) { this.to_ = DateTime.fromMillis(parseInt(to, 10)) }
+    this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
 
     const ctx = this.eventsCtx_[this.eventsType_]
     if (ctx.Model.last_count && ctx.Model.last_count >= ctx.Model.getCached()) {
@@ -127,7 +128,6 @@ export default class Journal {
           this.autoUpdate_ = !(flag === 'true')
           this.toggleAutoUpdate()
         }
-        this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
@@ -150,7 +150,7 @@ export default class Journal {
       this.eventsType_ = this.eventsCtx_[key].Model.TYPE
       this.clearSearch()
     }
-    this.eventsType_ = AccessEventModel.TYPE
+    this.eventsType_ = sessionStorage.getItem('journal_event_type') || AccessEventModel.TYPE
   }
 
   onupdate() {
