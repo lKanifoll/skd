@@ -3,6 +3,7 @@ import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import AccessPointState from './access-point-state'
+import AccessControlPlanUtils from './utils'
 
 class AddressMap extends BasicComponent {
   constructor() {
@@ -12,71 +13,17 @@ class AddressMap extends BasicComponent {
 
     this.points_ = []
     this.mBuildings_ = new Map()
-    this.noBuildingName_ = 'Вне здания'
-    this.noFloorName_ = 'Без этажа'
   }
 
   oninit() {
     super.oninit()
     AccessPointsFactory.loadAll()
       .then(points => {
-        this.points_ = points
-        const mBuildings = this.mBuildings_
-
-        this.points_.forEach(point => {
-          const tags = point.tags
-          if (!tags.length) { tags.push('') }
-          tags.forEach(tag => {
-            const [, floorName, buildingName] = tag.split(':')
-
-            if (buildingName) {
-              this.addPoint(mBuildings, buildingName, point, 'building')
-
-              if (floorName) {
-                this.addPoint(mBuildings.get(buildingName).mFloors, floorName, point)
-              } else {
-                this.addPoint(mBuildings.get(buildingName).mFloors, this.noFloorName_, point)
-              }
-            } else {
-              this.addPoint(mBuildings, this.noBuildingName_, point, 'building')
-
-              if (floorName) {
-                this.addPoint(mBuildings.get(this.noBuildingName_).mFloors, floorName, point)
-              } else {
-                this.addPoint(mBuildings.get(this.noBuildingName_).mFloors, this.noFloorName_, point)
-              }
-            }
-          })
-        })
+        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
       })
       .catch(err => {
         this.onError(err)
       })
-  }
-
-  addPoint(mAreas, areaName, point, type) {
-    const area = mAreas.get(areaName)
-
-    if (!area) {
-      const data = {}
-      const areaState = new AccessPointState()
-
-      areaState[point.state].push(point.uuid)
-
-      data.state = areaState
-      data.accessPoints = [point.uuid]
-      if (type === 'building') {
-        data.mFloors = new Map()
-        data.isOpen = false
-      } else {
-        data.tags = point.tags
-      }
-
-      mAreas.set(areaName, data)
-    } else {
-      area.state[point.state].push(point.uuid)
-      area.accessPoints.push(point.uuid)
-    }
   }
 
   handleBuildingClick(e, building) {
@@ -127,9 +74,7 @@ class AddressMap extends BasicComponent {
       onclick: () => { m.route.set(`${this.componentPath_}/${tag}`) }
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
-        m('.h5', [
-          floorName === this.noFloorName_ ? this.noFloorName_ : `Этаж ${floorName}`
-        ])
+        m('.h5', floorName)
       ]),
       this.createAccessPointStateBar(floor.state)
     ])

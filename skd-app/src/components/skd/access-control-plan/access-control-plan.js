@@ -1,5 +1,9 @@
 import m from 'mithril'
 import BasicComponent from '../../common/basic-component'
+import AccessPointsFactory from '../../../models/access-point/access-points-factory'
+import AccessControlPlanUtils from './utils'
+import AccessPointState from './access-point-state'
+import SelectInput from '../../common/controls/select-input'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -14,15 +18,71 @@ class AccessControlPlan extends BasicComponent {
     if (floorName) {
       floorName = `Этаж ${floorName}`
     } else {
-      floorName = 'Без этажа'
+      floorName = AccessControlPlanUtils.getNoFloorName()
     }
-    if (!buildingName) { buildingName = 'Вне здания' }
+    if (!buildingName) { buildingName = AccessControlPlanUtils.getNoBuildingName() }
     this.floorName_ = floorName
     this.buildingName_ = buildingName
+
+    this.mBuildings_ = new Map()
+    this.points_ = []
+    this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
+      value,
+      name: AccessPointState.getRuName(value)
+    }))
+    this.img_ = ''
   }
 
   oninit() {
     super.oninit()
+    AccessPointsFactory.loadAll()
+      .then(points => {
+        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
+        const building = this.mBuildings_.get(this.buildingName_)
+
+        const currentPoints = building.mFloors.get(this.floorName_)?.accessPoints || []
+
+        const currentPointsNoFloor = building.mFloors
+          .get(AccessControlPlanUtils.getNoFloorName())
+          ?.accessPoints
+          .filter(pointUuid => currentPoints.every(uuid => uuid !== pointUuid))
+
+        const noBuildingPoints = []
+        this.mBuildings_
+          .get(AccessControlPlanUtils.getNoBuildingName())
+          ?.mFloors.forEach(floor => {
+            floor.accessPoints.forEach(pointUuid => {
+              if (currentPoints.every(uuid => uuid !== pointUuid) && currentPointsNoFloor.every(uuid => uuid !== pointUuid)) {
+                noBuildingPoints.push(pointUuid)
+              }
+            })
+          })
+
+        const pointsUuid = [...currentPoints, ...currentPointsNoFloor, ...noBuildingPoints]
+        this.points_ = pointsUuid.map(uuid => points.find(point => point.uuid === uuid))
+      })
+      // .catch(err => {
+      //   this.onError(err)
+      // })
+  }
+
+  createMenu() {
+    return m('.card', { style: { right: 0, width: '30vw', height: '75vh' } }, [
+      m('.card-body.overflow-auto-y', [
+        this.points_.map(point => m('.card.p-3.mb-3.flex-column', [
+          m('.h6', point.name),
+          m('.d-flex.mx-2', [
+            m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', { type: 'button' }, m('i.fas.fa-map-marker-alt.font-size-24')),
+            m(SelectInput, {
+              options: this.pointStateOptions_,
+              model: point,
+              model_prop: 'state',
+              css_style: { borderRadius: '0.25rem' }
+            })
+          ])
+        ]))
+      ])
+    ])
   }
 
   createHeader() {
@@ -43,10 +103,31 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
+  createUploader() {
+    return m('', [
+      m('button.btn.btn-outline-success', {
+        type: 'button',
+        // onclick: () => { console.log('I\'m need IMG!!!!!11') },
+      }, 'Загрузить изображение'),
+      // m('label', { for: 'myImgUploader' }, [
+      //   'Выберите изображение'
+      // ]),
+      // m('input', { id: 'myImgUploader', type: 'file' })
+    ])
+  }
+
   componentView() {
     return m('.row', [
       m('.col-12', [
-        this.createHeader()
+        this.createHeader(),
+        this.img_
+          ? m('', [
+            m('.position-absolute', { style: { marginRight: '15px' } }, this.createMenu())
+          ])
+          : m('.d-flex.justify-content-between', [
+            m('.d-flex.align-items-center.justify-content-center.flex-grow-1', this.createUploader()),
+            this.createMenu()
+          ])
       ])
     ])
   }
