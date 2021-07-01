@@ -319,8 +319,6 @@ export default class Journal {
 
   onEventsTypeChanged() {
     this.searchCursor_ = ''
-    this.searchDisabled_ = false
-    this.buttonsDisabled_ = false
     if (!this.export_) { m.render(document.getElementById('search_btn'), m('i.fa.fa-search')) }
     Object.keys(this.eventsCtx_).forEach(key => {
       const ctx = this.eventsCtx_[key]
@@ -332,6 +330,11 @@ export default class Journal {
     this.searchCursor_ = ctx.Model.last_cursor
     sessionStorage.setItem('journal_event_type', this.eventsType_)
     this.initFilterList(ctx.Model)
+    if (this.searchDisabled_) {
+      this.searchDisabled_ = false
+      this.buttonsDisabled_ = false
+      this.clearSearch()
+    }
   }
 
   async onStartSearch() {
