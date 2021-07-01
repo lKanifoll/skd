@@ -233,8 +233,13 @@ router.post('/biometry/', async (req, res) => {
     }
 
     log.info(`Starting getting biometry convolution for ${userId}`)
+
+    const user_uuid = req.body.user_uuid.toLowerCase()
+    const biometry_uuid = req.body.biometry_uuid.toLowerCase()
+    const card_code = req.body.card_code
+
     userBiometryMap[req_id] = biometryId
-    blockMap[biometryId] = req_id
+    blockMap[biometryId] = { biometry_uuid, user_uuid, card_code }
 
     // Execute get convolution job
     const options = {
