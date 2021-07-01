@@ -1,4 +1,4 @@
-const stateRuNames = {
+const STATE_RU_NAMES = {
   _ERROR: 'Ошибка',
   NORMAL: 'На дежурстве',
   GUARDED: 'На охране',
@@ -8,7 +8,7 @@ const stateRuNames = {
   UNBLOCKED: 'Разблокирована'
 }
 
-const stateStyles = {
+const STATE_STYLES = {
   _ERROR: '.badge-danger',
   NORMAL: '.badge-success',
   GUARDED: '.badge-info',
@@ -18,7 +18,7 @@ const stateStyles = {
   UNBLOCKED: '.badge-secondary'
 }
 
-const stateColorNames = {
+const STATE_COLORS_NAMES = {
   _ERROR: 'danger',
   NORMAL: 'secondary',
   GUARDED: 'info',
@@ -28,7 +28,7 @@ const stateColorNames = {
   UNBLOCKED: 'secondary'
 }
 
-const statePriority = {
+const STATE_PRIORITY = {
   _ERROR: 1,
   NORMAL: 2,
   GUARDED: 3,
@@ -38,11 +38,11 @@ const statePriority = {
   UNBLOCKED: 7
 }
 
-const stateNames = ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR']
+const STATE_NAMES = ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR']
 
-const stateNamesByPriority = stateNames.sort((a, b) => {
-  const aPriority = statePriority[a]
-  const bPriority = statePriority[b]
+const STATE_NAMES_BY_PRIORITY = STATE_NAMES.sort((a, b) => {
+  const aPriority = STATE_PRIORITY[a]
+  const bPriority = STATE_PRIORITY[b]
 
   if (aPriority && bPriority) {
     return aPriority - bPriority
@@ -51,29 +51,35 @@ const stateNamesByPriority = stateNames.sort((a, b) => {
   return 0
 })
 
+const NON_EDITABLE_STATE_NAMES = ['_ERROR']
+
 class AccessPointState {
   static getRuName(value) {
-    return stateRuNames[value]
+    return STATE_RU_NAMES[value]
   }
 
   static getStyleClass(value) {
-    return stateStyles[value]
+    return STATE_STYLES[value]
   }
 
   static getColorName(value) {
-    return stateColorNames[value]
+    return STATE_COLORS_NAMES[value]
   }
 
   static getPriority(value) {
-    return statePriority[value]
+    return STATE_PRIORITY[value]
   }
 
   static getStateNames() {
-    return stateNames
+    return STATE_NAMES
+  }
+
+  static getEditableStateNames() {
+    return STATE_NAMES.filter(name => NON_EDITABLE_STATE_NAMES.every(nonEditableName => name !== nonEditableName))
   }
 
   static getStateNamesByPriority() {
-    return stateNamesByPriority
+    return STATE_NAMES_BY_PRIORITY
   }
 
   constructor() {
@@ -87,7 +93,7 @@ class AccessPointState {
   }
 
   get names() {
-    return stateNamesByPriority.filter(name => this[name].length > 0)
+    return STATE_NAMES_BY_PRIORITY.filter(name => this[name].length > 0)
   }
 }
 
