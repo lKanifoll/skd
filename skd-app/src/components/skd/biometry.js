@@ -363,11 +363,11 @@ class Biometry extends BasicComponent {
       case 'subdevicesUpdate':
         return m(CustomDialog, {
           header: 'Обновление баз данных пользователей на биометрических считывателях',
-          showCancelBtn: dialog.progress !== 100,
+          showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',
-          confirmBtnText: dialog.progress === 100 ? 'Ок' : 'Обновить',
-          confirmCb: dialog.progress >= 100
+          confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
+          confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
               dialog.status = 'inProcess'
