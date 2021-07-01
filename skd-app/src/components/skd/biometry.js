@@ -195,7 +195,7 @@ class Biometry extends BasicComponent {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
           this.privState_.subdevicesUpdateStatus = this.subdevicesUpdate_.status
-          this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          if (subdevicesUpdate.status === 'STARTED') { this.setSubdevicesUpdateProgress(subdevicesUpdate) }
           this.setSomeNotifications()
           res()
         })
@@ -362,7 +362,7 @@ class Biometry extends BasicComponent {
     switch (dialog.displayType) {
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных пользователей на биометрических считывателях',
+          header: 'Обновление баз данных сотрудников на биометрических считывателях',
           showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',

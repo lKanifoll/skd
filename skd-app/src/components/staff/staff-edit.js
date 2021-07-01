@@ -433,7 +433,9 @@ export default class Employee {
     return new Promise((res, rej) => {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
-          this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          if (subdevicesUpdate.status === 'STARTED') {
+            this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          }
           res()
         })
         .catch(err => { rej(err) })
@@ -1085,7 +1087,7 @@ export default class Employee {
 
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных пользователей на биометрических считывателях',
+          header: 'Обновление баз данных сотрудников на биометрических считывателях',
           showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',
