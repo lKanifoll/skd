@@ -51,7 +51,6 @@ class GetConvolutionJob extends BasicJobImpl {
 
     this.handlerId_ = genUuid()
     const timer = setTimeout(() => {
-      configurator.removeHandler(this.handlerId_)
       this.fail('Истекло время ожидания считывателя')
     }, 60000)
 
@@ -67,6 +66,9 @@ class GetConvolutionJob extends BasicJobImpl {
           this.handlerId_ = ''
           clearTimeout(timer)
           this.recordConvolution(reply)
+          return
+        case 'ERROR':
+          this.fail('Ошибка биометрического устройства')
           return
         default:
           this.log_.warn(`Unexpected biometry state ${reply.biometryState}`)

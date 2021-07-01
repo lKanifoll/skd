@@ -362,6 +362,14 @@ protected:
       Mqtt.publish(nullptr, MkdUpdateEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
     }
   }
+  void FinishMkdUpdateProcess(const std::shared_ptr<Task::Template::Manager>& task)
+  {
+    Task::MkdFirmwareUpgrade::Manager* res = dynamic_cast<Task::MkdFirmwareUpgrade::Manager*>(task.get());
+    if (res)
+    {
+      CleanOsdpDeviceStatus(res->GetStatus().Address);
+    }
+  }
 
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
@@ -652,6 +660,7 @@ public:
         else
         {
           SendMkdUpdateStatus(task);
+          FinishMkdUpdateProcess(task);
           itr = Actions.TaskList.erase(itr);
         }
       }
