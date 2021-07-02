@@ -433,7 +433,9 @@ export default class Employee {
     return new Promise((res, rej) => {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
-          this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          if (subdevicesUpdate.status === 'STARTED') {
+            this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          }
           res()
         })
         .catch(err => { rej(err) })
@@ -598,13 +600,13 @@ export default class Employee {
 
         if (dialog.displayType === 'add') {
           dialog.status = 'error'
-          dialog.description = dialog.sseData.error
+          dialog.description = dialog.sseData?.error
             ? dialog.sseData.error
-            : 'Ой, что-то пошло не так =('
+            : 'Биометрия не считана'
         } else {
           notification.addError({
-            header: 'Ошибка считывания биометрии!',
-            body: `${dialog.sseData.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
+            header: 'Биометрия не считана',
+            body: `${dialog.sseData?.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
           })
         }
         break
@@ -989,7 +991,10 @@ export default class Employee {
         .then(() => this.setBiometryReadersInUse())
         .then(() => { this.updateEmployee() })
         .catch(err => {
-          throw err
+          notification.addError({
+            header: 'Ошибка при создании биометрии',
+            body: err.message
+          })
         })
     }
     const cancelCb = () => {
@@ -1085,12 +1090,12 @@ export default class Employee {
 
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных пользователей на биометрических считывателях',
-          showCancelBtn: dialog.progress !== 100,
+          header: 'Обновление баз данных сотрудников на биометрических считывателях',
+          showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',
-          confirmBtnText: dialog.progress === 100 ? 'Ок' : 'Обновить',
-          confirmCb: dialog.progress >= 100
+          confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
+          confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
               dialog.status = 'inProcess'

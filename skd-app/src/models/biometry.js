@@ -60,13 +60,14 @@ class BiometryModel extends BasicModel {
   constructor(data) {
     super(data)
 
+    /** два поля закомменчены и для них установлены значения по умолчанию в соответствии с задачей SKD-1098 */
     this.data_ = data || {
       uuid: genUuid(),
       name: '',
-      serial: '',
+      serial: '0',
       ip: '',
       model: '',
-      identification_method: '',
+      identification_method: 'bio',
       subdevice: ''
     }
   }
