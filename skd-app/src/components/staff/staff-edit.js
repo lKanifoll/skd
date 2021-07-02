@@ -600,13 +600,13 @@ export default class Employee {
 
         if (dialog.displayType === 'add') {
           dialog.status = 'error'
-          dialog.description = dialog.sseData.error
+          dialog.description = dialog.sseData?.error
             ? dialog.sseData.error
-            : 'Ой, что-то пошло не так =('
+            : 'Биометрия не считана'
         } else {
           notification.addError({
-            header: 'Ошибка считывания биометрии!',
-            body: `${dialog.sseData.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
+            header: 'Биометрия не считана',
+            body: `${dialog.sseData?.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
           })
         }
         break
@@ -991,7 +991,10 @@ export default class Employee {
         .then(() => this.setBiometryReadersInUse())
         .then(() => { this.updateEmployee() })
         .catch(err => {
-          throw err
+          notification.addError({
+            header: 'Ошибка при создании биометрии',
+            body: err.message
+          })
         })
     }
     const cancelCb = () => {
