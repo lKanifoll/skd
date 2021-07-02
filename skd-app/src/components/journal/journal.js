@@ -26,6 +26,7 @@ export default class Journal {
     this.autoUpdate_ = false
     this.buttonsDisabled_ = false
     this.searchDisabled_ = false
+    this.searchStoped_ = false
 
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
     this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
@@ -319,6 +320,7 @@ export default class Journal {
 
   onEventsTypeChanged() {
     this.searchCursor_ = ''
+    if (!this.export_) { m.render(document.getElementById('search_btn'), m('i.fa.fa-search')) }
     Object.keys(this.eventsCtx_).forEach(key => {
       const ctx = this.eventsCtx_[key]
       ctx.events = ctx.Model.getCached()
@@ -358,19 +360,33 @@ export default class Journal {
 
       const ctx = this.eventsCtx_[this.eventsType_]
       const res = await ctx.Model.find(new Date(this.from_.toMillis()), new Date(this.to_.toMillis()), this.searchCursor_)
-      ctx.events = ctx.Model.getCached()
-      this.searchCursor_ = res.cursor
-      this.events_ = ctx.events
+      if (this.searchStoped_) {
+        ctx.Model.clearCache()
+        this.searchStoped_ = false
+      } else if (this.searchDisabled_) {
+        ctx.events = ctx.Model.getCached()
+        this.searchCursor_ = res.cursor
+        this.events_ = ctx.events
+      }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
       this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
       this.searchCursor_ = ''
     }
     if (!this.export_) { m.render(element, m('i.fa.fa-search')) }
-    this.searchDisabled_ = false
+    if (this.searchDisabled_) {
+      this.searchDisabled_ = false
+      this.applySubFilter()
+    }
 
-    this.applySubFilter()
     m.redraw()
+  }
+
+  onStopSearch() {
+    this.searchDisabled_ = false
+    this.buttonsDisabled_ = false
+    this.searchStoped_ = true
+    this.eventsCtx_[this.eventsType_].Model.clearCache()
   }
 
   async onExport() {
@@ -601,6 +617,7 @@ export default class Journal {
                       id: `${this.eventsCtx_[key].Model.TYPE}_radio`,
                       checked: this.eventsType_ === this.eventsCtx_[key].Model.TYPE,
                       onchange: event => {
+                        if (this.searchDisabled_) this.onStopSearch()
                         if (event.target.checked) { this.eventsType_ = this.eventsCtx_[key].Model.TYPE }
                         this.onEventsTypeChanged()
                       }
