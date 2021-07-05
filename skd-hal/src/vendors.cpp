@@ -150,6 +150,11 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     }
   }
 
+  if (deviceDesc.empty())
+  {
+    desc = DefaultDevice;
+  }
+
   if (desc["hw_uuid"].empty())
     desc["hw_uuid"] = "(null)";
 
@@ -177,11 +182,6 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     ss << (deviceDesc.size() ? deviceDesc : "Undefined device"_locale);
     return ss.str();
   }();
-
-  if (deviceDesc.empty())
-  {
-    desc["subdevices"] = DefaultDevice;
-  }
 
   vendor["hw"] = [&]() -> std::string {
     std::stringstream ss;
