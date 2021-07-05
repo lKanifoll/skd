@@ -180,7 +180,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
 
   if (deviceDesc.empty())
   {
-    desc = DefaultDevice;
+    desc["subdevices"] = DefaultDevice;
   }
 
   vendor["hw"] = [&]() -> std::string {
