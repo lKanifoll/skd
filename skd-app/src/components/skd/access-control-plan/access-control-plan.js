@@ -4,6 +4,7 @@ import AccessPointsFactory from '../../../models/access-point/access-points-fact
 import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
 import SelectInput from '../../common/controls/select-input'
+import Marker from './marker'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -31,6 +32,9 @@ class AccessControlPlan extends BasicComponent {
       name: AccessPointState.getRuName(value)
     }))
     this.img_ = ''
+    this.markers_ = []
+
+    this.handleResize_ = () => { this.onResize() }
   }
 
   oninit() {
@@ -46,6 +50,7 @@ class AccessControlPlan extends BasicComponent {
           .get(AccessControlPlanUtils.getNoFloorName())
           ?.accessPoints
           .filter(pointUuid => currentPoints.every(uuid => uuid !== pointUuid))
+          || []
 
         const noBuildingPoints = []
         this.mBuildings_
@@ -61,13 +66,96 @@ class AccessControlPlan extends BasicComponent {
         const pointsUuid = [...currentPoints, ...currentPointsNoFloor, ...noBuildingPoints]
         this.points_ = pointsUuid.map(uuid => points.find(point => point.uuid === uuid))
       })
-      // .catch(err => {
-      //   this.onError(err)
-      // })
+      .catch(err => {
+        this.onError(err)
+      })
+  }
+
+  oncreate() {
+    super.oncreate()
+    window.addEventListener('resize', this.handleResize_)
+  }
+
+  onremove() {
+    super.onremove()
+    window.removeEventListener('resize', this.handleResize_)
+  }
+
+  onResize() {
+    this.setCanvasMap()
+  }
+
+  onLoadImgFromFile(files) {
+    if (files.length) {
+      const reader = new FileReader()
+
+      reader.onload = () => {
+        this.img_ = reader.result
+        m.redraw()
+        this.setCanvasMap()
+        m.redraw()
+      }
+
+      reader.readAsDataURL(files[0])
+    }
+  }
+
+  setMarker(clickEvent) {
+    const canvas = document.getElementById('access-control-plan-canvas')
+    const marker = new Marker()
+    const rect = canvas.getBoundingClientRect()
+
+    const mouseXPos = (clickEvent.x - rect.left)
+    const mouseYPos = (clickEvent.y - rect.top)
+    marker.x = mouseXPos
+    marker.y = mouseYPos - (marker.diameter / 2)
+
+    this.markers_.push(marker)
+    this.drawMarker(canvas, marker)
+    m.redraw()
+  }
+
+  drawMarker(canvas, marker) {
+    const ctx = canvas.getContext('2d')
+
+    ctx.beginPath()
+    ctx.arc(marker.x, marker.y, marker.diameter / 2, 0, 2 * Math.PI)
+    ctx.stroke()
+  }
+
+  setCanvasMap() {
+    const canvas = document.getElementById('access-control-plan-canvas')
+
+    if (canvas) {
+      const img = new Image()
+
+      img.onload = () => {
+        this.drawCanvasBackground(canvas, img)
+      }
+
+      img.src = this.img_
+    }
+  }
+
+  drawCanvasBackground(canvas, img) {
+    const rect = canvas.parentNode.getBoundingClientRect()
+    const scaleCoeff = rect.width / img.naturalWidth
+    const ctx = canvas.getContext('2d')
+
+    canvas.width = rect.width
+    canvas.height = rect.height
+
+    ctx.drawImage(img, 0, 0, img.naturalWidth * scaleCoeff, img.naturalHeight * scaleCoeff)
+  }
+
+  createMap() {
+    // return m('img', { src: this.img_, style: { maxWidth: '100%' } })
+    // return m('canvas.w-100.h-100#access-control-plan-canvas', { style: { maxWidth: '100%' } })
+    return m('canvas.w-100.h-100#access-control-plan-canvas', { onclick: e => { this.setMarker(e) } })
   }
 
   createMenu() {
-    return m('.card', { style: { right: 0, width: '30vw', height: '75vh' } }, [
+    return m('.card', { style: { right: 0, minWidth: '30vw', height: '75vh' } }, [
       m('.card-body.overflow-auto-y', [
         this.points_.map(point => m('.card.p-3.mb-3.flex-column', [
           m('.h6', point.name),
@@ -105,14 +193,14 @@ class AccessControlPlan extends BasicComponent {
 
   createUploader() {
     return m('', [
-      m('button.btn.btn-outline-success', {
-        type: 'button',
-        // onclick: () => { console.log('I\'m need IMG!!!!!11') },
-      }, 'Загрузить изображение'),
-      // m('label', { for: 'myImgUploader' }, [
-      //   'Выберите изображение'
-      // ]),
-      // m('input', { id: 'myImgUploader', type: 'file' })
+      m('label.btn.btn-outline-success', [
+        'Выберите изображение',
+        m('input', {
+          style: { display: 'none' },
+          type: 'file',
+          onchange: event => { if (event.target.files.length) { this.onLoadImgFromFile(event.target.files) } }
+        })
+      ]),
     ])
   }
 
@@ -120,14 +208,16 @@ class AccessControlPlan extends BasicComponent {
     return m('.row', [
       m('.col-12', [
         this.createHeader(),
-        this.img_
-          ? m('', [
-            m('.position-absolute', { style: { marginRight: '15px' } }, this.createMenu())
-          ])
-          : m('.d-flex.justify-content-between', [
-            m('.d-flex.align-items-center.justify-content-center.flex-grow-1', this.createUploader()),
-            this.createMenu()
-          ])
+
+        m('.d-flex.justify-content-between', [
+          m('.d-flex.align-items-center.justify-content-center.flex-grow-1', [
+            this.img_
+              ? ''
+              : this.createUploader(),
+            m('.w-100.h-100', { style: this.img_ ? '' : 'display: none;' }, this.createMap()),
+          ]),
+          this.createMenu()
+        ])
       ])
     ])
   }
