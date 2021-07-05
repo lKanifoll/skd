@@ -150,9 +150,9 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     }
   }
 
-  if (deviceDesc.empty())
+  if (desc["subdevices"].empty())
   {
-    desc = DefaultDevice;
+    desc["subdevices"] = DefaultDevice["subdevices"];
   }
 
   if (desc["hw_uuid"].empty())
