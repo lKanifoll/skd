@@ -58,6 +58,8 @@ int OsdpIdParser::Init(const std::string& configFilename)
       if (-1 != vendorCode)
         VendorsMap[vendorCode] = vendors[i];
     }
+    const Json::Value& defaultDevice = jsonConfig["default_device"];
+    DefaultDevice = defaultDevice;
   }
   catch (std::exception& e)
   {
@@ -175,6 +177,11 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     ss << (deviceDesc.size() ? deviceDesc : "Undefined device"_locale);
     return ss.str();
   }();
+
+  if (deviceDesc.empty())
+  {
+    desc = DefaultDevice;
+  }
 
   vendor["hw"] = [&]() -> std::string {
     std::stringstream ss;

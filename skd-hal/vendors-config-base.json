@@ -300,5 +300,19 @@
         }
       ]
     }
-  ]
+  ],
+  "default_device": {
+    "subdevices": [
+      {
+        "address": "/reader/0",
+        "type": "reader",
+        "name": "Card Reader (dafault)"
+      },
+      {
+        "address": "/tamper",
+        "type": "tamper",
+        "name": "Tamper (default)"
+      }
+    ]
+  }
 }
