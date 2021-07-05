@@ -26,6 +26,7 @@ export default class CardForm extends BasicComponent {
     this.name_ = opt.name
     this.model_ = opt.model
     this.edit_ = !!opt.edit_form
+    this.disabled_ = !!opt.disabled
     this.onCreated_ = opt.on_created || (() => {})
     this.onDeleted_ = opt.on_deleted || (() => {})
 
@@ -94,9 +95,9 @@ export default class CardForm extends BasicComponent {
           m('h4.mr-1.flex-grow-1', this.name_),
           m('', [
             this.edit_ ? [
-              m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.model_.valid }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
-              m('button.btn.btn-outline-danger', { type: 'button', onclick: () => this.showDeleteDialog() }, this.deleting_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
-            ] : m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.model_.valid }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
+              m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.model_.valid || this.disabled_ }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save')),
+              m('button.btn.btn-outline-danger', { type: 'button', disabled: this.disabled_, onclick: () => this.showDeleteDialog() }, this.deleting_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
+            ] : m('button.btn.btn-outline-success', { type: 'submit', disabled: !this.model_.valid || this.disabled_ }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus'))
           ])
         ]), // card-header
         m('.card-body', [

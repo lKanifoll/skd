@@ -7,6 +7,7 @@
 @import '_list-group';
 @import '_widget';
 @import '_dropdown';
+@import '_card';
 
 .label-xxl {
   @include media((
@@ -792,6 +793,35 @@
 #device_list_container {
   .custom-hover:hover {
     background-color: rgba(0,0,0,0.075);
+  }
+}
+
+.title-post-security {
+  padding: 4px 15px;
+  background: #f7f7f7;
+  border: 1px solid #dfdfdf;
+  border-radius: 4px;
+  text-align: center;
+
+  &.title-post-danger {
+    color: #721c24;
+    background: #f8d7da;
+
+    &.shadow {
+      box-shadow: 0 0.5rem 1rem rgba(114, 28, 36 , .15) !important;
+    }
+
+    .btn {
+      color: #721c24;
+      background: #f8d7da;
+      border: 1px solid #721c24;
+      
+      &:hover, &:focus {
+        color: #f8d7da;
+        background: #721c24;
+        border: 1px solid #721c24;
+      }
+    }
   }
 }
 
