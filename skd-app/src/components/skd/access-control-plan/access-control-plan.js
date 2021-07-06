@@ -1,4 +1,5 @@
 import m from 'mithril'
+import notification from '../../../services/notification'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
 import AccessControlPlanUtils from './utils'
@@ -9,9 +10,6 @@ import Marker from './marker'
 class AccessControlPlan extends BasicComponent {
   constructor() {
     super()
-
-    this.componentName_ = 'access_control_plan'
-    this.componentPath_ = '/skd/access_control_plan/:uuid'
 
     const tag = m.route.param('uuid')
     let [, floorName, buildingName] = tag.split(':')
@@ -25,6 +23,9 @@ class AccessControlPlan extends BasicComponent {
     this.floorName_ = floorName
     this.buildingName_ = buildingName
 
+    this.componentName_ = 'access_control_plan'
+    this.componentPath_ = `/skd/access_control_plan/${tag}`
+
     this.mBuildings_ = new Map()
     this.points_ = []
     this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
@@ -32,6 +33,10 @@ class AccessControlPlan extends BasicComponent {
       name: AccessPointState.getRuName(value)
     }))
     this.img_ = ''
+    this.naturalSizes_ = {
+      width: 0,
+      height: 0
+    }
     this.markers_ = []
 
     this.handleResize_ = () => { this.onResize() }
@@ -91,7 +96,7 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         this.img_ = reader.result
-        m.redraw()
+        // m.redraw()
         this.setCanvasMap()
         m.redraw()
       }
@@ -104,33 +109,47 @@ class AccessControlPlan extends BasicComponent {
     const canvas = document.getElementById('access-control-plan-canvas')
     const marker = new Marker()
     const rect = canvas.getBoundingClientRect()
+    const naturalSizes = this.naturalSizes_
+    const scaleCoeff = rect.width / naturalSizes.width
 
     const mouseXPos = (clickEvent.x - rect.left)
     const mouseYPos = (clickEvent.y - rect.top)
-    marker.x = mouseXPos
-    marker.y = mouseYPos - (marker.diameter / 2)
+    marker.x = mouseXPos / scaleCoeff
+    marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
 
     this.markers_.push(marker)
     this.drawMarker(canvas, marker)
-    m.redraw()
   }
 
   drawMarker(canvas, marker) {
     const ctx = canvas.getContext('2d')
+    const naturalSizes = this.naturalSizes_
+    const scaleCoeff = canvas.getBoundingClientRect().width / naturalSizes.width
 
     ctx.beginPath()
-    ctx.arc(marker.x, marker.y, marker.diameter / 2, 0, 2 * Math.PI)
+    ctx.arc(marker.x * scaleCoeff, marker.y * scaleCoeff, marker.diameter / 2, 0, 2 * Math.PI)
     ctx.stroke()
   }
 
   setCanvasMap() {
     const canvas = document.getElementById('access-control-plan-canvas')
+    const naturalSizes = this.naturalSizes_
 
     if (canvas) {
       const img = new Image()
 
       img.onload = () => {
+        naturalSizes.width = img.naturalWidth
+        naturalSizes.height = img.naturalHeight
         this.drawCanvasBackground(canvas, img)
+        this.markers_.forEach(marker => { this.drawMarker(canvas, marker) })
+      }
+
+      img.onerror = (err) => {
+        notification.addError({
+          header: `Ошибка ${err.status} загрузки изображения`,
+          body: `${err.message}`
+        })
       }
 
       img.src = this.img_
@@ -139,13 +158,14 @@ class AccessControlPlan extends BasicComponent {
 
   drawCanvasBackground(canvas, img) {
     const rect = canvas.parentNode.getBoundingClientRect()
-    const scaleCoeff = rect.width / img.naturalWidth
+    const naturalSizes = this.naturalSizes_
+    const scaleCoeff = rect.width / naturalSizes.width
     const ctx = canvas.getContext('2d')
 
     canvas.width = rect.width
     canvas.height = rect.height
 
-    ctx.drawImage(img, 0, 0, img.naturalWidth * scaleCoeff, img.naturalHeight * scaleCoeff)
+    ctx.drawImage(img, 0, 0, naturalSizes.width * scaleCoeff, naturalSizes.height * scaleCoeff)
   }
 
   createMap() {
