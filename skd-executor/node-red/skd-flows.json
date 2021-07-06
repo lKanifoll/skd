@@ -201,7 +201,8 @@
             "9a5d7a8a.1f1e08",
             "af803c44.c4446",
             "b53dcbbb.675a68",
-            "cce9d8b0.ba7d98"
+            "cce9d8b0.ba7d98",
+            "59921961.e70f98"
         ],
         "x": 215,
         "y": 140,
@@ -254,7 +255,11 @@
             "ac546016.3c4d2",
             "cd72dd8c.1edda",
             "cf18381e.c8d9b8",
-            "f738230f.3b7"
+            "f738230f.3b7",
+            "e453ba12.61c838",
+            "68bcab00.81d6e4",
+            "88ed369b.47a928",
+            "b6ffd9a3.cabf78"
         ],
         "x": 215,
         "y": 240,
@@ -1720,7 +1725,12 @@
             "eb1053de.880f3",
             "eb537935.4d3e38",
             "f699084c.3acce8",
-            "f5887fc8.10d8e"
+            "f5887fc8.10d8e",
+            "149dc761.31a2b9",
+            "78468b7.da95774",
+            "a7b06451.853278",
+            "39cd6c04.01ba44",
+            "6425ea85.1bc854"
         ],
         "x": 3395,
         "y": 180,
@@ -6236,7 +6246,9 @@
             "437cc71a.137648",
             "ddc8a404.19e888",
             "1876c129.6c817f",
-            "46cfa616.7e2188"
+            "46cfa616.7e2188",
+            "de9998eb.d67148",
+            "a11c747e.31d668"
         ],
         "x": 1855,
         "y": 980,
@@ -6393,6 +6405,9 @@
         "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2250,
         "y": 240,
         "wires": [
@@ -7395,7 +7410,18 @@
             "608a5dd3.d2d254",
             "fa21c27f.ed674",
             "94fa47f6.258f48",
-            "aa366186.8e855"
+            "aa366186.8e855",
+            "f983d9c7.fa9cc8",
+            "5635aff7.aeca7",
+            "7e7ed617.2c4ab8",
+            "b46868bb.b8f8b8",
+            "b6a5e213.edb36",
+            "f82f6803.4df3a8",
+            "352193d4.bf192c",
+            "c3c9421e.9050b",
+            "570f4061.48b4f",
+            "5e246647.b39858",
+            "b90e75a7.302958"
         ],
         "x": 35,
         "y": 200,
@@ -8867,6 +8893,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nif (point.access_confirmed_relay && point.ctx.from === 'b') {\n    delete point.ctx.from\n    commands.push({\n        device_addr: point.access_confirmed_relay.device_addr,\n        subdev_addr: point.access_confirmed_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nglobal.set('ap_ctx:' + point.uuid, point.ctx)\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1950,
         "y": 600,
         "wires": [
@@ -9739,6 +9768,9 @@
         "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nif (point.ctx.from === 'b') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\n\nlet type = point.ctx.access_response_a && (point.ctx.access_response_a.reason === 'BY SECURITY') ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  \n  if (point.ctx.from === 'a' && type === 'EXECUTED') {\n    type = 'PARTIALLY EXECUTED'\n  }\n  \n  msg.payload.access_execution = {\n    type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2340,
         "y": 600,
         "wires": [
@@ -12126,16 +12158,14 @@
         "type": "finite-state-machine",
         "z": "cd5095ee.7f39d8",
         "name": "Состояние точки",
-        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"}}}",
+        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\"}}}",
         "sendInitialState": false,
         "sendStateWithoutChange": true,
         "showTransitionErrors": true,
-        "x": 850,
-        "y": 1380,
+        "x": 2710,
+        "y": 600,
         "wires": [
             [
-                "b87463a3.d00c6",
-                "d68ef639.636518",
                 "8e63f0da.0b211"
             ]
         ]
@@ -12209,7 +12239,10 @@
         "x": 780,
         "y": 380,
         "wires": [
-            []
+            [
+                "7466123b.59bbbc",
+                "59921961.e70f98"
+            ]
         ]
     },
     {
@@ -12249,10 +12282,14 @@
             "6726bb8c.02e674",
             "499fa325.de32bc",
             "74c84ab9.af22d4",
-            "c54b9c62.a339"
+            "c54b9c62.a339",
+            "71987783.41c818",
+            "299437ba.226cf8",
+            "dfbcb398.1427f",
+            "33f4c1b1.9fe74e"
         ],
-        "x": 415,
-        "y": 1380,
+        "x": 2275,
+        "y": 600,
         "wires": [
             [
                 "1901243.a3a80dc"
@@ -12263,12 +12300,12 @@
         "id": "3e9dfd.4a854204",
         "type": "link out",
         "z": "cd5095ee.7f39d8",
-        "name": "",
+        "name": "Изменить состояние",
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1135,
-        "y": 120,
+        "x": 1115,
+        "y": 160,
         "wires": []
     },
     {
@@ -12276,7 +12313,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Разрешено с А",
-        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    user_name: request.user_name\n}\npoint.ctx.from = 'a'\npoint.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_a'\nreturn msg",
+        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    user_name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'a'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_a'\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -12286,26 +12323,10 @@
         "y": 120,
         "wires": [
             [
-                "3e9dfd.4a854204"
+                "3e9dfd.4a854204",
+                "68ca66c4.3933c8"
             ]
         ]
-    },
-    {
-        "id": "b87463a3.d00c6",
-        "type": "debug",
-        "z": "cd5095ee.7f39d8",
-        "name": "",
-        "active": true,
-        "tosidebar": false,
-        "console": false,
-        "tostatus": true,
-        "complete": "payload.status",
-        "targetType": "msg",
-        "statusVal": "payload.status",
-        "statusType": "auto",
-        "x": 1090,
-        "y": 1440,
-        "wires": []
     },
     {
         "id": "2f8cc87a.ca18b8",
@@ -12325,7 +12346,7 @@
         "repair": false,
         "outputs": 1,
         "x": 570,
-        "y": 840,
+        "y": 900,
         "wires": [
             [
                 "5556a88b.079858",
@@ -12378,7 +12399,10 @@
         "x": 1020,
         "y": 760,
         "wires": [
-            [],
+            [
+                "61e1a353.8f7d5c",
+                "1825288.6fa76d8"
+            ],
             [
                 "e41c14aa.220268"
             ]
@@ -12405,8 +12429,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 590,
-        "y": 1080,
+        "x": 610,
+        "y": 1160,
         "wires": [
             [
                 "5187a82.efd8a58",
@@ -12422,8 +12446,8 @@
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1155,
-        "y": 1120,
+        "x": 1175,
+        "y": 1200,
         "wires": []
     },
     {
@@ -12437,8 +12461,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 950,
-        "y": 1120,
+        "x": 970,
+        "y": 1200,
         "wires": [
             [
                 "cebb7b8e.f69a28"
@@ -12456,8 +12480,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 590,
-        "y": 1380,
+        "x": 2450,
+        "y": 600,
         "wires": [
             [
                 "ed50242c.7784a8"
@@ -12481,36 +12505,19 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сохранить состояние точки",
-        "func": "if (!msg.payload.data || !msg.payload.data.access_point) { return }\n\nconst event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (msg.payload.status === 'IDLE') {\n    point.ctx = { state: 'IDLE' }\n} else {\n    point.ctx.state = msg.payload.status\n}\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
+        "func": "if (!msg.payload.data || !msg.payload.data.access_point) { return }\n\nconst event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.state = msg.payload.status\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1140,
-        "y": 1380,
+        "x": 2960,
+        "y": 600,
         "wires": [
             [
-                "1c73c51a.41c76b"
+                "996e4810.7fa538"
             ]
         ]
-    },
-    {
-        "id": "d68ef639.636518",
-        "type": "debug",
-        "z": "cd5095ee.7f39d8",
-        "name": "",
-        "active": false,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1140,
-        "y": 1320,
-        "wires": []
     },
     {
         "id": "f699084c.3acce8",
@@ -12520,8 +12527,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1375,
-        "y": 2040,
+        "x": 1395,
+        "y": 1740,
         "wires": []
     },
     {
@@ -12541,8 +12548,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 710,
-        "y": 1724,
+        "x": 730,
+        "y": 1424,
         "wires": [
             [
                 "8248eb1d.df1b38",
@@ -12567,8 +12574,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 670,
-        "y": 1624,
+        "x": 690,
+        "y": 1324,
         "wires": [
             [
                 "dde1f206.1a294"
@@ -12592,8 +12599,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 660,
-        "y": 1664,
+        "x": 680,
+        "y": 1364,
         "wires": [
             [
                 "faeb5579.205138"
@@ -12617,8 +12624,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 650,
-        "y": 1904,
+        "x": 670,
+        "y": 1604,
         "wires": [
             [
                 "31d7f8ed.c1f648"
@@ -12642,8 +12649,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 710,
-        "y": 1804,
+        "x": 730,
+        "y": 1504,
         "wires": [
             [
                 "c42e032c.6e13e",
@@ -12659,8 +12666,8 @@
         "links": [
             "79b6a029.e95aa"
         ],
-        "x": 1375,
-        "y": 1624,
+        "x": 1395,
+        "y": 1324,
         "wires": []
     },
     {
@@ -12674,8 +12681,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1070,
-        "y": 1624,
+        "x": 1090,
+        "y": 1324,
         "wires": [
             [
                 "bda52627.4b0058"
@@ -12699,8 +12706,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 660,
-        "y": 1864,
+        "x": 680,
+        "y": 1564,
         "wires": [
             [
                 "cc8de236.2669d"
@@ -12718,8 +12725,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1070,
-        "y": 1864,
+        "x": 1090,
+        "y": 1564,
         "wires": [
             [
                 "732f3568.fc392c"
@@ -12734,8 +12741,8 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 1375,
-        "y": 1864,
+        "x": 1395,
+        "y": 1564,
         "wires": []
     },
     {
@@ -12746,8 +12753,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 1120,
-        "y": 1704,
+        "x": 1140,
+        "y": 1404,
         "wires": [
             [
                 "732f3568.fc392c"
@@ -12762,8 +12769,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 1120,
-        "y": 1824,
+        "x": 1140,
+        "y": 1524,
         "wires": [
             [
                 "732f3568.fc392c"
@@ -12781,8 +12788,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1070,
-        "y": 1664,
+        "x": 1090,
+        "y": 1364,
         "wires": [
             [
                 "9696df51.1095d"
@@ -12797,8 +12804,8 @@
         "links": [
             "a7261e9d.c6ba7"
         ],
-        "x": 1375,
-        "y": 1664,
+        "x": 1395,
+        "y": 1364,
         "wires": []
     },
     {
@@ -12821,8 +12828,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 670,
-        "y": 2040,
+        "x": 690,
+        "y": 1740,
         "wires": [
             [
                 "f1353185.e6517",
@@ -12845,8 +12852,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1070,
-        "y": 1904,
+        "x": 1090,
+        "y": 1604,
         "wires": [
             [
                 "193a97f4.92bd98"
@@ -12861,8 +12868,8 @@
         "links": [
             "189f48.4eea70b9"
         ],
-        "x": 1375,
-        "y": 1904,
+        "x": 1395,
+        "y": 1604,
         "wires": []
     },
     {
@@ -12873,8 +12880,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 1100,
-        "y": 1784,
+        "x": 1120,
+        "y": 1484,
         "wires": [
             [
                 "9696df51.1095d"
@@ -12892,8 +12899,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1100,
-        "y": 1744,
+        "x": 1120,
+        "y": 1444,
         "wires": [
             [
                 "9696df51.1095d"
@@ -12911,8 +12918,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1050,
-        "y": 1964,
+        "x": 1070,
+        "y": 1664,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12930,8 +12937,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1050,
-        "y": 2004,
+        "x": 1070,
+        "y": 1704,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12949,8 +12956,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1050,
-        "y": 2060,
+        "x": 1070,
+        "y": 1760,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12968,8 +12975,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1050,
-        "y": 2104,
+        "x": 1070,
+        "y": 1804,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12984,8 +12991,8 @@
         "links": [
             "a61dabb6.5d1ce8"
         ],
-        "x": 795,
-        "y": 1060,
+        "x": 815,
+        "y": 1140,
         "wires": []
     },
     {
@@ -12996,8 +13003,8 @@
         "links": [
             "c63d10cc.5529f"
         ],
-        "x": 445,
-        "y": 1840,
+        "x": 465,
+        "y": 1540,
         "wires": [
             [
                 "9684ee10.87b0c",
@@ -13016,7 +13023,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Верифицирован",
-        "func": "msg.topic = 'verified'\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nif (point.ctx.user.response) {\n    point.ctx.event_to_delete = point.ctx.user.response.uuid\n    point.ctx.user.response = msg.payload.access_response\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nmsg.topic = 'verified'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13058,7 +13065,7 @@
         "repair": false,
         "outputs": 1,
         "x": 820,
-        "y": 920,
+        "y": 1020,
         "wires": [
             [
                 "d7d05c10.0e1d7"
@@ -13070,7 +13077,7 @@
         "type": "switch",
         "z": "cd5095ee.7f39d8",
         "name": "Весовая пластина",
-        "property": "payload.device_addr = payload.access_point.side_inner_open_sensor.device_addr\tand\tpayload.subdev_addr = payload.access_point.side_inner_open_sensor_open_sensor.subdev_addr",
+        "property": "payload.device_addr = payload.access_point.side_inner_open_sensor.device_addr\tand\tpayload.subdev_addr = payload.access_point.side_inner_open_sensor.subdev_addr",
         "propertyType": "jsonata",
         "rules": [
             {
@@ -13081,9 +13088,11 @@
         "repair": false,
         "outputs": 1,
         "x": 830,
-        "y": 840,
+        "y": 900,
         "wires": [
-            []
+            [
+                "9bd1342d.e62e68"
+            ]
         ]
     },
     {
@@ -13091,7 +13100,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Закрыто А",
-        "func": "msg.topic = 'a_closed'\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nif (point.ctx.from === 'a' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'a_closed_with_no_entry'\n} else {\n    msg.topic = 'a_closed'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13101,7 +13110,8 @@
         "y": 780,
         "wires": [
             [
-                "53817a0a.7bf544"
+                "53817a0a.7bf544",
+                "684757d2.431428"
             ]
         ]
     },
@@ -13113,8 +13123,8 @@
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1355,
-        "y": 780,
+        "x": 1335,
+        "y": 820,
         "wires": []
     },
     {
@@ -13128,8 +13138,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2850,
-        "y": 1200,
+        "x": 4350,
+        "y": 960,
         "wires": [
             [
                 "f5887fc8.10d8e"
@@ -13144,8 +13154,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 3135,
-        "y": 1300,
+        "x": 4795,
+        "y": 1060,
         "wires": []
     },
     {
@@ -13154,18 +13164,18 @@
         "z": "cd5095ee.7f39d8",
         "name": "Конечный автомат состояний шлюза",
         "info": "",
-        "x": 790,
-        "y": 1320,
+        "x": 2650,
+        "y": 540,
         "wires": []
     },
     {
         "id": "9b650f26.0e0f9",
         "type": "comment",
         "z": "cd5095ee.7f39d8",
-        "name": "Исполнение состояния точки",
+        "name": "Исполнение состояния точки при проходе со стороны А",
         "info": "",
-        "x": 2420,
-        "y": 1120,
+        "x": 3890,
+        "y": 900,
         "wires": []
     },
     {
@@ -13176,14 +13186,13 @@
         "links": [
             "1c73c51a.41c76b"
         ],
-        "x": 2155,
-        "y": 1320,
+        "x": 3655,
+        "y": 1040,
         "wires": [
             [
                 "5e109b53.6b2484",
                 "6395d3.6c1f5a2c",
                 "7360280e.710a18",
-                "cad248dd.16fc48",
                 "3c2ca140.b6671e"
             ]
         ]
@@ -13205,8 +13214,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 2330,
-        "y": 1200,
+        "x": 3830,
+        "y": 960,
         "wires": [
             [
                 "a981158a.372498",
@@ -13218,12 +13227,16 @@
         "id": "1c73c51a.41c76b",
         "type": "link out",
         "z": "cd5095ee.7f39d8",
-        "name": "Исполнение состояния точки",
+        "name": "Исполнение состояния точки без реле подтверждения",
         "links": [
-            "f0c981df.039f8"
+            "ded04c29.ff234",
+            "f0c981df.039f8",
+            "9dbb4cfd.0d336",
+            "83b3233.3e5bce",
+            "1cb0d480.a5ab4c"
         ],
-        "x": 1335,
-        "y": 1380,
+        "x": 3415,
+        "y": 620,
         "wires": []
     },
     {
@@ -13237,8 +13250,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2850,
-        "y": 1400,
+        "x": 4350,
+        "y": 1160,
         "wires": [
             [
                 "f5887fc8.10d8e"
@@ -13274,13 +13287,14 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 2330,
-        "y": 1260,
+        "x": 3830,
+        "y": 1020,
         "wires": [
             [
                 "ea1c1f64.3f413",
                 "1fefba6c.2aeb96",
-                "3a090b2f.3c9dc4"
+                "3a090b2f.3c9dc4",
+                "c9a94cec.16ac8"
             ]
         ]
     },
@@ -13295,8 +13309,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2850,
-        "y": 1240,
+        "x": 4350,
+        "y": 1000,
         "wires": [
             [
                 "f5887fc8.10d8e"
@@ -13314,8 +13328,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2850,
-        "y": 1360,
+        "x": 4350,
+        "y": 1120,
         "wires": [
             [
                 "f5887fc8.10d8e"
@@ -13339,8 +13353,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 2360,
-        "y": 1320,
+        "x": 3860,
+        "y": 1080,
         "wires": [
             [
                 "7261d82e.d29b68",
@@ -13365,14 +13379,13 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 2350,
-        "y": 1440,
+        "x": 3850,
+        "y": 1380,
         "wires": [
             [
-                "ea1c1f64.3f413",
-                "1fefba6c.2aeb96",
-                "3a090b2f.3c9dc4",
-                "f09f7762.586678"
+                "22c353ef.601d7c",
+                "bbb89a91.ffcff8",
+                "ff9ad20.f2a493"
             ]
         ]
     },
@@ -13407,9 +13420,12 @@
         "repair": false,
         "outputs": 2,
         "x": 1020,
-        "y": 920,
+        "y": 1020,
         "wires": [
-            [],
+            [
+                "24429b55.03b914",
+                "ed32c0fb.43a82"
+            ],
             [
                 "95fe2399.ebdc1"
             ]
@@ -13424,17 +13440,18 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Закрыто В",
-        "func": "msg.topic = 'b_closed'\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nif (point.ctx.from === 'b' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'b_closed_with_no_entry'\n} else {\n    msg.topic = 'b_closed'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
         "x": 1230,
-        "y": 940,
+        "y": 1060,
         "wires": [
             [
-                "6726bb8c.02e674"
+                "6726bb8c.02e674",
+                "74d90aed.025a24"
             ]
         ]
     },
@@ -13446,8 +13463,8 @@
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1355,
-        "y": 940,
+        "x": 1335,
+        "y": 1100,
         "wires": []
     },
     {
@@ -13461,8 +13478,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2890,
-        "y": 1300,
+        "x": 4390,
+        "y": 1060,
         "wires": [
             [
                 "849950c1.cc385"
@@ -13477,8 +13494,8 @@
         "links": [
             "b3ba6a6c.729e28"
         ],
-        "x": 3125,
-        "y": 1240,
+        "x": 4575,
+        "y": 1060,
         "wires": []
     },
     {
@@ -13522,7 +13539,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить состояние шлюза",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\n// Check user inside mantrap\nif (ctx.user) {\n    if (event.device_addr === point.side_inner_reader.device_addr &&\n        event.subdev_addr === point.side_inner_reader.subdev_addr) {\n            \n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n} else if (innerReader) {\n    return\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13534,23 +13551,6 @@
             [
                 "cd653d3b.4ae6c"
             ]
-        ]
-    },
-    {
-        "id": "f09f7762.586678",
-        "type": "function",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сбросить контекст",
-        "func": "global.set(`ap_ctx:${msg.payload.data.access_point.uuid}`, {\n    state: 'IDLE'\n})\n\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 2850,
-        "y": 1460,
-        "wires": [
-            []
         ]
     },
     {
@@ -13706,12 +13706,13 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 2390,
-        "y": 1380,
+        "x": 3890,
+        "y": 1140,
         "wires": [
             [
                 "a981158a.372498",
-                "1fefba6c.2aeb96"
+                "1fefba6c.2aeb96",
+                "9e7f79d3.e1a3b8"
             ]
         ]
     },
@@ -13811,8 +13812,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 670,
-        "y": 1960,
+        "x": 690,
+        "y": 1660,
         "wires": [
             []
         ]
@@ -13822,7 +13823,7 @@
         "type": "debug",
         "z": "42a6776b.1a15e8",
         "name": "",
-        "active": true,
+        "active": false,
         "tosidebar": true,
         "console": false,
         "tostatus": false,
@@ -13831,6 +13832,1605 @@
         "statusType": "auto",
         "x": 650,
         "y": 40,
+        "wires": []
+    },
+    {
+        "id": "c9a94cec.16ac8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация частичного прохода с А",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 900,
+        "wires": [
+            [
+                "f983d9c7.fa9cc8"
+            ]
+        ]
+    },
+    {
+        "id": "f983d9c7.fa9cc8",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 4615,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "22c353ef.601d7c",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user && point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        event_to_delete: point.ctx.event_to_delete\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete msg.payload.data\n    \n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4360,
+        "y": 1300,
+        "wires": [
+            [
+                "5635aff7.aeca7"
+            ]
+        ]
+    },
+    {
+        "id": "5635aff7.aeca7",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 4535,
+        "y": 1300,
+        "wires": []
+    },
+    {
+        "id": "6cf3aae2.e37634",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Взлом двери",
+        "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1540,
+        "y": 720,
+        "wires": [
+            [
+                "de9998eb.d67148"
+            ]
+        ]
+    },
+    {
+        "id": "61e1a353.8f7d5c",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Состояние ожидания",
+        "property": "payload.access_point.ctx.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "IDLE",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1330,
+        "y": 720,
+        "wires": [
+            [
+                "6cf3aae2.e37634"
+            ]
+        ]
+    },
+    {
+        "id": "de9998eb.d67148",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение о взломе двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 1675,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "bbb7d9aa.f1f128",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Взлом двери",
+        "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1520,
+        "y": 1000,
+        "wires": [
+            [
+                "a11c747e.31d668"
+            ]
+        ]
+    },
+    {
+        "id": "24429b55.03b914",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Состояние ожидания",
+        "property": "payload.access_point.ctx.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "IDLE",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1310,
+        "y": 1000,
+        "wires": [
+            [
+                "bbb7d9aa.f1f128"
+            ]
+        ]
+    },
+    {
+        "id": "a11c747e.31d668",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение о взломе двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 1655,
+        "y": 1000,
+        "wires": []
+    },
+    {
+        "id": "7466123b.59bbbc",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Разрешено с B",
+        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    user_name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'b'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_b'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 380,
+        "wires": [
+            [
+                "71987783.41c818",
+                "e2f7f8da.b08788"
+            ]
+        ]
+    },
+    {
+        "id": "59921961.e70f98",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Индикация считывателей",
+        "links": [
+            "39295ee3.ce5732"
+        ],
+        "x": 915,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "71987783.41c818",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1155,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "9cc51589.3aa5a8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Открыть замок A",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4350,
+        "y": 1520,
+        "wires": [
+            [
+                "149dc761.31a2b9"
+            ]
+        ]
+    },
+    {
+        "id": "56fbc563.fd1cec",
+        "type": "comment",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки при проходе со стороны В",
+        "info": "",
+        "x": 3890,
+        "y": 1280,
+        "wires": []
+    },
+    {
+        "id": "ded04c29.ff234",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки",
+        "links": [
+            "1c73c51a.41c76b"
+        ],
+        "x": 3655,
+        "y": 1440,
+        "wires": [
+            [
+                "2db56b4c.0f96d4",
+                "24403765.76dae8",
+                "cad248dd.16fc48"
+            ]
+        ]
+    },
+    {
+        "id": "2db56b4c.0f96d4",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Входит с B",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ENTERING_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 3830,
+        "y": 1440,
+        "wires": [
+            [
+                "1b5b1e62.a9c8d2",
+                "ff9ad20.f2a493"
+            ]
+        ]
+    },
+    {
+        "id": "bbb89a91.ffcff8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть замок В",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4350,
+        "y": 1400,
+        "wires": [
+            [
+                "149dc761.31a2b9"
+            ]
+        ]
+    },
+    {
+        "id": "24403765.76dae8",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Вошёл с В",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ENTERED_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3830,
+        "y": 1500,
+        "wires": [
+            [
+                "bbb89a91.ffcff8",
+                "9cc51589.3aa5a8",
+                "a7ce4860.e34828"
+            ]
+        ]
+    },
+    {
+        "id": "ff9ad20.f2a493",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть замок А",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4350,
+        "y": 1560,
+        "wires": [
+            [
+                "149dc761.31a2b9"
+            ]
+        ]
+    },
+    {
+        "id": "1b5b1e62.a9c8d2",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Открыть замок B",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4350,
+        "y": 1360,
+        "wires": [
+            [
+                "149dc761.31a2b9"
+            ]
+        ]
+    },
+    {
+        "id": "a7ce4860.e34828",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Режим ожидания считывателя",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4390,
+        "y": 1460,
+        "wires": [
+            [
+                "e453ba12.61c838"
+            ]
+        ]
+    },
+    {
+        "id": "e453ba12.61c838",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Дежурный режим стчитывателя",
+        "links": [
+            "b3ba6a6c.729e28"
+        ],
+        "x": 4575,
+        "y": 1460,
+        "wires": []
+    },
+    {
+        "id": "149dc761.31a2b9",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 4735,
+        "y": 1460,
+        "wires": []
+    },
+    {
+        "id": "9bd1342d.e62e68",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Человек внутри",
+        "property": "(payload.data.state = false and payload.access_point.open_sensor_nc = true)\tor\t(payload.data.state = true and payload.access_point.open_sensor_nc = false)",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            },
+            {
+                "t": "false"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 1040,
+        "y": 900,
+        "wires": [
+            [
+                "b598d50a.ff0188"
+            ],
+            [
+                "2028f92.cf24e06"
+            ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
+        ]
+    },
+    {
+        "id": "b598d50a.ff0188",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Зашёл в шлюз",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.man_inside = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1240,
+        "y": 880,
+        "wires": [
+            [
+                "8b688e25.c16a6"
+            ]
+        ]
+    },
+    {
+        "id": "2028f92.cf24e06",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Вышел из шлюза",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.man_inside = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1250,
+        "y": 920,
+        "wires": [
+            [
+                "8b688e25.c16a6"
+            ]
+        ]
+    },
+    {
+        "id": "8b688e25.c16a6",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть двери",
+        "func": "const event = msg.payload\nconst point = event.access_point\nlet lock = point.side_a_lock\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nlock = point.side_b_lock\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nlock = point.access_confirmed_relay\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1480,
+        "y": 900,
+        "wires": [
+            [
+                "78468b7.da95774"
+            ]
+        ]
+    },
+    {
+        "id": "78468b7.da95774",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 1615,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "9e7f79d3.e1a3b8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Удалить разрешение прохода из контекста",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\ndelete point.ctx.user.response\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
+        "outputs": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4430,
+        "y": 1220,
+        "wires": []
+    },
+    {
+        "id": "684757d2.431428",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Внутри никого нет",
+        "property": "topic",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "a_closed_with_no_entry",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 1450,
+        "y": 780,
+        "wires": [
+            [
+                "7812f742.b87558"
+            ]
+        ]
+    },
+    {
+        "id": "7812f742.b87558",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация несовершённого прохода",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    delete point.ctx.user\n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1740,
+        "y": 780,
+        "wires": [
+            [
+                "b6a5e213.edb36"
+            ]
+        ]
+    },
+    {
+        "id": "b6a5e213.edb36",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 1955,
+        "y": 780,
+        "wires": []
+    },
+    {
+        "id": "996e4810.7fa538",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Есть реле подтверждения",
+        "property": "payload.data.access_point.access_confirmed_relay",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "istype",
+                "v": "object",
+                "vt": "object"
+            },
+            {
+                "t": "else"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 3240,
+        "y": 600,
+        "wires": [
+            [
+                "62239435.94420c"
+            ],
+            [
+                "1c73c51a.41c76b"
+            ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
+        ]
+    },
+    {
+        "id": "62239435.94420c",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки c реле подтверждения",
+        "links": [
+            "a791c141.8093",
+            "d7e7a6f4.92d7e8"
+        ],
+        "x": 3415,
+        "y": 580,
+        "wires": []
+    },
+    {
+        "id": "ea58c663.648118",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Открыть замок A",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 140,
+        "wires": [
+            [
+                "a7b06451.853278"
+            ]
+        ]
+    },
+    {
+        "id": "a7b06451.853278",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 4895,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "445e2e14.28f7c",
+        "type": "comment",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки при проходе со стороны А",
+        "info": "",
+        "x": 3950,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "9cd6348a.c99f28",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Входит с А",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ENTERING_FROM_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 3890,
+        "y": 140,
+        "wires": [
+            [
+                "ea58c663.648118",
+                "26918a50.d353c6"
+            ]
+        ]
+    },
+    {
+        "id": "26918a50.d353c6",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть замок В",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.side_b_lock\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 340,
+        "wires": [
+            [
+                "a7b06451.853278"
+            ]
+        ]
+    },
+    {
+        "id": "1c67a14d.241d9f",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Вошёл с А",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ENTERED_FROM_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3890,
+        "y": 200,
+        "wires": [
+            [
+                "e3022db4.05356",
+                "26918a50.d353c6",
+                "bd4f6118.4fb69",
+                "1bbc3b23.461955"
+            ]
+        ]
+    },
+    {
+        "id": "e3022db4.05356",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть замок А",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 180,
+        "wires": [
+            [
+                "a7b06451.853278"
+            ]
+        ]
+    },
+    {
+        "id": "aa0689a4.edcf28",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верифицирован c А",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "VERIFIED_FROM_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 3920,
+        "y": 260,
+        "wires": [
+            [
+                "e3022db4.05356",
+                "271eb4a2.a7c8bc"
+            ]
+        ]
+    },
+    {
+        "id": "bd4f6118.4fb69",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Режим ожидания считывателя",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4450,
+        "y": 260,
+        "wires": [
+            [
+                "68bcab00.81d6e4"
+            ]
+        ]
+    },
+    {
+        "id": "68bcab00.81d6e4",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Дежурный режим стчитывателя",
+        "links": [
+            "b3ba6a6c.729e28"
+        ],
+        "x": 4635,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "e2303e6f.a50e9",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Не прошёл верификацию с А",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "REJECTED_FROM_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3950,
+        "y": 320,
+        "wires": [
+            [
+                "ea58c663.648118",
+                "26918a50.d353c6",
+                "7e1cc13b.a1ab1",
+                "38e25672.71b17a"
+            ]
+        ]
+    },
+    {
+        "id": "1bbc3b23.461955",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация частичного прохода с А",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4470,
+        "y": 80,
+        "wires": [
+            [
+                "f82f6803.4df3a8"
+            ]
+        ]
+    },
+    {
+        "id": "f82f6803.4df3a8",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 4675,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "7e1cc13b.a1ab1",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Удалить разрешение прохода из контекста",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\ndelete point.ctx.user.response\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
+        "outputs": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4490,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "d7e7a6f4.92d7e8",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки без реле подтверждения",
+        "links": [
+            "62239435.94420c"
+        ],
+        "x": 3675,
+        "y": 220,
+        "wires": [
+            [
+                "9cd6348a.c99f28",
+                "1c67a14d.241d9f",
+                "aa0689a4.edcf28",
+                "e2303e6f.a50e9"
+            ]
+        ]
+    },
+    {
+        "id": "271eb4a2.a7c8bc",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Активировать реле подтверждения",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4470,
+        "y": 220,
+        "wires": [
+            [
+                "a7b06451.853278"
+            ]
+        ]
+    },
+    {
+        "id": "38e25672.71b17a",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Деактивировать реле подтверждения",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4480,
+        "y": 300,
+        "wires": [
+            [
+                "a7b06451.853278"
+            ]
+        ]
+    },
+    {
+        "id": "ff459422.199bf8",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Режим ожидания",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "IDLE",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3910,
+        "y": 580,
+        "wires": [
+            [
+                "33a6bcbf.320114",
+                "fa754fb0.3d54f",
+                "f5f3ce8d.b0fb7",
+                "f191f9ea.4243f8"
+            ]
+        ]
+    },
+    {
+        "id": "33a6bcbf.320114",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user && point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        event_to_delete: point.ctx.event_to_delete\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete msg.payload.data\n    \n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4420,
+        "y": 480,
+        "wires": [
+            [
+                "c3c9421e.9050b"
+            ]
+        ]
+    },
+    {
+        "id": "c3c9421e.9050b",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 4595,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "c89ab3c1.68e0f",
+        "type": "comment",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки при проходе со стороны В",
+        "info": "",
+        "x": 3950,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "3ede6fd6.a9e68",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Входит с B",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ENTERING_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 3890,
+        "y": 640,
+        "wires": [
+            [
+                "f7dae297.01dff",
+                "f5f3ce8d.b0fb7",
+                "f191f9ea.4243f8"
+            ]
+        ]
+    },
+    {
+        "id": "fa754fb0.3d54f",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть замок В",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 600,
+        "wires": [
+            [
+                "6425ea85.1bc854"
+            ]
+        ]
+    },
+    {
+        "id": "4955af1c.b4847",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Вошёл с В",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ENTERED_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3890,
+        "y": 700,
+        "wires": [
+            [
+                "fa754fb0.3d54f",
+                "90e5d726.090e48",
+                "7a0dfc3e.d4e1c4"
+            ]
+        ]
+    },
+    {
+        "id": "f5f3ce8d.b0fb7",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Закрыть замок А",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 720,
+        "wires": [
+            [
+                "6425ea85.1bc854"
+            ]
+        ]
+    },
+    {
+        "id": "f7dae297.01dff",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Открыть замок B",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4410,
+        "y": 560,
+        "wires": [
+            [
+                "6425ea85.1bc854"
+            ]
+        ]
+    },
+    {
+        "id": "90e5d726.090e48",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Режим ожидания считывателя",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4450,
+        "y": 660,
+        "wires": [
+            [
+                "b6ffd9a3.cabf78"
+            ]
+        ]
+    },
+    {
+        "id": "b6ffd9a3.cabf78",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Дежурный режим стчитывателя",
+        "links": [
+            "b3ba6a6c.729e28"
+        ],
+        "x": 4635,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "6425ea85.1bc854",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 4795,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "a791c141.8093",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки без реле подтверждения",
+        "links": [
+            "62239435.94420c"
+        ],
+        "x": 3675,
+        "y": 620,
+        "wires": [
+            [
+                "ff459422.199bf8",
+                "3ede6fd6.a9e68",
+                "4955af1c.b4847"
+            ]
+        ]
+    },
+    {
+        "id": "f191f9ea.4243f8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Деактивировать реле подтверждения",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4480,
+        "y": 520,
+        "wires": [
+            [
+                "6425ea85.1bc854"
+            ]
+        ]
+    },
+    {
+        "id": "7a0dfc3e.d4e1c4",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Активировать реле подтверждения",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4470,
+        "y": 760,
+        "wires": [
+            [
+                "6425ea85.1bc854"
+            ]
+        ]
+    },
+    {
+        "id": "74d90aed.025a24",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Внутри никого нет",
+        "property": "topic",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "b_closed_with_no_entry",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 1450,
+        "y": 1060,
+        "wires": [
+            [
+                "13999b31.031405"
+            ]
+        ]
+    },
+    {
+        "id": "13999b31.031405",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация несовершённого прохода",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete point.ctx.user\n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1740,
+        "y": 1060,
+        "wires": [
+            [
+                "570f4061.48b4f"
+            ]
+        ]
+    },
+    {
+        "id": "570f4061.48b4f",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 1955,
+        "y": 1060,
+        "wires": []
+    },
+    {
+        "id": "ac73a3e3.dd0a1",
+        "type": "delay",
+        "z": "cd5095ee.7f39d8",
+        "name": "Ожидание прохода",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1480,
+        "y": 120,
+        "wires": [
+            [
+                "72c531f4.b3c4"
+            ]
+        ]
+    },
+    {
+        "id": "f6d13a69.d69db8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация несовершённого прохода",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1960,
+        "y": 120,
+        "wires": [
+            [
+                "5e246647.b39858"
+            ]
+        ]
+    },
+    {
+        "id": "5e246647.b39858",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 2155,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "68ca66c4.3933c8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Установить задержку",
+        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1260,
+        "y": 120,
+        "wires": [
+            [
+                "ac73a3e3.dd0a1"
+            ]
+        ]
+    },
+    {
+        "id": "338d39fd.9f1b66",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера",
+        "func": "msg.reset = true\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1280,
+        "y": 80,
+        "wires": [
+            [
+                "ac73a3e3.dd0a1"
+            ]
+        ]
+    },
+    {
+        "id": "86cf100a.27552",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс ожидания прохода с А",
+        "links": [
+            "1825288.6fa76d8"
+        ],
+        "x": 1155,
+        "y": 80,
+        "wires": [
+            [
+                "338d39fd.9f1b66"
+            ]
+        ]
+    },
+    {
+        "id": "1825288.6fa76d8",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс ожидания прохода с А",
+        "links": [
+            "86cf100a.27552"
+        ],
+        "x": 1155,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "72c531f4.b3c4",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Не прошёл с А",
+        "func": "msg.topic = 'not_entered_from_a'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1680,
+        "y": 120,
+        "wires": [
+            [
+                "f6d13a69.d69db8",
+                "dfbcb398.1427f"
+            ]
+        ]
+    },
+    {
+        "id": "dfbcb398.1427f",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Изменить состояние",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1815,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "5ccaae31.10897",
+        "type": "delay",
+        "z": "cd5095ee.7f39d8",
+        "name": "Ожидание прохода",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1500,
+        "y": 380,
+        "wires": [
+            [
+                "c23372ed.70f7b"
+            ]
+        ]
+    },
+    {
+        "id": "36b0754c.f7a86a",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация несовершённого прохода",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1980,
+        "y": 380,
+        "wires": [
+            [
+                "b90e75a7.302958"
+            ]
+        ]
+    },
+    {
+        "id": "b90e75a7.302958",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 2175,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "e2f7f8da.b08788",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Установить задержку",
+        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1280,
+        "y": 380,
+        "wires": [
+            [
+                "5ccaae31.10897"
+            ]
+        ]
+    },
+    {
+        "id": "9d04958e.5d65c8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера",
+        "func": "msg.reset = true\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1300,
+        "y": 340,
+        "wires": [
+            [
+                "5ccaae31.10897"
+            ]
+        ]
+    },
+    {
+        "id": "29ae28ad.914618",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс ожидания прохода с А",
+        "links": [
+            "ed32c0fb.43a82"
+        ],
+        "x": 1175,
+        "y": 340,
+        "wires": [
+            [
+                "9d04958e.5d65c8"
+            ]
+        ]
+    },
+    {
+        "id": "c23372ed.70f7b",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Не прошёл с B",
+        "func": "msg.topic = 'not_entered_from_b'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1700,
+        "y": 380,
+        "wires": [
+            [
+                "36b0754c.f7a86a",
+                "33f4c1b1.9fe74e"
+            ]
+        ]
+    },
+    {
+        "id": "33f4c1b1.9fe74e",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Изменить состояние",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1835,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "ed32c0fb.43a82",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс ожидания прохода с B",
+        "links": [
+            "29ae28ad.914618"
+        ],
+        "x": 1155,
+        "y": 980,
         "wires": []
     }
 ]
