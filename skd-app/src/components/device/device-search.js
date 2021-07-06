@@ -23,13 +23,13 @@ export default class DeviceSearch {
     this.if1_ = {
       baudrates: bauds.slice(0),
       start_addr: null,
-      stop_addr: null
+      stop_addr: 32
     }
 
     this.if2_ = {
       baudrates: bauds.slice(0),
       start_addr: null,
-      stop_addr: null
+      stop_addr: 32
     }
 
     this.pollTimer_ = null
