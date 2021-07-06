@@ -184,12 +184,11 @@ export default class PhotoPicker {
       m('#photo_container', [
         this.createWebcamView()
       ]),
-      m('img#photo.mb-1'),
+      m('img#photo.mb-1.img-fluid'),
       m('#retake_btn.mb-2', { style: 'display: none' }, [
         m('button.btn.btn-outline-dark.btn-block.mx-auto', {
           type: 'button',
           onclick: () => { this.onClearPhoto() },
-          style: 'width: 320px'
         }, m('i.fas.fa-redo'))
       ]),
 
