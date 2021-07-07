@@ -1306,11 +1306,11 @@ export default class Employee {
       m('#staff_edit_status_container'),
       this.operationSuccess_ ? m('#operation_success') : null,
       m('.row', [
-        m('.col-auto.text-center', { style: 'min-width: 330px' }, [
+        m('.col-auto.col-lg-4.text-center', [
           // Photo
           m('.card.shadow.mb-4', [
             m('.card-header', m('h4#photo_caption', 'Фото сотрудника')),
-            m('.card-body', [
+            m('.card-body.px-2', [
               m('#photo_picker_container'),
             ]) // card-body
           ]), // card
