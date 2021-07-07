@@ -2159,6 +2159,9 @@
         "func": "const event = msg.payload\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    if (event.device_addr === '/0') {\n        msg.payload = {\n            type: 'INFO',\n            reason: 'Корпус контроллера закрыт',\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1002\n        }\n    } else {\n        msg.payload = {\n            type: 'INFO',\n            reason: `Корпус модуля доступа ${event.device_addr} закрыт`,\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1003\n        }\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    if (event.device_addr === '/0') {\n        msg.payload = {\n            type: 'ALERT',\n            reason: 'Корпус контроллера вскрыт',\n            source:  `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1002\n        }\n    } else {\n        msg.payload = {\n            type: 'ALERT',\n            reason: `Корпус модуля доступа ${event.device_addr} вскрыт`,\n            source:  `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1003\n        }\n    }\n    return msg;\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1500,
         "y": 820,
         "wires": [
@@ -2204,6 +2207,9 @@
         "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device.name} -> ${event.subdevice.name} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device.name} -> ${event.subdevice.name}: ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1530,
         "y": 900,
         "wires": [
@@ -7421,7 +7427,9 @@
             "c3c9421e.9050b",
             "570f4061.48b4f",
             "5e246647.b39858",
-            "b90e75a7.302958"
+            "b90e75a7.302958",
+            "981bff33.052c8",
+            "759d04cb.d2d91c"
         ],
         "x": 35,
         "y": 200,
@@ -7929,14 +7937,15 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Сбросить счётчик отказов в доступе",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (!point.ctx) { point.ctx = { no_access_count: 0 } }\nelse { point.ctx.no_access_count = 0 }\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nreturn msg;",
-        "outputs": 1,
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (!point.ctx) { point.ctx = { no_access_count: 0 } }\nelse { point.ctx.no_access_count = 0 }\nflow.set('ap_ctx:' + point.uuid, point.ctx)",
+        "outputs": 0,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1790,
         "y": 220,
-        "wires": [
-            []
-        ]
+        "wires": []
     },
     {
         "id": "e0b5bd70.8e02",
@@ -10768,40 +10777,6 @@
         ]
     },
     {
-        "id": "6f3782c8.2c7b2c",
-        "type": "function",
-        "z": "42a6776b.1a15e8",
-        "name": "Проверить внутреннее состояние устройства",
-        "func": "const point = msg.payload.access_point\nif (!point || point.type !== 'mantrap') {\n  return msg\n}\n\nconst device_addr = msg.payload.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nconst lock_state = global.get('ap_ctx_lock:' + point.uuid)\npoint.ctx = global.get('ap_ctx:' + point.uuid)\n\nif (\n    (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n    (device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr) ||\n    (device_addr === point.side_b_card_box_reader.device_addr && subdev_addr === point.side_b_card_box_reader.subdev_addr) \n) {\n  msg.payload.access_request.request_flag = 'from outside'\n}\n\nfunction checkOldEvent(msg) {\n  const oldEvent = global.get('ap_event:' + point.uuid)\n  msg.payload.oldEvent = oldEvent\n  if (oldEvent) {\n    msg.payload.access_request.event_to_delete = oldEvent\n    global.set('ap_event:' + point.uuid, undefined)\n    \n    const fromRemoteA = device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr\n    const fromRemoteB = device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr\n\n    if (fromRemoteA || fromRemoteB) {\n      if ((fromRemoteA && point.ctx.from === 'a') || (fromRemoteB && point.ctx.from === 'b')) {\n        msg.payload.access_request.to = msg.payload.access_request.from\n        msg.payload.access_request.user_notify = 'BY SECURITY'\n      } else {\n        let temp = msg.payload.access_request.from\n        msg.payload.access_request.from = msg.payload.access_request.to\n        msg.payload.access_request.to = temp\n      }\n      \n      const currentUser = global.get('ap_event_user:' + point.uuid)\n      msg.payload.access_request.user_uuid = currentUser.user_uuid\n      msg.payload.access_request.user_name = currentUser.user_name\n      global.set('ap_event_user:' + point.uuid, undefined)\n    }\n  }\n}\n\n\nif (\n    (device_addr === point.side_a_remote_button.device_addr && subdev_addr === point.side_a_remote_button.subdev_addr) ||\n    (device_addr === point.side_b_remote_button.device_addr && subdev_addr === point.side_b_remote_button.subdev_addr)\n   ) {\n    if ((lock_state !== 2 || (point.ctx.from === 'b' && point.ctx.last_response)) && (!point.ctx || ( \n      point.ctx && (\n          (point.ctx.state_a === 'CLOSED' && point.ctx.state_b === 'CLOSED') || \n          (point.ctx.state_a === 'CLOSED' && !point.ctx.state_b) || \n          (!point.ctx.state_a && point.ctx.state_b === 'CLOSED') ||\n          (!point.ctx.state_a && !point.ctx.state_b)\n      )))\n    ) {\n      msg.payload.access_request.user_notify = 'REMOTE BUTTON PRESSED'\n      \n      checkOldEvent(msg)\n      return msg\n    } else {\n      return\n    }\n}\n\nconst isInnerReader = device_addr === point.side_inner_reader.device_addr && subdev_addr === point.side_inner_reader.subdev_addr\nconst mantrap_lock_state = global.get('ap_ctx_lock:' + point.uuid)\nif (!isInnerReader) {\n    if (mantrap_lock_state) {\n      msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n      return msg\n    }\n} else {\n    if (mantrap_lock_state === 2) {\n      return\n    }\n}\n    \nconst sensor = point.side_inner_open_sensor\nif (\n(\n    (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || \n    (device_addr === point.side_b_reader.device_addr && subdev_addr === point.side_b_reader.subdev_addr)\n) && sensor && global.get('ap_inner:' + point.uuid)) {\n    msg.payload.access_request.user_notify = 'MANTRAP BUSY'\n    return msg\n}\n  \ncheckOldEvent(msg)\n\nconst user_uuid = global.get('ap_user:' + point.uuid)\nif (user_uuid && user_uuid !== msg.payload.access_request.user_uuid && isInnerReader) {\n    msg.payload.access_request.expected_user_uuid = user_uuid\n    msg.payload.access_request.expected_user_name = global.get('ap_user_name:' + point.uuid)\n    msg.payload.access_request.user_notify = 'USER MISMATCH'\n}\n\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1080,
-        "y": 40,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "8012c215.82f9c",
-        "type": "function",
-        "z": "42a6776b.1a15e8",
-        "name": "Проверка после регистрации",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst device_addr = event.device_addr\nconst subdev_addr = msg.payload.subdev_addr\nconst response = event.access_response\nconst request = event.access_request\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst constantAccessRole = point.ctx.last_response && point.ctx.last_response.card_privilege >= point.privilege\n\nif (point && point.type === 'mantrap' && response.type !== 'FORBIDDEN' && (\n    (device_addr === point.side_a_reader.device_addr && subdev_addr === point.side_a_reader.subdev_addr) || // access point A\n    !constantAccessRole // temporary access\n  )\n) {\n  global.set('ap_event:' + point.uuid, event.access_response.uuid)\n  global.set('ap_event_user:' + point.uuid, {\n    user_uuid: request.user_uuid,\n    user_name: request.user_name\n  })\n  msg.payload.oldEvent = event.access_response.uuid\n  return msg\n}",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1050,
-        "y": 100,
-        "wires": [
-            []
-        ]
-    },
-    {
         "id": "c547f509.89ffd8",
         "type": "delay",
         "z": "21f5c6d9.a912aa",
@@ -11444,6 +11419,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.last_response && point.ctx.last_response.card_privilege >= point.privilege) {\n    return msg   \n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2750,
         "y": 740,
         "wires": [
@@ -12158,7 +12136,7 @@
         "type": "finite-state-machine",
         "z": "cd5095ee.7f39d8",
         "name": "Состояние точки",
-        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\"}}}",
+        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\",\"a_closed_with_no_entry\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\",\"verified\":\"VERIFIED_FROM_B\",\"verification_failed\":\"REJECTED_FROM_B\"},\"VERIFIED_FROM_B\":{\"a_closed\":\"IDLE\"},\"REJECTED_FROM_B\":{\"b_closed\":\"IDLE\",\"b_closed_with_no_entry\":\"IDLE\"}}}",
         "sendInitialState": false,
         "sendStateWithoutChange": true,
         "showTransitionErrors": true,
@@ -12193,7 +12171,9 @@
             [
                 "641d8d16.69ded4",
                 "106ab1da.1ae06e",
-                "25ccb3b5.ebb64c"
+                "25ccb3b5.ebb64c",
+                "e2b41952.fd7538",
+                "6c3d3688.9e1ce8"
             ]
         ]
     },
@@ -12286,7 +12266,11 @@
             "71987783.41c818",
             "299437ba.226cf8",
             "dfbcb398.1427f",
-            "33f4c1b1.9fe74e"
+            "33f4c1b1.9fe74e",
+            "3ade7bcd.bf6204",
+            "ec715e69.46e98",
+            "3049fadf.2231c6",
+            "6c2920be.0f918"
         ],
         "x": 2275,
         "y": 600,
@@ -12313,7 +12297,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Разрешено с А",
-        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    user_name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'a'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_a'\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'a'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_a'\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -12346,7 +12330,7 @@
         "repair": false,
         "outputs": 1,
         "x": 570,
-        "y": 900,
+        "y": 1220,
         "wires": [
             [
                 "5556a88b.079858",
@@ -12371,7 +12355,7 @@
         "repair": false,
         "outputs": 1,
         "x": 820,
-        "y": 760,
+        "y": 1080,
         "wires": [
             [
                 "537f2b5e.f09d74"
@@ -12397,7 +12381,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1020,
-        "y": 760,
+        "y": 1080,
         "wires": [
             [
                 "61e1a353.8f7d5c",
@@ -12430,7 +12414,7 @@
         "repair": false,
         "outputs": 1,
         "x": 610,
-        "y": 1160,
+        "y": 1480,
         "wires": [
             [
                 "5187a82.efd8a58",
@@ -12447,7 +12431,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1175,
-        "y": 1200,
+        "y": 1520,
         "wires": []
     },
     {
@@ -12462,7 +12446,7 @@
         "finalize": "",
         "libs": [],
         "x": 970,
-        "y": 1200,
+        "y": 1520,
         "wires": [
             [
                 "cebb7b8e.f69a28"
@@ -12528,7 +12512,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 1395,
-        "y": 1740,
+        "y": 2220,
         "wires": []
     },
     {
@@ -12549,7 +12533,7 @@
         "repair": false,
         "outputs": 1,
         "x": 730,
-        "y": 1424,
+        "y": 1904,
         "wires": [
             [
                 "8248eb1d.df1b38",
@@ -12575,7 +12559,7 @@
         "repair": false,
         "outputs": 1,
         "x": 690,
-        "y": 1324,
+        "y": 1804,
         "wires": [
             [
                 "dde1f206.1a294"
@@ -12600,7 +12584,7 @@
         "repair": false,
         "outputs": 1,
         "x": 680,
-        "y": 1364,
+        "y": 1844,
         "wires": [
             [
                 "faeb5579.205138"
@@ -12625,7 +12609,7 @@
         "repair": false,
         "outputs": 1,
         "x": 670,
-        "y": 1604,
+        "y": 2084,
         "wires": [
             [
                 "31d7f8ed.c1f648"
@@ -12650,7 +12634,7 @@
         "repair": false,
         "outputs": 1,
         "x": 730,
-        "y": 1504,
+        "y": 1984,
         "wires": [
             [
                 "c42e032c.6e13e",
@@ -12667,7 +12651,7 @@
             "79b6a029.e95aa"
         ],
         "x": 1395,
-        "y": 1324,
+        "y": 1804,
         "wires": []
     },
     {
@@ -12682,7 +12666,7 @@
         "finalize": "",
         "libs": [],
         "x": 1090,
-        "y": 1324,
+        "y": 1804,
         "wires": [
             [
                 "bda52627.4b0058"
@@ -12707,7 +12691,7 @@
         "repair": false,
         "outputs": 1,
         "x": 680,
-        "y": 1564,
+        "y": 2044,
         "wires": [
             [
                 "cc8de236.2669d"
@@ -12726,7 +12710,7 @@
         "finalize": "",
         "libs": [],
         "x": 1090,
-        "y": 1564,
+        "y": 2044,
         "wires": [
             [
                 "732f3568.fc392c"
@@ -12742,7 +12726,7 @@
             "be2c431c.a557"
         ],
         "x": 1395,
-        "y": 1564,
+        "y": 2044,
         "wires": []
     },
     {
@@ -12754,7 +12738,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1140,
-        "y": 1404,
+        "y": 1884,
         "wires": [
             [
                 "732f3568.fc392c"
@@ -12770,7 +12754,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1140,
-        "y": 1524,
+        "y": 2004,
         "wires": [
             [
                 "732f3568.fc392c"
@@ -12789,7 +12773,7 @@
         "finalize": "",
         "libs": [],
         "x": 1090,
-        "y": 1364,
+        "y": 1844,
         "wires": [
             [
                 "9696df51.1095d"
@@ -12805,7 +12789,7 @@
             "a7261e9d.c6ba7"
         ],
         "x": 1395,
-        "y": 1364,
+        "y": 1844,
         "wires": []
     },
     {
@@ -12829,7 +12813,7 @@
         "repair": false,
         "outputs": 2,
         "x": 690,
-        "y": 1740,
+        "y": 2220,
         "wires": [
             [
                 "f1353185.e6517",
@@ -12853,7 +12837,7 @@
         "finalize": "",
         "libs": [],
         "x": 1090,
-        "y": 1604,
+        "y": 2084,
         "wires": [
             [
                 "193a97f4.92bd98"
@@ -12869,7 +12853,7 @@
             "189f48.4eea70b9"
         ],
         "x": 1395,
-        "y": 1604,
+        "y": 2084,
         "wires": []
     },
     {
@@ -12881,7 +12865,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1120,
-        "y": 1484,
+        "y": 1964,
         "wires": [
             [
                 "9696df51.1095d"
@@ -12900,7 +12884,7 @@
         "finalize": "",
         "libs": [],
         "x": 1120,
-        "y": 1444,
+        "y": 1924,
         "wires": [
             [
                 "9696df51.1095d"
@@ -12919,7 +12903,7 @@
         "finalize": "",
         "libs": [],
         "x": 1070,
-        "y": 1664,
+        "y": 2144,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12938,7 +12922,7 @@
         "finalize": "",
         "libs": [],
         "x": 1070,
-        "y": 1704,
+        "y": 2184,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12957,7 +12941,7 @@
         "finalize": "",
         "libs": [],
         "x": 1070,
-        "y": 1760,
+        "y": 2240,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12976,7 +12960,7 @@
         "finalize": "",
         "libs": [],
         "x": 1070,
-        "y": 1804,
+        "y": 2284,
         "wires": [
             [
                 "f699084c.3acce8"
@@ -12992,7 +12976,7 @@
             "a61dabb6.5d1ce8"
         ],
         "x": 815,
-        "y": 1140,
+        "y": 1460,
         "wires": []
     },
     {
@@ -13004,7 +12988,7 @@
             "c63d10cc.5529f"
         ],
         "x": 465,
-        "y": 1540,
+        "y": 2020,
         "wires": [
             [
                 "9684ee10.87b0c",
@@ -13065,7 +13049,7 @@
         "repair": false,
         "outputs": 1,
         "x": 820,
-        "y": 1020,
+        "y": 1340,
         "wires": [
             [
                 "d7d05c10.0e1d7"
@@ -13088,7 +13072,7 @@
         "repair": false,
         "outputs": 1,
         "x": 830,
-        "y": 900,
+        "y": 1220,
         "wires": [
             [
                 "9bd1342d.e62e68"
@@ -13107,7 +13091,7 @@
         "finalize": "",
         "libs": [],
         "x": 1230,
-        "y": 780,
+        "y": 1100,
         "wires": [
             [
                 "53817a0a.7bf544",
@@ -13124,7 +13108,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1335,
-        "y": 820,
+        "y": 1140,
         "wires": []
     },
     {
@@ -13420,7 +13404,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1020,
-        "y": 1020,
+        "y": 1340,
         "wires": [
             [
                 "24429b55.03b914",
@@ -13447,7 +13431,7 @@
         "finalize": "",
         "libs": [],
         "x": 1230,
-        "y": 1060,
+        "y": 1380,
         "wires": [
             [
                 "6726bb8c.02e674",
@@ -13464,7 +13448,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1335,
-        "y": 1100,
+        "y": 1420,
         "wires": []
     },
     {
@@ -13522,8 +13506,7 @@
         "y": 140,
         "wires": [
             [
-                "396c5ef8.b19f32",
-                "b41607cb.b6c468"
+                "396c5ef8.b19f32"
             ],
             [
                 "cd653d3b.4ae6c"
@@ -13539,7 +13522,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить состояние шлюза",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n} else if (innerReader) {\n    return\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\nif (!innerReader) { request.request_flag = 'from_outside' }\n\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        // We using inner reader only for verification from A, other events skipped\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else if (event.type === 'REMOTE BUTTON PRESSED') {\n        // Remote button\n        const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                     event.subdev_addr === point.side_a_remote_button.subdev_addr\n        const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                     event.subdev_addr === point.side_b_remote_button.subdev_addr\n            \n        request.user_uuid = ctx.user.uuid\n        request.user_name = ctx.user.name\n        \n        if (ctx.state === 'ENTERED_FROM_A') {\n            // Allowed\n            if (bBtn) {\n                request.user_notify = 'REMOTE BUTTON PRESSED'\n                return msg\n            }\n            \n            // Forbidden\n            if (aBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n            \n            return\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            // Allowed\n            if (aBtn) {\n                request.user_notify = 'REMOTE BUTTON PRESSED'\n                return msg\n            }\n            \n            // Forbidden\n            if (bBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n            \n            return\n        }\n        \n        // We only support buttons as verification and skip other events\n        return\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n} else if (innerReader || event.type === 'REMOTE BUTTON PRESSED') {\n    return\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13557,7 +13540,7 @@
         "id": "8bd16456.946d88",
         "type": "switch",
         "z": "cd5095ee.7f39d8",
-        "name": "Доступ зарешён",
+        "name": "Доступ запрешён",
         "property": "payload.access_response.type",
         "propertyType": "msg",
         "rules": [
@@ -13571,13 +13554,15 @@
         "repair": false,
         "outputs": 1,
         "x": 530,
-        "y": 580,
+        "y": 780,
         "wires": [
             [
                 "cfb82faa.6cada",
                 "15ff0d49.9fc5c3",
                 "702a5d1d.d4cab4",
-                "ba9035fe.214fb8"
+                "ba9035fe.214fb8",
+                "9b4e1568.7b42e8",
+                "b4dafba6.d04b38"
             ]
         ]
     },
@@ -13589,8 +13574,8 @@
         "links": [
             "9651c46d.0d5408"
         ],
-        "x": 1075,
-        "y": 480,
+        "x": 1135,
+        "y": 660,
         "wires": []
     },
     {
@@ -13604,8 +13589,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 850,
-        "y": 480,
+        "x": 910,
+        "y": 660,
         "wires": [
             [
                 "23ddec84.2766a4"
@@ -13623,8 +13608,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 940,
-        "y": 540,
+        "x": 1000,
+        "y": 720,
         "wires": [
             [
                 "499fa325.de32bc"
@@ -13646,8 +13631,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 760,
-        "y": 540,
+        "x": 820,
+        "y": 720,
         "wires": [
             [
                 "39859605.67d3da"
@@ -13662,8 +13647,8 @@
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1075,
-        "y": 540,
+        "x": 1135,
+        "y": 720,
         "wires": []
     },
     {
@@ -13681,8 +13666,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 790,
-        "y": 600,
+        "x": 850,
+        "y": 780,
         "wires": [
             [
                 "ee92bb56.ef1248"
@@ -13727,8 +13712,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1050,
-        "y": 600,
+        "x": 1110,
+        "y": 780,
         "wires": [
             [
                 "74c84ab9.af22d4"
@@ -13743,8 +13728,8 @@
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1215,
-        "y": 600,
+        "x": 1275,
+        "y": 780,
         "wires": []
     },
     {
@@ -13762,8 +13747,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 760,
-        "y": 660,
+        "x": 820,
+        "y": 840,
         "wires": [
             [
                 "c2739f80.e522"
@@ -13781,8 +13766,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 940,
-        "y": 660,
+        "x": 1000,
+        "y": 840,
         "wires": [
             [
                 "c54b9c62.a339"
@@ -13797,8 +13782,8 @@
         "links": [
             "bbe88b6f.2933e8"
         ],
-        "x": 1075,
-        "y": 660,
+        "x": 1135,
+        "y": 840,
         "wires": []
     },
     {
@@ -13813,26 +13798,10 @@
         "finalize": "",
         "libs": [],
         "x": 690,
-        "y": 1660,
+        "y": 2140,
         "wires": [
             []
         ]
-    },
-    {
-        "id": "b41607cb.b6c468",
-        "type": "debug",
-        "z": "42a6776b.1a15e8",
-        "name": "",
-        "active": false,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 650,
-        "y": 40,
-        "wires": []
     },
     {
         "id": "c9a94cec.16ac8",
@@ -13876,8 +13845,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4360,
-        "y": 1300,
+        "x": 4460,
+        "y": 1360,
         "wires": [
             [
                 "5635aff7.aeca7"
@@ -13892,8 +13861,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 4535,
-        "y": 1300,
+        "x": 4635,
+        "y": 1360,
         "wires": []
     },
     {
@@ -13908,7 +13877,7 @@
         "finalize": "",
         "libs": [],
         "x": 1540,
-        "y": 720,
+        "y": 1040,
         "wires": [
             [
                 "de9998eb.d67148"
@@ -13933,7 +13902,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1330,
-        "y": 720,
+        "y": 1040,
         "wires": [
             [
                 "6cf3aae2.e37634"
@@ -13949,7 +13918,7 @@
             "e889d154.085c1"
         ],
         "x": 1675,
-        "y": 720,
+        "y": 1040,
         "wires": []
     },
     {
@@ -13964,7 +13933,7 @@
         "finalize": "",
         "libs": [],
         "x": 1520,
-        "y": 1000,
+        "y": 1320,
         "wires": [
             [
                 "a11c747e.31d668"
@@ -13989,7 +13958,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1310,
-        "y": 1000,
+        "y": 1320,
         "wires": [
             [
                 "bbb7d9aa.f1f128"
@@ -14005,7 +13974,7 @@
             "e889d154.085c1"
         ],
         "x": 1655,
-        "y": 1000,
+        "y": 1320,
         "wires": []
     },
     {
@@ -14013,7 +13982,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Разрешено с B",
-        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    user_name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'b'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_b'\nreturn msg",
+        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'b'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_b'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -14063,8 +14032,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4350,
-        "y": 1520,
+        "x": 4450,
+        "y": 1580,
         "wires": [
             [
                 "149dc761.31a2b9"
@@ -14090,12 +14059,14 @@
             "1c73c51a.41c76b"
         ],
         "x": 3655,
-        "y": 1440,
+        "y": 1500,
         "wires": [
             [
                 "2db56b4c.0f96d4",
                 "24403765.76dae8",
-                "cad248dd.16fc48"
+                "cad248dd.16fc48",
+                "683b85aa.0ebf5c",
+                "47a788e6.08f8d8"
             ]
         ]
     },
@@ -14136,8 +14107,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4350,
-        "y": 1400,
+        "x": 4450,
+        "y": 1460,
         "wires": [
             [
                 "149dc761.31a2b9"
@@ -14166,8 +14137,8 @@
         "wires": [
             [
                 "bbb89a91.ffcff8",
-                "9cc51589.3aa5a8",
-                "a7ce4860.e34828"
+                "a7ce4860.e34828",
+                "25e56c05.2a3f34"
             ]
         ]
     },
@@ -14182,8 +14153,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4350,
-        "y": 1560,
+        "x": 4450,
+        "y": 1620,
         "wires": [
             [
                 "149dc761.31a2b9"
@@ -14201,8 +14172,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4350,
-        "y": 1360,
+        "x": 4450,
+        "y": 1420,
         "wires": [
             [
                 "149dc761.31a2b9"
@@ -14220,8 +14191,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4390,
-        "y": 1460,
+        "x": 4490,
+        "y": 1520,
         "wires": [
             [
                 "e453ba12.61c838"
@@ -14236,8 +14207,8 @@
         "links": [
             "b3ba6a6c.729e28"
         ],
-        "x": 4575,
-        "y": 1460,
+        "x": 4675,
+        "y": 1520,
         "wires": []
     },
     {
@@ -14248,8 +14219,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 4735,
-        "y": 1460,
+        "x": 4835,
+        "y": 1520,
         "wires": []
     },
     {
@@ -14271,7 +14242,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1040,
-        "y": 900,
+        "y": 1220,
         "wires": [
             [
                 "b598d50a.ff0188"
@@ -14297,7 +14268,7 @@
         "finalize": "",
         "libs": [],
         "x": 1240,
-        "y": 880,
+        "y": 1200,
         "wires": [
             [
                 "8b688e25.c16a6"
@@ -14316,7 +14287,7 @@
         "finalize": "",
         "libs": [],
         "x": 1250,
-        "y": 920,
+        "y": 1240,
         "wires": [
             [
                 "8b688e25.c16a6"
@@ -14335,7 +14306,7 @@
         "finalize": "",
         "libs": [],
         "x": 1480,
-        "y": 900,
+        "y": 1220,
         "wires": [
             [
                 "78468b7.da95774"
@@ -14351,7 +14322,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 1615,
-        "y": 900,
+        "y": 1220,
         "wires": []
     },
     {
@@ -14387,7 +14358,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1450,
-        "y": 780,
+        "y": 1100,
         "wires": [
             [
                 "7812f742.b87558"
@@ -14406,7 +14377,7 @@
         "finalize": "",
         "libs": [],
         "x": 1740,
-        "y": 780,
+        "y": 1100,
         "wires": [
             [
                 "b6a5e213.edb36"
@@ -14422,7 +14393,7 @@
             "1a5ffd18.0e5323"
         ],
         "x": 1955,
-        "y": 780,
+        "y": 1100,
         "wires": []
     },
     {
@@ -14500,7 +14471,7 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 4895,
+        "x": 4795,
         "y": 220,
         "wires": []
     },
@@ -14812,7 +14783,7 @@
         "repair": false,
         "outputs": 1,
         "x": 3910,
-        "y": 580,
+        "y": 540,
         "wires": [
             [
                 "33a6bcbf.320114",
@@ -14833,7 +14804,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4420,
+        "x": 4560,
         "y": 480,
         "wires": [
             [
@@ -14849,7 +14820,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 4595,
+        "x": 4735,
         "y": 480,
         "wires": []
     },
@@ -14881,7 +14852,7 @@
         "repair": false,
         "outputs": 1,
         "x": 3890,
-        "y": 640,
+        "y": 600,
         "wires": [
             [
                 "f7dae297.01dff",
@@ -14901,7 +14872,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4410,
+        "x": 4550,
         "y": 600,
         "wires": [
             [
@@ -14927,12 +14898,12 @@
         "repair": false,
         "outputs": 1,
         "x": 3890,
-        "y": 700,
+        "y": 660,
         "wires": [
             [
                 "fa754fb0.3d54f",
                 "90e5d726.090e48",
-                "7a0dfc3e.d4e1c4"
+                "3d524069.74c73"
             ]
         ]
     },
@@ -14947,7 +14918,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4410,
+        "x": 4550,
         "y": 720,
         "wires": [
             [
@@ -14966,7 +14937,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4410,
+        "x": 4550,
         "y": 560,
         "wires": [
             [
@@ -14985,7 +14956,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4450,
+        "x": 4590,
         "y": 660,
         "wires": [
             [
@@ -15001,7 +14972,7 @@
         "links": [
             "b3ba6a6c.729e28"
         ],
-        "x": 4635,
+        "x": 4775,
         "y": 660,
         "wires": []
     },
@@ -15013,7 +14984,7 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 4795,
+        "x": 4935,
         "y": 640,
         "wires": []
     },
@@ -15025,13 +14996,15 @@
         "links": [
             "62239435.94420c"
         ],
-        "x": 3675,
-        "y": 620,
+        "x": 3655,
+        "y": 640,
         "wires": [
             [
                 "ff459422.199bf8",
                 "3ede6fd6.a9e68",
-                "4955af1c.b4847"
+                "4955af1c.b4847",
+                "f6be568e.862778",
+                "1b5a7a79.ee6b16"
             ]
         ]
     },
@@ -15046,7 +15019,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4480,
+        "x": 4620,
         "y": 520,
         "wires": [
             [
@@ -15065,7 +15038,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 4470,
+        "x": 4610,
         "y": 760,
         "wires": [
             [
@@ -15091,7 +15064,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1450,
-        "y": 1060,
+        "y": 1380,
         "wires": [
             [
                 "13999b31.031405"
@@ -15110,7 +15083,7 @@
         "finalize": "",
         "libs": [],
         "x": 1740,
-        "y": 1060,
+        "y": 1380,
         "wires": [
             [
                 "570f4061.48b4f"
@@ -15126,7 +15099,7 @@
             "1a5ffd18.0e5323"
         ],
         "x": 1955,
-        "y": 1060,
+        "y": 1380,
         "wires": []
     },
     {
@@ -15246,7 +15219,7 @@
             "86cf100a.27552"
         ],
         "x": 1155,
-        "y": 720,
+        "y": 1040,
         "wires": []
     },
     {
@@ -15430,7 +15403,465 @@
             "29ae28ad.914618"
         ],
         "x": 1155,
-        "y": 980,
+        "y": 1300,
         "wires": []
+    },
+    {
+        "id": "e2b41952.fd7538",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Кнопка А",
+        "property": "payload.access_point.side_a_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_a_remote_button.subdev_addr = payload.subdev_addr",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 760,
+        "y": 480,
+        "wires": [
+            [
+                "921517d2.012fa8"
+            ]
+        ]
+    },
+    {
+        "id": "6c3d3688.9e1ce8",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Кнопка В",
+        "property": "payload.access_point.side_b_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_b_remote_button.subdev_addr = payload.subdev_addr",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 760,
+        "y": 560,
+        "wires": [
+            [
+                "38c07eac.0b5262"
+            ]
+        ]
+    },
+    {
+        "id": "921517d2.012fa8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Подтверждено с B",
+        "func": "const point = msg.payload.access_point\n\nif (point.ctx.user.response) {\n    point.ctx.event_to_delete = point.ctx.user.response.uuid\n    \n    const res = msg.payload.access_response\n    res.card_code = point.ctx.user.response.card_code\n    res.card_privilege = point.ctx.user.response.card_privilege\n    res.pin = point.ctx.user.response.pin\n    point.ctx.user.response = res\n    \n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nmsg.topic = 'verified'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 970,
+        "y": 480,
+        "wires": [
+            [
+                "3ade7bcd.bf6204"
+            ]
+        ]
+    },
+    {
+        "id": "38c07eac.0b5262",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Подтверждено с A",
+        "func": "const point = msg.payload.access_point\n\nif (point.ctx.user.response) {\n    point.ctx.event_to_delete = point.ctx.user.response.uuid\n    \n    const res = msg.payload.access_response\n    res.card_code = point.ctx.user.response.card_code\n    res.card_privilege = point.ctx.user.response.card_privilege\n    res.pin = point.ctx.user.response.pin\n    point.ctx.user.response = res\n    \n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nmsg.topic = 'verified'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 970,
+        "y": 560,
+        "wires": [
+            [
+                "ec715e69.46e98"
+            ]
+        ]
+    },
+    {
+        "id": "3ade7bcd.bf6204",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1115,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "ec715e69.46e98",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1115,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "f6be568e.862778",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верифицирован c B",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "VERIFIED_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 3920,
+        "y": 720,
+        "wires": [
+            [
+                "7a0dfc3e.d4e1c4",
+                "fa754fb0.3d54f"
+            ]
+        ]
+    },
+    {
+        "id": "e8d5f225.0d279",
+        "type": "comment",
+        "z": "cd5095ee.7f39d8",
+        "name": "С реле подтверждения",
+        "info": "",
+        "x": 3540,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "3d524069.74c73",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верификация не нужна?",
+        "property": "payload.data.access_point.ctx.response.card_privilege < payload.data.access_point.privilege",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "false"
+            },
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 4270,
+        "y": 820,
+        "wires": [
+            [
+                "7a0dfc3e.d4e1c4"
+            ],
+            [
+                "3dc137ad.c71df8"
+            ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
+        ]
+    },
+    {
+        "id": "9b4e1568.7b42e8",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Кнопка А",
+        "property": "payload.access_point.side_a_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_a_remote_button.subdev_addr = payload.subdev_addr",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 800,
+        "y": 900,
+        "wires": [
+            [
+                "5092ab11.f8b674"
+            ]
+        ]
+    },
+    {
+        "id": "5092ab11.f8b674",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отказ при верификации",
+        "func": "msg.topic = 'verification_failed'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 900,
+        "wires": [
+            [
+                "3049fadf.2231c6"
+            ]
+        ]
+    },
+    {
+        "id": "3049fadf.2231c6",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1195,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "2dd1e7b.ca94b18",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отказ при верификации",
+        "func": "msg.topic = 'verification_failed'\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1030,
+        "y": 960,
+        "wires": [
+            [
+                "6c2920be.0f918"
+            ]
+        ]
+    },
+    {
+        "id": "6c2920be.0f918",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "bbe88b6f.2933e8"
+        ],
+        "x": 1195,
+        "y": 960,
+        "wires": []
+    },
+    {
+        "id": "683b85aa.0ebf5c",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верифицирован c B",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "VERIFIED_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 3860,
+        "y": 1560,
+        "wires": [
+            [
+                "9cc51589.3aa5a8",
+                "bbb89a91.ffcff8"
+            ]
+        ]
+    },
+    {
+        "id": "1b5a7a79.ee6b16",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Не прошёл верификацию с B",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "REJECTED_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3950,
+        "y": 780,
+        "wires": [
+            [
+                "f7dae297.01dff",
+                "f5f3ce8d.b0fb7"
+            ]
+        ]
+    },
+    {
+        "id": "47a788e6.08f8d8",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Не прошёл верификацию с B",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "REJECTED_FROM_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 3890,
+        "y": 1620,
+        "wires": [
+            [
+                "1b5b1e62.a9c8d2",
+                "ff9ad20.f2a493"
+            ]
+        ]
+    },
+    {
+        "id": "3dc137ad.c71df8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация частичного прохода с B",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4610,
+        "y": 800,
+        "wires": [
+            [
+                "981bff33.052c8"
+            ]
+        ]
+    },
+    {
+        "id": "981bff33.052c8",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 4815,
+        "y": 800,
+        "wires": []
+    },
+    {
+        "id": "25e56c05.2a3f34",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верификация не нужна?",
+        "property": "payload.data.access_point.ctx.response.card_privilege < payload.data.access_point.privilege",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "false"
+            },
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 4190,
+        "y": 1680,
+        "wires": [
+            [
+                "9cc51589.3aa5a8"
+            ],
+            [
+                "4dfe989.f369468"
+            ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
+        ]
+    },
+    {
+        "id": "4dfe989.f369468",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация частичного прохода с B",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4510,
+        "y": 1680,
+        "wires": [
+            [
+                "759d04cb.d2d91c"
+            ]
+        ]
+    },
+    {
+        "id": "759d04cb.d2d91c",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Регистрация прохода",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 4695,
+        "y": 1680,
+        "wires": []
+    },
+    {
+        "id": "b4dafba6.d04b38",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Кнопка В",
+        "property": "payload.access_point.side_b_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_b_remote_button.subdev_addr = payload.subdev_addr",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 800,
+        "y": 960,
+        "wires": [
+            [
+                "2dd1e7b.ca94b18"
+            ]
+        ]
     }
 ]
