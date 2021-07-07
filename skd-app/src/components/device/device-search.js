@@ -23,13 +23,13 @@ export default class DeviceSearch {
     this.if1_ = {
       baudrates: bauds.slice(0),
       start_addr: null,
-      stop_addr: 32
+      stop_addr: null
     }
 
     this.if2_ = {
       baudrates: bauds.slice(0),
       start_addr: null,
-      stop_addr: 32
+      stop_addr: null
     }
 
     this.pollTimer_ = null
@@ -128,7 +128,7 @@ export default class DeviceSearch {
     // Setup interfaces
     if (this.useIf1_) {
       this.if1_.start_addr = this.if1_.start_addr || 0
-      this.if1_.stop_addr = (!!this.if1_.stop_addr || this.if1_.stop_addr === 0) ? this.if1_.stop_addr : 125
+      this.if1_.stop_addr = (!!this.if1_.stop_addr || this.if1_.stop_addr === 0) ? this.if1_.stop_addr : 32
 
       if (this.if1_.start_addr > this.if1_.stop_addr) {
         const tmp = this.if1_.start_addr
@@ -151,7 +151,7 @@ export default class DeviceSearch {
     }
     if (this.useIf2_) {
       this.if2_.start_addr = this.if2_.start_addr || 0
-      this.if2_.stop_addr = (!!this.if2_.stop_addr || this.if2_.stop_addr === 0) ? this.if2_.stop_addr : 125
+      this.if2_.stop_addr = (!!this.if2_.stop_addr || this.if2_.stop_addr === 0) ? this.if2_.stop_addr : 32
       if (this.if2_.start_addr > this.if2_.stop_addr) {
         const tmp = this.if2_.start_addr
         this.if2_.start_addr = this.if2_.stop_addr
