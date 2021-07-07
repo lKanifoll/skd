@@ -21,7 +21,7 @@ export default class SecurityPost extends BasicComponent {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
     }
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
-    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
+    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено'; this.status_.autoClear() }
 
     this.accessPointsList_ = []
     this.employees_events_ = []
@@ -87,7 +87,6 @@ export default class SecurityPost extends BasicComponent {
 
   oncreate() {
     super.oncreate()
-    if (this.status_.type_ === 'success') setTimeout(() => { this.status_.clear() }, 5000)
   }
 
   onupdate() {
