@@ -15,6 +15,9 @@ export default class Status {
       while (e.firstChild) {
         e.removeChild(e.firstChild)
       }
+      if (this.timeOutClear_) {
+        clearTimeout(this.timeOutClear_)
+      }
     }
   }
 
@@ -55,9 +58,6 @@ export default class Status {
     if (this.message_) {
       this.message_ = ''
       this.onremove()
-    }
-    if (this.timeOutClear_) {
-      clearTimeout(this.timeOutClear_)
     }
   }
 
