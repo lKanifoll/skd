@@ -300,7 +300,7 @@
       {
         "address": "/reader/0",
         "type": "reader",
-        "name": "Card Reader (dafault)"
+        "name": "Card Reader (default)"
       },
       {
         "address": "/tamper",
