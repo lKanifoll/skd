@@ -466,26 +466,6 @@ public:
     }
     break;
     case RepType::NAK:
-    {
-      if (packet.CtrlPrms().In.RequestCode == static_cast<unsigned char>(CmdType::CAP))
-      {
-        if (Message(ml::info, "[%hhu] Invalid Device Capabilities Report: ", packet.Header().ADDR))
-          packet.print();
-
-        Packet osdpIdPacket = Cache.OsdpId[packet.Header().ADDR];
-        if (!osdpIdPacket)
-          osdpIdPacket += {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // nulled device description
-        Cache.OsdpId.erase(packet.Header().ADDR);
-
-        auto CAP_DATA = DATA;
-        auto CAP_SIZE = packet.SizeofDATA();
-        auto ID_DATA = osdpIdPacket.DATA();
-
-        Json::Value devDesc = OsdpIdParser.CompleteDeviceDescription(&ID_DATA[0], nullptr, 0);
-        SendIdEvent(packet.Header().ADDR, devDesc);
-      }
-    }
-    break;
     case RepType::MFGREP:
     case RepType::COM:
     {

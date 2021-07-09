@@ -150,6 +150,11 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     }
   }
 
+  if (desc["subdevices"].empty())
+  {
+    desc["subdevices"] = DefaultDevice["subdevices"];
+  }
+
   if (desc["hw_uuid"].empty())
     desc["hw_uuid"] = "(null)";
 
@@ -338,11 +343,6 @@ Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PD
     }
     break;
     }
-  }
-
-  if (!osdp_PDCAP && configSubdevices.empty())
-  {
-    configSubdevices = DefaultDevice["subdevices"];
   }
 
   return devDesc;
