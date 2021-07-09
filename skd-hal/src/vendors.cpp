@@ -292,6 +292,10 @@ Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PD
       {
         existSubdev = subdev;
       }
+      if (std::string::npos != existSubdev["name"].asString().find("(default)"))
+      {
+        existSubdev = subdev;
+      }
     }
   };
 
