@@ -307,26 +307,7 @@ public:
         packet.print();
 
       Json::Value devDesc = OsdpIdParser.MakeDeviceDescription(&DATA[0]);
-      Json::Value newEvent;
-      newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
-      newEvent["type"] = "FOUND";
-      newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
-      newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-      newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
-      newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
-      newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
-      newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
-      newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
-      newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
-      newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
-      newEvent["device"]["subdevices"] = devDesc["subdevices"];
-
-      const std::string NewMqttEvent = newEvent.toStyledString();
-      if (NewMqttEvent.size())
-      {
-        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-      }
+      SendIdEvent(packet.Header().ADDR, devDesc);
 
       Cache.OsdpId[packet.Header().ADDR] = packet;
     }
@@ -346,26 +327,7 @@ public:
       auto ID_DATA = osdpIdPacket.DATA();
 
       Json::Value devDesc = OsdpIdParser.CompleteDeviceDescription(&ID_DATA[0], &CAP_DATA[0], CAP_SIZE);
-      Json::Value newEvent;
-      newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
-      newEvent["type"] = "FOUND";
-      newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
-      newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-      newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
-      newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
-      newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
-      newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
-      newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
-      newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
-      newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
-      newEvent["device"]["subdevices"] = devDesc["subdevices"];
-
-      const std::string NewMqttEvent = newEvent.toStyledString();
-      if (NewMqttEvent.size())
-      {
-        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-      }
+      SendIdEvent(packet.Header().ADDR, devDesc);
     }
     break;
     case RepType::LSTATR:
@@ -503,9 +465,29 @@ public:
       }
     }
     break;
+    case RepType::NAK:
+    {
+      if (packet.CtrlPrms().In.RequestCode == static_cast<unsigned char>(CmdType::CAP))
+      {
+        if (Message(ml::info, "[%hhu] Invalid Device Capabilities Report: ", packet.Header().ADDR))
+          packet.print();
+
+        Packet osdpIdPacket = Cache.OsdpId[packet.Header().ADDR];
+        if (!osdpIdPacket)
+          osdpIdPacket += {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; // nulled device description
+        Cache.OsdpId.erase(packet.Header().ADDR);
+
+        auto CAP_DATA = DATA;
+        auto CAP_SIZE = packet.SizeofDATA();
+        auto ID_DATA = osdpIdPacket.DATA();
+
+        Json::Value devDesc = OsdpIdParser.CompleteDeviceDescription(&ID_DATA[0], nullptr, 0);
+        SendIdEvent(packet.Header().ADDR, devDesc);
+      }
+    }
+    break;
     case RepType::MFGREP:
     case RepType::COM:
-    case RepType::NAK:
     {
     }
     break;
@@ -543,6 +525,30 @@ protected:
       Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
     }
   };
+
+  void SendIdEvent(int addr, const Json::Value& devDesc)
+  {
+    Json::Value newEvent;
+    newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
+    newEvent["type"] = "FOUND";
+    newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
+    newEvent["device"]["address"] = MakeDeviceAddressString(addr);
+    newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
+    newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
+    newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
+    newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
+    newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
+    newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
+    newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
+    newEvent["device"]["subdevices"] = devDesc["subdevices"];
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
+  }
 
 private:
   __disallow_copy_and_move(Reader);
