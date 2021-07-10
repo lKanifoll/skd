@@ -1,4 +1,6 @@
 import m from 'mithril'
+import listener from '../../services/sse-listener'
+import notification from '../../services/notification'
 
 import BasicComponent from '../common/basic-component'
 import BiometryModel from '../../models/biometry'
@@ -13,8 +15,6 @@ import SelectInput from '../common/controls/select-input'
 import DoubleSelectInput from '../common/controls/double-select-input'
 import CustomDialog from '../common/custom-dialog'
 import ProgressBar from '../progress-bar'
-import listener from '../../services/sse-listener'
-import notification from '../../services/notification'
 
 class Biometry extends BasicComponent {
   constructor() {
@@ -47,11 +47,14 @@ class Biometry extends BasicComponent {
       readersInUseLength: 0
     }
 
-    this.handleNewBiometry_ = () => { this.onNewBiometry() }
+    this.handleNewBiometry_ = data => { this.onNewBiometry(data) }
     this.handleBiometryUpdate_ = data => { this.onBiometryUpdate(data) }
   }
 
   oninit() {
+    listener.subscribe('staff_biometry', this.handleNewBiometry_)
+    listener.subscribe('biometry_update', this.handleBiometryUpdate_)
+
     VpnMember.loadAll()
       .then(res => {
         if (res?.members.length) {
@@ -65,6 +68,7 @@ class Biometry extends BasicComponent {
       .then(() => this.setSubdevicesUpdate())
       .then(() => BiometryModel.loadAll())
       .then(biometryModels => {
+        this.setSomeNotifications()
         if (biometryModels?.length) {
           biometryModels.forEach((model, i) => {
             this.cardsState_[model.uuid] = {
@@ -112,12 +116,6 @@ class Biometry extends BasicComponent {
       })
   }
 
-  oncreate() {
-    super.oncreate()
-    listener.subscribe('staff_biometry', this.handleNewBiometry_)
-    listener.subscribe('biometry_update', this.handleBiometryUpdate_)
-  }
-
   onremove() {
     super.onremove()
     listener.unsubscribe('staff_biometry', this.handleNewBiometry_)
@@ -126,22 +124,52 @@ class Biometry extends BasicComponent {
 
   onNewBiometry() {
     // SSE
+    const readersInUse = this.readersInUse_
+    this.privState_.readersInUseLength = readersInUse.length
+
     this.setBiometryReadersInUse()
+      .then(() => { this.setSomeNotifications() })
     m.redraw()
   }
 
   onBiometryUpdate(data) {
     // SSE
+    const subdevicesUpdate = this.subdevicesUpdate_
     const dialog = this.dialog_
 
-    this.privState_.subdevicesUpdateStatus = this.subdevicesUpdate_.status
+    this.privState_.subdevicesUpdateStatus = subdevicesUpdate.status
 
-    if (dialog.progress < 100) {
-      const parsedData = JSON.parse(data)
+    const parsedData = JSON.parse(data)
+    subdevicesUpdate.status = parsedData.status
+    subdevicesUpdate.devices = parsedData.devices
 
-      this.setSubdevicesUpdateProgress(parsedData)
+    this.setSubdevicesUpdateProgress(parsedData)
+    if (dialog.progress === 0) { dialog.mErrors.clear() }
+    this.setSomeNotifications()
+    if (subdevicesUpdate.status === 'STARTED') {
+      this.checkReadersStatus()
+    }
+  }
 
-      this.setSomeNotifications()
+  getReaderName(readerUuid) {
+    const cardsState = this.cardsState_
+    const cardsOrder = this.cardsOrder_
+
+    return cardsState[cardsOrder.find(cardUuid => cardsState[cardUuid].model.uuid === readerUuid)]?.model.name
+  }
+
+  checkReadersStatus() {
+    const dialog = this.dialog_
+    const readersInUse = this.readersInUse_
+    const subdevicesUpdate = this.subdevicesUpdate_
+
+    if (dialog.displayType === 'subdevicesUpdate' && readersInUse.length) {
+      this.setBiometryReaderInUseStatus(this.getReaderName(readersInUse[0].biometry_uuid), 'opened')
+      return
+    }
+
+    if (subdevicesUpdate.status === 'STARTED') {
+      dialog.status = 'inProcess'
     }
   }
 
@@ -149,8 +177,9 @@ class Biometry extends BasicComponent {
     const subdevicesUpdate = this.subdevicesUpdate_
     const readersInUse = this.readersInUse_
     const privState = this.privState_
+    const dialog = this.dialog_
 
-    if (privState.subdevicesUpdateStatus === 'STOPPED' && subdevicesUpdate.status === 'STARTED') {
+    if (dialog.displayType !== 'subdevicesUpdate' && privState.subdevicesUpdateStatus === 'STOPPED' && subdevicesUpdate.status === 'STARTED') {
       notification.addInfo({
         header: 'Обновление биометрических считывателей',
         body: m('', {
@@ -162,7 +191,7 @@ class Biometry extends BasicComponent {
       })
     }
 
-    if (privState.readersInUseLength === 0 && readersInUse.length > 0) {
+    if (dialog.displayType !== 'subdevicesUpdate' && privState.readersInUseLength === 0 && readersInUse.length > 0) {
       notification.addInfo({
         header: 'Считывание биометрии',
         body: 'Один или несколько считывателей ожидают считывание биометрии.'
@@ -176,17 +205,16 @@ class Biometry extends BasicComponent {
         .then((readers) => {
           this.privState_.readersInUseLength = this.readersInUse_.length
           this.readersInUse_ = readers
-          this.setSomeNotifications()
           res()
         })
         .catch(err => { rej(err) })
     })
   }
 
-  setBiometryReaderInUseStatus(readerName) {
+  setBiometryReaderInUseStatus(readerName, dialogStatus) {
     const dialog = this.dialog_
 
-    dialog.status = 'inProcess'
+    dialog.status = dialogStatus || 'inProcess'
     dialog.description = `Считыватель ${readerName ? `${readerName} ` : ''}используется. Пожалуйста, подождите.`
   }
 
@@ -195,8 +223,12 @@ class Biometry extends BasicComponent {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
           this.privState_.subdevicesUpdateStatus = this.subdevicesUpdate_.status
-          if (subdevicesUpdate.status === 'STARTED') { this.setSubdevicesUpdateProgress(subdevicesUpdate) }
-          this.setSomeNotifications()
+          this.subdevicesUpdate_.status = subdevicesUpdate.status
+          this.subdevicesUpdate_.devices = subdevicesUpdate.devices
+
+          if (subdevicesUpdate.status === 'STARTED') {
+            this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          }
           res()
         })
         .catch(err => { rej(err) })
@@ -205,16 +237,10 @@ class Biometry extends BasicComponent {
 
   setSubdevicesUpdateProgress(data) {
     const dialog = this.dialog_
-    const subdevicesUpdate = this.subdevicesUpdate_
-
-    subdevicesUpdate.status = data.status
-    subdevicesUpdate.devices = data.devices
 
     if (data.devices.length) {
       let sumWithoutErr = 0
       let numWithoutErr = 0
-
-      if (data.status === 'STARTED') { dialog.status = 'inProcess' }
 
       data.devices.forEach(reader => {
         if (reader.error_status) {
@@ -231,7 +257,7 @@ class Biometry extends BasicComponent {
       dialog.progress = numWithoutErr > 0 ? sumWithoutErr / numWithoutErr : 0
     }
 
-    if (dialog.progress >= 100) {
+    if (dialog.progress >= 100 && data.status === 'STOPPED') {
       if (dialog.displayType === 'subdevicesUpdate') {
         dialog.status = 'finished'
       } else if (dialog.mErrors.size) {
@@ -325,7 +351,6 @@ class Biometry extends BasicComponent {
   }
 
   onUpdateButtonClick() {
-    const readersInUse = this.readersInUse_
     const dialog = this.dialog_
 
     dialog.status = 'loading'
@@ -334,11 +359,9 @@ class Biometry extends BasicComponent {
     this.setSubdevicesUpdate()
       .then(() => this.setBiometryReadersInUse())
       .then(() => {
-        if (readersInUse.length) {
-          const readerName = this.cardsState_[readersInUse[0].biometry_uuid]?.name
-          this.setBiometryReaderInUseStatus(readerName)
-        }
-        dialog.status = 'opened'
+        this.checkReadersStatus()
+        this.setSomeNotifications()
+        if (dialog.status === 'loading') { dialog.status = 'opened' }
         m.redraw()
       })
   }
@@ -354,6 +377,7 @@ class Biometry extends BasicComponent {
 
   createDialog() {
     const dialog = this.dialog_
+    const readersInUse = this.readersInUse_
 
     const cancelCb = () => {
       this.closeBiometryDialog()
@@ -365,13 +389,19 @@ class Biometry extends BasicComponent {
           header: 'Обновление баз данных сотрудников на биометрических считывателях',
           showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
-          confirmBtnDisabled: dialog.status === 'inProcess',
+          confirmBtnDisabled: dialog.status === 'inProcess' || !!readersInUse.length,
           confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
           confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
-              dialog.status = 'inProcess'
+              dialog.status = 'loading'
               BiometryModel.updateAllSubdevices()
+                .catch(err => {
+                  notification.addError({
+                    header: `Ошибка ${err.status} при попытке начать обновление`,
+                    body: err.message
+                  })
+                })
             },
           cancelCb,
           body: this.createSubdeviceUpdateDialogBody()
@@ -396,12 +426,12 @@ class Biometry extends BasicComponent {
 
       case 'opened':
         return (subdevicesUpdate.status !== 'STARTED' && readersInUse.length)
-          ? m('.d-flex.align-items-center', [
+          ? m('.d-flex.align-items-center.mx-4', [
             m('.spinner-border.text-primary.mr-4'), m('.font-weight-bold', dialog.description)
           ])
           : m(
             '.mx-5',
-            'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?'
+            'Обновление может занять несколько минут, в это время все считыватели биометрии не будут работать. Вы уверены что хотите продолжить?'
           )
 
       case 'inProcess':
@@ -492,6 +522,15 @@ class Biometry extends BasicComponent {
         ]
       )
     ])
+  }
+
+  createBiometryUpdateErrorsList() {
+    const dialog = this.dialog_
+
+    return Array.from(dialog.mErrors).map(([readerUuid, errStatus]) => m(
+      '.alert.alert-danger.alert-dismissable.fade.show',
+      `Считыватель ${this.getReaderName(readerUuid)}. ${errStatus}`
+    ))
   }
 
   createHeader() {
