@@ -24,7 +24,6 @@ const MAX_MESSAGES_NUM = 5
 class ToastsService {
   constructor() {
     this.messages_ = []
-    this.timerId_ = ''
   }
 
   get messages() {
@@ -52,7 +51,7 @@ class ToastsService {
     if (messages.length >= MAX_MESSAGES_NUM) {
       messages.some(message => {
         if (message.isAutoRemove) {
-          this.onClose(message.id)
+          this.closeMessage(message.id)
           return true
         }
         return false
@@ -71,6 +70,7 @@ class ToastsService {
     const msg = this._formMsg(params)
     msg.style = 'dark'
     this._addMsg(msg)
+    return msg.id
   }
 
   /** Вывести сообщение с зеленой рамкой и зеленым шрифтом основного текста
@@ -81,6 +81,7 @@ class ToastsService {
     if (!msg.header) { msg.header = 'Успех!' }
     msg.style = 'success'
     this._addMsg(msg)
+    return msg.id
   }
 
   /** Вывести сообщение с бирюзовой рамкой и бирюзовым шрифтом основного текста
@@ -90,6 +91,7 @@ class ToastsService {
     const msg = this._formMsg(params)
     msg.style = 'info'
     this._addMsg(msg)
+    return msg.id
   }
 
   /** Вывести сообщение с желтой рамкой и желтым шрифтом основного текста
@@ -100,6 +102,7 @@ class ToastsService {
     if (!msg.header) { msg.header = 'Предупреждение!' }
     msg.style = 'warning'
     this._addMsg(msg)
+    return msg.id
   }
 
   /** Вывести сообщение с красной рамкой и красным шрифтом основного текста
@@ -110,6 +113,7 @@ class ToastsService {
     if (!msg.header) { msg.header = 'Ошибка!' }
     msg.style = 'danger'
     this._addMsg(msg)
+    return msg.id
   }
 
   /** Вывести сообщение с синий рамкой и синим шрифтом основного текста
@@ -119,9 +123,10 @@ class ToastsService {
     const msg = this._formMsg(params)
     msg.style = 'primary'
     this._addMsg(msg)
+    return msg.id
   }
 
-  onClose(msgId) {
+  closeMessage(msgId) {
     this.messages_.some((message, i) => {
       if (message.id === msgId) {
         this.messages_.splice(i, 1)
@@ -134,7 +139,7 @@ class ToastsService {
 
   addRemoveTimer(msg) {
     msg.timerId = setTimeout(() => {
-      this.onClose(msg.id)
+      this.closeMessage(msg.id)
     }, REMOVE_DELAY)
   }
 
@@ -146,6 +151,10 @@ class ToastsService {
       }
       return false
     })
+  }
+
+  clearAll() {
+    this.messages_ = []
   }
 
   runTest() {

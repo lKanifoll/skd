@@ -1,5 +1,6 @@
 import m from 'mithril'
 import Status from '../status'
+import notification from '../../services/notification'
 
 export default class BasicComponent {
   constructor() {
@@ -16,6 +17,10 @@ export default class BasicComponent {
   }
 
   onupdate() {}
+
+  onbeforeremove() {
+    notification.clearAll()
+  }
 
   onremove() {
     const element = document.getElementById(`${this.componentName_}_status`)
