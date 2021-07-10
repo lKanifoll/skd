@@ -58,6 +58,8 @@ int OsdpIdParser::Init(const std::string& configFilename)
       if (-1 != vendorCode)
         VendorsMap[vendorCode] = vendors[i];
     }
+    const Json::Value& defaultDevice = jsonConfig["default_device"];
+    DefaultDevice = defaultDevice;
   }
   catch (std::exception& e)
   {
@@ -146,6 +148,11 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     {
       Message(ml::error, "Vendor description problem %s\n", e.what());
     }
+  }
+
+  if (desc["subdevices"].empty())
+  {
+    desc["subdevices"] = DefaultDevice["subdevices"];
   }
 
   if (desc["hw_uuid"].empty())
@@ -282,6 +289,10 @@ Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PD
     {
       Json::Value& existSubdev = *currSubdev;
       if (existSubdev["type"] != subdev["type"])
+      {
+        existSubdev = subdev;
+      }
+      if (std::string::npos != existSubdev["name"].asString().find("(default)"))
       {
         existSubdev = subdev;
       }

@@ -47,6 +47,7 @@ public:
 private:
   using VendorCode_t = size_t;
   std::map<VendorCode_t, Json::Value> VendorsMap;
+  Json::Value DefaultDevice;
 };
 
 } // namespace Vendors
