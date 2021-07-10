@@ -6,6 +6,7 @@ export default class Status {
     this.id_ = genUuid()
     this.type_ = 'success'
     this.message_ = ''
+    this.timeOutClear_ = null
   }
 
   onremove() {
@@ -13,6 +14,9 @@ export default class Status {
     if (e) {
       while (e.firstChild) {
         e.removeChild(e.firstChild)
+      }
+      if (this.timeOutClear_) {
+        clearTimeout(this.timeOutClear_)
       }
     }
   }
@@ -55,6 +59,13 @@ export default class Status {
       this.message_ = ''
       this.onremove()
     }
+  }
+
+  autoClear(propTimeout) {
+    const timeout = propTimeout || 5000
+    this.timeOutClear_ = setTimeout(() => {
+      this.clear()
+    }, timeout)
   }
 
   view() {

@@ -169,21 +169,15 @@
           "version": 49,
           "name": "XPass D2",
           "config": {
-            "subdevices": [
-              {
-                "address": "/reader/0",
-                "type": "reader",
-                "name": "Card Reader"
-              },
-              {
-                "address": "/tamper",
-                "type": "tamper",
-                "name": "Tamper"
-              }
-            ]
+            "subdevices": []
           }
         }
       ]
+    },
+    {
+      "oui": "00:06:8E",
+      "name": "HID",
+      "devices": []
     },
     {
       "oui": "40:F4:13",
@@ -300,5 +294,19 @@
         }
       ]
     }
-  ]
+  ],
+  "default_device": {
+    "subdevices": [
+      {
+        "address": "/reader/0",
+        "type": "reader",
+        "name": "Card Reader (default)"
+      },
+      {
+        "address": "/tamper",
+        "type": "tamper",
+        "name": "Tamper (default)"
+      }
+    ]
+  }
 }
