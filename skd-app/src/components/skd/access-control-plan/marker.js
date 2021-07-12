@@ -1,10 +1,17 @@
+import genUuid from 'uuid/v1'
+
 class Marker {
   constructor(data) {
+    if (typeof data !== 'object') { data = {} }
+
+    this.uuid_ = data.uuid || genUuid()
     this.x_ = data.x || 0
     this.y_ = data.y || 0
     this.diameter_ = data.diameter || 10
     this.pointUuid_ = data.pointUuid || ''
   }
+
+  get uuid() { return this.uuid_ }
 
   get x() { return this.x_ }
 

@@ -37,7 +37,9 @@ class AccessControlPlan extends BasicComponent {
       width: 0,
       height: 0
     }
-    this.markers_ = []
+    /**  key: AccessPoint.uuid, value: Marker */
+    this.mMarkers_ = new Map()
+    this.setMarkerMode_ = false
 
     this.handleResize_ = () => { this.onResize() }
   }
@@ -105,9 +107,16 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  setMarker(clickEvent) {
+  initSetMarkerMode(pointUuid) {
     const canvas = document.getElementById('access-control-plan-canvas')
-    const marker = new Marker()
+    this.setMarkerMode_ = true
+    canvas.addEventListener('click', this.setNewMarker.bind(this, pointUuid), { once: true })
+  }
+
+  setNewMarker(pointUuid, clickEvent) {
+    const mMarkers = this.mMarkers_
+    const marker = new Marker({ pointUuid })
+    const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
     const naturalSizes = this.naturalSizes_
     const scaleCoeff = rect.width / naturalSizes.width
@@ -117,8 +126,11 @@ class AccessControlPlan extends BasicComponent {
     marker.x = mouseXPos / scaleCoeff
     marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
 
-    this.markers_.push(marker)
     this.drawMarker(canvas, marker)
+
+    mMarkers.set(marker.pointUuid, marker)
+    this.setMarkerMode_ = false
+    m.redraw()
   }
 
   drawMarker(canvas, marker) {
@@ -142,7 +154,7 @@ class AccessControlPlan extends BasicComponent {
         naturalSizes.width = img.naturalWidth
         naturalSizes.height = img.naturalHeight
         this.drawCanvasBackground(canvas, img)
-        this.markers_.forEach(marker => { this.drawMarker(canvas, marker) })
+        Array.from(this.mMarkers_).forEach(([, marker]) => { this.drawMarker(canvas, marker) })
       }
 
       img.onerror = (err) => {
@@ -171,16 +183,22 @@ class AccessControlPlan extends BasicComponent {
   createMap() {
     // return m('img', { src: this.img_, style: { maxWidth: '100%' } })
     // return m('canvas.w-100.h-100#access-control-plan-canvas', { style: { maxWidth: '100%' } })
-    return m('canvas.w-100.h-100#access-control-plan-canvas', { onclick: e => { this.setMarker(e) } })
+    return m('canvas.w-100.h-100#access-control-plan-canvas')
   }
 
   createMenu() {
+    const mMarkers = this.mMarkers_
+
     return m('.card', { style: { right: 0, minWidth: '30vw', height: '75vh' } }, [
       m('.card-body.overflow-auto-y', [
-        this.points_.map(point => m('.card.p-3.mb-3.flex-column', [
+        this.points_.map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
           m('.d-flex.mx-2', [
-            m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', { type: 'button' }, m('i.fas.fa-map-marker-alt.font-size-24')),
+            m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
+              type: 'button',
+              disabled: !this.img_ || mMarkers.has(point.uuid),
+              onclick: this.initSetMarkerMode.bind(this, point.uuid),
+            }, m('i.fas.fa-map-marker-alt.font-size-24')),
             m(SelectInput, {
               options: this.pointStateOptions_,
               model: point,
