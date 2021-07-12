@@ -42,7 +42,7 @@ class ToastsMessages {
           m('strong.mr-auto', msg.header),
           m(
             'button.ml-2.close',
-            { onclick: () => { notification.onClose.bind(notification)(msg.id) } },
+            { onclick: () => { notification.closeMessage.bind(notification)(msg.id) } },
             m('i.fas.fa-times')
           )
         ]),

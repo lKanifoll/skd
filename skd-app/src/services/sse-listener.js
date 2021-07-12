@@ -10,7 +10,9 @@ class SseListener {
       audit: [],
       notification: [],
       connect: [],
-      error: []
+      error: [],
+      biometry_update: [],
+      staff_biometry: []
     }
     this.source_ = null
   }
@@ -31,9 +33,19 @@ class SseListener {
     this.subscribers_.notification.forEach(cb => cb(event.data))
   }
 
+  handleBiometryUpdate(event) {
+    this.subscribers_.biometry_update.forEach(cb => cb(event.data))
+  }
+
+  handleStaffBiometry(event) {
+    this.subscribers_.staff_biometry.forEach(cb => cb(event.data))
+  }
+
   subscribe(path, cb) {
     if (this.source_ === null) {
       this.source_ = new EventSourcePolyfill('/sse', { headers: { Authorization: `Bearer ${AuthService.token}` } })
+      this.source_.addEventListener('biometry_update', event => this.handleBiometryUpdate(event))
+      this.source_.addEventListener('staff_biometry', event => this.handleStaffBiometry(event))
       this.source_.addEventListener('log', event => this.handleLog(event))
       this.source_.addEventListener('access', event => this.handleAccess(event))
       this.source_.addEventListener('audit', event => this.handleAudit(event))
