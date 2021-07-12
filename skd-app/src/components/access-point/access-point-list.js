@@ -385,7 +385,7 @@ export default class AccessPointList {
                 controllers: this.controllers_,
                 license_plate_recognition_devices: this.license_plate_recognition_devices_
               }))
-              : m('th.text-center', { colspan: 9 }, m('.h-100.w-100', {
+              : m('th.text-center', { colspan: 9 }, m('#create_new_point.h-100.w-100', {
                 onclick: (event) => {
                   this.selectedPoint_ = this.newPoint_.uuid
                   event.stopPropagation()

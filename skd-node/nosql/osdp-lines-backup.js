@@ -62,10 +62,18 @@ class OsdpLinesBackupModel {
       })
     })
 
+    let mainHash = {}
+    multi.hgetall(this.DB_KEY, (err, res) => {
+      if (err) { log.error(`Error reading main hash from db: ${err}`) }
+      else {
+        mainHash = res || { rev_id: 0 }
+      }
+    })
+
     return new Promise((resolve, reject) => {
       multi.exec(err => {
         if (err) { reject(new Error(`Error reading backup data: ${err}`)) }
-        else { resolve(new OsdpLinesBackupModel({ backupers })) }
+        else { resolve(new OsdpLinesBackupModel({ backupers, ...mainHash })) }
       })
     })
   }
@@ -100,7 +108,7 @@ class OsdpLinesBackupModel {
           replicator.replicate('osdp-lines-backup/update.lua', [dataStr])
             .catch(err => log.error(`Error replicating osdp config update: ${err.message}`))
           this.data_ = data
-          replicator.onDevicesUpdate()
+          replicator.onRedundancyUpdate()
           resolve()
         }
       })
@@ -124,7 +132,7 @@ class OsdpLinesBackupModel {
     return new Promise((resolve, reject) => {
       db.hget(this.constructor.DB_KEY, 'rev_id', (err, res) => {
         if (err) { reject(new Error(`Error reading revision: ${err}`)) }
-        else { resolve(Number.parseInt(res || 0, 10)) }
+        else { resolve(Number.parseInt(res || 0), 10) }
       })
     })
   }

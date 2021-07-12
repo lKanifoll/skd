@@ -5,6 +5,7 @@ import Status from '../status'
 import UserNotificationModel from '../../models/user-notification'
 import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import CustomDialog from '../common/custom-dialog'
 
 export default class SkdNotifications {
   constructor() {
@@ -15,6 +16,11 @@ export default class SkdNotifications {
     this.newNotification_ = new UserNotificationModel()
     this.points_ = []
     this.loading_ = false
+
+    this.deleteDialog_ = {
+      header: 'Вы действительно хотите удалить оповещение?',
+      body: null
+    }
   }
 
   oncreate() {
@@ -120,6 +126,20 @@ export default class SkdNotifications {
       .catch(err => { this.onError(err, 'Не удалось удалить оповещение'); notification.deleting = false })
   }
 
+  async showDeleteDialog(notification) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header,
+        confirmCb: async () => {
+          await this.onDeleteNotification(notification)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() }
+      }
+    )
+  }
+
   onAddDevice(notification) {
     notification.addSubdevice(notification.subdevice)
     notification.subdevice = null
@@ -208,7 +228,7 @@ export default class SkdNotifications {
             m('button.btn.btn-outline-dark.mr-1', { type: 'submit', disabled: !this.validate(notification) }, m('i.far.fa-save')),
             m('button.btn.btn-outline-danger', {
               type: 'button',
-              onclick: this.onDeleteNotification.bind(this, notification)
+              onclick: () => this.showDeleteDialog(notification)
             }, notification.deleting ? m('.spinner-grow.spinner-grow-sm') : m('i.fas.fa-trash-alt'))
           ])
       ]),
@@ -305,7 +325,8 @@ export default class SkdNotifications {
         this.notifications_.map(notification => m('.col-xl-6', { key: notification.uuid }, [
           this.createNotificationForm(notification)
         ]))
-      ]) // ul
+      ]), // ul
+      this.deleteDialog_.body
     ])
   }
 }

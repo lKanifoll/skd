@@ -238,7 +238,7 @@ class AccessRequestCreator {
     const accessRequest = {
       req_id: requestId,
       timestamp: Date.now(),
-      tz_offset: process.env.TZ_OFFSET,
+      tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
       reason: buttonEvent ? event.type : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
@@ -377,6 +377,7 @@ class AccessRequestCreator {
         else {
           ret.uuid = res[0] || ''
           ret.privilege = res[1] || 0
+          ret.privilege = Number.parseInt(ret.privilege, 10)
           resolve()
         }
       })

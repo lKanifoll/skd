@@ -3,8 +3,8 @@ import jquery from 'jquery'
 import cyrillicToTranslit from 'cyrillic-to-translit-js'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
-import CommandModel from '../../models/command'
 import Status from '../status'
+import CustomDialog from '../common/custom-dialog'
 
 export default class SkdStaffProps {
   constructor() {
@@ -20,6 +20,11 @@ export default class SkdStaffProps {
 
     this.status_ = new Status()
     this.waitingForServer_ = false
+
+    this.deleteDialog_ = {
+      header: 'Вы действительно хотите удалить поле "#####"?',
+      body: null
+    }
 
     this.onLeave_ = event => {
       if (this.waitingForServer_) {
@@ -76,6 +81,20 @@ export default class SkdStaffProps {
       this.deleteProps_.push(found)
       this.props_ = this.props_.filter(item => item.name !== prop.name)
     }
+  }
+
+  async showDeleteDialog(prop) {
+    this.deleteDialog_.body = m(
+      CustomDialog,
+      {
+        header: this.deleteDialog_.header.replace('#####', prop.display_name),
+        confirmCb: async () => {
+          await this.onDeleteProp(prop)
+          this.deleteDialog_.body = null
+        },
+        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() }
+      }
+    )
   }
 
   validateProp(prop) {
@@ -142,7 +161,7 @@ export default class SkdStaffProps {
               onclick: () => { this.onAddProp(); jquery('#save_btn').tooltip('dispose') }
             }, m('i.fa.fa-plus'))
             : m('button.btn.btn-outline-danger.btn-sm', {
-              onclick: () => { this.onDeleteProp(prop) }
+              onclick: () => { this.showDeleteDialog(prop) }
             }, m('i.fas.fa-trash-alt')),
         ]),
 
@@ -224,18 +243,9 @@ export default class SkdStaffProps {
   }
 
   onApplyChanges() {
+    this.status_.clear()
     this.onSaveChanges()
-      .then(() => CommandModel.sendCommand(CommandModel.APPLY_STAFF_PROPERTIES))
-      .then(() => {
-        this.waitingForServer_ = true
-        m.render(document.getElementById('staff_props_progress'), m('.progress.mb-4', [
-          m('.progress-bar.bg-success', { role: 'progress', style: `width: ${this.progress_}%` })
-        ]))
-
-        this.timerId_ = setTimeout(() => {
-          this.onProgress()
-        }, 200)
-      })
+      .then(() => { this.status_.success = 'Конфигурация успешно сохранена' })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/staff_properties' }); return }
         this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
@@ -287,7 +297,9 @@ export default class SkdStaffProps {
         }
       }, 'Применить конфигурацию'),
 
-      this.waitingForServer_ ? m('#confirm_leave', { style: 'display: none' }) : m('')
+      this.waitingForServer_ ? m('#confirm_leave', { style: 'display: none' }) : m(''),
+
+      this.deleteDialog_.body
     ])
   }
 }

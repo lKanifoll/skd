@@ -259,7 +259,7 @@ class Biometry extends BasicComponent {
         numWithoutErr += 1
       })
 
-      dialog.progress = sumWithoutErr / numWithoutErr
+      dialog.progress = sumWithoutErr / (numWithoutErr || 1)
       if (dialog.progress === 100) {
         this.cardsOrder_.forEach(cardUuid => {
           const subdeviceStatus = dialog.subdevicesUpdateStatus[cardUuid]

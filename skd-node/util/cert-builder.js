@@ -133,7 +133,7 @@ class CertBuilder {
    * Create server certificate signed by CA
    * @return {object} key and certificate
    */
-  static async createCert(forceCreate = false) {
+  static async createCert() {
     const ip = this.getIp()
 
     try {
@@ -149,7 +149,7 @@ class CertBuilder {
         if (err) { reject(err) } else { resolve(res) }
       }))
 
-      if (!valid || (ip && !info.san.ip.find(item => item === ip))) {
+      if (!valid || Date.now() < info.validity.start || Date.now() > info.validity.end || (ip && !info.san.ip.find(item => item === ip))) {
         log.info(`Creating new certificate`)
       } else {
         log.info(`Read old certificate. OK`)
