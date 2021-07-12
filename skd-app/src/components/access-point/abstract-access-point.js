@@ -4,6 +4,7 @@ import Status from '../status'
 import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
 import ConfirmDialog from '../common/confirm-dialog'
 import DropdownInputSearch from '../dropdown-input-search'
+import AccessPointCloneDialog from './access-point-clone-dialog'
 
 const supportedDevices = [
   'button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader', 'side_inner_reader',
@@ -43,6 +44,7 @@ class AbstractAccessPoint {
 
     this.controllers_ = []
     this.controller_ = ''
+    this.cloneDialog_ = null
   }
 
   oninit(vnode) {
@@ -204,55 +206,10 @@ class AbstractAccessPoint {
   }
 
   onClone() {
-    const element = document.getElementById(`${this.point_.uuid}_clone_dialog_container`)
-    let name = `Сделана на основе ${this.point_.name}`
-    let controller = this.controllers_.length ? this.controllers_[0] : ''
-
-    m.mount(element, {
-      oncreate: () => jquery(`#${this.point_.uuid}_clone_dialog`).modal('show'),
-      view: () => m('.modal', { tabindex: '-1', role: 'dialog', id: `${this.point_.uuid}_clone_dialog` }, [
-        m('.modal-dialog', { role: 'document' }, [
-          m('.modal-content', [
-            m('.modal-header', [
-              m('h5.modal-title', `Сделать новую точку на основе "${this.point_.name}"`),
-              m('button.close', { type: 'button', 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
-            ]),
-            m('.modal-body', [
-
-              // Set name to new point
-              m('.input-group.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Имя')),
-                m('input.form-control', {
-                  type: 'text',
-                  value: name,
-                  oninput: m.withAttr('value', value => { name = value })
-                })
-              ]),
-
-              // Select controller to get devices from
-              m('.input-group', [
-                m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
-                m('select.custom-select', {
-                  value: controller,
-                  onchange: m.withAttr('value', value => { controller = value })
-                }, this.controllers_.map(ctl => m('option', { key: ctl, value: ctl, selected: ctl === controller }, ctl)))
-              ]),
-            ]), // body
-            m('.modal-footer', [
-              m('button.btn.btn-outline-secondary', { type: 'button', 'data-dismiss': 'modal' }, 'Отмена'),
-              m('button.btn.btn-outline-primary', {
-                type: 'button',
-                onclick: (event) => {
-                  jquery(`#${this.point_.uuid}_clone_dialog`).modal('hide')
-                  m.mount(element, null)
-                  this.cloneModel(name, controller)
-                  event.stopPropagation()
-                }
-              }, 'Создать')
-            ])
-          ]) // content
-        ]) // dialog
-      ])
+    this.cloneDialog_ = m(AccessPointCloneDialog, {
+      point: this.point_,
+      controllers: this.controllers_,
+      on_submit_cb: (name, controller) => { this.cloneModel(name, controller); this.cloneDialog_ = null; m.redraw() }
     })
   }
 
@@ -727,7 +684,8 @@ class AbstractAccessPoint {
         this.extParams_.empty ? null : this.createExtParamsInputs_cust(),
       ]), // card-body
       m(`#${this.point_.uuid}_confirm_delete_dialog`),
-      m(`#${this.point_.uuid}_clone_dialog_container`)
+      this.cloneDialog_
+      // m(`#${this.point_.uuid}_clone_dialog_container`)
     ]) // card
   }
 }
