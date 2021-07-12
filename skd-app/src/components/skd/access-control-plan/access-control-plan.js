@@ -1,4 +1,5 @@
 import m from 'mithril'
+import notification from '../../../services/notification'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
 import AccessControlPlanUtils from './utils'
@@ -9,9 +10,6 @@ import Marker from './marker'
 class AccessControlPlan extends BasicComponent {
   constructor() {
     super()
-
-    this.componentName_ = 'access_control_plan'
-    this.componentPath_ = '/skd/access_control_plan/:uuid'
 
     const tag = m.route.param('uuid')
     let [, floorName, buildingName] = tag.split(':')
@@ -25,6 +23,9 @@ class AccessControlPlan extends BasicComponent {
     this.floorName_ = floorName
     this.buildingName_ = buildingName
 
+    this.componentName_ = 'access_control_plan'
+    this.componentPath_ = `/skd/access_control_plan/${tag}`
+
     this.mBuildings_ = new Map()
     this.points_ = []
     this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
@@ -32,7 +33,13 @@ class AccessControlPlan extends BasicComponent {
       name: AccessPointState.getRuName(value)
     }))
     this.img_ = ''
-    this.markers_ = []
+    this.naturalSizes_ = {
+      width: 0,
+      height: 0
+    }
+    /**  key: AccessPoint.uuid, value: Marker */
+    this.mMarkers_ = new Map()
+    this.setMarkerMode_ = false
 
     this.handleResize_ = () => { this.onResize() }
   }
@@ -91,7 +98,7 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         this.img_ = reader.result
-        m.redraw()
+        // m.redraw()
         this.setCanvasMap()
         m.redraw()
       }
@@ -100,37 +107,61 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  setMarker(clickEvent) {
+  initSetMarkerMode(pointUuid) {
     const canvas = document.getElementById('access-control-plan-canvas')
-    const marker = new Marker()
+    this.setMarkerMode_ = true
+    canvas.addEventListener('click', this.setNewMarker.bind(this, pointUuid), { once: true })
+  }
+
+  setNewMarker(pointUuid, clickEvent) {
+    const mMarkers = this.mMarkers_
+    const marker = new Marker({ pointUuid })
+    const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
+    const naturalSizes = this.naturalSizes_
+    const scaleCoeff = rect.width / naturalSizes.width
 
     const mouseXPos = (clickEvent.x - rect.left)
     const mouseYPos = (clickEvent.y - rect.top)
-    marker.x = mouseXPos
-    marker.y = mouseYPos - (marker.diameter / 2)
+    marker.x = mouseXPos / scaleCoeff
+    marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
 
-    this.markers_.push(marker)
     this.drawMarker(canvas, marker)
+
+    mMarkers.set(marker.pointUuid, marker)
+    this.setMarkerMode_ = false
     m.redraw()
   }
 
   drawMarker(canvas, marker) {
     const ctx = canvas.getContext('2d')
+    const naturalSizes = this.naturalSizes_
+    const scaleCoeff = canvas.getBoundingClientRect().width / naturalSizes.width
 
     ctx.beginPath()
-    ctx.arc(marker.x, marker.y, marker.diameter / 2, 0, 2 * Math.PI)
+    ctx.arc(marker.x * scaleCoeff, marker.y * scaleCoeff, marker.diameter / 2, 0, 2 * Math.PI)
     ctx.stroke()
   }
 
   setCanvasMap() {
     const canvas = document.getElementById('access-control-plan-canvas')
+    const naturalSizes = this.naturalSizes_
 
     if (canvas) {
       const img = new Image()
 
       img.onload = () => {
+        naturalSizes.width = img.naturalWidth
+        naturalSizes.height = img.naturalHeight
         this.drawCanvasBackground(canvas, img)
+        Array.from(this.mMarkers_).forEach(([, marker]) => { this.drawMarker(canvas, marker) })
+      }
+
+      img.onerror = (err) => {
+        notification.addError({
+          header: `Ошибка ${err.status} загрузки изображения`,
+          body: `${err.message}`
+        })
       }
 
       img.src = this.img_
@@ -139,28 +170,35 @@ class AccessControlPlan extends BasicComponent {
 
   drawCanvasBackground(canvas, img) {
     const rect = canvas.parentNode.getBoundingClientRect()
-    const scaleCoeff = rect.width / img.naturalWidth
+    const naturalSizes = this.naturalSizes_
+    const scaleCoeff = rect.width / naturalSizes.width
     const ctx = canvas.getContext('2d')
 
     canvas.width = rect.width
     canvas.height = rect.height
 
-    ctx.drawImage(img, 0, 0, img.naturalWidth * scaleCoeff, img.naturalHeight * scaleCoeff)
+    ctx.drawImage(img, 0, 0, naturalSizes.width * scaleCoeff, naturalSizes.height * scaleCoeff)
   }
 
   createMap() {
     // return m('img', { src: this.img_, style: { maxWidth: '100%' } })
     // return m('canvas.w-100.h-100#access-control-plan-canvas', { style: { maxWidth: '100%' } })
-    return m('canvas.w-100.h-100#access-control-plan-canvas', { onclick: e => { this.setMarker(e) } })
+    return m('canvas.w-100.h-100#access-control-plan-canvas')
   }
 
   createMenu() {
+    const mMarkers = this.mMarkers_
+
     return m('.card', { style: { right: 0, minWidth: '30vw', height: '75vh' } }, [
       m('.card-body.overflow-auto-y', [
-        this.points_.map(point => m('.card.p-3.mb-3.flex-column', [
+        this.points_.map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
           m('.d-flex.mx-2', [
-            m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', { type: 'button' }, m('i.fas.fa-map-marker-alt.font-size-24')),
+            m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
+              type: 'button',
+              disabled: !this.img_ || mMarkers.has(point.uuid),
+              onclick: this.initSetMarkerMode.bind(this, point.uuid),
+            }, m('i.fas.fa-map-marker-alt.font-size-24')),
             m(SelectInput, {
               options: this.pointStateOptions_,
               model: point,
