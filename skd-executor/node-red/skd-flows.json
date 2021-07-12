@@ -6256,7 +6256,9 @@
             "1876c129.6c817f",
             "46cfa616.7e2188",
             "de9998eb.d67148",
-            "a11c747e.31d668"
+            "a11c747e.31d668",
+            "9054739e.9cca9",
+            "f9c5e6e8.b96738"
         ],
         "x": 1855,
         "y": 980,
@@ -12394,7 +12396,8 @@
                 "1825288.6fa76d8"
             ],
             [
-                "e41c14aa.220268"
+                "e41c14aa.220268",
+                "649b777f.b0af68"
             ]
         ],
         "outputLabels": [
@@ -13114,7 +13117,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1275,
-        "y": 1320,
+        "y": 1260,
         "wires": []
     },
     {
@@ -13417,7 +13420,8 @@
                 "ed32c0fb.43a82"
             ],
             [
-                "95fe2399.ebdc1"
+                "95fe2399.ebdc1",
+                "5fb9ecd0.7874c4"
             ]
         ],
         "outputLabels": [
@@ -13454,7 +13458,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1275,
-        "y": 1600,
+        "y": 1540,
         "wires": []
     },
     {
@@ -13877,7 +13881,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Взлом двери",
-        "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13933,7 +13937,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Взлом двери",
-        "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n        source_type: 'SECURITY',\n        source: msg.payload.access_point.uuid,\n        error_code: 5002\n    }\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -16107,5 +16111,67 @@
                 "6b329b20.812644"
             ]
         ]
+    },
+    {
+        "id": "649b777f.b0af68",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс взлома",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_a) {\n    delete point.ctx.door_break_a\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1180,
+        "y": 1320,
+        "wires": [
+            [
+                "9054739e.9cca9"
+            ]
+        ]
+    },
+    {
+        "id": "9054739e.9cca9",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение о взломе двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 1315,
+        "y": 1320,
+        "wires": []
+    },
+    {
+        "id": "5fb9ecd0.7874c4",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс взлома",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_b) {\n    delete point.ctx.door_break_b\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1180,
+        "y": 1600,
+        "wires": [
+            [
+                "f9c5e6e8.b96738"
+            ]
+        ]
+    },
+    {
+        "id": "f9c5e6e8.b96738",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение о взломе двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 1315,
+        "y": 1600,
+        "wires": []
     }
 ]
