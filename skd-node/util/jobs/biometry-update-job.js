@@ -139,10 +139,12 @@ class BiometryUpdateJob extends BasicJobImpl {
    * Finalize job execution
    */
   finalize() {
-    this.client_.end()
-    this.client_ = null
     clearTimeout(this.timer_)
     this.timer_ = null
+    if (this.client_) {
+      this.client_.end()
+      this.client_ = null
+    }
     super.finalize()
   }
 }
