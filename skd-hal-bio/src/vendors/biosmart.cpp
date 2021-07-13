@@ -509,7 +509,10 @@ void Terminal::BackgroundProcess()
 
                   if (!init)
                   {
-                    hdev.Init();
+                    if (0 == hdev.Init())
+                    {
+                      InitTimeSleep();
+                    }
                     init = true;
                   }
 
@@ -542,7 +545,10 @@ void Terminal::BackgroundProcess()
 
               if (!init)
               {
-                hdev.Init();
+                if (0 == hdev.Init())
+                {
+                  InitTimeSleep();
+                }
               }
 
               makeUserList.join();
