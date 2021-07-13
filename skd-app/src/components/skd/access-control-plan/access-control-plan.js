@@ -39,6 +39,7 @@ class AccessControlPlan extends BasicComponent {
     }
     /**  key: AccessPoint.uuid, value: Marker */
     this.mMarkers_ = new Map()
+    this.scaleCoeff_ = 1
     this.setMarkerMode_ = false
 
     this.handleResize_ = () => { this.onResize() }
@@ -89,7 +90,9 @@ class AccessControlPlan extends BasicComponent {
   }
 
   onResize() {
-    this.setCanvasMap()
+    if (this.img_) {
+      this.setCanvasMap()
+    }
   }
 
   onLoadImgFromFile(files) {
@@ -98,7 +101,6 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         this.img_ = reader.result
-        // m.redraw()
         this.setCanvasMap()
         m.redraw()
       }
@@ -107,19 +109,18 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  initSetMarkerMode(pointUuid) {
+  initSetMarkerMode(point) {
     const canvas = document.getElementById('access-control-plan-canvas')
     this.setMarkerMode_ = true
-    canvas.addEventListener('click', this.setNewMarker.bind(this, pointUuid), { once: true })
+    canvas.addEventListener('click', this.setNewMarker.bind(this, point), { once: true })
   }
 
-  setNewMarker(pointUuid, clickEvent) {
+  setNewMarker(point, clickEvent) {
     const mMarkers = this.mMarkers_
-    const marker = new Marker({ pointUuid })
+    const marker = new Marker({ pointUuid: point.uuid })
     const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
-    const naturalSizes = this.naturalSizes_
-    const scaleCoeff = rect.width / naturalSizes.width
+    const scaleCoeff = this.scaleCoeff_
 
     const mouseXPos = (clickEvent.x - rect.left)
     const mouseYPos = (clickEvent.y - rect.top)
@@ -128,6 +129,7 @@ class AccessControlPlan extends BasicComponent {
 
     this.drawMarker(canvas, marker)
 
+    marker.point = point
     mMarkers.set(marker.pointUuid, marker)
     this.setMarkerMode_ = false
     m.redraw()
@@ -135,8 +137,7 @@ class AccessControlPlan extends BasicComponent {
 
   drawMarker(canvas, marker) {
     const ctx = canvas.getContext('2d')
-    const naturalSizes = this.naturalSizes_
-    const scaleCoeff = canvas.getBoundingClientRect().width / naturalSizes.width
+    const scaleCoeff = this.scaleCoeff_
 
     ctx.beginPath()
     ctx.arc(marker.x * scaleCoeff, marker.y * scaleCoeff, marker.diameter / 2, 0, 2 * Math.PI)
@@ -155,6 +156,7 @@ class AccessControlPlan extends BasicComponent {
         naturalSizes.height = img.naturalHeight
         this.drawCanvasBackground(canvas, img)
         Array.from(this.mMarkers_).forEach(([, marker]) => { this.drawMarker(canvas, marker) })
+        m.redraw()
       }
 
       img.onerror = (err) => {
@@ -172,6 +174,7 @@ class AccessControlPlan extends BasicComponent {
     const rect = canvas.parentNode.getBoundingClientRect()
     const naturalSizes = this.naturalSizes_
     const scaleCoeff = rect.width / naturalSizes.width
+    this.scaleCoeff_ = scaleCoeff
     const ctx = canvas.getContext('2d')
 
     canvas.width = rect.width
@@ -181,15 +184,35 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createMap() {
-    // return m('img', { src: this.img_, style: { maxWidth: '100%' } })
-    // return m('canvas.w-100.h-100#access-control-plan-canvas', { style: { maxWidth: '100%' } })
     return m('canvas.w-100.h-100#access-control-plan-canvas')
+  }
+
+  createCards() {
+    const mMarkers = this.mMarkers_
+    const scaleCoeff = this.scaleCoeff_
+
+    return Array.from(mMarkers).map(([, marker]) => m(
+      '.card.border-success.px-2',
+      {
+        style: {
+          position: 'absolute',
+          left: `${marker.x * scaleCoeff}px`,
+          top: `${marker.y * scaleCoeff - 42}px`
+        }
+      },
+      [
+        m('.d-flex.align-items-center', [
+          m('i.fas.fa-circle.text-success.mr-2'),
+          m('', marker.point.name)
+        ])
+      ]
+    ))
   }
 
   createMenu() {
     const mMarkers = this.mMarkers_
 
-    return m('.card', { style: { right: 0, minWidth: '30vw', height: '75vh' } }, [
+    return m('.card', { style: { right: 0, minWidth: '20vw', height: '75vh' } }, [
       m('.card-body.overflow-auto-y', [
         this.points_.map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
@@ -197,7 +220,7 @@ class AccessControlPlan extends BasicComponent {
             m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
               type: 'button',
               disabled: !this.img_ || mMarkers.has(point.uuid),
-              onclick: this.initSetMarkerMode.bind(this, point.uuid),
+              onclick: this.initSetMarkerMode.bind(this, point),
             }, m('i.fas.fa-map-marker-alt.font-size-24')),
             m(SelectInput, {
               options: this.pointStateOptions_,
@@ -243,16 +266,19 @@ class AccessControlPlan extends BasicComponent {
   }
 
   componentView() {
+    const img = this.img_
+
     return m('.row', [
       m('.col-12', [
         this.createHeader(),
 
         m('.d-flex.justify-content-between', [
           m('.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-            this.img_
-              ? ''
-              : this.createUploader(),
-            m('.w-100.h-100', { style: this.img_ ? '' : 'display: none;' }, this.createMap()),
+            !img && this.createUploader(),
+            m('.position-relative.w-100.h-100', { style: img ? '' : 'display: none;' }, [
+              this.createMap(),
+              img && this.createCards()
+            ]),
           ]),
           this.createMenu()
         ])

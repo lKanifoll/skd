@@ -1,9 +1,7 @@
 import genUuid from 'uuid/v1'
 
 class Marker {
-  constructor(data) {
-    if (typeof data !== 'object') { data = {} }
-
+  constructor(data = {}) {
     this.uuid_ = data.uuid || genUuid()
     this.x_ = data.x || 0
     this.y_ = data.y || 0
