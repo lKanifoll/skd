@@ -6258,7 +6258,10 @@
             "de9998eb.d67148",
             "a11c747e.31d668",
             "9054739e.9cca9",
-            "f9c5e6e8.b96738"
+            "f9c5e6e8.b96738",
+            "1f876a1b.c2f086",
+            "6e91999f.c742b8",
+            "dfbb096a.5252a8"
         ],
         "x": 1855,
         "y": 980,
@@ -6412,7 +6415,7 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Оповещение о взломе двери",
-        "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -6656,6 +6659,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.sensor = '+'\npoint.ctx.wait_hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.delay = msg.payload.access_point.close_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1630,
         "y": 280,
         "wires": [
@@ -6696,6 +6702,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.date_now = Date.now()\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2470,
         "y": 280,
         "wires": [
@@ -6736,6 +6745,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx.hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2900,
         "y": 240,
         "wires": [
@@ -6764,6 +6776,9 @@
         "func": "const point = msg.payload.access_point\nif (point.reader) {\n    msg.payload.readers = [point.reader]\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2930,
         "y": 280,
         "wires": [
@@ -6856,6 +6871,9 @@
         "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2350,
         "y": 260,
         "wires": [
@@ -7508,6 +7526,9 @@
         "func": "const ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\n\nconst messages = []\nctx.access_responses.forEach(response => {\n    messages.push({ payload: {\n        access_execution: {\n            type: 'EXECUTED',\n            access_point_uuid: msg.payload.access_point.uuid,\n            timestamp: Date.now(),\n        },\n        access_response: response\n    }})\n})\nctx.access_responses.length = 0\n\nflow.set('ap_ctx:' + msg.payload.access_point.uuid, ctx)\n\nif (messages.length) {\n    return [messages]\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1940,
         "y": 320,
         "wires": [
@@ -12338,7 +12359,7 @@
         "repair": false,
         "outputs": 1,
         "x": 510,
-        "y": 1400,
+        "y": 1420,
         "wires": [
             [
                 "5556a88b.079858",
@@ -12423,7 +12444,7 @@
         "repair": false,
         "outputs": 1,
         "x": 550,
-        "y": 1660,
+        "y": 1760,
         "wires": [
             [
                 "5187a82.efd8a58",
@@ -12440,7 +12461,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1115,
-        "y": 1700,
+        "y": 1800,
         "wires": []
     },
     {
@@ -12455,7 +12476,7 @@
         "finalize": "",
         "libs": [],
         "x": 910,
-        "y": 1700,
+        "y": 1800,
         "wires": [
             [
                 "cebb7b8e.f69a28"
@@ -12985,7 +13006,7 @@
             "a61dabb6.5d1ce8"
         ],
         "x": 755,
-        "y": 1640,
+        "y": 1740,
         "wires": []
     },
     {
@@ -13058,7 +13079,7 @@
         "repair": false,
         "outputs": 1,
         "x": 760,
-        "y": 1520,
+        "y": 1580,
         "wires": [
             [
                 "d7d05c10.0e1d7"
@@ -13081,7 +13102,7 @@
         "repair": false,
         "outputs": 1,
         "x": 770,
-        "y": 1400,
+        "y": 1420,
         "wires": [
             [
                 "9bd1342d.e62e68"
@@ -13104,7 +13125,8 @@
         "wires": [
             [
                 "53817a0a.7bf544",
-                "684757d2.431428"
+                "684757d2.431428",
+                "3bdcc5fa.f97a9a"
             ]
         ]
     },
@@ -13112,7 +13134,7 @@
         "id": "53817a0a.7bf544",
         "type": "link out",
         "z": "cd5095ee.7f39d8",
-        "name": "",
+        "name": "Изменить состояние",
         "links": [
             "bbe88b6f.2933e8"
         ],
@@ -13413,15 +13435,15 @@
         "repair": false,
         "outputs": 2,
         "x": 960,
-        "y": 1520,
+        "y": 1580,
         "wires": [
             [
-                "24429b55.03b914",
-                "ed32c0fb.43a82"
+                "ed32c0fb.43a82",
+                "786ee3ac.9dd49c"
             ],
             [
                 "95fe2399.ebdc1",
-                "5fb9ecd0.7874c4"
+                "d602d32d.bd43e"
             ]
         ],
         "outputLabels": [
@@ -13441,11 +13463,12 @@
         "finalize": "",
         "libs": [],
         "x": 1170,
-        "y": 1560,
+        "y": 1620,
         "wires": [
             [
                 "6726bb8c.02e674",
-                "74d90aed.025a24"
+                "74d90aed.025a24",
+                "fcd62579.560308"
             ]
         ]
     },
@@ -13458,7 +13481,7 @@
             "bbe88b6f.2933e8"
         ],
         "x": 1275,
-        "y": 1540,
+        "y": 1600,
         "wires": []
     },
     {
@@ -13888,7 +13911,7 @@
         "finalize": "",
         "libs": [],
         "x": 1480,
-        "y": 1220,
+        "y": 1180,
         "wires": [
             [
                 "de9998eb.d67148"
@@ -13907,17 +13930,29 @@
                 "t": "eq",
                 "v": "IDLE",
                 "vt": "str"
+            },
+            {
+                "t": "neq",
+                "v": "IDLE",
+                "vt": "str"
             }
         ],
-        "checkall": "true",
+        "checkall": "false",
         "repair": false,
-        "outputs": 1,
-        "x": 1270,
-        "y": 1220,
+        "outputs": 2,
+        "x": 1260,
+        "y": 1200,
         "wires": [
             [
                 "6cf3aae2.e37634"
+            ],
+            [
+                "1906c65f.2d345a"
             ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
         ]
     },
     {
@@ -13929,7 +13964,7 @@
             "e889d154.085c1"
         ],
         "x": 1615,
-        "y": 1220,
+        "y": 1180,
         "wires": []
     },
     {
@@ -13944,35 +13979,10 @@
         "finalize": "",
         "libs": [],
         "x": 1460,
-        "y": 1500,
+        "y": 1520,
         "wires": [
             [
                 "a11c747e.31d668"
-            ]
-        ]
-    },
-    {
-        "id": "24429b55.03b914",
-        "type": "switch",
-        "z": "cd5095ee.7f39d8",
-        "name": "Состояние ожидания",
-        "property": "payload.access_point.ctx.state",
-        "propertyType": "msg",
-        "rules": [
-            {
-                "t": "eq",
-                "v": "IDLE",
-                "vt": "str"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 1,
-        "x": 1250,
-        "y": 1500,
-        "wires": [
-            [
-                "bbb7d9aa.f1f128"
             ]
         ]
     },
@@ -13985,7 +13995,7 @@
             "e889d154.085c1"
         ],
         "x": 1595,
-        "y": 1500,
+        "y": 1520,
         "wires": []
     },
     {
@@ -14253,7 +14263,7 @@
         "repair": false,
         "outputs": 2,
         "x": 980,
-        "y": 1400,
+        "y": 1420,
         "wires": [
             [
                 "b598d50a.ff0188"
@@ -14279,7 +14289,7 @@
         "finalize": "",
         "libs": [],
         "x": 1180,
-        "y": 1380,
+        "y": 1400,
         "wires": [
             [
                 "8b688e25.c16a6"
@@ -14298,7 +14308,7 @@
         "finalize": "",
         "libs": [],
         "x": 1190,
-        "y": 1420,
+        "y": 1440,
         "wires": [
             [
                 "8b688e25.c16a6"
@@ -14317,7 +14327,7 @@
         "finalize": "",
         "libs": [],
         "x": 1420,
-        "y": 1400,
+        "y": 1420,
         "wires": [
             [
                 "78468b7.da95774"
@@ -14333,7 +14343,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 1555,
-        "y": 1400,
+        "y": 1420,
         "wires": []
     },
     {
@@ -15075,7 +15085,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1390,
-        "y": 1560,
+        "y": 1620,
         "wires": [
             [
                 "13999b31.031405"
@@ -15094,7 +15104,7 @@
         "finalize": "",
         "libs": [],
         "x": 1680,
-        "y": 1560,
+        "y": 1620,
         "wires": [
             [
                 "570f4061.48b4f"
@@ -15110,7 +15120,7 @@
             "1a5ffd18.0e5323"
         ],
         "x": 1895,
-        "y": 1560,
+        "y": 1620,
         "wires": []
     },
     {
@@ -15229,7 +15239,7 @@
         "links": [
             "86cf100a.27552"
         ],
-        "x": 1095,
+        "x": 1075,
         "y": 1220,
         "wires": []
     },
@@ -15414,7 +15424,7 @@
             "29ae28ad.914618"
         ],
         "x": 1095,
-        "y": 1480,
+        "y": 1520,
         "wires": []
     },
     {
@@ -16086,7 +16096,7 @@
         "randomUnits": "seconds",
         "drop": false,
         "x": 300,
-        "y": 1660,
+        "y": 1760,
         "wires": [
             [
                 "27ce2146.3b38be"
@@ -16105,7 +16115,7 @@
         "finalize": "",
         "libs": [],
         "x": 110,
-        "y": 1660,
+        "y": 1760,
         "wires": [
             [
                 "6b329b20.812644"
@@ -16116,15 +16126,15 @@
         "id": "649b777f.b0af68",
         "type": "function",
         "z": "cd5095ee.7f39d8",
-        "name": "Сброс взлома",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_a) {\n    delete point.ctx.door_break_a\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}",
+        "name": "Сброс взлома или удержания",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1180,
-        "y": 1320,
+        "x": 1230,
+        "y": 1340,
         "wires": [
             [
                 "9054739e.9cca9"
@@ -16139,28 +16149,9 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 1315,
-        "y": 1320,
+        "x": 1415,
+        "y": 1340,
         "wires": []
-    },
-    {
-        "id": "5fb9ecd0.7874c4",
-        "type": "function",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс взлома",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_b) {\n    delete point.ctx.door_break_b\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1180,
-        "y": 1600,
-        "wires": [
-            [
-                "f9c5e6e8.b96738"
-            ]
-        ]
     },
     {
         "id": "f9c5e6e8.b96738",
@@ -16170,8 +16161,304 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 1315,
-        "y": 1600,
+        "x": 1415,
+        "y": 1680,
         "wires": []
+    },
+    {
+        "id": "1906c65f.2d345a",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Установить таймер на удержание",
+        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn [[{ reset: true }, msg]]",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1540,
+        "y": 1220,
+        "wires": [
+            [
+                "33684362.c975ac"
+            ]
+        ]
+    },
+    {
+        "id": "33684362.c975ac",
+        "type": "delay",
+        "z": "cd5095ee.7f39d8",
+        "name": "таймер удержания",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1910,
+        "y": 1220,
+        "wires": [
+            [
+                "9781a23f.2ae0b"
+            ]
+        ]
+    },
+    {
+        "id": "9781a23f.2ae0b",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Удержание",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2090,
+        "y": 1220,
+        "wires": [
+            [
+                "1f876a1b.c2f086"
+            ]
+        ]
+    },
+    {
+        "id": "1f876a1b.c2f086",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение об удержании двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 2195,
+        "y": 1220,
+        "wires": []
+    },
+    {
+        "id": "e0e37ee3.58fe5",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера удержания",
+        "links": [
+            "3bdcc5fa.f97a9a"
+        ],
+        "x": 1695,
+        "y": 1160,
+        "wires": [
+            [
+                "13dc708c.67bfdf"
+            ]
+        ]
+    },
+    {
+        "id": "13dc708c.67bfdf",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера",
+        "func": "msg.reset = true\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1820,
+        "y": 1160,
+        "wires": [
+            [
+                "33684362.c975ac"
+            ]
+        ]
+    },
+    {
+        "id": "3bdcc5fa.f97a9a",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера удержания",
+        "links": [
+            "e0e37ee3.58fe5"
+        ],
+        "x": 1275,
+        "y": 1300,
+        "wires": []
+    },
+    {
+        "id": "88cc9fba.c8669",
+        "type": "delay",
+        "z": "cd5095ee.7f39d8",
+        "name": "таймер удержания",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 1870,
+        "y": 1560,
+        "wires": [
+            [
+                "1fa122d0.d7e0fd"
+            ]
+        ]
+    },
+    {
+        "id": "1fa122d0.d7e0fd",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Удержание",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2050,
+        "y": 1560,
+        "wires": [
+            [
+                "dfbb096a.5252a8"
+            ]
+        ]
+    },
+    {
+        "id": "dfbb096a.5252a8",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение об удержании двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 2155,
+        "y": 1560,
+        "wires": []
+    },
+    {
+        "id": "9eb5cabd.c04c78",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера удержания",
+        "links": [
+            "fcd62579.560308"
+        ],
+        "x": 1695,
+        "y": 1500,
+        "wires": [
+            [
+                "5b2e4034.e6184"
+            ]
+        ]
+    },
+    {
+        "id": "5b2e4034.e6184",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс таймера",
+        "func": "msg.reset = true\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1820,
+        "y": 1500,
+        "wires": [
+            [
+                "88cc9fba.c8669"
+            ]
+        ]
+    },
+    {
+        "id": "786ee3ac.9dd49c",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Состояние ожидания",
+        "property": "payload.access_point.ctx.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "IDLE",
+                "vt": "str"
+            },
+            {
+                "t": "neq",
+                "v": "IDLE",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 1240,
+        "y": 1540,
+        "wires": [
+            [
+                "bbb7d9aa.f1f128"
+            ],
+            [
+                "1c969559.7cb13b"
+            ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
+        ]
+    },
+    {
+        "id": "1c969559.7cb13b",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Установить таймер на удержание",
+        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn [[{ reset: true }, msg]]",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1520,
+        "y": 1560,
+        "wires": [
+            [
+                "88cc9fba.c8669"
+            ]
+        ]
+    },
+    {
+        "id": "fcd62579.560308",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "9eb5cabd.c04c78"
+        ],
+        "x": 1275,
+        "y": 1640,
+        "wires": []
+    },
+    {
+        "id": "d602d32d.bd43e",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс взлома или удержания",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1230,
+        "y": 1680,
+        "wires": [
+            [
+                "f9c5e6e8.b96738"
+            ]
+        ]
     }
 ]
