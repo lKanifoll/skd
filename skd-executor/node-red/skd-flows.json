@@ -287,7 +287,7 @@
                 "cbc147ad.6727b8",
                 "c3535278.782fb",
                 "c511561b.ea9a48",
-                "43f8abdd.238454"
+                "ba736354.8d458"
             ]
         ]
     },
@@ -730,15 +730,18 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nif (!point.lock) { return }\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.after_hold = point.ctx.hold\npoint.ctx.hold = false\npoint.ctx.sensor = '-'\ndelete point.ctx.close_ts\npoint.ctx.state = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.after_hold = point.ctx.hold\nmsg.payload.after_door_break = point.ctx.door_break\npoint.ctx.hold = false\npoint.ctx.door_break = false\npoint.ctx.sensor = '-'\ndelete point.ctx.close_ts\npoint.ctx.state = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (point.lock) {\n    commands.push({\n        req_id,\n        device_addr: point.lock.device_addr,\n        subdev_addr: point.lock.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false,\n        }\n    })   \n}\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1680,
         "y": 400,
         "wires": [
             [
                 "c72e1b9e.201e68",
-                "deb8f6b3.dfdcc8"
+                "59dbccb8.5f7914"
             ]
         ]
     },
@@ -825,6 +828,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1470,
         "y": 520,
         "wires": [
@@ -5577,6 +5583,9 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.sens_state = { A: '-', B: '-' }\npoint.ctx.state = 'CLOSING'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.up_lock) { msg.payload.commands = []; return msg }\n\nconst req_id = event.access_response ? event.access_response.req_id : undefined\nconst commands = []\n\ncommands.push({\n    req_id,\n    device_addr: point.up_lock.device_addr,\n    subdev_addr: point.up_lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 3050,
         "y": 740,
         "wires": [
@@ -6462,7 +6471,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "x": 1790,
+        "x": 1470,
         "y": 40,
         "wires": [
             [
@@ -6481,7 +6490,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2030,
+        "x": 1710,
         "y": 40,
         "wires": [
             [
@@ -6622,7 +6631,7 @@
                 "t": "false"
             }
         ],
-        "checkall": "true",
+        "checkall": "false",
         "repair": false,
         "outputs": 2,
         "x": 1450,
@@ -6858,7 +6867,7 @@
                 "t": "else"
             }
         ],
-        "checkall": "true",
+        "checkall": "false",
         "repair": false,
         "outputs": 2,
         "x": 2030,
@@ -6877,7 +6886,7 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение о взломе двери",
-        "func": "msg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -7116,30 +7125,6 @@
         "wires": []
     },
     {
-        "id": "deb8f6b3.dfdcc8",
-        "type": "switch",
-        "z": "b7034795.c820f8",
-        "name": "Дверь удерживалась?",
-        "property": "payload.after_hold",
-        "propertyType": "msg",
-        "rules": [
-            {
-                "t": "true"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 1,
-        "x": 1910,
-        "y": 460,
-        "wires": [
-            [
-                "8eed5133.99e43",
-                "584221d9.089f6"
-            ]
-        ]
-    },
-    {
         "id": "8eed5133.99e43",
         "type": "link out",
         "z": "b7034795.c820f8",
@@ -7147,7 +7132,7 @@
         "links": [
             "d5d0fec3.7c2d2"
         ],
-        "x": 2075,
+        "x": 2255,
         "y": 520,
         "wires": []
     },
@@ -7225,10 +7210,13 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение",
-        "func": "msg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${msg.payload.access_point.name}\" закрыта`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
+        "func": "msg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${msg.payload.access_point.name}\" закрыта`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: msg.payload.after_hold ? 5001 : 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 2160,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2320,
         "y": 460,
         "wires": [
             [
@@ -7244,7 +7232,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2275,
+        "x": 2455,
         "y": 460,
         "wires": []
     },
@@ -8074,7 +8062,7 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2195,
+        "x": 1875,
         "y": 40,
         "wires": []
     },
@@ -12155,7 +12143,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Инициализировать контекст",
-        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return }\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (!point.ctx) {\n    point.ctx = {\n        state: 'IDLE'\n    }\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return }\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (!point.ctx) {\n    point.ctx = {\n        state: 'IDLE',\n        session_id: 0\n    }\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -12429,8 +12417,7 @@
         "y": 1260,
         "wires": [
             [
-                "61e1a353.8f7d5c",
-                "1825288.6fa76d8"
+                "2f6efcd4.52e5a4"
             ],
             [
                 "e41c14aa.220268",
@@ -12485,7 +12472,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сбросить состояние точки прохода",
-        "func": "msg.control = 'reset'\nglobal.set(`ap_ctx:${msg.payload.access_point.uuid}`, { state: 'IDLE' })\n\nreturn msg",
+        "func": "msg.control = 'reset'\nglobal.set(`ap_ctx:${msg.payload.access_point.uuid}`, {\n    state: 'IDLE',\n    session_id: 0\n})\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13130,7 +13117,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Закрыто А",
-        "func": "const point = msg.payload.access_point\n\nif (point.ctx.from === 'a' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'a_closed_with_no_entry'\n} else {\n    msg.topic = 'a_closed'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_a = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nif (point.ctx.from === 'a' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'a_closed_with_no_entry'\n} else {\n    msg.topic = 'a_closed'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13141,8 +13128,7 @@
         "wires": [
             [
                 "53817a0a.7bf544",
-                "684757d2.431428",
-                "3bdcc5fa.f97a9a"
+                "684757d2.431428"
             ]
         ]
     },
@@ -13454,8 +13440,7 @@
         "y": 1580,
         "wires": [
             [
-                "ed32c0fb.43a82",
-                "786ee3ac.9dd49c"
+                "335595c3.29d07a"
             ],
             [
                 "95fe2399.ebdc1",
@@ -13472,7 +13457,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Закрыто В",
-        "func": "const point = msg.payload.access_point\n\nif (point.ctx.from === 'b' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'b_closed_with_no_entry'\n} else {\n    msg.topic = 'b_closed'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_b = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nif (point.ctx.from === 'b' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'b_closed_with_no_entry'\n} else {\n    msg.topic = 'b_closed'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13483,8 +13468,7 @@
         "wires": [
             [
                 "6726bb8c.02e674",
-                "74d90aed.025a24",
-                "fcd62579.560308"
+                "74d90aed.025a24"
             ]
         ]
     },
@@ -13841,7 +13825,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сбросить контекст",
-        "func": "global.set(`ap_ctx:${msg.payload.access_point.uuid}`, {\n    state: 'IDLE'\n})\n\nreturn msg",
+        "func": "global.set(`ap_ctx:${msg.payload.access_point.uuid}`, {\n    state: 'IDLE',\n    session_id: 0\n})\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13889,7 +13873,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Регистрация прохода",
-        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user && point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        event_to_delete: point.ctx.event_to_delete\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete msg.payload.data\n    \n    return msg\n}",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user && point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        event_to_delete: point.ctx.event_to_delete\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete msg.payload.data\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13926,7 +13910,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1480,
+        "x": 1680,
         "y": 1180,
         "wires": [
             [
@@ -13956,7 +13940,7 @@
         "checkall": "false",
         "repair": false,
         "outputs": 2,
-        "x": 1260,
+        "x": 1460,
         "y": 1200,
         "wires": [
             [
@@ -13979,7 +13963,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 1615,
+        "x": 1815,
         "y": 1180,
         "wires": []
     },
@@ -13994,7 +13978,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1460,
+        "x": 1640,
         "y": 1520,
         "wires": [
             [
@@ -14010,7 +13994,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 1595,
+        "x": 1775,
         "y": 1520,
         "wires": []
     },
@@ -14407,7 +14391,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Регистрация несовершённого прохода",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    delete point.ctx.user\n    return msg\n}",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    delete point.ctx.user\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15113,7 +15097,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Регистрация несовершённого прохода",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete point.ctx.user\n    return msg\n}",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete point.ctx.user\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15167,7 +15151,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Регистрация несовершённого прохода",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15198,7 +15182,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Установить задержку",
-        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = point.close_timeout*1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15213,58 +15197,11 @@
         ]
     },
     {
-        "id": "338d39fd.9f1b66",
-        "type": "function",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера",
-        "func": "msg.reset = true\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1220,
-        "y": 80,
-        "wires": [
-            [
-                "ac73a3e3.dd0a1"
-            ]
-        ]
-    },
-    {
-        "id": "86cf100a.27552",
-        "type": "link in",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс ожидания прохода с А",
-        "links": [
-            "1825288.6fa76d8"
-        ],
-        "x": 1095,
-        "y": 80,
-        "wires": [
-            [
-                "338d39fd.9f1b66"
-            ]
-        ]
-    },
-    {
-        "id": "1825288.6fa76d8",
-        "type": "link out",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс ожидания прохода с А",
-        "links": [
-            "86cf100a.27552"
-        ],
-        "x": 1075,
-        "y": 1220,
-        "wires": []
-    },
-    {
         "id": "72c531f4.b3c4",
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Не прошёл с А",
-        "func": "msg.topic = 'not_entered_from_a'\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_open_a) {\n    return\n}\n\nmsg.topic = 'not_entered_from_a'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15319,7 +15256,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Регистрация несовершённого прохода",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15350,7 +15287,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Установить задержку",
-        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = point.close_timeout*1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15365,46 +15302,11 @@
         ]
     },
     {
-        "id": "9d04958e.5d65c8",
-        "type": "function",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера",
-        "func": "msg.reset = true\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1270,
-        "y": 340,
-        "wires": [
-            [
-                "5ccaae31.10897"
-            ]
-        ]
-    },
-    {
-        "id": "29ae28ad.914618",
-        "type": "link in",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс ожидания прохода с А",
-        "links": [
-            "ed32c0fb.43a82"
-        ],
-        "x": 1145,
-        "y": 340,
-        "wires": [
-            [
-                "9d04958e.5d65c8"
-            ]
-        ]
-    },
-    {
         "id": "c23372ed.70f7b",
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Не прошёл с B",
-        "func": "msg.topic = 'not_entered_from_b'\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_open_b) {\n    return\n}\n\nmsg.topic = 'not_entered_from_b'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15429,18 +15331,6 @@
         ],
         "x": 1815,
         "y": 420,
-        "wires": []
-    },
-    {
-        "id": "ed32c0fb.43a82",
-        "type": "link out",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс ожидания прохода с B",
-        "links": [
-            "29ae28ad.914618"
-        ],
-        "x": 1095,
-        "y": 1520,
         "wires": []
     },
     {
@@ -16143,7 +16033,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сброс взлома или удержания",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_a = false\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -16186,13 +16076,13 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Установить таймер на удержание",
-        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn [[{ reset: true }, msg]]",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = msg.payload.access_point.close_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1540,
+        "x": 1740,
         "y": 1220,
         "wires": [
             [
@@ -16215,7 +16105,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "x": 1910,
+        "x": 2010,
         "y": 1220,
         "wires": [
             [
@@ -16228,13 +16118,13 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Удержание",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_a) {\n    return\n}\n\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2090,
+        "x": 2210,
         "y": 1220,
         "wires": [
             [
@@ -16250,55 +16140,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2195,
+        "x": 2315,
         "y": 1220,
-        "wires": []
-    },
-    {
-        "id": "e0e37ee3.58fe5",
-        "type": "link in",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера удержания",
-        "links": [
-            "3bdcc5fa.f97a9a"
-        ],
-        "x": 1695,
-        "y": 1160,
-        "wires": [
-            [
-                "13dc708c.67bfdf"
-            ]
-        ]
-    },
-    {
-        "id": "13dc708c.67bfdf",
-        "type": "function",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера",
-        "func": "msg.reset = true\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1820,
-        "y": 1160,
-        "wires": [
-            [
-                "33684362.c975ac"
-            ]
-        ]
-    },
-    {
-        "id": "3bdcc5fa.f97a9a",
-        "type": "link out",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера удержания",
-        "links": [
-            "e0e37ee3.58fe5"
-        ],
-        "x": 1275,
-        "y": 1300,
         "wires": []
     },
     {
@@ -16316,7 +16159,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "x": 1870,
+        "x": 1970,
         "y": 1560,
         "wires": [
             [
@@ -16329,13 +16172,13 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Удержание",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_b) {\n    return\n}\n\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2050,
+        "x": 2170,
         "y": 1560,
         "wires": [
             [
@@ -16351,44 +16194,9 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2155,
+        "x": 2275,
         "y": 1560,
         "wires": []
-    },
-    {
-        "id": "9eb5cabd.c04c78",
-        "type": "link in",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера удержания",
-        "links": [
-            "fcd62579.560308"
-        ],
-        "x": 1695,
-        "y": 1500,
-        "wires": [
-            [
-                "5b2e4034.e6184"
-            ]
-        ]
-    },
-    {
-        "id": "5b2e4034.e6184",
-        "type": "function",
-        "z": "cd5095ee.7f39d8",
-        "name": "Сброс таймера",
-        "func": "msg.reset = true\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1820,
-        "y": 1500,
-        "wires": [
-            [
-                "88cc9fba.c8669"
-            ]
-        ]
     },
     {
         "id": "786ee3ac.9dd49c",
@@ -16412,7 +16220,7 @@
         "checkall": "false",
         "repair": false,
         "outputs": 2,
-        "x": 1240,
+        "x": 1420,
         "y": 1540,
         "wires": [
             [
@@ -16432,13 +16240,13 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Установить таймер на удержание",
-        "func": "msg.delay = msg.payload.access_point.close_timeout*1000\nreturn [[{ reset: true }, msg]]",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = msg.payload.access_point.close_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1520,
+        "x": 1700,
         "y": 1560,
         "wires": [
             [
@@ -16447,23 +16255,11 @@
         ]
     },
     {
-        "id": "fcd62579.560308",
-        "type": "link out",
-        "z": "cd5095ee.7f39d8",
-        "name": "",
-        "links": [
-            "9eb5cabd.c04c78"
-        ],
-        "x": 1275,
-        "y": 1640,
-        "wires": []
-    },
-    {
         "id": "d602d32d.bd43e",
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сброс взлома или удержания",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_b = false\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -16478,21 +16274,64 @@
         ]
     },
     {
-        "id": "43f8abdd.238454",
+        "id": "59dbccb8.5f7914",
+        "type": "switch",
+        "z": "b7034795.c820f8",
+        "name": "Дверь удерживалась или взламывалась?",
+        "property": "payload.after_hold or payload.after_door_break",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 2010,
+        "y": 460,
+        "wires": [
+            [
+                "8eed5133.99e43",
+                "584221d9.089f6"
+            ]
+        ]
+    },
+    {
+        "id": "2f6efcd4.52e5a4",
         "type": "function",
-        "z": "f11618ac.d851d8",
-        "name": "Сброс прошлого таймера",
-        "func": "\nreturn [[{ reset: true }, msg]]",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс ожидания открытия",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_a = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1540,
-        "y": 40,
+        "x": 1220,
+        "y": 1200,
         "wires": [
             [
-                "ba736354.8d458"
+                "61e1a353.8f7d5c"
+            ]
+        ]
+    },
+    {
+        "id": "335595c3.29d07a",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Сброс ожидания открытия",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_b = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1180,
+        "y": 1540,
+        "wires": [
+            [
+                "786ee3ac.9dd49c"
             ]
         ]
     }
