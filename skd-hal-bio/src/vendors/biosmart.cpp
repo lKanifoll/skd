@@ -366,7 +366,8 @@ void Terminal::BackgroundProcess()
                     progress += 50;
                   }
                 }
-                return static_cast<size_t>(progress + 0.5);
+                auto out = static_cast<size_t>(progress + 0.5);
+                return out < 99 ? out : 99;
               };
 
               initTerminalStatus.Progress = 0;
@@ -509,7 +510,10 @@ void Terminal::BackgroundProcess()
 
                   if (!init)
                   {
-                    hdev.Init();
+                    if (0 == hdev.Init())
+                    {
+                      InitTimeSleep();
+                    }
                     init = true;
                   }
 
@@ -542,7 +546,10 @@ void Terminal::BackgroundProcess()
 
               if (!init)
               {
-                hdev.Init();
+                if (0 == hdev.Init())
+                {
+                  InitTimeSleep();
+                }
               }
 
               makeUserList.join();
