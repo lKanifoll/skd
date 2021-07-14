@@ -12,9 +12,9 @@
 //-------------------------------------------------------------------------------------------------
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
-#include "runtime/license.h"
-#include "runtime/locale.hpp"
-#include "runtime/task_config.h"
+#include "common/license.h"
+#include "common/locale.hpp"
+#include "common/task_config.h"
 #include "vendors.h"
 #include "wiegand.h"
 
@@ -391,7 +391,7 @@ public:
           continue;
 
         const std::string subdev = "/input/" + std::to_string(i);
-        const auto lineControlEnable =
+        const auto lineControlEnabled =
             InputLinesConfiguration.CheckLineControlMode(MakeDeviceAddressString(packet.Header().ADDR) + subdev);
 
         if (0 == DATA[i])
@@ -406,15 +406,15 @@ public:
         }
         else if (2 == DATA[i])
         {
-          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnable ? "ERROR" : "OK",
-                          lineControlEnable ? "Short Circuit"_locale : "");
-          SendInputEvent(subdev, true, lineControlEnable ? "SHORT CIRCUIT" : "");
+          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnabled ? "ERROR" : "OK",
+                          lineControlEnabled ? "Short Circuit"_locale : "");
+          SendInputEvent(subdev, true, lineControlEnabled ? "SHORT CIRCUIT" : "");
         }
         else if (3 == DATA[i])
         {
-          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnable ? "ERROR" : "OK",
-                          lineControlEnable ? "Line Break"_locale : "");
-          SendInputEvent(subdev, false, lineControlEnable ? "LINE BREAK" : "");
+          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnabled ? "ERROR" : "OK",
+                          lineControlEnabled ? "Line Break"_locale : "");
+          SendInputEvent(subdev, false, lineControlEnabled ? "LINE BREAK" : "");
         }
         else
         {
