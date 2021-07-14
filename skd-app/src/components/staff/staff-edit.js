@@ -11,7 +11,7 @@ import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
-import PhotoPicker from '../photo-picker'
+// import PhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
@@ -25,6 +25,7 @@ import CustomDialog from '../common/custom-dialog'
 import CheckListInput from '../common/controls/checklist-input'
 import PieTimer from '../common/pie-timer'
 import ProgressBar from '../progress-bar'
+import componentPhotoPicker from '../testPage/photo-picker-2'
 
 export default class Employee {
   constructor() {
@@ -226,7 +227,7 @@ export default class Employee {
     const picker = document.getElementById('photo_picker_container')
     m.mount(picker, null)
     m.mount(picker, {
-      view: () => m(PhotoPicker, {
+      view: () => m(componentPhotoPicker, {
         photo: image,
         image_uuid: this.employee_.uuid,
         on_photo_cb: photo => {

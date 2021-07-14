@@ -29,6 +29,7 @@ import SkdView from './views/skd'
 import HomePageView from './views/home-page'
 import ShareVpnView from './views/share-vpn'
 import ReportsView from './views/reports'
+import viewTestPage from './views/test_page'
 
 m.route(document.body, '/', {
   '/': HomePageView,
@@ -43,6 +44,7 @@ m.route(document.body, '/', {
   '/access_points': AccessPointsView,
   '/journal': JournalView,
   '/security_post': SecurityView,
+  '/test_page': viewTestPage,
   '/schedules': SchedulesView,
   '/schedules/create': SchedulesCreateView,
   '/schedules/:uuid': ScheduleView,
