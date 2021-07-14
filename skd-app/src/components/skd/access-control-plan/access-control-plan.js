@@ -6,6 +6,7 @@ import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
 import SelectInput from '../../common/controls/select-input'
 import Marker from './marker'
+import Prompt from '../../common/prompt'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -102,8 +103,15 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         this.img_ = reader.result
-        this.setCanvasMap()
+        this.setCanvasMap(reader.result)
         m.redraw()
+      }
+
+      reader.onerror = (err) => {
+        notification.addError({
+          header: `Ошибка ${err.status} загрузки изображения`,
+          body: `${err.message}`
+        })
       }
 
       reader.readAsDataURL(files[0])
@@ -265,19 +273,6 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
-  createPrompt() {
-    const text = (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
-      || (this.setZonesMode_ && 'Выделите охранную зону кликами')
-
-    return m(
-      '.alert.alert-info.position-absolute.d-flex.justify-content-center.w-75',
-      {
-        style: { bottom: '5vh' }
-      },
-      m('.h5.mb-0', text)
-    )
-  }
-
   componentView() {
     const img = this.img_
 
@@ -292,7 +287,11 @@ class AccessControlPlan extends BasicComponent {
               this.createMap(),
               img && this.createCards()
             ]),
-            (this.setMarkerMode_ || this.setZonesMode_) && this.createPrompt()
+            (this.setMarkerMode_ || this.setZonesMode_)
+              && m(Prompt, {
+                text: (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
+                  || (this.setZonesMode_ && 'Выделите охранную зону кликами')
+              })
           ]),
           this.createMenu()
         ])
