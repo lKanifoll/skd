@@ -41,6 +41,7 @@ class AccessControlPlan extends BasicComponent {
     this.mMarkers_ = new Map()
     this.scaleCoeff_ = 1
     this.setMarkerMode_ = false
+    this.setZonesMode_ = false
 
     this.handleResize_ = () => { this.onResize() }
   }
@@ -192,10 +193,9 @@ class AccessControlPlan extends BasicComponent {
     const scaleCoeff = this.scaleCoeff_
 
     return Array.from(mMarkers).map(([, marker]) => m(
-      '.card.border-success.px-2',
+      '.card.border-success.position-absolute.px-2',
       {
         style: {
-          position: 'absolute',
           left: `${marker.x * scaleCoeff}px`,
           top: `${marker.y * scaleCoeff - 42}px`
         }
@@ -265,6 +265,19 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
+  createPrompt() {
+    const text = (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
+      || (this.setZonesMode_ && 'Выделите охранную зону кликами')
+
+    return m(
+      '.alert.alert-info.position-absolute.d-flex.justify-content-center.w-75',
+      {
+        style: { bottom: '5vh' }
+      },
+      m('.h5.mb-0', text)
+    )
+  }
+
   componentView() {
     const img = this.img_
 
@@ -273,12 +286,13 @@ class AccessControlPlan extends BasicComponent {
         this.createHeader(),
 
         m('.d-flex.justify-content-between', [
-          m('.d-flex.align-items-center.justify-content-center.flex-grow-1', [
+          m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
             !img && this.createUploader(),
             m('.position-relative.w-100.h-100', { style: img ? '' : 'display: none;' }, [
               this.createMap(),
               img && this.createCards()
             ]),
+            (this.setMarkerMode_ || this.setZonesMode_) && this.createPrompt()
           ]),
           this.createMenu()
         ])
