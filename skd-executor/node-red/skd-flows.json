@@ -765,6 +765,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1730,
         "y": 160,
         "wires": [
@@ -10487,7 +10490,7 @@
                 "t": "else"
             }
         ],
-        "checkall": "true",
+        "checkall": "false",
         "repair": false,
         "outputs": 2,
         "x": 2340,
@@ -10518,7 +10521,7 @@
                 "t": "else"
             }
         ],
-        "checkall": "true",
+        "checkall": "false",
         "repair": false,
         "outputs": 2,
         "x": 2340,
@@ -12446,7 +12449,7 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 550,
+        "x": 530,
         "y": 1760,
         "wires": [
             [
@@ -13587,7 +13590,7 @@
         "repair": false,
         "outputs": 1,
         "x": 470,
-        "y": 920,
+        "y": 940,
         "wires": [
             [
                 "cfb82faa.6cada",
@@ -16001,11 +16004,11 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "x": 300,
-        "y": 1760,
+        "x": 160,
+        "y": 1700,
         "wires": [
             [
-                "27ce2146.3b38be"
+                "100402d6.10f78d"
             ]
         ]
     },
@@ -16014,14 +16017,14 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сброс состояния",
-        "func": "if (msg.payload.type !== 'ACCESS POINT STATE CHANGED') {\n    return [[{ reset: true }, { ...msg, type: 'ACCESS POINT STATE CHANGED' }]]    \n} else {\n    return { reset: true }\n}\n",
+        "func": "if (msg.payload.type === 'ACCESS POINT STATE CHANGED') {\n    return\n}\n\nreturn { ...msg, type: 'ACCESS POINT STATE CHANGED' }\n",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
         "x": 110,
-        "y": 1760,
+        "y": 1640,
         "wires": [
             [
                 "6b329b20.812644"
@@ -16332,6 +16335,25 @@
         "wires": [
             [
                 "786ee3ac.9dd49c"
+            ]
+        ]
+    },
+    {
+        "id": "100402d6.10f78d",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Проверить, что сессия зависла",
+        "func": "const point = msg.payload.access_point\nconst sessionId = point.ctx.session_id\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 220,
+        "y": 1760,
+        "wires": [
+            [
+                "27ce2146.3b38be"
             ]
         ]
     }
