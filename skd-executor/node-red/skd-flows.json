@@ -1744,7 +1744,8 @@
             "39cd6c04.01ba44",
             "6425ea85.1bc854",
             "c7cd0030.2f9c5",
-            "4da6adfc.156a84"
+            "4da6adfc.156a84",
+            "48fecb9c.530f04"
         ],
         "x": 3395,
         "y": 180,
@@ -13253,7 +13254,9 @@
             "f0c981df.039f8",
             "9dbb4cfd.0d336",
             "83b3233.3e5bce",
-            "1cb0d480.a5ab4c"
+            "1cb0d480.a5ab4c",
+            "10209612.1d3aaa",
+            "e3a2e052.be326"
         ],
         "x": 3535,
         "y": 800,
@@ -13829,16 +13832,14 @@
         "z": "cd5095ee.7f39d8",
         "name": "Сбросить контекст",
         "func": "global.set(`ap_ctx:${msg.payload.access_point.uuid}`, {\n    state: 'IDLE',\n    session_id: 0\n})\n\nreturn msg",
-        "outputs": 1,
+        "outputs": 0,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
         "x": 690,
         "y": 2320,
-        "wires": [
-            []
-        ]
+        "wires": []
     },
     {
         "id": "c9a94cec.16ac8",
@@ -14462,7 +14463,9 @@
         "name": "Исполнение состояния точки c реле подтверждения",
         "links": [
             "a791c141.8093",
-            "d7e7a6f4.92d7e8"
+            "d7e7a6f4.92d7e8",
+            "10209612.1d3aaa",
+            "e3a2e052.be326"
         ],
         "x": 3535,
         "y": 760,
@@ -14729,7 +14732,7 @@
         "finalize": "",
         "libs": [],
         "x": 4530,
-        "y": 380,
+        "y": 360,
         "wires": []
     },
     {
@@ -15726,7 +15729,7 @@
         "repair": false,
         "outputs": 2,
         "x": 4230,
-        "y": 1660,
+        "y": 1640,
         "wires": [
             [
                 "9cc51589.3aa5a8"
@@ -16354,6 +16357,120 @@
         "wires": [
             [
                 "27ce2146.3b38be"
+            ]
+        ]
+    },
+    {
+        "id": "14b07eb5.9f93d1",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Активировать реле занятости",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4210,
+        "y": 1840,
+        "wires": [
+            [
+                "48fecb9c.530f04"
+            ]
+        ]
+    },
+    {
+        "id": "de42110b.78abd",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Режим ожидания?",
+        "property": "payload.status",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "IDLE",
+                "vt": "str"
+            },
+            {
+                "t": "neq",
+                "v": "IDLE",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 3930,
+        "y": 1820,
+        "wires": [
+            [
+                "41f19cd2.e7d654"
+            ],
+            [
+                "14b07eb5.9f93d1"
+            ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
+        ]
+    },
+    {
+        "id": "e3a2e052.be326",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Исполнение состояния точки без реле подтверждения",
+        "links": [
+            "62239435.94420c",
+            "1c73c51a.41c76b"
+        ],
+        "x": 3795,
+        "y": 1820,
+        "wires": [
+            [
+                "de42110b.78abd"
+            ]
+        ]
+    },
+    {
+        "id": "48fecb9c.530f04",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Отправить команды",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 4435,
+        "y": 1820,
+        "wires": []
+    },
+    {
+        "id": "af69ec51.c28b6",
+        "type": "comment",
+        "z": "cd5095ee.7f39d8",
+        "name": "Управление индикацией занятости",
+        "info": "",
+        "x": 3920,
+        "y": 1760,
+        "wires": []
+    },
+    {
+        "id": "41f19cd2.e7d654",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Деактивировать реле занятости",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4220,
+        "y": 1800,
+        "wires": [
+            [
+                "48fecb9c.530f04"
             ]
         ]
     }
