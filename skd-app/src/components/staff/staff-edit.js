@@ -11,7 +11,7 @@ import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
-// import PhotoPicker from '../photo-picker'
+import componentPhotoPicker from '../photo-picker-2'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
@@ -25,7 +25,6 @@ import CustomDialog from '../common/custom-dialog'
 import CheckListInput from '../common/controls/checklist-input'
 import PieTimer from '../common/pie-timer'
 import ProgressBar from '../progress-bar'
-import componentPhotoPicker from '../testPage/photo-picker-2'
 
 export default class Employee {
   constructor() {
@@ -236,6 +235,7 @@ export default class Employee {
         },
         on_clear_cb: () => {
           this.photo_ = null
+          image.delete()
           document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
         }
       }),

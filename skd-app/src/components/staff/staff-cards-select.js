@@ -129,22 +129,26 @@ export default class StaffCardsSelect {
     return m('', [
       // Access ponint listener controls
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
-        this.listen_
-          ? m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off'))
-          : m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),
-        m('select.custom-select', {
-          value: this.point_ ? this.point_.uuid : '',
-          oninput: m.withAttr('value', value => {
-            if (!value) { this.point_ = null; return }
-            this.point_ = this.points_.find(point => point.uuid === value)
-          })
-        }, [
-          m('option', { value: '', selected: this.point_ === null }, 'Ожидать все точки прохода'),
-          this.points_.map(point => m('option', {
-            value: point.uuid,
-            selected: this.point_ && this.point_.uuid === point.uuid,
-            key: point.uuid
-          }, point.name))
+        m('.form-row', [
+          m('.col-auto', this.listen_
+            ? m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off'))
+            : m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),),
+          m('.col', [
+            m('select.custom-select', {
+              value: this.point_ ? this.point_.uuid : '',
+              oninput: m.withAttr('value', value => {
+                if (!value) { this.point_ = null; return }
+                this.point_ = this.points_.find(point => point.uuid === value)
+              })
+            }, [
+              m('option', { value: '', selected: this.point_ === null }, 'Ожидать все точки прохода'),
+              this.points_.map(point => m('option', {
+                value: point.uuid,
+                selected: this.point_ && this.point_.uuid === point.uuid,
+                key: point.uuid
+              }, point.name))
+            ])
+          ])
         ])
       ]),
 

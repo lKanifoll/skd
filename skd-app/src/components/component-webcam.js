@@ -1,6 +1,6 @@
 import m from 'mithril'
 import Webcam from 'webcamjs'
-import ImageModel from '../../models/image'
+import ImageModel from '../models/image'
 
 export default class WebcamComponent {
   constructor(vnode) {
@@ -32,8 +32,8 @@ export default class WebcamComponent {
       this.divWidth_ = 320
       this.divHeight_ = 240
     } else {
-      this.divWidth_ = 240
-      this.divHeight_ = 320
+      this.divWidth_ = 321
+      this.divHeight_ = 428
     }
   }
 
@@ -62,6 +62,8 @@ export default class WebcamComponent {
     Webcam.set({
       width: this.divWidth_,
       height: this.divHeight_,
+      crop_width: 320,
+      crop_height: 240,
       constraints: {
         deviceId: this.deviceId_
       }
@@ -88,6 +90,8 @@ export default class WebcamComponent {
     Webcam.set({
       width: this.divWidth_,
       height: this.divHeight_,
+      crop_width: 320,
+      crop_height: 240,
       constraints: {
         deviceId: this.deviceId_
       }
@@ -101,14 +105,14 @@ export default class WebcamComponent {
         m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
           type: 'button',
           onclick: () => { this.stopCamera() }
-        }, m('i.far.fa-window-close'))),
+        }, m('i.fas.fa-power-off'))),
         m('.col-6', m('button.btn.btn-block.btn-outline-secondary', {
           type: 'button',
           onclick: () => { this.toggleCamera() }
         }, m('i.fas.fa-retweet'))),
       ]),
-      m('.form-row.order-2', m('.col-12.my-2', m('#my_camera'))),
-      m('.form-row.order-3', m('.col-12', m('button.btn.btn-block.btn-outline-success', {
+      m('.form-row.order-2', m('.col-12.my-2', m('#my_camera.mx-auto'))),
+      m('.form-row.order-3', m('.col-12', m('button.btn.btn-lg.btn-block.btn-outline-success', {
         type: 'button',
         onclick: () => {
           this.snapshot()

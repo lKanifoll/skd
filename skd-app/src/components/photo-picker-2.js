@@ -1,6 +1,6 @@
 import m from 'mithril'
-import WebcamComponent from './webcam-container'
-import NoPhotoImage from '../../../images/no-photo.jpg'
+import WebcamComponent from './component-webcam'
+import NoPhotoImage from '../../images/no-photo.jpg'
 
 export default class componentPhotoPicker {
   constructor(vnode) {
@@ -15,12 +15,6 @@ export default class componentPhotoPicker {
     this.fallBackPhoto_ = vnode.attrs.photo || null
   }
 
-  oninit() {
-  }
-
-  oncreate() {
-  }
-
   onupdate() {
     if (this.updatePhoto_) {
       this.onPhoto_(this.photo_)
@@ -32,13 +26,18 @@ export default class componentPhotoPicker {
     this.cameraStatus_ = false
   }
 
-  takePhoto() {
-    this.onPhoto_(this.photo_)
+  onClearPhoto() {
+    this.photo_ = null
+    this.onClear_()
   }
 
   blockPhoto() {
     return [
-      m('.form-row', m('.col-12', m('button.btn.btn-block.btn-outline-secondary', { disabled: true }, 'clear photo'))),
+      m('.form-row', m('.col-12', m('button.btn.btn-block', {
+        class: (!this.photo_ || !this.photo_.image_data) ? 'btn-outline-secondary' : 'btn-outline-danger',
+        disabled: (!this.photo_ || !this.photo_.image_data),
+        onclick: () => this.onClearPhoto()
+      }, m('i.fas.fa-trash-alt')))),
       m('.form-row', m('.col-12.my-2', m('#photo.mx-auto', m('img', { src: (this.photo_ && this.photo_.image_data) ? this.photo_.image_data : NoPhotoImage })))),
       m('.form-row', m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
         onclick: () => { this.cameraStatus_ = true }

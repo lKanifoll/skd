@@ -102,7 +102,7 @@ const roleMenu = {
         { path: 'import', name: 'Импорт', component: StaffImport },
         {
           path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor
-        },
+        }
       ]
     },
     {
@@ -159,7 +159,6 @@ const roleMenu = {
       ]
     },
     controller_settings,
-    { path: 'test_page', name: 'Test page' },
   ],
   manager: [
     {
