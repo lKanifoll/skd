@@ -11,7 +11,7 @@ import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
-import componentPhotoPicker from '../photo-picker-2'
+import ComponentPhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
@@ -235,7 +235,7 @@ export default class Employee {
     const picker = document.getElementById('photo_picker_container')
     m.mount(picker, null)
     m.mount(picker, {
-      view: () => m(componentPhotoPicker, {
+      view: () => m(ComponentPhotoPicker, {
         photo: image,
         image_uuid: this.employee_.uuid,
         on_photo_cb: photo => {
