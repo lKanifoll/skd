@@ -1,140 +1,57 @@
 import m from 'mithril'
-import { v1 as genUuid } from 'uuid'
+import WebcamComponent from './component-webcam'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
+import PhotoCanvas from './canvas-photo'
 
-const WIDTH = 320
-const HEIGHT = 240
-
-function drawImageProp(ctx, image) {
-  ctx.fillStyle = '#FFFFFF'
-  ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  if (image.width <= WIDTH && image.height <= HEIGHT) { ctx.drawImage(image, 0, 0, WIDTH, HEIGHT); return }
-
-  let x = 0
-  let y = 0
-  let width = WIDTH
-  let height = HEIGHT
-  if (image.width / WIDTH >= image.height / HEIGHT) {
-    height = (image.height * WIDTH) / image.width
-    y = (HEIGHT - height) / 2
-  } else {
-    width = (image.width * HEIGHT) / image.height
-    x = (WIDTH - width) / 2
-  }
-
-  ctx.drawImage(image, 0, 0, image.width, image.height, x, y, width, height)
-}
-
-export default class PhotoPicker {
+export default class ComponentPhotoPicker {
   constructor(vnode) {
+    this.cameraStatus_ = false
+
     this.photo_ = vnode.attrs.photo || null
+    this.updatePhoto_ = false
     this.uuid = vnode.attrs.image_uuid
     this.onPhoto_ = vnode.attrs.on_photo_cb || (() => {})
     this.onClear_ = vnode.attrs.on_clear_cb || (() => {})
 
     this.fallBackPhoto_ = vnode.attrs.photo || null
-
-    this.tracks_ = []
-    this.removed_ = false
   }
 
-  clearStatus() {
-    m.render(document.getElementById('photo_status_container'), null)
-  }
-
-  set error(message) {
-    const e = document.getElementById('photo_status_container')
-    m.render(e, null)
-    m.render(document.getElementById('photo_status_container'), m('.alert.alert-danger.alert-dismissable.fade.show', { role: 'alert' }, [
-      message,
-      m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
-    ]))
-  }
-
-  createWebcamView() {
-    return [
-      m('.d-flex.justify-content-center', [
-        m('video#webcam_view.mb-1.ml-1.mr-1', {
-          autoplay: true,
-          width: '320px',
-          height: '240px',
-          style: 'display: block'
-        }, 'Видео недоступно'),
-      ]),
-      m('#photo_btn.d-flex.justify-content-center.mb-2', [
-        m('button.btn.btn-outline-dark.btn-block', {
-          type: 'button',
-          onclick: () => { this.takePhoto(document.getElementById('webcam_view')) },
-          style: 'width: 320px'
-        }, m('i.fa.fa-camera'))
-      ])
-    ]
-  }
-
-  oncreate() {
-    if (this.photo_ !== null) {
-      this.showPhoto(this.photo_)
-    } else {
-      this.setupWebcam()
+  onupdate() {
+    if (this.updatePhoto_) {
+      this.onPhoto_(this.photo_)
+      this.updatePhoto_ = false
     }
-    this.removed_ = false
   }
 
   onremove() {
-    this.tracks_.forEach(track => track.stop())
-    this.tracks_ = []
-    this.removed_ = true
-  }
-
-  showPhoto(photo) {
-    const canvas = document.querySelector('canvas')
-    const ctx = canvas.getContext('2d')
-    const image = new Image()
-    image.onload = () => {
-      drawImageProp(ctx, image)
-      const img = document.getElementById('photo')
-      img.setAttribute('src', canvas.toDataURL('image/jpeg', 0.7))
-      img.removeAttribute('style')
-    }
-    image.src = photo.image_data
-
-    const container = document.getElementById('photo_container')
-    m.render(container, null)
-    document.getElementById('retake_btn').removeAttribute('style')
-  }
-
-  takePhoto(source) {
-    const canvas = document.querySelector('canvas')
-    const ctx = canvas.getContext('2d')
-    drawImageProp(ctx, source)
-    const photo = document.getElementById('photo')
-    photo.setAttribute('src', canvas.toDataURL('image/jpeg', 0.7))
-    photo.removeAttribute('style')
-
-    const container = document.getElementById('photo_container')
-    m.render(container, null)
-    document.getElementById('retake_btn').removeAttribute('style')
-
-    this.photo_ = new ImageModel({ uuid: this.uuid, image_data: canvas.toDataURL('image/jpeg', 0.7) })
-    this.fallBackPhoto_ = this.photo_
-    this.onPhoto_(this.photo_)
+    this.cameraStatus_ = false
   }
 
   onClearPhoto() {
     this.photo_ = null
-    document.getElementById('photo').removeAttribute('src')
-    document.getElementById('retake_btn').setAttribute('style', 'display: none')
-    document.getElementById('photo').setAttribute('style', 'display: none')
-    const container = document.getElementById('photo_container')
-    m.render(container, this.createWebcamView())
-    this.setupWebcam()
     this.onClear_()
+  }
+
+  takePhoto(img_source) {
+    m.mount(document.getElementById('canvasBlock'), {
+      view: () => m(PhotoCanvas, {
+        source: img_source,
+        on_return_cb: (imgBase64) => {
+          const photo = document.getElementById('photo')
+          photo.setAttribute('src', imgBase64)
+          photo.removeAttribute('style')
+          this.photo_ = new ImageModel({ uuid: this.uuid, image_data: imgBase64 })
+          this.fallBackPhoto_ = this.photo_
+          this.onPhoto_(this.photo_)
+        }
+      })
+    })
   }
 
   onLoadFromFile(files) {
     if (files.length) {
-      this.clearStatus()
+      // this.clearStatus()
       const reader = new FileReader()
       reader.onload = event => {
         const image = new Image()
@@ -150,51 +67,20 @@ export default class PhotoPicker {
     }
   }
 
-  setupWebcam() {
-    this.clearStatus()
-    navigator.mediaDevices.getUserMedia({ video: true })
-      .then(stream => {
-        const video = document.getElementById('webcam_view')
-        if (video) { video.srcObject = stream }
-        if (this.removed_) { stream.getTracks().forEach(track => track.stop()) } else { this.tracks_ = stream.getTracks().slice(0) }
-      })
-      .catch(() => {
-        this.error = 'Ошибка просмотра веб-камеры'
-
-        if (this.fallBackPhoto_ === null) {
-          const photo = document.getElementById('photo')
-          if (!photo) { return }
-          photo.setAttribute('src', NoPhotoImage)
-          photo.removeAttribute('style')
-
-          const container = document.getElementById('photo_container')
-          if (!container) { return }
-          m.render(container, null)
-          document.getElementById('retake_btn').removeAttribute('style')
-        } else {
-          this.showPhoto(this.fallBackPhoto_)
-          this.onPhoto_(this.fallBackPhoto_)
-        }
-      })
-  }
-
-  view() {
-    return m(`photo_picker.mb-4#${genUuid()}`, [
-      m('#photo_status_container'),
-      m('#photo_container', [
-        this.createWebcamView()
-      ]),
-      m('img#photo.mb-1'),
-      m('#retake_btn.mb-2', { style: 'display: none' }, [
-        m('button.btn.btn-outline-dark.btn-block.mx-auto', {
-          type: 'button',
-          onclick: () => { this.onClearPhoto() },
-          style: 'width: 320px'
-        }, m('i.fas.fa-redo'))
-      ]),
+  blockPhoto() {
+    return [
+      m('.form-row', m('.col-12', m('button.btn.btn-block', {
+        class: (!this.photo_ || !this.photo_.image_data) ? 'btn-outline-secondary' : 'btn-outline-danger',
+        disabled: (!this.photo_ || !this.photo_.image_data),
+        onclick: () => this.onClearPhoto()
+      }, m('i.fas.fa-trash-alt')))),
+      m('.form-row', m('.col-12.my-2', m('#photo.mx-auto', m('img', { src: (this.photo_ && this.photo_.image_data) ? this.photo_.image_data : NoPhotoImage })))),
+      m('.form-row', m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+        onclick: () => { this.cameraStatus_ = true }
+      }, m('i.fas.fa-camera')))),
 
       // Load photo from file
-      m('.custom-file.text-left', [
+      m('.custom-file.text-left.mt-2', [
         m('input#photo_from_file.custom-file-input', {
           type: 'file',
           accept: 'image/*',
@@ -202,7 +88,20 @@ export default class PhotoPicker {
         }),
         m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
       ]),
-      m('canvas', { width: 320, height: 240, style: 'display: none' }),
-    ])
+      m('#canvasBlock.d-none')
+    ]
+  }
+
+  view() {
+    return this.cameraStatus_
+      ? m(WebcamComponent, {
+        image_uuid: this.uuid,
+        on_stop_camera_cb: () => { this.cameraStatus_ = false },
+        on_snapshot_cb: photo_url => {
+          this.photo_ = photo_url
+          this.updatePhoto_ = true
+        },
+      })
+      : this.blockPhoto()
   }
 }

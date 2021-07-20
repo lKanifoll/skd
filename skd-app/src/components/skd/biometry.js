@@ -195,7 +195,7 @@ class Biometry extends BasicComponent {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
           this.privState_.subdevicesUpdateStatus = this.subdevicesUpdate_.status
-          this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          if (subdevicesUpdate.status === 'STARTED') { this.setSubdevicesUpdateProgress(subdevicesUpdate) }
           this.setSomeNotifications()
           res()
         })
@@ -362,12 +362,12 @@ class Biometry extends BasicComponent {
     switch (dialog.displayType) {
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных пользователей на биометрических считывателях',
-          showCancelBtn: dialog.progress !== 100,
+          header: 'Обновление баз данных сотрудников на биометрических считывателях',
+          showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',
-          confirmBtnText: dialog.progress === 100 ? 'Ок' : 'Обновить',
-          confirmCb: dialog.progress >= 100
+          confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
+          confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
               dialog.status = 'inProcess'
@@ -523,6 +523,7 @@ class Biometry extends BasicComponent {
         model,
         name: model.name,
         edit_form: !isNew,
+        disabled,
         controls: [
           ...this.getControls(disabled),
           this.getDoubleSelect(cardState, disabled)
@@ -538,6 +539,7 @@ class Biometry extends BasicComponent {
   }
 
   getControls(disabled) {
+    /** два поля закомменчены и для них установлены значения по умолчанию в соответствии с задачей SKD-1098 */
     return [
       {
         class: TextInput,
@@ -548,15 +550,15 @@ class Biometry extends BasicComponent {
           disabled: !!disabled
         }
       },
-      {
-        class: TextInput,
-        attrs: {
-          model_prop: 'serial',
-          name: 'Серийный номер',
-          required: true,
-          disabled: !!disabled
-        }
-      },
+      // {
+      //   class: TextInput,
+      //   attrs: {
+      //     model_prop: 'serial',
+      //     name: 'Серийный номер',
+      //     required: true,
+      //     disabled: !!disabled
+      //   }
+      // },
       {
         class: TextInput,
         attrs: {
@@ -581,20 +583,20 @@ class Biometry extends BasicComponent {
           disabled: !!disabled
         }
       },
-      {
-        class: SelectInput,
-        attrs: {
-          model_prop: 'identification_method',
-          name: 'Способ идентификации',
-          options: [
-            { name: 'Только биометрия', value: 'bio' },
-            { name: 'Пропуск и биометрия', value: 'card_and_bio' },
-            { name: 'Пропуск, ПИН-код и биометрия', value: 'card_and_pin_and_bio' },
-          ],
-          required: true,
-          disabled: !!disabled
-        }
-      }
+      // {
+      //   class: SelectInput,
+      //   attrs: {
+      //     model_prop: 'identification_method',
+      //     name: 'Способ идентификации',
+      //     options: [
+      //       { name: 'Только биометрия', value: 'bio' },
+      //       { name: 'Пропуск и биометрия', value: 'card_and_bio' },
+      //       { name: 'Пропуск, ПИН-код и биометрия', value: 'card_and_pin_and_bio' },
+      //     ],
+      //     required: true,
+      //     disabled: !!disabled
+      //   }
+      // }
     ]
   }
 

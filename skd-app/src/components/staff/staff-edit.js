@@ -11,7 +11,7 @@ import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
-import PhotoPicker from '../photo-picker'
+import ComponentPhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
@@ -226,7 +226,7 @@ export default class Employee {
     const picker = document.getElementById('photo_picker_container')
     m.mount(picker, null)
     m.mount(picker, {
-      view: () => m(PhotoPicker, {
+      view: () => m(ComponentPhotoPicker, {
         photo: image,
         image_uuid: this.employee_.uuid,
         on_photo_cb: photo => {
@@ -235,6 +235,7 @@ export default class Employee {
         },
         on_clear_cb: () => {
           this.photo_ = null
+          image.delete()
           document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
         }
       }),
@@ -433,7 +434,9 @@ export default class Employee {
     return new Promise((res, rej) => {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
-          this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          if (subdevicesUpdate.status === 'STARTED') {
+            this.setSubdevicesUpdateProgress(subdevicesUpdate)
+          }
           res()
         })
         .catch(err => { rej(err) })
@@ -598,13 +601,13 @@ export default class Employee {
 
         if (dialog.displayType === 'add') {
           dialog.status = 'error'
-          dialog.description = dialog.sseData.error
+          dialog.description = dialog.sseData?.error
             ? dialog.sseData.error
-            : 'Ой, что-то пошло не так =('
+            : 'Биометрия не считана'
         } else {
           notification.addError({
-            header: 'Ошибка считывания биометрии!',
-            body: `${dialog.sseData.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
+            header: 'Биометрия не считана',
+            body: `${dialog.sseData?.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
           })
         }
         break
@@ -989,7 +992,10 @@ export default class Employee {
         .then(() => this.setBiometryReadersInUse())
         .then(() => { this.updateEmployee() })
         .catch(err => {
-          throw err
+          notification.addError({
+            header: 'Ошибка при создании биометрии',
+            body: err.message
+          })
         })
     }
     const cancelCb = () => {
@@ -1085,12 +1091,12 @@ export default class Employee {
 
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных пользователей на биометрических считывателях',
-          showCancelBtn: dialog.progress !== 100,
+          header: 'Обновление баз данных сотрудников на биометрических считывателях',
+          showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess',
-          confirmBtnText: dialog.progress === 100 ? 'Ок' : 'Обновить',
-          confirmCb: dialog.progress >= 100
+          confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
+          confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
               dialog.status = 'inProcess'
@@ -1301,11 +1307,11 @@ export default class Employee {
       m('#staff_edit_status_container'),
       this.operationSuccess_ ? m('#operation_success') : null,
       m('.row', [
-        m('.col-auto.text-center', { style: 'min-width: 330px' }, [
+        m('.col-auto.col-lg-4.text-center', [
           // Photo
           m('.card.shadow.mb-4', [
             m('.card-header', m('h4#photo_caption', 'Фото сотрудника')),
-            m('.card-body', [
+            m('.card-body.px-2', [
               m('#photo_picker_container'),
             ]) // card-body
           ]), // card
