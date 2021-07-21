@@ -6,6 +6,11 @@ import Status from '../status'
 
 export default class ControllerDateTime {
   constructor() {
+    this.members_ = []
+    this.syncQueue_ = []
+    this.self_ = ''
+    this.loadingVpnMembers_ = false
+
     this.config_ = { timestamp: Date.now() }
     this.zones_ = []
     this.timer_ = null
@@ -13,9 +18,11 @@ export default class ControllerDateTime {
     this.timeStr_ = ''
     this.dateStr_ = ''
 
-    this.manual_ = true
+    this.manual_ = 1
+    this.modeTimeSet_ = 1
     this.dtStyle_ = ''
     this.ntpStyle_ = 'display: none'
+    this.controllerStyle_ = 'display: none'
 
     this.timeDiff_ = 0
     this.status_ = new Status()
@@ -29,6 +36,42 @@ export default class ControllerDateTime {
 
   onremove() {
     this.clearClock()
+  }
+
+  getVpnMembers() {
+    this.loadingVpnMembers_ = true
+    m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/members',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => {
+        this.members_ = res.vpn_members
+        this.members_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
+        console.log(this.members_)
+        this.self_ = res.self
+        this.loadingVpnMembers_ = false
+        this.setupSyncQueue()
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
+        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        this.loadingVpnMembers_ = false
+        m.redraw()
+      })
+  }
+
+  setupSyncQueue() {
+    this.members_.forEach(member => {
+      const idx = this.syncQueue_.findIndex(item => item.serial === member.serial)
+      if (idx !== -1) {
+        member.queue_index = idx
+      } else {
+        delete member.queue_index
+      }
+    })
   }
 
   makeValid() {
@@ -193,20 +236,30 @@ export default class ControllerDateTime {
             m('.col-sm-3.col-form-label', { for: 'setup_select' }, 'Установка'),
             m('.col-sm-9', [
               m('select.custom-select', {
-                value: this.manual_,
+                value: this.modeTimeSet_,
                 oninput: m.withAttr('value', value => {
-                  this.manual_ = value === 'true'
-                  if (this.manual_) {
+                  this.modeTimeSet_ = Number.parseInt(value, 10)
+                  if (this.modeTimeSet_ === 1) {
                     this.dtStyle_ = ''
                     this.ntpStyle_ = 'display: none'
+                    this.controllerStyle_ = 'display: none'
+                  } else if (this.modeTimeSet_ === 2) {
+                    this.getVpnMembers()
+                    this.dtStyle_ = 'display: none'
+                    this.ntpStyle_ = 'display: none'
+                    this.controllerStyle_ = ''
                   } else {
                     this.dtStyle_ = 'display: none'
                     this.ntpStyle_ = ''
+                    this.controllerStyle_ = 'display: none'
                   }
                 })
               }, [
-                m('option', { selected: this.manual_ === true, value: 'true' }, 'Задать дату/время вручную'),
-                m('option', { selected: this.manual_ === false, value: 'false' }, 'Задать NTP сервер')
+                // m('option', { selected: this.manual_ === true, value: 'true' }, 'Задать дату/время вручную'),
+                // m('option', { selected: this.manual_ === false, value: 'false' }, 'Задать NTP сервер'),
+                m('option', { selected: this.modeTimeSet_ === 1, value: 1 }, 'Задать дату/время вручную'),
+                m('option', { selected: this.modeTimeSet_ === 0, value: 0 }, 'Задать NTP сервер'),
+                m('option', { selected: this.modeTimeSet_ === 2, value: 2 }, 'Задать контроллер из кластера в качестве NTP сервера'),
               ])
             ])
           ]),
@@ -217,7 +270,7 @@ export default class ControllerDateTime {
             m('.col-sm-9', [
               m('input.form-control#time_input', {
                 type: 'text',
-                disabled: !this.manual_,
+                disabled: this.modeTimeSet_ !== 1,
                 value: this.timeStr_,
                 oninput: event => {
                   this.clearClock()
@@ -240,7 +293,7 @@ export default class ControllerDateTime {
             m('.col-sm-9', [
               m('input.form-control#date_input', {
                 type: 'text',
-                disabled: !this.manual_,
+                disabled: this.modeTimeSet_ !== 1,
                 value: this.dateStr_,
                 oninput: event => {
                   this.clearClock()
@@ -287,6 +340,27 @@ export default class ControllerDateTime {
                   event.target.classList.remove('is-invalid')
                 }
               })
+            ])
+          ]),
+
+          // Controller NTP server
+          m('.form-group.row', { style: this.controllerStyle_ }, [
+            m('.col-sm-3.col-form-label', { for: 'controller_ntp_server_select' }, 'Контроллеры в кластере'),
+            m('.col-sm-9', [
+              !this.loadingVpnMembers_
+                ? m('select.custom-select#controller_ntp_server_select', {
+                  value: this.config_.timezone,
+                  oninput: m.withAttr('value', value => {
+                    this.config_.timezone = value
+                  })
+                }, [
+                  this.members_.map(item => m('option', {
+                    // selected: this.config_.timezone === zone.name,
+                    disabled: !item.online,
+                    value: item.serial
+                  }, item.serial))
+                ])
+                : m('.spinner-border.spinner-border-lg')
             ])
           ])
         ]), // body

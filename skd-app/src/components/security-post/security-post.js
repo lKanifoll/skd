@@ -9,6 +9,7 @@ import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
+import NoPhotoImage from '../../../images/no-photo.jpg'
 
 const MAX_AUTO_UPDATE_EVENTS = 10
 
@@ -21,7 +22,7 @@ export default class SecurityPost extends BasicComponent {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
     }
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
-    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
+    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено'; this.status_.autoClear() }
 
     this.accessPointsList_ = []
     this.employees_events_ = []
@@ -183,16 +184,21 @@ export default class SecurityPost extends BasicComponent {
   crossEmployeeEvent(user_uuid) {
     const employee_event = {}
 
-    StaffModel.load(user_uuid)
-      .then(employee => {
-        this.last_employee_ = employee
-        employee_event.employee = employee
-        return ImageModel.load(this.last_employee_.uuid)
-      }).then(image => {
-        employee_event.image_data = image.image_data
-      }).catch(err => {
-        this.onError(err)
-      })
+    if (user_uuid) {
+      StaffModel.load(user_uuid)
+        .then(employee => {
+          this.last_employee_ = employee
+          employee_event.employee = employee
+        }).catch(err => {
+          this.onError(err)
+        })
+      ImageModel.load(this.last_employee_.uuid)
+        .then(image => {
+          employee_event.image_data = image.image_data
+        }).catch(() => {
+          employee_event.image_data = NoPhotoImage
+        })
+    }
 
     return employee_event
   }
@@ -328,7 +334,7 @@ export default class SecurityPost extends BasicComponent {
   }
 
   shortTitleTrend(side_from) {
-    let string_side_from = side_from
+    let string_side_from = `Из ${side_from}`
     let fontSize = 1
     if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
       string_side_from = this.pageSettings.fromA
@@ -343,7 +349,7 @@ export default class SecurityPost extends BasicComponent {
     }
 
     return [
-      m('.col', { style: `font-size: ${fontSize}rem` }, `Из ${string_side_from}`),
+      m('.col', { style: `font-size: ${fontSize}rem` }, string_side_from),
     ]
   }
 
@@ -379,7 +385,7 @@ export default class SecurityPost extends BasicComponent {
       ]),
       m('.card-body.trend-access', [
         m('.row.align-items-center', m('.col', [
-          m('.row.justify-content-center', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
+          m('.row', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
         ])),
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),

@@ -75,8 +75,21 @@ export default class Employee {
   }
 
   oninit() {
+    listener.subscribe('staff_biometry', this.handleNewBiometry_)
+    listener.subscribe('biometry_update', this.handleBiometryUpdate_)
+
     this.setBiometryReadersInUse()
       .then(() => this.setSubdevicesUpdate())
+      .then(() => {
+        const biometry = this.biometry_
+        const dialog = biometry.dialog
+
+        if (biometry.subdevicesUpdate.status === 'STARTED' && this.hasBiometry()) {
+          dialog.displayType = 'subdevicesUpdate'
+          this.setBiometrySubdevicesUpdateStatus()
+          m.redraw()
+        }
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
@@ -85,11 +98,7 @@ export default class Employee {
 
   oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
-
     jquery('[data-toggle="tooltip"]').tooltip()
-
-    listener.subscribe('staff_biometry', this.handleNewBiometry_)
-    listener.subscribe('biometry_update', this.handleBiometryUpdate_)
 
     // Load employee
     const uuid = m.route.param('uuid')
@@ -284,6 +293,10 @@ export default class Employee {
     return valid
   }
 
+  onSubmit() {
+    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
+  }
+
   onCreateEmployee() {
     this.status_.clear()
     if (!this.validate()) { return }
@@ -400,11 +413,18 @@ export default class Employee {
     // SSE
     const biometry = this.biometry_
     const dialog = biometry.dialog
+    const parsedData = JSON.parse(data)
 
-    if (dialog.progress < 100) {
-      const parsedData = JSON.parse(data)
+    biometry.subdevicesUpdate.status = parsedData.status
+    biometry.subdevicesUpdate.devices = parsedData.devices
 
-      this.setSubdevicesUpdateProgress(parsedData)
+    this.setSubdevicesUpdateProgress(parsedData)
+    if (dialog.progress === 0) { dialog.mErrors.clear() }
+
+    if (biometry.subdevicesUpdate.status === 'STARTED' && this.hasBiometry()) {
+      dialog.displayType = 'subdevicesUpdate'
+      this.setBiometrySubdevicesUpdateStatus()
+      m.redraw()
     }
   }
 
@@ -420,13 +440,13 @@ export default class Employee {
     })
   }
 
-  setBiometryReaderInUseStatus(readerName) {
+  setBiometryReaderInUseStatus(readerName, dialogStatus) {
     const biometry = this.biometry_
     const dialog = biometry.dialog
 
     dialog.showTimer = false
     dialog.showSpinner = true
-    dialog.status = 'inProcess'
+    dialog.status = dialogStatus || 'inProcess'
     dialog.description = `Считыватель ${readerName ? `${readerName} ` : ''}используется. Пожалуйста, подождите.`
   }
 
@@ -434,6 +454,10 @@ export default class Employee {
     return new Promise((res, rej) => {
       BiometryModel.getBiometryUpdateStatus()
         .then(subdevicesUpdate => {
+          const biometry = this.biometry_
+          biometry.subdevicesUpdate.status = subdevicesUpdate.status
+          biometry.subdevicesUpdate.devices = subdevicesUpdate.devices
+
           if (subdevicesUpdate.status === 'STARTED') {
             this.setSubdevicesUpdateProgress(subdevicesUpdate)
           }
@@ -457,14 +481,9 @@ export default class Employee {
     const biometry = this.biometry_
     const dialog = biometry.dialog
 
-    biometry.subdevicesUpdate.status = data.status
-    biometry.subdevicesUpdate.devices = data.devices
-
     if (data.devices.length) {
       let sumWithoutErr = 0
       let numWithoutErr = 0
-
-      if (data.status === 'STARTED') { dialog.status = 'inProcess' }
 
       data.devices.forEach(reader => {
         if (reader.error_status) {
@@ -481,7 +500,7 @@ export default class Employee {
       dialog.progress = numWithoutErr > 0 ? sumWithoutErr / numWithoutErr : 0
     }
 
-    if (dialog.progress >= 100) {
+    if (dialog.progress >= 100 && data.status === 'STOPPED') {
       if (dialog.displayType === 'subdevicesUpdate') {
         dialog.status = 'finished'
       } else if (dialog.mErrors.size) {
@@ -513,6 +532,10 @@ export default class Employee {
     dialog.description = ''
   }
 
+  hasBiometry() {
+    return !!this.employee_.biometry_models.length
+  }
+
   isReaderInUse(readerUuid) {
     const biometry = this.biometry_
     return biometry.readersInUse.some(reader => reader.biometry_uuid === readerUuid)
@@ -523,9 +546,15 @@ export default class Employee {
     return biometry.readersInUse.some(reader => reader.user_uuid === this.employee_.uuid)
   }
 
-  checkReaderInUseStatus() {
+  checkReadersStatus() {
     const biometry = this.biometry_
     const dialog = biometry.dialog
+
+    if (dialog.displayType === 'subdevicesUpdate' && biometry.readersInUse.length) {
+      const readerName = biometry.models.find(model => model.uuid === biometry.readersInUse[0].biometry_uuid).name
+      this.setBiometryReaderInUseStatus(readerName, 'opened')
+      return
+    }
 
     if (biometry.subdevicesUpdate.status === 'STARTED') {
       this.setBiometrySubdevicesUpdateStatus()
@@ -551,12 +580,15 @@ export default class Employee {
   setNewBiometryDialogStatus() {
     const biometry = this.biometry_
     const dialog = biometry.dialog
+
+    if (dialog.displayType !== 'add') { return }
+
     const readerName = biometry.options.find(opt => opt.value === biometry.sseData.biometry_uuid)?.name
     const isSseForCurrentEmployee = biometry.sseData.user_uuid === this.employee_.uuid
 
     if (!isSseForCurrentEmployee) {
       this.clearDialogStatus()
-      this.checkReaderInUseStatus()
+      this.checkReadersStatus()
       m.redraw()
       return
     }
@@ -694,10 +726,6 @@ export default class Employee {
     }
 
     return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
-  }
-
-  onSubmit() {
-    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
   }
 
   createEmployeeView() {
@@ -938,11 +966,8 @@ export default class Employee {
             this.setSubdevicesUpdate()
               .then(() => this.setBiometryReadersInUse())
               .then(() => {
-                if (biometry.readersInUse.length) {
-                  const readerName = biometry.models.find(model => model.uuid === biometry.readersInUse[0].biometry_uuid).name
-                  this.setBiometryReaderInUseStatus(readerName)
-                }
-                dialog.status = 'opened'
+                this.checkReadersStatus()
+                if (dialog.status === 'loading') { dialog.status = 'opened' }
                 m.redraw()
               })
           },
@@ -1004,7 +1029,7 @@ export default class Employee {
 
     switch (dialog.displayType) {
       case 'add':
-        this.checkReaderInUseStatus()
+        this.checkReadersStatus()
 
         return m(CustomDialog, {
           header: 'Считывание биометрических данных',
@@ -1093,14 +1118,21 @@ export default class Employee {
         return m(CustomDialog, {
           header: 'Обновление баз данных сотрудников на биометрических считывателях',
           showCancelBtn: dialog.status !== 'finished',
+          showCancelCross: !this.hasBiometry(),
           cancelBtnDisabled: dialog.status === 'inProcess',
-          confirmBtnDisabled: dialog.status === 'inProcess',
+          confirmBtnDisabled: dialog.status === 'inProcess' || !!biometry.readersInUse.length,
           confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
           confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
-              dialog.status = 'inProcess'
+              dialog.status = 'loading'
               BiometryModel.updateAllSubdevices()
+                .catch(err => {
+                  notification.addError({
+                    header: `Ошибка ${err.status} при попытке начать обновление`,
+                    body: err.message
+                  })
+                })
             },
           cancelCb,
           body: this.createSubdeviceUpdateDialogBody()
@@ -1170,12 +1202,12 @@ export default class Employee {
 
       case 'opened':
         return (biometry.subdevicesUpdate.status !== 'STARTED' && biometry.readersInUse.length)
-          ? m('.d-flex.align-items-center', [
+          ? m('.d-flex.align-items-center.mx-4', [
             m('.spinner-border.text-primary.mr-4'), m('.font-weight-bold', dialog.description)
           ])
           : m(
             '.mx-5',
-            'Запуск обновления может занять несколько минут, в это время все считыватели биометрии не будут работать, вы уверены что хотите продолжить?'
+            'Обновление может занять несколько минут, в это время все считыватели биометрии не будут работать. Вы уверены что хотите продолжить?'
           )
 
       case 'inProcess':
@@ -1215,6 +1247,7 @@ export default class Employee {
             m('.font-weight-bold', 'Обновление успешно завершено!')
           ]
         )
+
       default:
         return []
     }

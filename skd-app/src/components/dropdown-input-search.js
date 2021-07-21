@@ -65,29 +65,19 @@ export default class DropdownInputSearch {
   }
 
   oncreate() {
-    this.setOptionsList()
-    this.restartFilterValues()
-
-    if (this.optionsList_.length > 0) {
-      const maxItems = this.onWindowResize()
-      if (this.maxShowItems_ !== maxItems) {
-        this.maxShowItems_ = maxItems
-        if (this.optionsList_.length > this.maxShowItems_) {
-          this.maxHeightItems_ = this.maxShowItems_ * 32
-          this.scroll_ = true
-        } else {
-          this.scroll_ = false
-        }
-      }
-    }
+    this.updateDropdownView()
 
     jquery(`#${this.id_}`).on('shown.bs.dropdown', () => m.redraw())
     jquery(`#${this.id_}`).on('hidden.bs.dropdown', () => m.redraw())
     jquery(`#dropdown${this.id_} .dropdown-menu`).on('click', event => {
       event.stopPropagation()
     })
-    jquery(`#toggleDD${this.id_}`).dropdown('toggle')
-    jquery(`#inputToggleDD${this.id_}`).dropdown('toggle')
+    jquery(`#toggleDD${this.id_}`).dropdown('toggle').on('click', () => {
+      this.updateDropdownView()
+    })
+    jquery(`#inputToggleDD${this.id_}`).dropdown('toggle').on('click', () => {
+      this.updateDropdownView()
+    })
   }
 
   onupdate(vnode) {
@@ -115,6 +105,24 @@ export default class DropdownInputSearch {
 
     if (vnode.attrs.current_value !== this.selectedValues_) {
       this.selectedValues_ = vnode.attrs.current_value
+    }
+  }
+
+  updateDropdownView() {
+    this.setOptionsList()
+    this.restartFilterValues()
+
+    if (this.optionsList_.length > 0) {
+      const maxItems = this.onWindowResize()
+      if (this.maxShowItems_ !== maxItems) {
+        this.maxShowItems_ = maxItems
+        if (this.optionsList_.length > this.maxShowItems_) {
+          this.maxHeightItems_ = this.maxShowItems_ * 32
+          this.scroll_ = true
+        } else {
+          this.scroll_ = false
+        }
+      }
     }
   }
 
