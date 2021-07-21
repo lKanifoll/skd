@@ -23,9 +23,19 @@ LISTEN_PORT=$3
 cat << EOF > /tmp/docker_nginx.conf
 server {
     listen ${LISTEN_PORT};
-    server_name_in_redirect on;
+
+    proxy_buffering off;
+    proxy_cache off;
+
     location /api/v1/ {
         proxy_pass https://${SERVER}/api/v1/;
+    }
+    location /sse/ {
+        proxy_pass https://${SERVER}/sse/;
+
+        proxy_set_header Connection '';
+        proxy_http_version 1.1;
+        chunked_transfer_encoding off;
     }
     location / {
         proxy_pass https://${WEBAPP}/;
