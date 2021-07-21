@@ -47,7 +47,12 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(res => {
+        if (res.self) {
+          const dropInd = res.vpn_members.findIndex(item => item.serial === res.self)
+          if (dropInd >= 0) res.vpn_members.splice(dropInd, 1)
+        }
         this.members_ = res.vpn_members
+        this.members_.forEach(controller => { controller.ipv6 = this.controlSerialToIpv6(controller.serial) })
         this.members_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
         console.log(this.members_)
         this.self_ = res.self
@@ -72,6 +77,11 @@ export default class ControllerDateTime {
         delete member.queue_index
       }
     })
+  }
+
+  controlSerialToIpv6(value) {
+    const ipv6 = `0000000000000000000000000000${value.replace(/[^abcdef0-9]/g, '')}`.slice(-28)
+    return `fcfc${ipv6.replace(/([abcdef0-9]{4})/g, ':$1')}`
   }
 
   makeValid() {
@@ -343,7 +353,7 @@ export default class ControllerDateTime {
             ])
           ]),
 
-          // Controller NTP server
+          // Controller as NTP server
           m('.form-group.row', { style: this.controllerStyle_ }, [
             m('.col-sm-3.col-form-label', { for: 'controller_ntp_server_select' }, 'Контроллеры в кластере'),
             m('.col-sm-9', [
@@ -351,13 +361,14 @@ export default class ControllerDateTime {
                 ? m('select.custom-select#controller_ntp_server_select', {
                   value: this.config_.timezone,
                   oninput: m.withAttr('value', value => {
-                    this.config_.timezone = value
+                    this.config_.ntp_server = value
+                    console.log(this.config_.ntp_server)
                   })
                 }, [
                   this.members_.map(item => m('option', {
-                    // selected: this.config_.timezone === zone.name,
+                    selected: this.config_.ntp_server === item.ipv6,
                     disabled: !item.online,
-                    value: item.serial
+                    value: item.ipv6
                   }, item.serial))
                 ])
                 : m('.spinner-border.spinner-border-lg')
