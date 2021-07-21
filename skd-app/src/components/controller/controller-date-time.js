@@ -47,6 +47,10 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(res => {
+        // if (res.self) {
+        //   const dropInd = res.vpn_members.findIndex(item => item.serial === res.self)
+        //   if (dropInd >= 0) res.vpn_members.splice(dropInd, 1)
+        // }
         this.members_ = res.vpn_members
         this.members_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
         console.log(this.members_)
@@ -343,7 +347,7 @@ export default class ControllerDateTime {
             ])
           ]),
 
-          // Controller NTP server
+          // Controller as NTP server
           m('.form-group.row', { style: this.controllerStyle_ }, [
             m('.col-sm-3.col-form-label', { for: 'controller_ntp_server_select' }, 'Контроллеры в кластере'),
             m('.col-sm-9', [
@@ -351,7 +355,10 @@ export default class ControllerDateTime {
                 ? m('select.custom-select#controller_ntp_server_select', {
                   value: this.config_.timezone,
                   oninput: m.withAttr('value', value => {
-                    this.config_.timezone = value
+                    // this.config_.timezone = value
+                    let ipv6 = `00000000000000000000000000000000${value.replace(/[^abcdef0-9]/g, '')}`
+                    ipv6 = ipv6.slice(-32)
+                    console.log(ipv6.replace(/([abcdef0-9]{4})/g, ':$1').replace(':', '').replace(/^(0000)/, 'fcfc'))
                   })
                 }, [
                   this.members_.map(item => m('option', {
