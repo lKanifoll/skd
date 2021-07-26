@@ -691,10 +691,10 @@ public:
 protected:
   bool RetryReload()
   {
-    if (Init)
-      false;
+    if (!Init)
+      Init = TryReload();
 
-    Init = TryReload();
+    return Init;
   }
 
   bool TryReload()

@@ -11,7 +11,7 @@ import SelectByName from '../select-by-name'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import ImageModel from '../../models/image'
-import PhotoPicker from '../photo-picker'
+import ComponentPhotoPicker from '../photo-picker'
 import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
@@ -235,7 +235,7 @@ export default class Employee {
     const picker = document.getElementById('photo_picker_container')
     m.mount(picker, null)
     m.mount(picker, {
-      view: () => m(PhotoPicker, {
+      view: () => m(ComponentPhotoPicker, {
         photo: image,
         image_uuid: this.employee_.uuid,
         on_photo_cb: photo => {
@@ -244,6 +244,7 @@ export default class Employee {
         },
         on_clear_cb: () => {
           this.photo_ = null
+          image.delete()
           document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
         }
       }),
