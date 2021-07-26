@@ -9,6 +9,7 @@ import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
+import NoPhotoImage from '../../../images/no-photo.jpg'
 
 const MAX_AUTO_UPDATE_EVENTS = 10
 
@@ -188,11 +189,14 @@ export default class SecurityPost extends BasicComponent {
         .then(employee => {
           this.last_employee_ = employee
           employee_event.employee = employee
-          return ImageModel.load(this.last_employee_.uuid)
-        }).then(image => {
-          employee_event.image_data = image.image_data
         }).catch(err => {
           this.onError(err)
+        })
+      ImageModel.load(this.last_employee_.uuid)
+        .then(image => {
+          employee_event.image_data = image.image_data
+        }).catch(() => {
+          employee_event.image_data = NoPhotoImage
         })
     }
 

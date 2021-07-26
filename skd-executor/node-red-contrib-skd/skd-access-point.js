@@ -156,7 +156,7 @@ class AccessPointReader {
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
       case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay',
-                                    'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
+                                    'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'busy_indication_relay',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                     'side_b_remote_button']; break
@@ -174,7 +174,7 @@ class AccessPointReader {
     }
 
     // Set extended parameters
-    for (let param of EXT_PARAMS) {
+    for (const param of EXT_PARAMS) {
       if (!(param.name in point)) { point[param.name] = param.default; continue }
       switch (param.type) {
         case 'integer': point[param.name] = Number.parseInt(point[param.name], 10); break

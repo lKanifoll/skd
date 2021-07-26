@@ -4,6 +4,7 @@
     "version": "0.0.1",
     "private": true,
     "dependencies": {
+        "node-red-contrib-finite-statemachine": "^2.0.0",
         "node-red-contrib-skd": "file:../node-red-contrib-skd"
     }
 }

@@ -36,8 +36,10 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     super.onLockInupt(side, event)
     const value = event.target.value
     if (!value) { return }
+
     if (this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
     if (this.point_.access_confirmed_relay === value) { this.point_.access_confirmed_relay = '' }
+    if (this.point_.busy_indication_relay === value) { this.point_.busy_indication_relay = '' }
   }
 
   onConfirmRelayInput(value) {
@@ -46,6 +48,16 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
     if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
     if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' }
     if (this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
+    if (this.point_.busy_indication_relay === value) { this.point_.busy_indication_relay = '' }
+  }
+
+  onBusyRelayInput(value) {
+    if (!value) { return }
+
+    if (this.point_.side_b_lock === value) { this.point_.side_b_lock = '' }
+    if (this.point_.side_a_lock === value) { this.point_.side_a_lock = '' }
+    if (this.point_.side_b_card_box_lock === value) { this.point_.side_b_card_box_lock = '' }
+    if (this.point_.access_confirmed_relay === value) { this.point_.access_confirmed_relay = '' }
   }
 
   onOpenSensorInput(side, event) {
@@ -167,6 +179,15 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
         model_prop: 'access_confirmed_relay',
         options: [{ value: '', name: '' }, ...this.locks_.filter(lock => !this.controller_ || this.controller_ === lock.controller).map(lock => ({ value: lock.id, name: lock.description }))],
         onchange: (_model, value) => { this.onConfirmRelayInput(value) },
+        css_class: 'mb-1'
+      }),
+
+      m(SelectInput, {
+        name: 'Реле индикации занятости',
+        model: this.point_,
+        model_prop: 'busy_indication_relay',
+        options: [{ value: '', name: '' }, ...this.locks_.filter(lock => !this.controller_ || this.controller_ === lock.controller).map(lock => ({ value: lock.id, name: lock.description }))],
+        onchange: (_model, value) => { this.onBusyRelayInput(value) },
         css_class: 'mb-1'
       }),
 

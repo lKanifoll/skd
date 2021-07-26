@@ -477,7 +477,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (event.event_to_delete) {
       this.deleteEvent(event.event_to_delete)
-        .catch(err => { this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`) })
+        .catch(err => this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`))
     }
   }
 
@@ -493,7 +493,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
     delete event.from_card_box
 
     if (event.event_to_delete) {
-      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
+      this.deleteEvent(event.event_to_delete)
+        .catch(err => this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`))
     }
 
     this.recordEvent(event)
@@ -710,6 +711,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (!event.access_point_uuid || !event.timestamp) {
       this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
       return
+    }
+
+    if (event.event_to_delete) {
+      this.deleteEvent(event.event_to_delete).catch(err => this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`))
     }
 
     switch (event.type) {

@@ -540,6 +540,11 @@ protected:
     return "UTF-8";
   }
 
+  virtual void InitTimeSleep()
+  {
+    return;
+  }
+
   virtual bool isAccessDeniedEvent(const DSDK_LOG_RECORD& e)
   {
     return (e.user == 0 || e.user == -1) && e.event == 56;
@@ -710,6 +715,11 @@ public:
   virtual std::string DeviceTypeStr() override
   {
     return "BioSmart PV-WTC";
+  }
+
+  virtual void InitTimeSleep() override
+  {
+    std::this_thread::sleep_for(std::chrono::seconds(10));
   }
 
   virtual void InitSystemParameters(const HDevice& hdev) override
