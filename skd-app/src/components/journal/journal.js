@@ -574,7 +574,7 @@ export default class Journal {
       m('.navbar.bg-light.mb-4.align-middle', [
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           m('.row', [
-            m('.col-sm', [ // 1-st col
+            m('.col-lg-10.mb-3.mb-lg-0', [ // 1-st col
               m('.form-row.align-items-center', [ // 1-st row
                 m('.col-md-4.col-lg-3.col-xl-2.mb-2.mb-lg-0', [
                   // Auto update
