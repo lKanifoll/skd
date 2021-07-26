@@ -18,7 +18,6 @@ export default class ControllerDateTime {
     this.timeStr_ = ''
     this.dateStr_ = ''
 
-    this.manual_ = 1
     this.modeTimeSet_ = 1
     this.dtStyle_ = ''
     this.ntpStyle_ = 'display: none'
@@ -47,13 +46,13 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(res => {
-        // if (res.self) {
-        //   const dropInd = res.vpn_members.findIndex(item => item.serial === res.self)
-        //   if (dropInd >= 0) res.vpn_members.splice(dropInd, 1)
-        // }
+        if (res.self) {
+          const dropInd = res.vpn_members.findIndex(item => item.serial === res.self)
+          if (dropInd >= 0) res.vpn_members.splice(dropInd, 1)
+        }
         this.members_ = res.vpn_members
+        this.members_.forEach(controller => { controller.ipv6 = this.controlSerialToIpv6(controller.serial) })
         this.members_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
-        console.log(this.members_)
         this.self_ = res.self
         this.loadingVpnMembers_ = false
         this.setupSyncQueue()
@@ -78,6 +77,11 @@ export default class ControllerDateTime {
     })
   }
 
+  controlSerialToIpv6(value) {
+    const ipv6 = `0000000000000000000000000000${value.replace(/[^abcdef0-9]/g, '')}`.slice(-28)
+    return `fcfc${ipv6.replace(/([abcdef0-9]{4})/g, ':$1')}`
+  }
+
   makeValid() {
     document.getElementById('time_input').classList.remove('is-invalid')
     document.getElementById('date_input').classList.remove('is-invalid')
@@ -100,13 +104,32 @@ export default class ControllerDateTime {
         this.dateStr_ = dt.toFormat('dd.MM.yyyy')
         this.makeValid()
 
-        this.manual_ = !config.ntp
         if (config.ntp) {
-          this.dtStyle_ = 'display: none'
-          this.ntpStyle_ = ''
+          if (config.ntp_server.substring(0, 4) === 'fcfc') {
+            this.modeTimeSet_ = 2
+          } else {
+            this.modeTimeSet_ = 0
+          }
         } else {
-          this.dtStyle_ = ''
-          this.ntpStyle_ = 'display: none'
+          this.modeTimeSet_ = 1
+        }
+        switch (this.modeTimeSet_) {
+          case 1:
+            this.dtStyle_ = ''
+            this.ntpStyle_ = 'display: none'
+            this.controllerStyle_ = 'display: none'
+            break
+          case 2:
+            this.getVpnMembers()
+            this.dtStyle_ = 'display: none'
+            this.ntpStyle_ = 'display: none'
+            this.controllerStyle_ = ''
+            break
+          default:
+            this.dtStyle_ = 'display: none'
+            this.ntpStyle_ = ''
+            this.controllerStyle_ = 'display: none'
+            break
         }
 
         this.setupClock()
@@ -140,7 +163,7 @@ export default class ControllerDateTime {
   setConfig(dt) {
     const btnId = dt ? 'pc_btn' : 'set_btn'
 
-    if (this.manual_) {
+    if (this.modeTimeSet_ === 1) {
       if (!dt) {
         dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy', { zone: this.config_.timezone }).setZone()
       }
@@ -158,11 +181,12 @@ export default class ControllerDateTime {
 
       if (!ok) { return }
     } else if (!this.config_.ntp_server) {
+      // ?????? валидация значения NTP
       document.getElementById('ntp_server_input').classList.add('is-invalid')
       return
     }
 
-    this.config_.ntp = !this.manual_ && !dt
+    this.config_.ntp = !(this.modeTimeSet_ === 1) && !dt
     dt = dt || DateTime.local()
     this.config_.timestamp = dt.toMillis()
     this.status_.clear()
@@ -221,11 +245,10 @@ export default class ControllerDateTime {
         m('span.h1.flex-grow-1', 'Настройки даты и времени'),
         m('.d-flex.align-items-center', [
           m('button.btn.btn-outline-dark.float-right', {
-            onclick: () => { this.manual_ = true; this.loadConfig() }
+            onclick: () => { this.modeTimeSet_ = 1; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
         ]),
       ]),
-
       m('.dropdown-divider.pb-3'),
 
       m('#admin_date_time_status'),
@@ -259,8 +282,6 @@ export default class ControllerDateTime {
                   }
                 })
               }, [
-                // m('option', { selected: this.manual_ === true, value: 'true' }, 'Задать дату/время вручную'),
-                // m('option', { selected: this.manual_ === false, value: 'false' }, 'Задать NTP сервер'),
                 m('option', { selected: this.modeTimeSet_ === 1, value: 1 }, 'Задать дату/время вручную'),
                 m('option', { selected: this.modeTimeSet_ === 0, value: 0 }, 'Задать NTP сервер'),
                 m('option', { selected: this.modeTimeSet_ === 2, value: 2 }, 'Задать контроллер из кластера в качестве NTP сервера'),
@@ -353,18 +374,15 @@ export default class ControllerDateTime {
             m('.col-sm-9', [
               !this.loadingVpnMembers_
                 ? m('select.custom-select#controller_ntp_server_select', {
-                  value: this.config_.timezone,
+                  value: this.config_.ntp_server,
                   oninput: m.withAttr('value', value => {
-                    // this.config_.timezone = value
-                    let ipv6 = `00000000000000000000000000000000${value.replace(/[^abcdef0-9]/g, '')}`
-                    ipv6 = ipv6.slice(-32)
-                    console.log(ipv6.replace(/([abcdef0-9]{4})/g, ':$1').replace(':', '').replace(/^(0000)/, 'fcfc'))
+                    this.config_.ntp_server = value
                   })
                 }, [
                   this.members_.map(item => m('option', {
-                    // selected: this.config_.timezone === zone.name,
+                    selected: item.ipv6 === this.config_.ntp_server,
                     disabled: !item.online,
-                    value: item.serial
+                    value: item.ipv6,
                   }, item.serial))
                 ])
                 : m('.spinner-border.spinner-border-lg')
