@@ -275,22 +275,15 @@ export default class Journal {
       this.searchCursor_ = ''
 
       try {
-        const keys = Object.keys(this.eventsCtx_)
-        for (const key of keys) {
-          const ctx = this.eventsCtx_[key]
-          const res = await ctx.Model.find(ts)
-          ctx.events = res.events
-          this.mergeEvents()
+        const ctx = this.eventsCtx_[AccessEventModel.TYPE]
+        const res = await ctx.Model.find(ts)
+        ctx.events = res.events
+        this.mergeEvents()
 
-          this.searchCount_ = this.events_.length
+        this.searchCount_ = this.events_.length
 
-          Object.keys(this.eventsCtx_).forEach(item => {
-            listener.subscribe(item, this.eventsCtx_[item].on_event)
-          })
-          listener.subscribe('error', this.onListenerError_)
-          listener.subscribe('connect', this.onListenerConnect_)
-          this.autoEventsCount_ = this.events_.length
-        }
+        listener.subscribe([AccessEventModel.TYPE], ctx.on_event)
+        this.autoEventsCount_ = this.events_.length
       } catch (err) {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
         this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
@@ -298,14 +291,10 @@ export default class Journal {
       }
       m.redraw()
     } else {
-      listener.unsubscribe('error', this.onListenerError_)
-      listener.unsubscribe('connect', this.onListenerConnect_)
-      Object.keys(this.eventsCtx_).forEach(key => {
-        const ctx = this.eventsCtx_[key]
-        listener.unsubscribe(key, ctx.on_event)
-        ctx.Model.clearCache()
-        ctx.events = ctx.Model.getCached()
-      })
+      const ctx = this.eventsCtx_[AccessEventModel.TYPE]
+      listener.unsubscribe(AccessEventModel.TYPE, ctx.on_event)
+      ctx.Model.clearCache()
+      ctx.events = ctx.Model.getCached()
       this.buttonsDisabled_ = false
       this.status_.clear()
       this.events_ = this.eventsCtx_[this.eventsType_].events
@@ -585,7 +574,7 @@ export default class Journal {
       m('.navbar.bg-light.mb-4.align-middle', [
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           m('.row', [
-            m('.col-sm', [ // 1-st col
+            m('.col-lg-10.mb-3.mb-lg-0', [ // 1-st col
               m('.form-row.align-items-center', [ // 1-st row
                 m('.col-md-4.col-lg-3.col-xl-2.mb-2.mb-lg-0', [
                   // Auto update
