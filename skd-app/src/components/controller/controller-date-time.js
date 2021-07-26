@@ -18,7 +18,6 @@ export default class ControllerDateTime {
     this.timeStr_ = ''
     this.dateStr_ = ''
 
-    this.manual_ = 1
     this.modeTimeSet_ = 1
     this.dtStyle_ = ''
     this.ntpStyle_ = 'display: none'
@@ -54,7 +53,6 @@ export default class ControllerDateTime {
         this.members_ = res.vpn_members
         this.members_.forEach(controller => { controller.ipv6 = this.controlSerialToIpv6(controller.serial) })
         this.members_.sort((a, b) => (a.serial < b.serial ? -1 : 1))
-        console.log(this.members_)
         this.self_ = res.self
         this.loadingVpnMembers_ = false
         this.setupSyncQueue()
@@ -108,16 +106,13 @@ export default class ControllerDateTime {
 
         if (config.ntp) {
           if (config.ntp_server.substring(0, 4) === 'fcfc') {
-            console.log('modeTimeSet_ = 2')
             this.modeTimeSet_ = 2
           } else {
-            console.log('modeTimeSet_ = 0')
             this.modeTimeSet_ = 0
           }
         } else {
           this.modeTimeSet_ = 1
         }
-        // this.manual_ = !config.ntp
         switch (this.modeTimeSet_) {
           case 1:
             this.dtStyle_ = ''
@@ -168,7 +163,6 @@ export default class ControllerDateTime {
   setConfig(dt) {
     const btnId = dt ? 'pc_btn' : 'set_btn'
 
-    // if (this.manual_) {
     if (this.modeTimeSet_ === 1) {
       if (!dt) {
         dt = DateTime.fromFormat(`${this.timeStr_} ${this.dateStr_}`, 'HH:mm:ss dd.MM.yyyy', { zone: this.config_.timezone }).setZone()
@@ -193,7 +187,6 @@ export default class ControllerDateTime {
     }
 
     this.config_.ntp = !(this.modeTimeSet_ === 1) && !dt
-    // this.config_.ntp = !(this.manual_ === 1) && !dt
     dt = dt || DateTime.local()
     this.config_.timestamp = dt.toMillis()
     this.status_.clear()
@@ -252,12 +245,10 @@ export default class ControllerDateTime {
         m('span.h1.flex-grow-1', 'Настройки даты и времени'),
         m('.d-flex.align-items-center', [
           m('button.btn.btn-outline-dark.float-right', {
-            // onclick: () => { this.manual_ = true; this.loadConfig() }
             onclick: () => { this.modeTimeSet_ = 1; this.loadConfig() }
           }, m('i.fa.fa-sync-alt'))
         ]),
       ]),
-      this.config_.ntp_server ? m('', `${this.modeTimeSet_} --- ${this.config_.ntp_server}`) : null,
       m('.dropdown-divider.pb-3'),
 
       m('#admin_date_time_status'),
@@ -291,8 +282,6 @@ export default class ControllerDateTime {
                   }
                 })
               }, [
-                // m('option', { selected: this.manual_ === true, value: 'true' }, 'Задать дату/время вручную'),
-                // m('option', { selected: this.manual_ === false, value: 'false' }, 'Задать NTP сервер'),
                 m('option', { selected: this.modeTimeSet_ === 1, value: 1 }, 'Задать дату/время вручную'),
                 m('option', { selected: this.modeTimeSet_ === 0, value: 0 }, 'Задать NTP сервер'),
                 m('option', { selected: this.modeTimeSet_ === 2, value: 2 }, 'Задать контроллер из кластера в качестве NTP сервера'),
