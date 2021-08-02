@@ -20,6 +20,7 @@ client.on('response', (headers, _statusCode, _rinfo) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
     const address = (new URL(headers.LOCATION)).hostname
+    log.debug(`Got UPnP device description from ${address}`)
     try {
       // Skip duplicates
       if (searchResults.find(ctl => ctl.address === address) !== undefined) { return }
