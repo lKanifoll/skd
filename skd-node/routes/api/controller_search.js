@@ -12,16 +12,16 @@ let searching = false
 let searchResults = []
 let timer = null
 
-client.on('response', (headers, _statusCode, rinfo) => {
+client.on('response', (headers, _statusCode, _rinfo) => {
   if (!headers.LOCATION || !headers.USN) { return }
 
   if (headers.USN.indexOf('uuid:' + config.upnp_udn_prefix) !== 0) { return }
   request.get(headers.LOCATION, (err, request, body) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
+    const address = (new URL(headers.LOCATION)).hostname
     try {
       // Skip duplicates
-      const address = (new URL(headers.LOCATION)).hostname
       if (searchResults.find(ctl => ctl.address === address) !== undefined) { return }
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       // Skip ourselves
