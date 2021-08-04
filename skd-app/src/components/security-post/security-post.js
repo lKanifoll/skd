@@ -33,9 +33,9 @@ export default class SecurityPost extends BasicComponent {
     this.propSelectAccessPoint = {}
 
     this.last_uuid_ = null
-    this.last_employee_ = new StaffModel()
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
+    this.last_time_access_ = []
 
     this.showSetttings_ = false
     this.inputFromA_ = ''
@@ -51,7 +51,9 @@ export default class SecurityPost extends BasicComponent {
       fromB: '',
     }
 
-    this.last_event_access = null
+    this.start_post_ = false
+    this.observe_ = false
+    this.toggle_start_post_ = false
     this.phantomCard = null
     this.animationTimeout = null
   }
@@ -111,9 +113,11 @@ export default class SecurityPost extends BasicComponent {
       localStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
     }
 
-    if (this.employees_events_.length > 1 && this.last_event_access !== this.employees_events_[0].event.uuid) {
+    if (this.employees_events_.length > 1 && this.last_uuid_ !== this.employees_events_[0].event.uuid && this.observe_) {
+      console.log(`+- last_uuid_ - ${this.last_uuid_} -+`)
+      console.log(`+- employees_events_ - ${this.employees_events_[0].event.uuid} -+`)
       this.oninitEventAccesPoint()
-      this.last_event_access = this.employees_events_[0].event.uuid
+      this.last_uuid_ = this.employees_events_[0].event.uuid
     }
   }
 
@@ -128,10 +132,28 @@ export default class SecurityPost extends BasicComponent {
 
   async onStart() {
     const ts = new Date(DateTime.local().startOf('day').toMillis())
+    const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-      const res = await ctx.Model.find(ts)
-      ctx.events = res.events
+      ctx.Model.page_size = 3
+      let res = await ctx.Model.find(ts)
+
+      if (res.events.length > 0) {
+        while (this.employees_events_.length < 9 && res.cursor) {
+          res.events.forEach(event => this.unshiftEmployeeEvents(event))
+          if (this.employees_events_.length < 9 && res.cursor) {
+            res = await ctx.Model.find(ts, ts_to, res.cursor)
+          }
+          console.log(this.employees_events_.length)
+          console.log(`== last_uuid_ - ${this.last_uuid_} ==`)
+          console.log(`== employees_events_ - ${this.employees_events_[0].event.uuid} ==`)
+        }
+        this.employees_events_.reverse()
+        console.log('+- start observe_ -+')
+        this.observe_ = true
+        console.log(`init ${this.start_post_}`)
+        this.start_post_ = true
+      }
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
@@ -187,12 +209,11 @@ export default class SecurityPost extends BasicComponent {
     if (user_uuid) {
       StaffModel.load(user_uuid)
         .then(employee => {
-          this.last_employee_ = employee
           employee_event.employee = employee
         }).catch(err => {
           this.onError(err)
         })
-      ImageModel.load(this.last_employee_.uuid)
+      ImageModel.load(this.last_uuid_)
         .then(image => {
           employee_event.image_data = image.image_data
         }).catch(() => {
@@ -203,18 +224,19 @@ export default class SecurityPost extends BasicComponent {
     return employee_event
   }
 
+  // passesPerDay(employee_uuid) {
+  //   const ts = new Date(DateTime.local().startOf('day').toMillis())
+  //   const res = this.eventsCtx_[AccessEventModel.TYPE].find(ts)
+  //   res.events.forEach(event => {
+
+  //   })
+  // }
+
   checkSelectedAccesPoints(point_uuid) {
     return this.accessPointFilter_.findIndex(point => point.val === point_uuid) !== -1
   }
 
-  onAccessEvent(message) {
-    let event
-    try {
-      event = new AccessEventModel(JSON.parse(message))
-    } catch (err) {
-      this.onError(err, 'Ошибка при обработке события')
-      return
-    }
+  unshiftEmployeeEvents(event) {
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
       // Glue events if needed
@@ -232,18 +254,36 @@ export default class SecurityPost extends BasicComponent {
         this.employees_events_.unshift(emp)
       }
     }
+  }
+
+  onAccessEvent(message) {
+    let event
+    try {
+      event = new AccessEventModel(JSON.parse(message))
+    } catch (err) {
+      this.onError(err, 'Ошибка при обработке события')
+      return
+    }
+    console.log(event.user_uuid)
+    this.unshiftEmployeeEvents(event)
     m.redraw()
   }
 
   oninitEventAccesPoint() {
-    if (this.phantomCard !== null) {
-      this.phantomCard = null
-      clearTimeout(this.animationTimeout)
-      m.redraw()
+    console.log(this.start_post_)
+    if (!this.start_post_) {
+      if (this.phantomCard !== null) {
+        this.phantomCard = null
+        clearTimeout(this.animationTimeout)
+        m.redraw()
+      }
+      this.phantomCard = m('#phantom.card.shadow.card-phantom')
+      document.querySelector('#smallSlot').classList.add('invisible')
+      setTimeout(() => this.onstartEventAccesPoint(), 10)
+    } else {
+      console.log(this.last_uuid_)
+      this.start_post_ = false
     }
-    this.phantomCard = m('#phantom.card.shadow.card-phantom')
-    document.querySelector('#smallSlot').classList.add('invisible')
-    setTimeout(() => this.onstartEventAccesPoint(), 10)
     m.redraw()
   }
 
@@ -445,14 +485,17 @@ export default class SecurityPost extends BasicComponent {
         m('.w-100'),
 
         // Start col big card
-        m('#bigSlot.col-md-7.col-xl-4', [
-          this.phantomCard,
-          this.createBigCard(this.employees_events_[0])]),
+        m('.col-md-7.col-xl-4', { id: !this.start_post_ ? 'bigSlot' : '' }, [
+          this.start_post_ ? this.createBigCard()
+            : [
+              this.phantomCard,
+              this.createBigCard(this.employees_events_[0])
+            ]]),
         // End col big card
         // Start col small card
         m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
-          if (i !== 0) {
-            if (i === 1) {
+          if (i !== 0 || this.start_post_) {
+            if (i === 1 && !this.start_post_) {
               return m('#smallSlot', this.createSmallCard(employee_event))
             }
             return this.createSmallCard(employee_event)
