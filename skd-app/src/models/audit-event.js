@@ -41,37 +41,9 @@ class AuditEventModel extends EventModel {
     this.rowClass_ = ''
     this.textClass_ = ''
 
-    switch (this.data_.reason) {
-      case 'CREATE':
-        this.humanType_ = 'создание'
-        this.rowClass_ = 'table-success'
-        this.textClass_ = 'text-success'
-        break
-      case 'MODIFY_DATA':
-        this.humanType_ = 'редактирование данных'
-        this.rowClass_ = ''
-        break
-      case 'MODIFY_TOKEN':
-        this.humanType_ = 'редактирование прав доступа'
-        this.rowClass_ = 'table-warning'
-        this.textClass_ = 'text-warning'
-        break
-      case 'DELETE':
-        this.humanType_ = 'удаление'
-        this.rowClass_ = 'table-danger'
-        this.textClass_ = 'text-danger'
-        break
-      case 'EXECUTE_TOKEN_ACCEPTED':
-        this.humanType_ = `вход в систему пользователя ${this.data_.author_name}`
-        this.rowClass_ = 'table-success'
-        this.textClass_ = 'text-success'
-        break
-      case 'EXECUTE_TOKEN_REJECTED':
-        this.humanType_ = `неудачная попытка входа в систему пользователя ${this.data_.author_name}`
-        this.rowClass_ = 'table-warning'
-        this.textClass_ = 'text-warning'
-        break
-      default: this.rowClass_ = ''
+    // User data from server if loaded
+    if (this.constructor.type_list.length) {
+      this.setupHumanType()
     }
   }
 
@@ -149,6 +121,35 @@ class AuditEventModel extends EventModel {
       type: 'Событие',
       object_name: 'Что изменено',
       author_name: 'Имя изменившего'
+    }
+  }
+
+  setupHumanType() {
+    const type = this.constructor.type_list.find(item => item.reason === this.data_.reason)
+    if (type) { this.humanType_ = type.description } else { this.humanType_ = this.data_.reason }
+
+    switch (this.data_.reason) {
+      case 'CREATE':
+        this.rowClass_ = 'table-success'
+        this.textClass_ = 'text-success'
+        break
+      case 'MODIFY_TOKEN':
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
+        break
+      case 'DELETE':
+        this.rowClass_ = 'table-danger'
+        this.textClass_ = 'text-danger'
+        break
+      case 'EXECUTE_TOKEN_ACCEPTED':
+        this.rowClass_ = 'table-success'
+        this.textClass_ = 'text-success'
+        break
+      case 'EXECUTE_TOKEN_REJECTED':
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
+        break
+      default: this.rowClass_ = ''
     }
   }
 }
