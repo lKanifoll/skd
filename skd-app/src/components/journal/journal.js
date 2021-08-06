@@ -276,6 +276,7 @@ export default class Journal {
 
       try {
         const keys = Object.keys(this.eventsCtx_)
+
         for (const key of keys) {
           const ctx = this.eventsCtx_[key]
           const res = await ctx.Model.find(ts)
@@ -283,14 +284,12 @@ export default class Journal {
           this.mergeEvents()
 
           this.searchCount_ = this.events_.length
-
-          Object.keys(this.eventsCtx_).forEach(item => {
-            listener.subscribe(item, this.eventsCtx_[item].on_event)
-          })
-          listener.subscribe('error', this.onListenerError_)
-          listener.subscribe('connect', this.onListenerConnect_)
-          this.autoEventsCount_ = this.events_.length
+          listener.subscribe(key, this.eventsCtx_[key].on_event)
         }
+
+        listener.subscribe('error', this.onListenerError_)
+        listener.subscribe('connect', this.onListenerConnect_)
+        this.autoEventsCount_ = this.events_.length
       } catch (err) {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
         this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
