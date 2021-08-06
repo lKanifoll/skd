@@ -133,13 +133,21 @@ class AuditEventModel extends EventModel {
         this.rowClass_ = 'table-success'
         this.textClass_ = 'text-success'
         break
+      case 'DELETE':
+        this.rowClass_ = 'table-danger'
+        this.textClass_ = 'text-danger'
+        break
       case 'MODIFY_TOKEN':
         this.rowClass_ = 'table-warning'
         this.textClass_ = 'text-warning'
         break
-      case 'DELETE':
-        this.rowClass_ = 'table-danger'
-        this.textClass_ = 'text-danger'
+      case 'INTERNAL_MODDIFY_DATA':
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
+        break
+      case '"INTERNAL_MODIFY_TOKEN"':
+        this.rowClass_ = 'table-warning'
+        this.textClass_ = 'text-warning'
         break
       case 'EXECUTE_TOKEN_ACCEPTED':
         this.rowClass_ = 'table-success'
