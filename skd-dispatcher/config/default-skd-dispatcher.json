@@ -17,6 +17,7 @@
   "config_reply_topic": "/config/reply",
   "ext_hook_req_topic": "/access_ext_hook/req",
   "ext_hook_res_topic": "/access_ext_hook/res",
+  "automation_topic": "/automation",
 
   "log_level": "ALL",
   "_supported_log_levels": ["ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "CRITICAL", "NONE"],
