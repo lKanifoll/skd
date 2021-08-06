@@ -141,11 +141,7 @@ class AuditEventModel extends EventModel {
         this.rowClass_ = 'table-warning'
         this.textClass_ = 'text-warning'
         break
-      case 'INTERNAL_MODDIFY_DATA':
-        this.rowClass_ = 'table-warning'
-        this.textClass_ = 'text-warning'
-        break
-      case '"INTERNAL_MODIFY_TOKEN"':
+      case 'INTERNAL_MODIFY_TOKEN':
         this.rowClass_ = 'table-warning'
         this.textClass_ = 'text-warning'
         break
