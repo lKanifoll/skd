@@ -18,7 +18,7 @@ module.exports = {
     "ecmaVersion": 2019
   },
   "rules": {
-    "no-unused-vars": ["error", { "argsIgnorePattern": "next" }],
+    "no-unused-vars": ["error", { "argsIgnorePattern": "_" }],
     "prefer-const": "error",
     "no-var": "error",
     "promise/no-promise-in-callback": "off",
