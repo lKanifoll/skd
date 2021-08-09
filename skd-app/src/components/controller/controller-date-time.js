@@ -24,6 +24,8 @@ export default class ControllerDateTime {
     this.ntpStyle_ = 'display: none'
     this.controllerStyle_ = 'display: none'
 
+    this.validController = null
+
     this.timeDiff_ = 0
     this.status_ = new Status()
   }
@@ -52,6 +54,7 @@ export default class ControllerDateTime {
         this.self_ = res.self
         this.loadingVpnMembers_ = false
         this.setupSyncQueue()
+        this.validController = this.members_.findIndex(item => item.ipv6_ === this.config_.ntp_server) >= 0
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
@@ -174,8 +177,12 @@ export default class ControllerDateTime {
       }
 
       if (!ok) { return }
+    } else if (this.modeTimeSet_ === 'ntp_controller') {
+      if (this.members_.findIndex(item => item.ipv6_ === this.config_.ntp_server) < 0) {
+        document.getElementById('controller_ntp_server_select').classList.add('is-invalid')
+        return
+      }
     } else if (!this.config_.ntp_server) {
-      // ?????? валидация значения NTP
       document.getElementById('ntp_server_input').classList.add('is-invalid')
       return
     }
@@ -367,18 +374,27 @@ export default class ControllerDateTime {
             m('.col-sm-4.col-form-label', { for: 'controller_ntp_server_select' }, 'Контроллеры в кластере'),
             m('.col-sm-8', [
               !this.loadingVpnMembers_
-                ? m('select.custom-select#controller_ntp_server_select', {
+                ? [m('select.custom-select#controller_ntp_server_select', {
+                  class: this.config_.ntp_server && !this.validController ? 'is-invalid' : '',
                   value: this.config_.ntp_server,
-                  oninput: m.withAttr('value', value => {
-                    this.config_.ntp_server = value
-                  })
+                  disabled: this.members_.length === 0,
+                  oninput: event => {
+                    event.target.classList.remove('is-invalid')
+                    this.config_.ntp_server = event.target.value
+                    this.validController = true
+                  }
                 }, [
+                  this.members_.length > 0 ? m('option', {
+                    selected: true,
+                    disabled: true
+                  }, 'Выберете контролер из кластера') : null,
                   this.members_.map(item => m('option', {
                     selected: item.ipv6_ === this.config_.ntp_server,
                     disabled: !item.online_,
                     value: item.ipv6_,
                   }, item.serial_))
-                ])
+                ]),
+                !this.validController ? m('.invalid-feedback', this.members_.length > 0 ? 'Выберете контролер из кластера' : 'Нет других контроллеров в кластере') : null]
                 : m('.spinner-border.spinner-border-lg')
             ])
           ])
