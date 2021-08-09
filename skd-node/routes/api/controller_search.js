@@ -12,21 +12,24 @@ let searching = false
 let searchResults = []
 let timer = null
 
-client.on('response', (headers, _statusCode, rinfo) => {
+client.on('response', (headers, _statusCode, _rinfo) => {
   if (!headers.LOCATION || !headers.USN) { return }
+
   if (headers.USN.indexOf('uuid:' + config.upnp_udn_prefix) !== 0) { return }
   request.get(headers.LOCATION, (err, request, body) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
+    const address = (new URL(headers.LOCATION)).hostname
+    log.debug(`Got UPnP device description from ${address}`)
     try {
       // Skip duplicates
-      if (searchResults.find(ctl => ctl.address === rinfo.address) !== undefined) { return }
+      if (searchResults.find(ctl => ctl.address === address) !== undefined) { return }
       const info = xml.parse(body, { parseTrueNumberOnly: true }).root.device
       // Skip ourselves
       if (info.serialNumber == config.serial) { return }
       log.info(`Found SKD controller ${info.friendlyName}:${info.serialNumber}`)
       searchResults.push({
-        address: rinfo.address,
+        address: address,
         udn: info.UDN,
         name: info.friendlyName,
         serial: info.serialNumber,
@@ -34,7 +37,7 @@ client.on('response', (headers, _statusCode, rinfo) => {
         model: info.modelNumber
       })
     } catch (err) {
-      log.warning(`Error parsing UPnP device "${rinfo.address}" description: ${err.message}`)
+      log.warning(`Error parsing UPnP device "${address}" description: ${err.message}`)
     }
   })
 })
