@@ -469,29 +469,23 @@ export default class SecurityPost extends BasicComponent {
             return null
           }),
           m('.row', {
-            style: 'position: sticky; top: calc(100vh - 100px); background: #fff; padding-top: 5px; padding-bottom: 5px;'
+            style: 'position: sticky; bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
           }, [
             this.propSelectAccessPoint.state === 'NORMAL'
               ? [
-                m('.col-6', m('button.btn.btn-block.btn-outline-secondary', {
+                m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
                   onclick: () => {
                     this.changeSateAP('BLOCKED')
-                    // event.target.classList.remove('btn-outline-secondary')
-                    // event.target.classList.add('btn-danger')
                   }
                 }, 'Заблокировать')),
-                m('.col-6', m('button.btn.btn-block.btn-outline-secondary', {
+                m('.col-6', m('button.btn.btn-block.btn-outline-success', {
                   onclick: () => {
                     this.changeSateAP('UNBLOCKED')
-                  // event.target.classList.add('btn-outline-secondary')
-                  // event.target.classList.add('btn-success')
                   }
                 }, 'Разблокировать'))
               ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
                 onclick: () => {
                   this.changeSateAP('NORMAL')
-                // event.target.classList.add('btn-outline-secondary')
-                // event.target.classList.add('btn-success')
                 }
               }, 'Дежурный')),
           ])
