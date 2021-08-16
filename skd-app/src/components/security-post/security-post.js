@@ -36,7 +36,7 @@ export default class SecurityPost extends BasicComponent {
     this.modelPointsSelected = []
 
     this.last_uuid_ = null
-    this.last_employee_ = new StaffModel()
+    // this.last_employee_ = new StaffModel()
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
 
@@ -190,12 +190,11 @@ export default class SecurityPost extends BasicComponent {
     if (user_uuid) {
       StaffModel.load(user_uuid)
         .then(employee => {
-          this.last_employee_ = employee
           employee_event.employee = employee
         }).catch(err => {
           this.onError(err)
         })
-      ImageModel.load(this.last_employee_.uuid)
+      ImageModel.load(this.last_uuid_)
         .then(image => {
           employee_event.image_data = image.image_data
         }).catch(() => {
@@ -469,7 +468,7 @@ export default class SecurityPost extends BasicComponent {
             return null
           }),
           m('.row', {
-            style: 'position: sticky; bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
+            style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
           }, [
             this.propSelectAccessPoint.state === 'NORMAL'
               ? [
