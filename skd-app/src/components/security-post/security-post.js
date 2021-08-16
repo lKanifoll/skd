@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+// import AbstractAccessPoint from '../access-point/abstract-access-point'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
@@ -31,6 +32,8 @@ export default class SecurityPost extends BasicComponent {
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint = {}
+
+    this.modelPointsSelected = []
 
     this.last_uuid_ = null
     this.last_employee_ = new StaffModel()
@@ -263,6 +266,11 @@ export default class SecurityPost extends BasicComponent {
     m.redraw()
   }
 
+  changeSateAP(state) {
+    this.propSelectAccessPoint.state = state
+    this.propSelectAccessPoint.save()
+  }
+
   settingsBlock() {
     return m('.border.rounded.bg-white.px-3.pt-3.shadow', {
       style: 'position: absolute; left: 15px; right: 15px; top: 10px; z-index: 100'
@@ -450,15 +458,44 @@ export default class SecurityPost extends BasicComponent {
           this.createBigCard(this.employees_events_[0])]),
         // End col big card
         // Start col small card
-        m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
-          if (i !== 0) {
-            if (i === 1) {
-              return m('#smallSlot', this.createSmallCard(employee_event))
+        m('.col-md-5.col-xl-3', [
+          this.employees_events_.map((employee_event, i) => {
+            if (i !== 0) {
+              if (i === 1) {
+                return m('#smallSlot', this.createSmallCard(employee_event))
+              }
+              return this.createSmallCard(employee_event)
             }
-            return this.createSmallCard(employee_event)
-          }
-          return null
-        })),
+            return null
+          }),
+          m('.row', {
+            style: 'position: sticky; top: calc(100vh - 100px); background: #fff; padding-top: 5px; padding-bottom: 5px;'
+          }, [
+            this.propSelectAccessPoint.state === 'NORMAL'
+              ? [
+                m('.col-6', m('button.btn.btn-block.btn-outline-secondary', {
+                  onclick: () => {
+                    this.changeSateAP('BLOCKED')
+                    // event.target.classList.remove('btn-outline-secondary')
+                    // event.target.classList.add('btn-danger')
+                  }
+                }, 'Заблокировать')),
+                m('.col-6', m('button.btn.btn-block.btn-outline-secondary', {
+                  onclick: () => {
+                    this.changeSateAP('UNBLOCKED')
+                  // event.target.classList.add('btn-outline-secondary')
+                  // event.target.classList.add('btn-success')
+                  }
+                }, 'Разблокировать'))
+              ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+                onclick: () => {
+                  this.changeSateAP('NORMAL')
+                // event.target.classList.add('btn-outline-secondary')
+                // event.target.classList.add('btn-success')
+                }
+              }, 'Дежурный')),
+          ])
+        ]),
         // End col small card
       ])
     ])
