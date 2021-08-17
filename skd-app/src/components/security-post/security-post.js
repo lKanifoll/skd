@@ -113,11 +113,18 @@ export default class SecurityPost extends BasicComponent {
       localStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
     }
 
-    if (this.employees_events_.length > 1 && this.last_uuid_ !== this.employees_events_[0].event.uuid && this.observe_) {
-      console.log(`+- last_uuid_ - ${this.last_uuid_} -+`)
-      console.log(`+- employees_events_ - ${this.employees_events_[0].event.uuid} -+`)
-      this.oninitEventAccesPoint()
-      this.last_uuid_ = this.employees_events_[0].event.uuid
+    if (this.employees_events_.length > 1 && this.last_uuid_ !== this.employees_events_[0].event.uuid && this.start_post_) {
+      console.log('-----------------')
+      if (this.observe_) {
+        console.log('animation')
+        console.log(`+- last_uuid_ - ${this.last_uuid_} -+`)
+        console.log(`+- employees_events_ - ${this.employees_events_[0].event.uuid} -+`)
+        this.oninitEventAccesPoint()
+        this.last_uuid_ = this.employees_events_[0].event.uuid
+      } else {
+        console.log('NOT animation')
+        this.observe_ = true
+      }
     }
   }
 
@@ -135,25 +142,23 @@ export default class SecurityPost extends BasicComponent {
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-      ctx.Model.page_size = 3
-      let res = await ctx.Model.find(ts)
+      ctx.Model.page_size = 2
+      let first_find = true
+      // let res = await ctx.Model.find(ts)
+      let res, cursor
 
-      if (res.events.length > 0) {
-        while (this.employees_events_.length < 9 && res.cursor) {
-          res.events.forEach(event => this.unshiftEmployeeEvents(event))
-          if (this.employees_events_.length < 9 && res.cursor) {
-            res = await ctx.Model.find(ts, ts_to, res.cursor)
+      while (this.employees_events_.length < 10 && (first_find || cursor)) {
+        first_find = false
+        res = await ctx.Model.find(ts, ts_to, cursor)
+        cursor = res.cursor
+        for (const event of res.events) {
+          this.unshiftEmployeeEvents(event)
+          if (this.employees_events_.length === 9) {
+            break
           }
-          console.log(this.employees_events_.length)
-          console.log(`== last_uuid_ - ${this.last_uuid_} ==`)
-          console.log(`== employees_events_ - ${this.employees_events_[0].event.uuid} ==`)
         }
-        this.employees_events_.reverse()
-        console.log('+- start observe_ -+')
-        this.observe_ = true
-        console.log(`init ${this.start_post_}`)
-        this.start_post_ = true
       }
+      this.employees_events_.reverse()
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
@@ -237,17 +242,23 @@ export default class SecurityPost extends BasicComponent {
   }
 
   unshiftEmployeeEvents(event) {
+    // console.log(event)
+    if (this.start_post_) {
+      console.log('call unshiftEmployeeEvents()')
+    }
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
       // Glue events if needed
       const findEvent = this.employees_events_.find((item, idx) => {
         if (item.event.uuid === event.uuid) {
+          console.log('replace event')
           this.employees_events_[idx].event = event
           return true
         }
         return false
       })
       if (!findEvent) {
+        console.log('unshift event')
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
@@ -264,14 +275,14 @@ export default class SecurityPost extends BasicComponent {
       this.onError(err, 'Ошибка при обработке события')
       return
     }
-    console.log(event.user_uuid)
     this.unshiftEmployeeEvents(event)
+    this.start_post_ = true
     m.redraw()
   }
 
   oninitEventAccesPoint() {
-    console.log(this.start_post_)
-    if (!this.start_post_) {
+    console.log(this.observe_)
+    if (this.observe_) {
       if (this.phantomCard !== null) {
         this.phantomCard = null
         clearTimeout(this.animationTimeout)
@@ -282,7 +293,7 @@ export default class SecurityPost extends BasicComponent {
       setTimeout(() => this.onstartEventAccesPoint(), 10)
     } else {
       console.log(this.last_uuid_)
-      this.start_post_ = false
+      this.observe_ = false
     }
     m.redraw()
   }
@@ -485,8 +496,8 @@ export default class SecurityPost extends BasicComponent {
         m('.w-100'),
 
         // Start col big card
-        m('.col-md-7.col-xl-4', { id: !this.start_post_ ? 'bigSlot' : '' }, [
-          this.start_post_ ? this.createBigCard()
+        m('.col-md-7.col-xl-4', { id: this.start_post_ ? 'bigSlot' : '' }, [
+          !this.start_post_ ? this.createBigCard()
             : [
               this.phantomCard,
               this.createBigCard(this.employees_events_[0])
@@ -494,8 +505,8 @@ export default class SecurityPost extends BasicComponent {
         // End col big card
         // Start col small card
         m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
-          if (i !== 0 || this.start_post_) {
-            if (i === 1 && !this.start_post_) {
+          if (i !== 0 || !this.start_post_) {
+            if (i === 1 && this.start_post_) {
               return m('#smallSlot', this.createSmallCard(employee_event))
             }
             return this.createSmallCard(employee_event)
