@@ -283,8 +283,7 @@ export default class Journal {
         for (const key of keys) {
           const ctx = this.eventsCtx_[key]
 
-          const temp_eventTypeList = await ctx.Model.loadTypeList()
-          this.eventTypeList_ = this.eventTypeList_.concat(temp_eventTypeList)
+          await ctx.Model.loadTypeList()
 
           const res = await ctx.Model.find(ts)
           ctx.events = res.events
