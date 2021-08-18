@@ -98,6 +98,7 @@ export default class Journal {
       this.searchCursor_ = ctx.Model.last_cursor
     }
 
+    this.initFilterList(ctx.Model)
     AccessPointsFactory.loadAll().then(points => {
       this.accessPointsList_ = points
       return AuthUserModel.loadAll()
@@ -121,15 +122,13 @@ export default class Journal {
       })
       .then(members_list => {
         this.controllersList_ = members_list.members
-        return AccessEventModel.loadTypeList()
+        return ctx.Model.loadTypeList()
       })
       .then(() => {
         const flag = sessionStorage.getItem('journal_auto_update')
-        if (flag !== null) {
+        if (flag) {
           this.autoUpdate_ = !(flag === 'true')
           this.toggleAutoUpdate()
-        } else {
-          this.initFilterList(ctx.Model)
         }
       })
       .catch(err => {
