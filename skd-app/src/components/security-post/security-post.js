@@ -34,6 +34,7 @@ export default class SecurityPost extends BasicComponent {
 
     this.last_uuid_ = null
     this.last_employee_ = new StaffModel()
+    this.last_passes_ = []
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
 
@@ -181,18 +182,43 @@ export default class SecurityPost extends BasicComponent {
     })
   }
 
+  async passesPersoneDay() {
+    const ts_from = new Date(DateTime.local().startOf('day').toMillis())
+    const ts_to = new Date(DateTime.local().endOf('day').toMillis())
+    try {
+      const last_passes = []
+      const ctx = this.eventsCtx_[AccessEventModel.TYPE]
+
+      let cursor
+
+      while (cursor !== '') {
+        const res = await ctx.Model.find(ts_from, ts_to)
+        cursor = res.cursor
+        for (const event of res.events) {
+          if (this.last_uuid_ === event.user_uuid && this.checkSelectedAccesPoints(event.access_point_uuid)) {
+            last_passes.push(event.timestamp)
+          }
+        }
+      }
+
+      this.last_passes_ = last_passes
+      console.log(this.last_passes_)
+    } catch (err) {
+      this.onError(err, 'Ошибка при обработке события')
+    }
+  }
+
   crossEmployeeEvent(user_uuid) {
     const employee_event = {}
 
     if (user_uuid) {
       StaffModel.load(user_uuid)
         .then(employee => {
-          this.last_employee_ = employee
           employee_event.employee = employee
         }).catch(err => {
           this.onError(err)
         })
-      ImageModel.load(this.last_employee_.uuid)
+      ImageModel.load(this.last_uuid_)
         .then(image => {
           employee_event.image_data = image.image_data
         }).catch(() => {
@@ -230,6 +256,7 @@ export default class SecurityPost extends BasicComponent {
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
         this.employees_events_.unshift(emp)
+        this.passesPersoneDay()
       }
     }
     m.redraw()
