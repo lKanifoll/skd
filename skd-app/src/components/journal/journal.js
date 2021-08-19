@@ -99,33 +99,34 @@ export default class Journal {
     }
 
     this.initFilterList(ctx.Model)
-
     AccessPointsFactory.loadAll().then(points => {
       this.accessPointsList_ = points
       return AuthUserModel.loadAll()
-    }).then(users_list => {
-      users_list.forEach((user, idx) => {
-        this.usersList_.push({
-          login: user.login,
-          role: user.role
-        })
-        if (user.user.length > 0) {
-          StaffModel.load(user.user).then((staff) => {
-            this.usersList_[idx].fullname = `${user.login} (${staff.surname} ${staff.name} ${staff.second_name})`
-          })
-        } else {
-          this.usersList_[idx].fullname = user.login
-        }
-      })
-
-      return VpnMember.loadAll()
-    }).then(members_list => {
-      this.controllersList_ = members_list.members
-      return AccessEventModel.loadTypeList()
     })
+      .then(users_list => {
+        users_list.forEach((user, idx) => {
+          this.usersList_.push({
+            login: user.login,
+            role: user.role
+          })
+          if (user.user.length > 0) {
+            StaffModel.load(user.user).then((staff) => {
+              this.usersList_[idx].fullname = `${user.login} (${staff.surname} ${staff.name} ${staff.second_name})`
+            })
+          } else {
+            this.usersList_[idx].fullname = user.login
+          }
+        })
+
+        return VpnMember.loadAll()
+      })
+      .then(members_list => {
+        this.controllersList_ = members_list.members
+        return ctx.Model.loadTypeList()
+      })
       .then(() => {
         const flag = sessionStorage.getItem('journal_auto_update')
-        if (flag !== null) {
+        if (flag) {
           this.autoUpdate_ = !(flag === 'true')
           this.toggleAutoUpdate()
         }
@@ -276,9 +277,13 @@ export default class Journal {
 
       try {
         const keys = Object.keys(this.eventsCtx_)
+        this.eventTypeList_ = []
 
         for (const key of keys) {
           const ctx = this.eventsCtx_[key]
+
+          await ctx.Model.loadTypeList()
+
           const res = await ctx.Model.find(ts)
           ctx.events = res.events
           this.mergeEvents()
