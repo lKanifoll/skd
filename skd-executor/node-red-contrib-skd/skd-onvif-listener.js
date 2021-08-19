@@ -139,9 +139,11 @@ async function getAllDevicesByThisController(db, controller) {
   const barriersReadersWithControllerSerial = [
     'side_a_reader',
     'side_a_sensor',
+    'side_a_remote_button',
     'up_lock',
     'side_b_sensor',
     'side_b_reader',
+    'side_b_remote_button',
     'down_lock'
   ]
   const resLPRs = []
@@ -172,7 +174,6 @@ async function getAllDevicesByThisController(db, controller) {
 
       const multi = db.multi()
       multi.select(1)
-
 
       let deviceControllerSerial
       const uuid = currentDevice.substr(0, currentDevice.indexOf(':'))
