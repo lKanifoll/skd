@@ -195,14 +195,14 @@ export default class SecurityPost extends BasicComponent {
         const res = await ctx.Model.find(ts_from, ts_to)
         cursor = res.cursor
         for (const event of res.events) {
-          if (this.last_uuid_ === event.user_uuid && this.checkSelectedAccesPoints(event.access_point_uuid)) {
+          if (this.last_uuid_ === event.user_uuid && event.from === this.employees_events_[0].event.from && this.checkSelectedAccesPoints(event.access_point_uuid)) {
             last_passes.push(event.timestamp)
           }
         }
       }
 
+      last_passes.shift()
       this.last_passes_ = last_passes
-      console.log(this.last_passes_)
     } catch (err) {
       this.onError(err, 'Ошибка при обработке события')
     }
@@ -401,8 +401,22 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
-          m('i.fas.fa-history.mr-1'),
-          m('span', m.trust('&nbsp;'))
+          this.last_passes_.length > 1 ? m('.dropdown',
+            m('.dropdown-toggle', {
+              onclick: event => {
+                for (const path of event.composedPath()) {
+                  if (path.classList && path.classList.contains('dropdown')) {
+                    for (const child of path.children) {
+                      if (child.classList && child.classList.contains('dropdown-menu')) {
+                        child.classList.toggle('show')
+                        return
+                      }
+                    }
+                  }
+                }
+              }
+            }, m('i.fas.fa-history.mr-1'), 'Проходы за сегодня'),
+            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(timestamp => m('.dropdown-item', DateTime.fromMillis(timestamp).toFormat('HH:mm'))))) : m('span', m.trust('&nbsp;')),
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
         (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
