@@ -114,15 +114,10 @@ export default class SecurityPost extends BasicComponent {
     }
 
     if (this.employees_events_.length > 1 && this.last_uuid_ !== this.employees_events_[0].event.uuid && this.start_post_) {
-      console.log('-----------------')
       if (this.observe_) {
-        console.log('animation')
-        console.log(`+- last_uuid_ - ${this.last_uuid_} -+`)
-        console.log(`+- employees_events_ - ${this.employees_events_[0].event.uuid} -+`)
         this.oninitEventAccesPoint()
         this.last_uuid_ = this.employees_events_[0].event.uuid
       } else {
-        console.log('NOT animation')
         this.observe_ = true
       }
     }
@@ -229,36 +224,22 @@ export default class SecurityPost extends BasicComponent {
     return employee_event
   }
 
-  // passesPerDay(employee_uuid) {
-  //   const ts = new Date(DateTime.local().startOf('day').toMillis())
-  //   const res = this.eventsCtx_[AccessEventModel.TYPE].find(ts)
-  //   res.events.forEach(event => {
-
-  //   })
-  // }
-
   checkSelectedAccesPoints(point_uuid) {
     return this.accessPointFilter_.findIndex(point => point.val === point_uuid) !== -1
   }
 
   unshiftEmployeeEvents(event) {
-    // console.log(event)
-    if (this.start_post_) {
-      console.log('call unshiftEmployeeEvents()')
-    }
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
       // Glue events if needed
       const findEvent = this.employees_events_.find((item, idx) => {
         if (item.event.uuid === event.uuid) {
-          console.log('replace event')
           this.employees_events_[idx].event = event
           return true
         }
         return false
       })
       if (!findEvent) {
-        console.log('unshift event')
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
@@ -281,7 +262,6 @@ export default class SecurityPost extends BasicComponent {
   }
 
   oninitEventAccesPoint() {
-    console.log(this.observe_)
     if (this.observe_) {
       if (this.phantomCard !== null) {
         this.phantomCard = null
@@ -292,7 +272,6 @@ export default class SecurityPost extends BasicComponent {
       document.querySelector('#smallSlot').classList.add('invisible')
       setTimeout(() => this.onstartEventAccesPoint(), 10)
     } else {
-      console.log(this.last_uuid_)
       this.observe_ = false
     }
     m.redraw()
