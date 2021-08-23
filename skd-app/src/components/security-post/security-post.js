@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+// import AbstractAccessPoint from '../access-point/abstract-access-point'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
@@ -31,6 +32,7 @@ export default class SecurityPost extends BasicComponent {
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint = {}
+    this.modelPointsSelected = []
 
     this.last_passes_ = []
     this.last_uuid_ = null
@@ -321,6 +323,11 @@ export default class SecurityPost extends BasicComponent {
     m.redraw()
   }
 
+  changeSateAP(state) {
+    this.propSelectAccessPoint.state = state
+    this.propSelectAccessPoint.save()
+  }
+
   settingsBlock() {
     return m('.border.rounded.bg-white.px-3.pt-3.shadow', {
       style: 'position: absolute; left: 15px; right: 15px; top: 10px; z-index: 100'
@@ -533,7 +540,28 @@ export default class SecurityPost extends BasicComponent {
             return this.createSmallCard(employee_event)
           }
           return null
-        })),
+        }),
+        m('.row', {
+          style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
+        }, [
+          this.propSelectAccessPoint.state === 'NORMAL'
+            ? [
+              m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
+                onclick: () => {
+                  this.changeSateAP('BLOCKED')
+                }
+              }, 'Заблокировать')),
+              m('.col-6', m('button.btn.btn-block.btn-outline-success', {
+                onclick: () => {
+                  this.changeSateAP('UNBLOCKED')
+                }
+              }, 'Разблокировать'))
+            ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+              onclick: () => {
+                this.changeSateAP('NORMAL')
+              }
+            }, 'Дежурный')),
+        ])),
         // End col small card
       ])
     ])
