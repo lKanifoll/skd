@@ -99,33 +99,34 @@ export default class Journal {
     }
 
     this.initFilterList(ctx.Model)
-
     AccessPointsFactory.loadAll().then(points => {
       this.accessPointsList_ = points
       return AuthUserModel.loadAll()
-    }).then(users_list => {
-      users_list.forEach((user, idx) => {
-        this.usersList_.push({
-          login: user.login,
-          role: user.role
-        })
-        if (user.user.length > 0) {
-          StaffModel.load(user.user).then((staff) => {
-            this.usersList_[idx].fullname = `${user.login} (${staff.surname} ${staff.name} ${staff.second_name})`
-          })
-        } else {
-          this.usersList_[idx].fullname = user.login
-        }
-      })
-
-      return VpnMember.loadAll()
-    }).then(members_list => {
-      this.controllersList_ = members_list.members
-      return AccessEventModel.loadTypeList()
     })
+      .then(users_list => {
+        users_list.forEach((user, idx) => {
+          this.usersList_.push({
+            login: user.login,
+            role: user.role
+          })
+          if (user.user.length > 0) {
+            StaffModel.load(user.user).then((staff) => {
+              this.usersList_[idx].fullname = `${user.login} (${staff.surname} ${staff.name} ${staff.second_name})`
+            })
+          } else {
+            this.usersList_[idx].fullname = user.login
+          }
+        })
+
+        return VpnMember.loadAll()
+      })
+      .then(members_list => {
+        this.controllersList_ = members_list.members
+        return ctx.Model.loadTypeList()
+      })
       .then(() => {
         const flag = sessionStorage.getItem('journal_auto_update')
-        if (flag !== null) {
+        if (flag) {
           this.autoUpdate_ = !(flag === 'true')
           this.toggleAutoUpdate()
         }
@@ -275,14 +276,24 @@ export default class Journal {
       this.searchCursor_ = ''
 
       try {
-        const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-        const res = await ctx.Model.find(ts)
-        ctx.events = res.events
-        this.mergeEvents()
+        const keys = Object.keys(this.eventsCtx_)
+        this.eventTypeList_ = []
 
-        this.searchCount_ = this.events_.length
+        for (const key of keys) {
+          const ctx = this.eventsCtx_[key]
 
-        listener.subscribe([AccessEventModel.TYPE], ctx.on_event)
+          await ctx.Model.loadTypeList()
+
+          const res = await ctx.Model.find(ts)
+          ctx.events = res.events
+          this.mergeEvents()
+
+          this.searchCount_ = this.events_.length
+          listener.subscribe(key, this.eventsCtx_[key].on_event)
+        }
+
+        listener.subscribe('error', this.onListenerError_)
+        listener.subscribe('connect', this.onListenerConnect_)
         this.autoEventsCount_ = this.events_.length
       } catch (err) {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
@@ -291,10 +302,14 @@ export default class Journal {
       }
       m.redraw()
     } else {
-      const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-      listener.unsubscribe(AccessEventModel.TYPE, ctx.on_event)
-      ctx.Model.clearCache()
-      ctx.events = ctx.Model.getCached()
+      listener.unsubscribe('error', this.onListenerError_)
+      listener.unsubscribe('connect', this.onListenerConnect_)
+      Object.keys(this.eventsCtx_).forEach(key => {
+        const ctx = this.eventsCtx_[key]
+        listener.unsubscribe(key, ctx.on_event)
+        ctx.Model.clearCache()
+        ctx.events = ctx.Model.getCached()
+      })
       this.buttonsDisabled_ = false
       this.status_.clear()
       this.events_ = this.eventsCtx_[this.eventsType_].events
@@ -574,7 +589,7 @@ export default class Journal {
       m('.navbar.bg-light.mb-4.align-middle', [
         m('form.w-100', { onsubmit: event => { event.preventDefault(); this.onStartSearch() } }, [
           m('.row', [
-            m('.col-lg-10.mb-3.mb-lg-0', [ // 1-st col
+            m('.col-sm', [ // 1-st col
               m('.form-row.align-items-center', [ // 1-st row
                 m('.col-md-4.col-lg-3.col-xl-2.mb-2.mb-lg-0', [
                   // Auto update

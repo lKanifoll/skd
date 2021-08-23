@@ -477,7 +477,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (event.event_to_delete) {
       this.deleteEvent(event.event_to_delete)
-        .catch(err => this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`))
+        .catch(err => { this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`) })
     }
   }
 
@@ -493,8 +493,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     delete event.from_card_box
 
     if (event.event_to_delete) {
-      this.deleteEvent(event.event_to_delete)
-        .catch(err => this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`))
+      this.deleteEvent(event.event_to_delete).catch(err => { this.log_.error(err) })
     }
 
     this.recordEvent(event)
@@ -678,9 +677,40 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (event.type === 'EXECUTED') {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+      this.handleOnGuardAutomation(event)
     }
 
     this.recordEvent(event, true)
+  }
+
+  /**
+   * Handle access point guard-on automation counter
+   * @param {object} event - access execution event
+   */
+  handleOnGuardAutomation(event) {
+    const sha = LuaLoader.getScriptSha('update-security-counter.lua')
+    if (sha) {
+      this.mainDb_.evalsha(sha, 3, event.user_uuid, event.access_point_uuid, event.from_side, (err, res) => {
+        if (err) { this.log_.error(`Error updating on guard automation counter: ${err}`) }
+        else {
+          const point = res[0]
+          const on = res[1] === 'on'
+          if (point) {
+            this.log_.info(`Sending guard ${res[1]} for access point ${point}`)
+            this.mqttClient_.publish(`/${config.serial}${config.automation_topic}`, JSON.stringify({
+              type: 'ACCESS POINT',
+              access_point: point,
+              state: on ? 'GUARDED' : 'NORMAL',
+              author_id: event.user_uuid,
+              author_name: event.user_name,
+              author_type: 'staff'
+            }))
+          }
+        }
+      })
+    } else {
+      this.log_.error(`Script update-security-counter.lua`)
+    }
   }
 
   /**
@@ -711,10 +741,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (!event.access_point_uuid || !event.timestamp) {
       this.log_.error(`Invalid access event: ${JSON.stringify(event)}`)
       return
-    }
-
-    if (event.event_to_delete) {
-      this.deleteEvent(event.event_to_delete).catch(err => this.log_.error(`Error deleting unnecessary access event ${event.event_to_delete}: ${err.message}`))
     }
 
     switch (event.type) {

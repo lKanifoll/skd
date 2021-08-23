@@ -22,6 +22,10 @@ services:
     build:
       context: .
       dockerfile: ./skd-dispatcher/Dockerfile-compose
+      args:
+        http_proxy: ${http_proxy}
+        https_proxy: ${https_proxy}
+        no_proxy: ${no_proxy}
     image: ra/skd-dispatcher
     networks:
       - skd-net
@@ -36,6 +40,10 @@ services:
     build:
       context: .
       dockerfile: ./skd-executor/Dockerfile-compose
+      args:
+        http_proxy: ${http_proxy}
+        https_proxy: ${https_proxy}                               
+        no_proxy: ${no_proxy}
     image: ra/skd-executor
     ports:
       - "9800:8000"
@@ -53,6 +61,10 @@ services:
     build:
       context: .
       dockerfile: ./skd-node/Dockerfile-compose
+      args:
+        http_proxy: ${http_proxy}
+        https_proxy: ${https_proxy}                               
+        no_proxy: ${no_proxy}
     image: ra/skd-node
     ports:
       - "9000:5000"

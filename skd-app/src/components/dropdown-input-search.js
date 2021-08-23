@@ -107,6 +107,10 @@ export default class DropdownInputSearch {
       }
     }
 
+    if (this.optPropVal_ !== vnode.attrs.val_cell) {
+      this.optPropVal_ = vnode.attrs.val_cell
+    }
+
     if (vnode.attrs.current_value !== this.selectedValues_) {
       this.selectedValues_ = vnode.attrs.current_value
     }

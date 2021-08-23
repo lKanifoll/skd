@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+// import AbstractAccessPoint from '../access-point/abstract-access-point'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
@@ -31,11 +32,13 @@ export default class SecurityPost extends BasicComponent {
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint = {}
+    this.modelPointsSelected = []
 
+    this.last_passes_ = []
     this.last_uuid_ = null
-    this.last_employee_ = new StaffModel()
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
+    this.last_time_access_ = []
 
     this.showSetttings_ = false
     this.inputFromA_ = ''
@@ -51,7 +54,9 @@ export default class SecurityPost extends BasicComponent {
       fromB: '',
     }
 
-    this.last_event_access = null
+    this.start_post_ = false
+    this.observe_ = false
+    this.toggle_start_post_ = false
     this.phantomCard = null
     this.animationTimeout = null
   }
@@ -111,9 +116,13 @@ export default class SecurityPost extends BasicComponent {
       localStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
     }
 
-    if (this.employees_events_.length > 1 && this.last_event_access !== this.employees_events_[0].event.uuid) {
-      this.oninitEventAccesPoint()
-      this.last_event_access = this.employees_events_[0].event.uuid
+    if (this.employees_events_.length > 1 && this.last_uuid_ !== this.employees_events_[0].event.uuid && this.start_post_) {
+      if (this.observe_) {
+        this.oninitEventAccesPoint()
+        this.last_uuid_ = this.employees_events_[0].event.uuid
+      } else {
+        this.observe_ = true
+      }
     }
   }
 
@@ -128,10 +137,26 @@ export default class SecurityPost extends BasicComponent {
 
   async onStart() {
     const ts = new Date(DateTime.local().startOf('day').toMillis())
+    const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-      const res = await ctx.Model.find(ts)
-      ctx.events = res.events
+      ctx.Model.page_size = 2
+      let first_find = true
+      // let res = await ctx.Model.find(ts)
+      let res, cursor
+
+      while (this.employees_events_.length < 10 && (first_find || cursor)) {
+        first_find = false
+        res = await ctx.Model.find(ts, ts_to, cursor)
+        cursor = res.cursor
+        for (const event of res.events) {
+          this.unshiftEmployeeEvents(event)
+          if (this.employees_events_.length === 9) {
+            break
+          }
+        }
+      }
+      this.employees_events_.reverse()
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
@@ -181,18 +206,43 @@ export default class SecurityPost extends BasicComponent {
     })
   }
 
+  async passesPersoneDay() {
+    const ts_from = new Date(DateTime.local().startOf('day').toMillis())
+    const ts_to = new Date(DateTime.local().endOf('day').toMillis())
+    try {
+      const last_passes = []
+      const ctx = this.eventsCtx_[AccessEventModel.TYPE]
+
+      let cursor
+
+      while (cursor !== '') {
+        const res = await ctx.Model.find(ts_from, ts_to)
+        cursor = res.cursor
+        for (const event of res.events) {
+          if (this.last_uuid_ === event.user_uuid && event.from === this.employees_events_[0].event.from && this.checkSelectedAccesPoints(event.access_point_uuid)) {
+            last_passes.push(event.timestamp)
+          }
+        }
+      }
+
+      last_passes.shift()
+      this.last_passes_ = last_passes
+    } catch (err) {
+      this.onError(err, 'Ошибка при обработке события')
+    }
+  }
+
   crossEmployeeEvent(user_uuid) {
     const employee_event = {}
 
     if (user_uuid) {
       StaffModel.load(user_uuid)
         .then(employee => {
-          this.last_employee_ = employee
           employee_event.employee = employee
         }).catch(err => {
           this.onError(err)
         })
-      ImageModel.load(this.last_employee_.uuid)
+      ImageModel.load(this.last_uuid_)
         .then(image => {
           employee_event.image_data = image.image_data
         }).catch(() => {
@@ -207,14 +257,7 @@ export default class SecurityPost extends BasicComponent {
     return this.accessPointFilter_.findIndex(point => point.val === point_uuid) !== -1
   }
 
-  onAccessEvent(message) {
-    let event
-    try {
-      event = new AccessEventModel(JSON.parse(message))
-    } catch (err) {
-      this.onError(err, 'Ошибка при обработке события')
-      return
-    }
+  unshiftEmployeeEvents(event) {
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
       // Glue events if needed
@@ -230,20 +273,37 @@ export default class SecurityPost extends BasicComponent {
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
         this.employees_events_.unshift(emp)
+        this.passesPersoneDay()
       }
     }
+  }
+
+  onAccessEvent(message) {
+    let event
+    try {
+      event = new AccessEventModel(JSON.parse(message))
+    } catch (err) {
+      this.onError(err, 'Ошибка при обработке события')
+      return
+    }
+    this.unshiftEmployeeEvents(event)
+    this.start_post_ = true
     m.redraw()
   }
 
   oninitEventAccesPoint() {
-    if (this.phantomCard !== null) {
-      this.phantomCard = null
-      clearTimeout(this.animationTimeout)
-      m.redraw()
+    if (this.observe_) {
+      if (this.phantomCard !== null) {
+        this.phantomCard = null
+        clearTimeout(this.animationTimeout)
+        m.redraw()
+      }
+      this.phantomCard = m('#phantom.card.shadow.card-phantom')
+      document.querySelector('#smallSlot').classList.add('invisible')
+      setTimeout(() => this.onstartEventAccesPoint(), 10)
+    } else {
+      this.observe_ = false
     }
-    this.phantomCard = m('#phantom.card.shadow.card-phantom')
-    document.querySelector('#smallSlot').classList.add('invisible')
-    setTimeout(() => this.onstartEventAccesPoint(), 10)
     m.redraw()
   }
 
@@ -261,6 +321,11 @@ export default class SecurityPost extends BasicComponent {
   onendtEventAccesPoint() {
     this.phantomCard = null
     m.redraw()
+  }
+
+  changeSateAP(state) {
+    this.propSelectAccessPoint.state = state
+    this.propSelectAccessPoint.save()
   }
 
   settingsBlock() {
@@ -374,8 +439,22 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
-          m('i.fas.fa-history.mr-1'),
-          m('span', m.trust('&nbsp;'))
+          this.last_passes_.length > 1 ? m('.dropdown',
+            m('.dropdown-toggle', {
+              onclick: event => {
+                for (const path of event.composedPath()) {
+                  if (path.classList && path.classList.contains('dropdown')) {
+                    for (const child of path.children) {
+                      if (child.classList && child.classList.contains('dropdown-menu')) {
+                        child.classList.toggle('show')
+                        return
+                      }
+                    }
+                  }
+                }
+              }
+            }, m('i.fas.fa-history.mr-1'), 'Проходы за сегодня'),
+            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(timestamp => m('.dropdown-item', DateTime.fromMillis(timestamp).toFormat('HH:mm'))))) : m('span', m.trust('&nbsp;')),
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
         (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
@@ -445,20 +524,44 @@ export default class SecurityPost extends BasicComponent {
         m('.w-100'),
 
         // Start col big card
-        m('#bigSlot.col-md-7.col-xl-4', [
-          this.phantomCard,
-          this.createBigCard(this.employees_events_[0])]),
+        m('.col-md-7.col-xl-4', { id: this.start_post_ ? 'bigSlot' : '' }, [
+          !this.start_post_ ? this.createBigCard()
+            : [
+              this.phantomCard,
+              this.createBigCard(this.employees_events_[0])
+            ]]),
         // End col big card
         // Start col small card
         m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
-          if (i !== 0) {
-            if (i === 1) {
+          if (i !== 0 || !this.start_post_) {
+            if (i === 1 && this.start_post_) {
               return m('#smallSlot', this.createSmallCard(employee_event))
             }
             return this.createSmallCard(employee_event)
           }
           return null
-        })),
+        }),
+        m('.row', {
+          style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
+        }, [
+          this.propSelectAccessPoint.state === 'NORMAL'
+            ? [
+              m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
+                onclick: () => {
+                  this.changeSateAP('BLOCKED')
+                }
+              }, 'Заблокировать')),
+              m('.col-6', m('button.btn.btn-block.btn-outline-success', {
+                onclick: () => {
+                  this.changeSateAP('UNBLOCKED')
+                }
+              }, 'Разблокировать'))
+            ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+              onclick: () => {
+                this.changeSateAP('NORMAL')
+              }
+            }, 'Дежурный')),
+        ])),
         // End col small card
       ])
     ])

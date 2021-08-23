@@ -233,7 +233,7 @@ async function startServer() {
   app.use('/api/v1/access_points_automations', AuthCheck.checkFunc, access_points_automations)
   app.use('/api/v1/onvif', AuthCheck.checkFunc, onvif)
   app.use('/api/v1/r3', AuthCheck.checkFunc, r3)
-  app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access),
+  app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access)
   app.use('/api/v1/access_confirmation', AuthCheck.checkFunc, access_confirmation)
   app.use('/api/v1/request_access', AuthCheck.checkFunc, request_access)
   app.use('/api/v1/backup', AuthCheck.checkFunc, backup)

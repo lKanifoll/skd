@@ -47,6 +47,11 @@ class EventModel {
   static set type_list(value) { commonData[`${this.TYPE}_typeList`] = value }
 
   /**
+   * @param {number} size
+   */
+  static set page_size(size) { this.page_size_ = size }
+
+  /**
    * Get events count occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
@@ -79,7 +84,7 @@ class EventModel {
     return new Promise((resolve, reject) => {
       if (!cursor) { this.cache = [] }
 
-      const req = { from: from.getTime(), cursor: cursor || '', page_size: DEFAULT_PAGE_SIZE }
+      const req = { from: from.getTime(), cursor: cursor || '', page_size: this.page_size_ || DEFAULT_PAGE_SIZE }
       if (to) { req.to = to.getTime() }
       m.request({
         method: 'GET',
@@ -161,6 +166,7 @@ class EventModel {
       this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
       this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
     }
+    this.page_size_ = DEFAULT_PAGE_SIZE
 
     this.humanType_ = this.data_.type || ''
     this.rowClass_ = ''
