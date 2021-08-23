@@ -33,12 +33,10 @@ export default class SecurityPost extends BasicComponent {
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint = {}
 
-    this.modelPointsSelected = []
-
     this.last_uuid_ = null
-    // this.last_employee_ = new StaffModel()
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
+    this.modelPointsSelected = []
 
     this.showSetttings_ = false
     this.inputFromA_ = ''
