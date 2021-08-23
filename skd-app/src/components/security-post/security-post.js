@@ -32,8 +32,8 @@ export default class SecurityPost extends BasicComponent {
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint = {}
 
-    this.last_uuid_ = null
     this.last_passes_ = []
+    this.last_uuid_ = null
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
 
