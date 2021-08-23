@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MERGE APB DATA LUA REDIS EXTENSION                                         --
+-- UPDATE ON SECURITY AUTOMATION TIMER                                        --
 --------------------------------------------------------------------------------
 -- Sets the youngest apb data
 -- KEYS[1] - user UUID
