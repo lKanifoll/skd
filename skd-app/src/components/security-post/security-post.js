@@ -455,38 +455,36 @@ export default class SecurityPost extends BasicComponent {
           this.createBigCard(this.employees_events_[0])]),
         // End col big card
         // Start col small card
-        m('.col-md-5.col-xl-3', [
-          this.employees_events_.map((employee_event, i) => {
-            if (i !== 0) {
-              if (i === 1) {
-                return m('#smallSlot', this.createSmallCard(employee_event))
-              }
-              return this.createSmallCard(employee_event)
+        m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
+          if (i !== 0) {
+            if (i === 1) {
+              return m('#smallSlot', this.createSmallCard(employee_event))
             }
-            return null
-          }),
-          m('.row', {
-            style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
-          }, [
-            this.propSelectAccessPoint.state === 'NORMAL'
-              ? [
-                m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
-                  onclick: () => {
-                    this.changeSateAP('BLOCKED')
-                  }
-                }, 'Заблокировать')),
-                m('.col-6', m('button.btn.btn-block.btn-outline-success', {
-                  onclick: () => {
-                    this.changeSateAP('UNBLOCKED')
-                  }
-                }, 'Разблокировать'))
-              ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+            return this.createSmallCard(employee_event)
+          }
+          return null
+        }),
+        m('.row', {
+          style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
+        }, [
+          this.propSelectAccessPoint.state === 'NORMAL'
+            ? [
+              m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
                 onclick: () => {
-                  this.changeSateAP('NORMAL')
+                  this.changeSateAP('BLOCKED')
                 }
-              }, 'Дежурный')),
-          ])
-        ]),
+              }, 'Заблокировать')),
+              m('.col-6', m('button.btn.btn-block.btn-outline-success', {
+                onclick: () => {
+                  this.changeSateAP('UNBLOCKED')
+                }
+              }, 'Разблокировать'))
+            ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+              onclick: () => {
+                this.changeSateAP('NORMAL')
+              }
+            }, 'Дежурный')),
+        ])),
         // End col small card
       ])
     ])
