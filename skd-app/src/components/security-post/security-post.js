@@ -56,6 +56,7 @@ export default class SecurityPost extends BasicComponent {
     this.toggle_start_post_ = false
     this.phantomCard = null
     this.animationTimeout = null
+    this.last_event_user_uuid_ = null
   }
 
   oninit() {
@@ -113,10 +114,10 @@ export default class SecurityPost extends BasicComponent {
       localStorage.setItem('inputAdditional', JSON.stringify(this.inputAdditional_))
     }
 
-    if (this.employees_events_.length > 1 && this.last_uuid_ !== this.employees_events_[0].event.uuid && this.start_post_) {
+    if (this.employees_events_.length > 1 && this.last_event_user_uuid_ !== this.employees_events_[0].event.user_uuid && this.start_post_) {
       if (this.observe_) {
         this.oninitEventAccesPoint()
-        this.last_uuid_ = this.employees_events_[0].event.uuid
+        this.last_event_user_uuid_ = this.employees_events_[0].event.user_uuid
       } else {
         this.observe_ = true
       }
@@ -137,12 +138,12 @@ export default class SecurityPost extends BasicComponent {
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-      ctx.Model.page_size = 2
+      ctx.Model.page_size = 10
       let first_find = true
       // let res = await ctx.Model.find(ts)
       let res, cursor
 
-      while (this.employees_events_.length < 10 && (first_find || cursor)) {
+      while (this.employees_events_.length < 9 && (first_find || cursor)) {
         first_find = false
         res = await ctx.Model.find(ts, ts_to, cursor)
         cursor = res.cursor
@@ -154,6 +155,7 @@ export default class SecurityPost extends BasicComponent {
         }
       }
       this.employees_events_.reverse()
+      this.last_event_user_uuid_ = this.employees_events_[0].event.user_uuid
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
