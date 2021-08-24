@@ -400,7 +400,7 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
-          this.last_passes_.length > 1 ? m('.dropdown',
+          this.last_passes_.length && this.start_post_ ? m('.dropdown',
             m('.dropdown-toggle', {
               onclick: event => {
                 for (const path of event.composedPath()) {
