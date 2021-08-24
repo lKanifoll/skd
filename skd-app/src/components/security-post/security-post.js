@@ -218,7 +218,7 @@ export default class SecurityPost extends BasicComponent {
       let cursor
 
       while (cursor !== '') {
-        const res = await ctx.Model.find(ts_from, ts_to)
+        const res = await ctx.Model.find(ts_from, ts_to, cursor)
         cursor = res.cursor
         for (const event of res.events) {
           if (this.last_uuid_ === event.user_uuid && event.from === this.employees_events_[0].event.from && this.checkSelectedAccesPoints(event.access_point_uuid)) {
