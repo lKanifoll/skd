@@ -28,7 +28,7 @@ else
 end
 
 local oldVal = counter
-if point[2] then
+if point[2] == '1' then
   if fromSide == 'b' then
     counter = counter + 1
   else
