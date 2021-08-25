@@ -32,6 +32,7 @@ export default class SecurityPost extends BasicComponent {
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint = {}
 
+    this.last_passes_ = []
     this.last_uuid_ = null
     this.employeePropsList_ = []
     this.employeePropsFilter_ = []
@@ -180,6 +181,32 @@ export default class SecurityPost extends BasicComponent {
     })
   }
 
+  async passesPersoneDay() {
+    const ts_from = new Date(DateTime.local().startOf('day').toMillis())
+    const ts_to = new Date(DateTime.local().endOf('day').toMillis())
+    try {
+      const last_passes = []
+      const ctx = this.eventsCtx_[AccessEventModel.TYPE]
+
+      let cursor
+
+      while (cursor !== '') {
+        const res = await ctx.Model.find(ts_from, ts_to, cursor)
+        cursor = res.cursor
+        for (const event of res.events) {
+          if (this.last_uuid_ === event.user_uuid && event.from === this.employees_events_[0].event.from && this.checkSelectedAccesPoints(event.access_point_uuid)) {
+            last_passes.push(event.timestamp)
+          }
+        }
+      }
+
+      last_passes.shift()
+      this.last_passes_ = last_passes
+    } catch (err) {
+      this.onError(err, 'Ошибка при обработке события')
+    }
+  }
+
   crossEmployeeEvent(user_uuid) {
     const employee_event = {}
 
@@ -228,6 +255,7 @@ export default class SecurityPost extends BasicComponent {
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
         this.employees_events_.unshift(emp)
+        this.passesPersoneDay()
       }
     }
     m.redraw()
@@ -372,8 +400,22 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
-          m('i.fas.fa-history.mr-1'),
-          m('span', m.trust('&nbsp;'))
+          this.last_passes_.length && this.start_post_ ? m('.dropdown',
+            m('.dropdown-toggle', {
+              onclick: event => {
+                for (const path of event.composedPath()) {
+                  if (path.classList && path.classList.contains('dropdown')) {
+                    for (const child of path.children) {
+                      if (child.classList && child.classList.contains('dropdown-menu')) {
+                        child.classList.toggle('show')
+                        return
+                      }
+                    }
+                  }
+                }
+              }
+            }, m('i.fas.fa-history.mr-1'), 'Проходы за сегодня'),
+            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(timestamp => m('.dropdown-item', DateTime.fromMillis(timestamp).toFormat('HH:mm'))))) : m('span', m.trust('&nbsp;')),
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
         (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
