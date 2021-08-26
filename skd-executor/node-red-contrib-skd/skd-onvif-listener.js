@@ -219,6 +219,7 @@ class CarNumbersListener {
     this.disconnect_ = false
     this.pullAddress_ = ''
     this.subErrors_ = 0
+    this.checkingErrors_ = false
 
     this.resubsribeTimer_ = null
     this.errorCheckerTimer_ = null
@@ -244,8 +245,9 @@ class CarNumbersListener {
   }
 
   async checkErrors() {
-    if (this.disconnect_) { return }
+    if (this.disconnect_ || this.checkingErrors_) { return }
 
+    this.checkingErrors_ = true
     if (this.subErrors_ > this.constructor.MAX_ERRORS_BEFORE_RESUBSCRIBE) {
       try {
         this.log.warn(`Subscription errors maximum exceeded (${this.subErrors_}), resubscribing to ${this.device_.onvif_url}`)
@@ -260,10 +262,13 @@ class CarNumbersListener {
       } catch (err) {
         this.log_.error(`Error handling max errors violation: ${err.message}`)
       } finally {
+        this.checkingErrors_ = false
         this.subErrors_ = 0
         this.subscribeAndPull()
       }
     }
+
+    this.checkingErrors_ = false
   }
 
   async subscribeAndPull() {
@@ -401,7 +406,7 @@ class CarNumbersListener {
       }
     } catch (err) {
       ++this.subErrors_
-      this.log_.error(`Error in getCarNumbers -> ${err.message}`)
+      this.log_.error(`PullMessagesRequest error: ${err.message}`)
       return
     }
 
