@@ -44,7 +44,7 @@ function request(url, data) {
       })
     })
 
-    req.setTimeout(3000)
+    req.setTimeout(10000)
     req.on('error', reject)
     req.on('timeout', () => reject(new Error('HTTP request timed out')))
 
@@ -315,7 +315,7 @@ class CarNumbersListener {
         <SOAP-ENV:Body>\
           <tet:CreatePullPointSubscription>\
             <tet:Filter>' + filter + '</tet:Filter>\
-            <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</tet:InitialTerminationTime>\
+            <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</tet:InitialTerminationTime>\
           </tet:CreatePullPointSubscription>\
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
@@ -337,7 +337,7 @@ class CarNumbersListener {
     })
 
     this.pullAddress_ = data.Envelope.Body.CreatePullPointSubscriptionResponse.SubscriptionReference.Address // for RVI and ONVIF is the same
-    this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
+    this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(), SUBSCRIPTION_TIME_IN_MINUTES * 60 * 1000)
     this.subErrors_ = 0
   }
 
@@ -357,7 +357,7 @@ class CarNumbersListener {
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
           <wsnt:Renew>\
-            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</wsnt:TerminationTime>\
+            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</wsnt:TerminationTime>\
           </wsnt:Renew>\
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
@@ -515,7 +515,7 @@ class CarNumbersListener {
       }
       this.log_.info(`Successfully unsubscribed from ${this.pullAddress_}`)
     } catch (err) {
-      this.log_.error(`Error in unsubscribeFromPullPointEvents -> ${err}`)
+      this.log_.error(`Error unsubscribing from pull point ${this.pullAddress_}: ${err.message}`)
     } finally {
       this.pullAddress_ = ''
     }
