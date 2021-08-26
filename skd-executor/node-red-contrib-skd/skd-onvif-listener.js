@@ -250,7 +250,7 @@ class CarNumbersListener {
     this.checkingErrors_ = true
     if (this.subErrors_ > this.constructor.MAX_ERRORS_BEFORE_RESUBSCRIBE) {
       try {
-        this.log.warn(`Subscription errors maximum exceeded (${this.subErrors_}), resubscribing to ${this.device_.onvif_url}`)
+        this.log_.warn(`Subscription errors maximum exceeded (${this.subErrors_}), resubscribing to ${this.device_.onvif_url}`)
         clearInterval(this.renewTimer_)
         clearInterval(this.pullTimer_)
         clearTimeout(this.resubsribeTimer_)
