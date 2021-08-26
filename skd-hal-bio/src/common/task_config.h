@@ -9,7 +9,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
-#include "advanced/entry_point.hpp"
+#include "common/entry_point.hpp"
 
 #include <string>
 #include <thread>

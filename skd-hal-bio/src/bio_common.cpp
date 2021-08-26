@@ -7,7 +7,7 @@
  */
 //-------------------------------------------------------------------------------------------------
 #include "bio_common.h"
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include <boost/algorithm/string.hpp>
 #include <boost/archive/iterators/base64_from_binary.hpp>

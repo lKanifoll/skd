@@ -11,7 +11,7 @@
 //-------------------------------------------------------------------------------------------------
 #include "bio_common.h"
 
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include <bs4_cdefs.h>
 #include <bs5m_cdefs.h>
