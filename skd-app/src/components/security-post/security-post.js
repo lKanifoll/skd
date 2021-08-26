@@ -45,6 +45,7 @@ export default class SecurityPost extends BasicComponent {
     this.inputFromB_ = ''
     this.inputAdditional_ = []
     this.countInputAdditional_ = 0
+    this.countAccessPointFilter_ = 0
 
     this.pageSettings = {
       accessPoint: null,
@@ -74,7 +75,7 @@ export default class SecurityPost extends BasicComponent {
         this.inputAdditional_ = JSON.parse(localStorage.getItem('inputAdditional')) || []
         if (point_uuid) {
           this.accessPointsList_.forEach(point => {
-            if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
+            if (point_uuid.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
           })
         }
         return StaffPropertyModel.loadAll()
@@ -97,12 +98,26 @@ export default class SecurityPost extends BasicComponent {
   }
 
   onupdate() {
-    if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
-      this.pageSettings.accessPoint = this.accessPointFilter_[0]
-      localStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
-      this.propSelectAccessPoint = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
+    if (this.countAccessPointFilter_ !== this.accessPointFilter_.length) {
+      this.pageSettings.accessPoint = []
+      this.countAccessPointFilter_ = this.accessPointFilter_.length
+
+      const selectedAccesPoints = this.accessPointFilter_.map(point => {
+        this.pageSettings.accessPoint.push(point)
+        return point.val
+      })
+
+      localStorage.setItem('accessPoint', JSON.stringify(selectedAccesPoints))
+      this.propSelectAccessPoint = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
       m.redraw()
     }
+
+    // if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
+    //   this.pageSettings.accessPoint = this.accessPointFilter_[0]
+    //   localStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
+    //   this.propSelectAccessPoint = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
+    //   m.redraw()
+    // }
     if (this.pageSettings.fromA !== this.inputFromA_) {
       this.pageSettings.fromA = this.inputFromA_
       localStorage.setItem('fromA', this.pageSettings.fromA)
@@ -339,7 +354,7 @@ export default class SecurityPost extends BasicComponent {
           m('.form-group.form-row', [
             m('.col-12', this.createNewDropdownFilter({
               label: 'Точка прохода',
-              func_mode: 'searchInput',
+              func_mode: 'searchInput, multiselect',
               optionsList: this.accessPointsList_,
               val_cell: 'uuid',
               title_cell: 'name',
