@@ -220,6 +220,7 @@ class CarNumbersListener {
     this.pullAddress_ = ''
     this.subErrors_ = 0
     this.checkingErrors_ = false
+    this.pulling_ = false
 
     this.resubsribeTimer_ = null
     this.errorCheckerTimer_ = null
@@ -377,8 +378,9 @@ class CarNumbersListener {
   }
 
   async getCarNumbers() {
-    if (!this.pullAddress_ || this.disconnect_) { return }
+    if (!this.pullAddress_ || this.disconnect_ || this.pulling_) { return }
 
+    this.pulling_ = true
     const xmlToPull = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -407,6 +409,7 @@ class CarNumbersListener {
     } catch (err) {
       ++this.subErrors_
       this.log_.error(`PullMessagesRequest error: ${err.message}`)
+      this.pulling_ = false
       return
     }
 
@@ -419,7 +422,7 @@ class CarNumbersListener {
       })
 
       if (data.Envelope.Body.Fault) {
-        throw new Error(`Error in getCarNumbers -> try -> if (error) -> ${data.Envelope.Body.Fault}`)
+        throw new Error(`Got pull point message with fault response: ${data.Envelope.Body.Fault}`)
       }
 
       let carNumber
@@ -430,10 +433,7 @@ class CarNumbersListener {
       const terminationTime = new Date(PullMessagesResponse.TerminationTime)
 
       if (currentTime && terminationTime && (terminationTime - currentTime > 0)) {
-        if (this.renewTimer_) {
-          clearInterval(this.renewTimer_)
-        }
-        this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(this.log_, this.pullAddress_), terminationTime - currentTime)
+        this.renewTimer_ = setTimeout(() => this.renewSubscriptionToPullPointEvents(this.log_, this.pullAddress_), terminationTime - currentTime)
       }
 
       if ('NotificationMessage' in PullMessagesResponse) {
@@ -459,6 +459,7 @@ class CarNumbersListener {
             lastCarNumbers[onvif_url] === carNumber &&
             (new Date() - lastCarNumbersTimestamp[onvif_url]) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
         ) {
+          this.pulling_ = false
           return
         }
 
@@ -485,7 +486,10 @@ class CarNumbersListener {
     } catch (err) {
       ++this.subErrors_
       this.log_.error(`Error in getCarNumbers -> try -> catch -> ${err}`)
+      this.pulling_ = false
     }
+
+    this.pulling_ = false
   }
 
   async unsubscribeFromPullPointEvents() {
