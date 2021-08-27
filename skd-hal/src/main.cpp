@@ -6,7 +6,7 @@
  * @since
  */
 //-------------------------------------------------------------------------------------------------
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include "hw_enumerator.hpp"
 #include "osdp_application.hpp"
