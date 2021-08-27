@@ -29,7 +29,8 @@ function request(url, data) {
       headers: {
         'Content-Type': 'application/soap+xml',
         'Content-Length': Buffer.byteLength(data) // is not optional param
-      }
+      },
+      timeout: 10000
     }, response => {
       response.on('data', chunk => {
         rawData += chunk;
@@ -44,7 +45,6 @@ function request(url, data) {
       })
     })
 
-    req.setTimeout(10000)
     req.on('error', reject)
     req.on('timeout', () => reject(new Error('HTTP request timed out')))
 
