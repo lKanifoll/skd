@@ -525,7 +525,7 @@ export default class SecurityPost extends BasicComponent {
   componentView() {
     return m('securityPost.d-block.min-vh-100', [
       m('.row.justify-content-center', [
-        m('.col-md-7.col-xl-4', [
+        m('.col-md-7.col-xl-4', { id: this.start_post_ ? 'bigSlot' : '' }, [
           m('.div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
             style: 'z-index: 101;',
             class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
@@ -555,21 +555,21 @@ export default class SecurityPost extends BasicComponent {
           m('.w-100.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
           m('.w-100'),
           // Start col big card
-          m('.div', { id: this.start_post_ ? 'bigSlot' : '' }, [
-            !this.start_post_ ? this.createBigCard()
-              : [
-                this.phantomCard,
-                // this.createBigCard(this.employees_events_[0])
-                this.createBigCard()
-              ]]),
+          !this.start_post_ ? this.createBigCard()
+            : [
+              this.phantomCard,
+              // this.createBigCard(this.employees_events_[0])
+              this.createBigCard()
+            ],
           // End col big card
         ]),
 
         // NEW Start col small card
         this.accessPointFilter_.map((point, i) => m(`${this.accessPointFilter_.length > 2 ? '.col-md-2' : '.col-md-3'}`, {
           style: (i + 1) % 2 === 0 ? `order: ${(i + 1) / -2}` : ''
-        }, m('.row', [
-          m('.col-12', m('.title-post-security.shadow', m('h5.mb-0.py-2', point.title))),
+        }, m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', m('h5.mb-0.py-2', point.title))),
+        m('.row', [
+          m('.w-100'),
           m('.w-100.mb-3'),
           m('.col-12', this.employees_events_[point.val] ? this.employees_events_[point.val].map(employee_event => this.createSmallCard(employee_event)) : null)
         ]))),
