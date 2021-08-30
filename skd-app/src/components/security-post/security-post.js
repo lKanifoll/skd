@@ -28,6 +28,7 @@ export default class SecurityPost extends BasicComponent {
     this.accessPointsList_ = []
     this.employees_events_ = []
     this.notificationEvents_ = []
+    this.events_of_point = []
 
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
@@ -72,7 +73,11 @@ export default class SecurityPost extends BasicComponent {
         const point_uuid = localStorage.getItem('accessPoint')
         this.inputFromA_ = localStorage.getItem('fromA') || ''
         this.inputFromB_ = localStorage.getItem('fromB') || ''
+
+        const selectedAccesPoints = JSON.parse(localStorage.getItem('inputAdditional')) || []
         this.inputAdditional_ = JSON.parse(localStorage.getItem('inputAdditional')) || []
+        this.propSelectAccessPoint = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid)) || []
+
         if (point_uuid) {
           this.accessPointsList_.forEach(point => {
             if (point_uuid.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
@@ -110,6 +115,7 @@ export default class SecurityPost extends BasicComponent {
       localStorage.setItem('accessPoint', JSON.stringify(selectedAccesPoints))
       this.propSelectAccessPoint = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
       m.redraw()
+      console.log(this.propSelectAccessPoint)
     }
 
     // if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
@@ -172,13 +178,15 @@ export default class SecurityPost extends BasicComponent {
           }
         }
       }
+      console.log(this.employees_events_)
       this.employees_events_.reverse()
-      this.last_event_user_uuid_ = this.employees_events_[0].event.user_uuid
+      this.last_event_user_uuid_ = this.employees_events_.length ? this.employees_events_[0].event.user_uuid : null
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
       listener.subscribe('connect', this.onListenerConnect_)
     } catch (err) {
+      console.log('=1=')
       this.onError(err, 'Ошибка при обработке события')
     }
   }
@@ -223,7 +231,7 @@ export default class SecurityPost extends BasicComponent {
     })
   }
 
-  async passesPersoneDay() {
+  async passesPersoneDay(pointSuccess) {
     const ts_from = new Date(DateTime.local().startOf('day').toMillis())
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
@@ -236,7 +244,7 @@ export default class SecurityPost extends BasicComponent {
         const res = await ctx.Model.find(ts_from, ts_to, cursor)
         cursor = res.cursor
         for (const event of res.events) {
-          if (this.last_uuid_ === event.user_uuid && event.from === this.employees_events_[0].event.from && this.checkSelectedAccesPoints(event.access_point_uuid)) {
+          if (this.last_uuid_ === event.user_uuid && pointSuccess === event.access_point_uuid) {
             last_passes.push(event.timestamp)
           }
         }
@@ -245,6 +253,7 @@ export default class SecurityPost extends BasicComponent {
       last_passes.shift()
       this.last_passes_ = last_passes
     } catch (err) {
+      console.log('=2=')
       this.onError(err, 'Ошибка при обработке события')
     }
   }
@@ -276,9 +285,13 @@ export default class SecurityPost extends BasicComponent {
 
   unshiftEmployeeEvents(event) {
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
-      if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
+      console.log('--includes event--')
+      if (!this.employees_events_[event.access_point_uuid]) this.employees_events_[event.access_point_uuid] = []
+
+      const eventsOfPoint = this.employees_events_[event.access_point_uuid]
+      if (eventsOfPoint.length > MAX_AUTO_UPDATE_EVENTS) { eventsOfPoint.pop() }
       // Glue events if needed
-      const findEvent = this.employees_events_.find((item, idx) => {
+      const findEvent = eventsOfPoint.find((item, idx) => {
         if (item.event.uuid === event.uuid) {
           this.employees_events_[idx].event = event
           return true
@@ -289,8 +302,8 @@ export default class SecurityPost extends BasicComponent {
         this.last_uuid_ = event.user_uuid
         const emp = this.crossEmployeeEvent(event.user_uuid)
         emp.event = event
-        this.employees_events_.unshift(emp)
-        this.passesPersoneDay()
+        eventsOfPoint.unshift(emp)
+        this.passesPersoneDay(event.access_point_uuid)
       }
     }
   }
@@ -300,6 +313,7 @@ export default class SecurityPost extends BasicComponent {
     try {
       event = new AccessEventModel(JSON.parse(message))
     } catch (err) {
+      console.log('=3=')
       this.onError(err, 'Ошибка при обработке события')
       return
     }
@@ -347,7 +361,7 @@ export default class SecurityPost extends BasicComponent {
 
   settingsBlock() {
     return m('.border.rounded.bg-white.px-3.pt-3.shadow', {
-      style: 'position: absolute; left: 15px; right: 15px; top: 10px; z-index: 100'
+      style: 'position: absolute; top: 10px; z-index: 100'
     }, [
       m('.row', [
         m('.col-12', [
@@ -511,74 +525,87 @@ export default class SecurityPost extends BasicComponent {
   componentView() {
     return m('securityPost.d-block.min-vh-100', [
       m('.row.justify-content-center', [
-        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
-          style: 'z-index: 101;',
-          class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
-        }, [
-          m('.row.align-items-center', [
-            m('.col-8.offset-2', [
-              m('.row.align-items-center.justify-content-center', [
-                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
-                m('.col-auto', [
-                  m('h6.mb-1', 'Точка прохода'),
-                  m('h5.mb-0', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')
-                ]),
-                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
-              ])
+        m('.col-md-7.col-xl-4', [
+          m('.div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
+            style: 'z-index: 101;',
+            class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
+          }, [
+            m('.row.align-items-center', [
+              m('.col-8.offset-2', [
+                m('.row.align-items-center.justify-content-center', [
+                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+                  m('.col-auto', [
+                    m('h6.mb-1', this.accessPointFilter_.length === 0 ? 'Точка прохода' : null),
+                    m('h5.mb-0', this.accessPointFilter_.length === 0 ? 'не выбрана' : null)
+                  ]),
+                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+                ])
+              ]),
+              m('.col-2.text-right',
+                m('button.btn.btn-outline-secondary', {
+                  type: 'button',
+                  onclick: () => {
+                    this.showSetttings_ = !this.showSetttings_
+                    m.redraw()
+                  }
+                }, m('i.fas.fa-cog')))
             ]),
-            m('.col-2.text-right',
-              m('button.btn.btn-outline-secondary', {
-                type: 'button',
-                onclick: () => {
-                  this.showSetttings_ = !this.showSetttings_
-                  m.redraw()
-                }
-              }, m('i.fas.fa-cog')))
-          ]),
-        ])),
-        m('.w-100'),
-        m('.col-md-12.col-xl-7.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
-        m('.w-100'),
+          ])),
+          m('.w-100'),
+          m('.w-100.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
+          m('.w-100'),
+          // Start col big card
+          m('.div', { id: this.start_post_ ? 'bigSlot' : '' }, [
+            !this.start_post_ ? this.createBigCard()
+              : [
+                this.phantomCard,
+                // this.createBigCard(this.employees_events_[0])
+                this.createBigCard()
+              ]]),
+          // End col big card
+        ]),
 
-        // Start col big card
-        m('.col-md-7.col-xl-4', { id: this.start_post_ ? 'bigSlot' : '' }, [
-          !this.start_post_ ? this.createBigCard()
-            : [
-              this.phantomCard,
-              this.createBigCard(this.employees_events_[0])
-            ]]),
-        // End col big card
+        // NEW Start col small card
+        this.accessPointFilter_.map((point, i) => m(`${this.accessPointFilter_.length > 2 ? '.col-md-2' : '.col-md-3'}`, {
+          style: (i + 1) % 2 === 0 ? `order: ${(i + 1) / -2}` : ''
+        }, m('.row', [
+          m('.col-12', m('.title-post-security.shadow', m('h5.mb-0.py-2', point.title))),
+          m('.w-100.mb-3'),
+          m('.col-12', this.employees_events_[point.val] ? this.employees_events_[point.val].map(employee_event => this.createSmallCard(employee_event)) : null)
+        ]))),
+        // NEW End col small card
+
         // Start col small card
-        m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
-          if (i !== 0 || !this.start_post_) {
-            if (i === 1 && this.start_post_) {
-              return m('#smallSlot', this.createSmallCard(employee_event))
-            }
-            return this.createSmallCard(employee_event)
-          }
-          return null
-        }),
-        m('.row', {
-          style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
-        }, [
-          this.propSelectAccessPoint.state === 'NORMAL'
-            ? [
-              m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
-                onclick: () => {
-                  this.changeSateAP('BLOCKED')
-                }
-              }, 'Заблокировать')),
-              m('.col-6', m('button.btn.btn-block.btn-outline-success', {
-                onclick: () => {
-                  this.changeSateAP('UNBLOCKED')
-                }
-              }, 'Разблокировать'))
-            ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
-              onclick: () => {
-                this.changeSateAP('NORMAL')
-              }
-            }, 'Дежурный')),
-        ])),
+        // m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
+        //   if (i !== 0 || !this.start_post_) {
+        //     if (i === 1 && this.start_post_) {
+        //       return m('#smallSlot', this.createSmallCard(employee_event))
+        //     }
+        //     return this.createSmallCard(employee_event)
+        //   }
+        //   return null
+        // }),
+        // m('.row', {
+        //   style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
+        // }, [
+        //   this.propSelectAccessPoint.state === 'NORMAL'
+        //     ? [
+        //       m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
+        //         onclick: () => {
+        //           this.changeSateAP('BLOCKED')
+        //         }
+        //       }, 'Заблокировать')),
+        //       m('.col-6', m('button.btn.btn-block.btn-outline-success', {
+        //         onclick: () => {
+        //           this.changeSateAP('UNBLOCKED')
+        //         }
+        //       }, 'Разблокировать'))
+        //     ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+        //       onclick: () => {
+        //         this.changeSateAP('NORMAL')
+        //       }
+        //     }, 'Дежурный')),
+        // ])),
         // End col small card
       ])
     ])
