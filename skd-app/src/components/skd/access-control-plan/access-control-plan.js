@@ -1,31 +1,38 @@
 import m from 'mithril'
 import notification from '../../../services/notification'
+import MarkerModel from '../../../models/access-control-plan/marker'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
 import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
+import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
 import SelectInput from '../../common/controls/select-input'
-import Marker from './marker'
 import Prompt from '../../common/prompt'
+import CustomDropdown from '../../common/custom-dropdown'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
     super()
 
-    const tag = m.route.param('uuid')
-    let [, floorName, buildingName] = tag.split(':')
+    this.planModel_ = new AccessControlPlanModel()
+    this.planUuid = m.route.param('uuid')
+    // this.tag = m.route.param('uuid')
+    // let [, floorName, buildingName] = this.tag.split(':')
 
-    if (floorName) {
-      floorName = `Этаж ${floorName}`
-    } else {
-      floorName = AccessControlPlanUtils.getNoFloorName()
-    }
-    if (!buildingName) { buildingName = AccessControlPlanUtils.getNoBuildingName() }
-    this.floorName_ = floorName
-    this.buildingName_ = buildingName
+    // if (floorName) {
+    //   floorName = `Этаж ${floorName}`
+    // } else {
+    //   floorName = AccessControlPlanUtils.getNoFloorName()
+    // }
+    // if (!buildingName) { buildingName = AccessControlPlanUtils.getNoBuildingName() }
+    this.floorName_ = ''
+    // this.floorName_ = floorName
+    this.buildingName_ = ''
+    // this.buildingName_ = buildingName
 
-    this.componentName_ = 'access_control_plan'
-    this.componentPath_ = `/skd/access_control_plan/${tag}`
+    this.componentName_ = 'access_control_plans'
+    this.componentPath_ = `/skd/access_control_plan/${this.planUuid}`
+    // this.componentPath_ = `/skd/access_control_plan/${this.tag}`
 
     this.mBuildings_ = new Map()
     this.points_ = []
@@ -43,13 +50,24 @@ class AccessControlPlan extends BasicComponent {
     this.scaleCoeff_ = 1
     this.setMarkerMode_ = false
     this.setZonesMode_ = false
+    this.showDropdown_ = false
+    this.dropdowDisplayType_ = ''
 
     this.handleResize_ = () => { this.onResize() }
   }
 
   oninit() {
     super.oninit()
-    AccessPointsFactory.loadAll()
+
+    console.log('this.planUuid', this.planUuid)
+
+    AccessControlPlanModel.load(this.planUuid)
+      .then(planModel => {
+        this.planModel_ = planModel
+        this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
+        this.floorName_ = planModel.floor || AccessControlPlanUtils.getNoFloorName()
+        return AccessPointsFactory.loadAll()
+      })
       .then(points => {
         this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
         const building = this.mBuildings_.get(this.buildingName_)
@@ -91,6 +109,18 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
   }
 
+  onContextMenu(type, e) {
+    e.preventDefault()
+    this.dropdowDisplayType_ = type
+    m.redraw()
+
+    const dropdown = document.getElementById('access-control-plan-dropdown')
+    const style = dropdown.style
+
+    style.left = `${e.pageX}px`
+    style.top = `${e.pageY}px`
+  }
+
   onResize() {
     if (this.img_) {
       this.setCanvasMap()
@@ -126,7 +156,8 @@ class AccessControlPlan extends BasicComponent {
 
   setNewMarker(point, clickEvent) {
     const mMarkers = this.mMarkers_
-    const marker = new Marker({ pointUuid: point.uuid })
+    // const marker = new Marker({ pointUuid: point.uuid })
+    const marker = new MarkerModel({ pointUuid: point.uuid })
     const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
     const scaleCoeff = this.scaleCoeff_
@@ -193,7 +224,7 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createMap() {
-    return m('canvas.w-100.h-100#access-control-plan-canvas')
+    return m('canvas.w-100.h-100#access-control-plan-canvas', { oncontextmenu: this.onContextMenu.bind(this, 'plan') })
   }
 
   createCards() {
@@ -250,7 +281,7 @@ class AccessControlPlan extends BasicComponent {
           m('.h2.font-weight-bold', `, ${this.floorName_}`)
         ]),
         m('.text-secondary.font-weight-bold', {
-          href: '/skd/access_control_plan',
+          href: '/skd/access_control_plans',
           oncreate: m.route.link,
           style: { cursor: 'pointer' }
         }, 'Назад')
@@ -273,10 +304,42 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
+  createDropdownBody(type) {
+    let options = []
+    const optStyle = '.list-group-item.list-group-item-action.list-group-item-light.py-0'
+
+    switch (type) {
+      case 'plan':
+        options = [
+          m(optStyle, 'Удалить')
+        ]
+        break
+
+      case 'card':
+        options = [
+          m(optStyle, 'Удалить')
+        ]
+        break
+
+      default:
+        options = []
+    }
+
+    return m('.list-group', options)
+  }
+
   componentView() {
     const img = this.img_
 
     return m('.row', [
+      this.dropdowDisplayType_ && m(CustomDropdown, {
+        id: 'access-control-plan-dropdown',
+        triggerElemId: 'access-control-plan-dropdown',
+        cssStyle: 'top: unset; position: fixed; min-width: 400px;',
+        body: this.createDropdownBody(this.dropdowDisplayType_),
+        on_close_cb: () => { this.dropdowDisplayType_ = '' }
+      }),
+
       m('.col-12', [
         this.createHeader(),
 

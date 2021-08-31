@@ -291,3 +291,9 @@
   $ref: './biometry/biometry-models.yaml'
 /biometry_update:
   $ref: './biometry/biometry_update.yaml'
+
+# Access control plans
+/access_control_plans:
+  $ref: './access_control_plans/access_control_plans.yaml'
+/access_control_plans/{id}:
+  $ref: './access_control_plans/access_control_plans-id.yaml'

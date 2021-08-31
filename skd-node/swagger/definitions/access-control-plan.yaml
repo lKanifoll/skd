@@ -1,0 +1,29 @@
+type: object
+required:
+  - uuid
+  - building
+  - floor
+  - image
+  - naturalWidth
+  - naturalHeight
+  - markers
+properties:
+  uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  building:
+    type: string
+  floor:
+    type: string
+  image:
+    type: string
+#    format: byte[]
+  naturalWidth:
+    type: number
+  naturalHeight:
+    type: number
+  markers:
+#    type: string
+    type: array
+    items:
+      type: object

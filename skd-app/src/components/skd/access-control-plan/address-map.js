@@ -4,15 +4,17 @@ import AccessPointsFactory from '../../../models/access-point/access-points-fact
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import AccessPointState from './access-point-state'
 import AccessControlPlanUtils from './utils'
+import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
 
 class AddressMap extends BasicComponent {
   constructor() {
     super()
     this.componentName_ = 'address_map'
-    this.componentPath_ = '/skd/access_control_plan'
+    this.componentPath_ = '/skd/access_control_plans'
 
     this.points_ = []
     this.mBuildings_ = new Map()
+    this.planModels_ = []
   }
 
   oninit() {
@@ -20,6 +22,36 @@ class AddressMap extends BasicComponent {
     AccessPointsFactory.loadAll()
       .then(points => {
         this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
+        return AccessControlPlanModel.loadAll()
+      })
+      .then(planModels => {
+        const mBuildings = this.mBuildings_
+
+        console.log('planModels', planModels)
+
+        planModels.forEach(planModel => {
+          const building = mBuildings.get(planModel.building)
+          if (building) {
+            const floor = building.mFloors.get(planModel.floor)
+            if (floor) {
+              floor.planUuid = planModel.uuid
+            } else {
+              planModel.delete()
+            }
+          } else {
+            planModel.delete()
+          }
+        })
+
+        mBuildings.forEach((building, buildingName) => {
+          building.mFloors.forEach((floor, floorName) => {
+            if (!floor.planUuid) {
+              const newPlan = new AccessControlPlanModel({ building: buildingName, floor: floorName })
+              newPlan.create()
+              floor.planUuid = newPlan.uuid
+            }
+          })
+        })
       })
       .catch(err => {
         this.onError(err)
@@ -71,7 +103,8 @@ class AddressMap extends BasicComponent {
       style: { cursor: 'pointer' },
       onmouseenter: () => { document.getElementById(tag).classList.add('bg-light') },
       onmouseleave: () => { document.getElementById(tag).classList.remove('bg-light') },
-      onclick: () => { m.route.set(`${this.componentPath_}/${tag}`) }
+      onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) }
+      // onclick: () => { m.route.set(`${this.componentPath_}/${tag}`) }
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
         m('.h5', floorName)
@@ -97,7 +130,9 @@ class AddressMap extends BasicComponent {
   componentView() {
     return m('.row', [
       m('.col-11', [
-        Array.from(this.mBuildings_).map((arr) => this.createBuilding(arr))
+        [...this.mBuildings_].length
+          ? [...this.mBuildings_].map((arr) => this.createBuilding(arr))
+          : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
       ])
     ])
   }

@@ -1,0 +1,35 @@
+get:
+  tags:
+    - 'access control plans'
+  description: got all access control plans
+  responses:
+    200:
+      description: Successfully got all access control plans
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/access-control-plan.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+post:
+  tags:
+    - 'access control plans'
+  description: post access_control_plans
+  parameters:
+    - in: body
+#      name: params
+      required: true
+      schema:
+        $ref: '../../definitions/access-control-plan.yaml'
+  responses:
+    200:
+      description: Successfully post access control plan
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
