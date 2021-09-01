@@ -141,7 +141,6 @@ export default class SecurityPost extends BasicComponent {
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
       ctx.Model.page_size = 10
       let first_find = true
-      // let res = await ctx.Model.find(ts)
       let res, cursor
 
       while (this.employees_events_.length < 9 && (first_find || cursor)) {
@@ -155,8 +154,10 @@ export default class SecurityPost extends BasicComponent {
           }
         }
       }
-      this.employees_events_.reverse()
-      this.last_event_user_uuid_ = this.employees_events_[0].event.user_uuid
+      if (this.employees_events_.length) {
+        this.employees_events_.reverse()
+        this.last_event_user_uuid_ = this.employees_events_[0].event.user_uuid
+      }
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
