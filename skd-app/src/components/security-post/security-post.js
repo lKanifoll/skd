@@ -28,11 +28,11 @@ export default class SecurityPost extends BasicComponent {
     this.accessPointsList_ = []
     this.employees_events_ = []
     this.notificationEvents_ = []
-    this.events_of_point = []
+    this.eventBigCard_ = null
 
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
-    this.propSelectAccessPoint = {}
+    this.propSelectAccessPoint_ = []
     this.modelPointsSelected = []
 
     this.last_passes_ = []
@@ -74,15 +74,17 @@ export default class SecurityPost extends BasicComponent {
         this.inputFromA_ = localStorage.getItem('fromA') || ''
         this.inputFromB_ = localStorage.getItem('fromB') || ''
 
-        const selectedAccesPoints = JSON.parse(localStorage.getItem('inputAdditional')) || []
+        // const selectedAccesPoints = JSON.parse(localStorage.getItem('accessPoint')) || []
         this.inputAdditional_ = JSON.parse(localStorage.getItem('inputAdditional')) || []
-        this.propSelectAccessPoint = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid)) || []
 
         if (point_uuid) {
+          this.propSelectAccessPoint_ = this.accessPointsList_.filter(point => point_uuid.includes(point.uuid))
           this.accessPointsList_.forEach(point => {
             if (point_uuid.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
           })
         }
+        console.log(this.propSelectAccessPoint_)
+
         return StaffPropertyModel.loadAll()
       })
       .then((props) => {
@@ -113,15 +115,14 @@ export default class SecurityPost extends BasicComponent {
       })
 
       localStorage.setItem('accessPoint', JSON.stringify(selectedAccesPoints))
-      this.propSelectAccessPoint = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
+      this.propSelectAccessPoint_ = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
       m.redraw()
-      console.log(this.propSelectAccessPoint)
     }
 
     // if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
     //   this.pageSettings.accessPoint = this.accessPointFilter_[0]
     //   localStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
-    //   this.propSelectAccessPoint = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
+    //   this.propSelectAccessPoint_ = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
     //   m.redraw()
     // }
     if (this.pageSettings.fromA !== this.inputFromA_) {
@@ -178,15 +179,16 @@ export default class SecurityPost extends BasicComponent {
           }
         }
       }
-      console.log(this.employees_events_)
-      this.employees_events_.reverse()
-      this.last_event_user_uuid_ = this.employees_events_.length ? this.employees_events_[0].event.user_uuid : null
+      for (const eventList in this.employees_events_) {
+        this.employees_events_[eventList].reverse()
+      }
+      // this.last_event_user_uuid_ = this.employees_events_.length ? this.employees_events_[0].event.user_uuid : null
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
       listener.subscribe('connect', this.onListenerConnect_)
+      this.start_post_ = true
     } catch (err) {
-      console.log('=1=')
       this.onError(err, 'Ошибка при обработке события')
     }
   }
@@ -253,7 +255,6 @@ export default class SecurityPost extends BasicComponent {
       last_passes.shift()
       this.last_passes_ = last_passes
     } catch (err) {
-      console.log('=2=')
       this.onError(err, 'Ошибка при обработке события')
     }
   }
@@ -285,26 +286,30 @@ export default class SecurityPost extends BasicComponent {
 
   unshiftEmployeeEvents(event) {
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
-      console.log('--includes event--')
       if (!this.employees_events_[event.access_point_uuid]) this.employees_events_[event.access_point_uuid] = []
 
       const eventsOfPoint = this.employees_events_[event.access_point_uuid]
       if (eventsOfPoint.length > MAX_AUTO_UPDATE_EVENTS) { eventsOfPoint.pop() }
-      // Glue events if needed
-      const findEvent = eventsOfPoint.find((item, idx) => {
-        if (item.event.uuid === event.uuid) {
-          this.employees_events_[idx].event = event
-          return true
+
+      this.last_uuid_ = event.user_uuid
+      const emp = this.crossEmployeeEvent(event.user_uuid)
+      let empEventItem = null
+      emp.event = event
+
+      if (this.start_post_) {
+        if (!this.eventBigCard_ || this.eventBigCard_.event.uuid !== event.uuid) {
+          empEventItem = this.eventBigCard_
+          this.eventBigCard_ = emp
+          this.passesPersoneDay(event.access_point_uuid)
+        } else {
+          this.eventBigCard_.event = event
         }
-        return false
-      })
-      if (!findEvent) {
-        this.last_uuid_ = event.user_uuid
-        const emp = this.crossEmployeeEvent(event.user_uuid)
-        emp.event = event
-        eventsOfPoint.unshift(emp)
-        this.passesPersoneDay(event.access_point_uuid)
+      } else {
+        empEventItem = emp
+        this.eventBigCard_ = null
       }
+
+      if (empEventItem) eventsOfPoint.unshift(empEventItem)
     }
   }
 
@@ -313,12 +318,10 @@ export default class SecurityPost extends BasicComponent {
     try {
       event = new AccessEventModel(JSON.parse(message))
     } catch (err) {
-      console.log('=3=')
       this.onError(err, 'Ошибка при обработке события')
       return
     }
     this.unshiftEmployeeEvents(event)
-    this.start_post_ = true
     m.redraw()
   }
 
@@ -355,8 +358,8 @@ export default class SecurityPost extends BasicComponent {
   }
 
   changeSateAP(state) {
-    this.propSelectAccessPoint.state = state
-    this.propSelectAccessPoint.save()
+    this.propSelectAccessPoint_.state = state
+    this.propSelectAccessPoint_.save()
   }
 
   settingsBlock() {
@@ -387,7 +390,7 @@ export default class SecurityPost extends BasicComponent {
             })),
           ]),
         ]),
-        this.propSelectAccessPoint.type !== 'single' ? m('.col-6', [
+        this.propSelectAccessPoint_.type !== 'single' ? m('.col-6', [
           m('.form-group.form-row', [
             m('.col-12', m(TextInput, {
               name: 'Движение из В в А',
@@ -413,13 +416,13 @@ export default class SecurityPost extends BasicComponent {
   }
 
   titleTrend(side_from, side_to) {
-    if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
+    if (this.pageSettings.fromA && this.propSelectAccessPoint_.side_a_terra === side_from) {
       return m('.col.text-center', this.pageSettings.fromA)
     }
-    if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
+    if (this.pageSettings.fromB && this.propSelectAccessPoint_.side_b_terra === side_from) {
       return m('.col.text-center', this.pageSettings.fromB)
     }
-    if (side_from && this.propSelectAccessPoint.type === 'single') {
+    if (side_from && this.propSelectAccessPoint_.type === 'single') {
       return m('.col.text-center', `Из ${side_from}`)
     }
     return [
@@ -432,10 +435,10 @@ export default class SecurityPost extends BasicComponent {
   shortTitleTrend(side_from) {
     let string_side_from = `Из ${side_from}`
     let fontSize = 1
-    if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
+    if (this.pageSettings.fromA && this.propSelectAccessPoint_.side_a_terra === side_from) {
       string_side_from = this.pageSettings.fromA
     }
-    if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
+    if (this.pageSettings.fromB && this.propSelectAccessPoint_.side_b_terra === side_from) {
       string_side_from = this.pageSettings.fromB
     }
     if (string_side_from.length > 20) fontSize = 0.8
@@ -555,23 +558,54 @@ export default class SecurityPost extends BasicComponent {
           m('.w-100.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
           m('.w-100'),
           // Start col big card
-          !this.start_post_ ? this.createBigCard()
-            : [
-              this.phantomCard,
-              // this.createBigCard(this.employees_events_[0])
-              this.createBigCard()
-            ],
+          this.eventBigCard_ ? [
+            this.phantomCard,
+            this.createBigCard(this.eventBigCard_)
+          ] : this.createBigCard()
           // End col big card
         ]),
 
         // NEW Start col small card
-        this.accessPointFilter_.map((point, i) => m(`${this.accessPointFilter_.length > 2 ? '.col-md-2' : '.col-md-3'}`, {
+        this.propSelectAccessPoint_.map((point, i) => m(`${this.propSelectAccessPoint_.length > 2 ? '.col-md-2' : '.col-md-3'}`, {
           style: (i + 1) % 2 === 0 ? `order: ${(i + 1) / -2}` : ''
-        }, m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', m('h5.mb-0.py-2', point.title))),
+        }, m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
+          class: `${point.state === 'BLOCKED' ? 'text-danger border-danger' : ''}${point.state === 'UNBLOCKED' ? 'text-success border-success' : ''}`
+        }, m('h5.mb-0.py-2', [
+          point.name,
+          point.state === 'BLOCKED' ? m('i.fas fa-lock.ml-2') : '',
+          point.state === 'UNBLOCKED' ? m('i.fas fa-lock-open.ml-2') : ''
+        ]))),
         m('.row', [
           m('.w-100'),
           m('.w-100.mb-3'),
-          m('.col-12', this.employees_events_[point.val] ? this.employees_events_[point.val].map(employee_event => this.createSmallCard(employee_event)) : null)
+          m('.col-12', this.employees_events_[point.uuid] ? this.employees_events_[point.uuid].map(employee_event => this.createSmallCard(employee_event)) : null)
+        ]),
+        m('.row', {
+          style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
+        }, [
+          point.state === 'NORMAL'
+            ? [
+              m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
+                onclick: () => {
+                  point.state = 'BLOCKED'
+                  point.save()
+                  // this.changeSateAP('BLOCKED')
+                }
+              }, 'Заблокировать')),
+              m('.col-6', m('button.btn.btn-block.btn-outline-success', {
+                onclick: () => {
+                  point.state = 'UNBLOCKED'
+                  point.save()
+                  // this.changeSateAP('UNBLOCKED')
+                }
+              }, 'Разблокировать'))
+            ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
+              onclick: () => {
+                point.state = 'NORMAL'
+                point.save()
+                // this.changeSateAP('NORMAL')
+              }
+            }, 'Дежурный')),
         ]))),
         // NEW End col small card
 
@@ -588,7 +622,7 @@ export default class SecurityPost extends BasicComponent {
         // m('.row', {
         //   style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
         // }, [
-        //   this.propSelectAccessPoint.state === 'NORMAL'
+        //   this.propSelectAccessPoint_.state === 'NORMAL'
         //     ? [
         //       m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
         //         onclick: () => {
