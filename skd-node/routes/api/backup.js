@@ -353,9 +353,9 @@ router.post('/pack', async (req, res) => {
       for (const params of objects) {
         try {
           if (isEvent) {
-            await CurrentClass.create(params)
+            await CurrentClass.create(Object.assign({}, params))
           } else {
-            const model = new CurrentClass(params)
+            const model = new CurrentClass(Object.assign({}, params))
             await model.create(true)
             if (model.setRevision && 'rev_id' in params) {
               await model.setRevision(params.rev_id)
@@ -364,8 +364,8 @@ router.post('/pack', async (req, res) => {
         } catch (err) {
           if (query.replace && !isEvent) {
             try {
-              const model = new CurrentClass(params)
-              await model.update(params, true)
+              const model = new CurrentClass(Object.assign({}, params))
+              await model.update(Object.assign({}, params), true)
               if (model.setRevision && 'rev_id' in params) {
                 await model.setRevision(params.rev_id)
               }
