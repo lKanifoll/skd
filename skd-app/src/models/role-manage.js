@@ -157,7 +157,7 @@ const roleMenu = {
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition },
         { path: 'biometry', name: 'Биометрия', component: Biometry },
-        { path: 'access_control_plan', name: 'Графплан', component: AddressMap },
+        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
       ]
     },
     controller_settings,
@@ -241,7 +241,7 @@ const roleMenu = {
       path: 'skd',
       name: 'Настройки СКД',
       submenu: [
-        { path: 'access_control_plan', name: 'Графплан', component: AddressMap },
+        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
       ]
     }
   ],
