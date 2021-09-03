@@ -33,7 +33,6 @@ class AccessControlPlanModel extends BasicModel {
       })
         .then(models => resolve(models.map(model => {
           if (model.markers) { model.markers = JSON.parse(model.markers) }
-          console.log('loadAll model', model)
           return new this(model)
         })))
         .catch(err => reject(err))
