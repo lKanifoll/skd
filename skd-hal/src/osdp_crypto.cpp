@@ -7,8 +7,8 @@
  */
 //-------------------------------------------------------------------------------------------------
 #include "osdp_crypto.h"
-#include "advanced/entry_point.hpp"
-#include "runtime/license.h"
+#include "common/entry_point.hpp"
+#include "common/license.h"
 
 #include <openssl/err.h>
 #include <openssl/evp.h>
