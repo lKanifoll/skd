@@ -16,6 +16,8 @@ const db = redis.createClient(redis_main)
 const log = intel.getLogger('TEST.ACCESS_CONTROL_PLANS')
 db.on('error', err => { log.error(`Redis error: ${err}`) })
 
+const planUuids = [genUuid(), genUuid(), genUuid()]
+
 const testObj = {
 	uuid: genUuid(),
 	building: 'улица Декабристов',
@@ -23,26 +25,26 @@ const testObj = {
 	image: '',
 	naturalWidth: 1920,
 	naturalHeight: 1080,
-	markers: [
-		{
+	markers: JSON.stringify({
+		[planUuids[0]]: {
 			x: 420,
 			y: 666,
 			diameter: 10,
-			pointUuid: genUuid()
+			pointUuid: planUuids[0]
 		},
-		{
+		[planUuids[1]]: {
 			x: 500,
 			y: 500,
 			diameter: 20,
-			pointUuid: genUuid()
+			pointUuid: planUuids[1]
 		},
-		{
+		[planUuids[2]]: {
 			x: 1000,
 			y: 1000,
 			diameter: 5,
-			pointUuid: genUuid()
+			pointUuid: planUuids[2]
 		},
-	]
+	})
 }
 
 const updateObj = {
@@ -52,14 +54,14 @@ const updateObj = {
 	image: '',
 	naturalWidth: 1600,
 	naturalHeight: 980,
-	markers: [
-		{
+	markers: JSON.stringify({
+		[planUuids[0]]: {
 			x: 820,
 			y: 466,
 			diameter: 12,
-			pointUuid: genUuid()
-		},
-	]
+			pointUuid: planUuids[0]
+		}
+	})
 }
 
 function standardAnswer(err, res, done) {

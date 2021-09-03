@@ -33,6 +33,7 @@ class AccessControlPlanModel extends BasicModel {
       })
         .then(models => resolve(models.map(model => {
           if (model.markers) { model.markers = JSON.parse(model.markers) }
+          console.log('loadAll model', model)
           return new this(model)
         })))
         .catch(err => reject(err))
@@ -129,7 +130,7 @@ class AccessControlPlanModel extends BasicModel {
   create() {
     this.updateMarkersData_()
     const jsonString = JSON.stringify(this.data_.markers)
-    this.data_.markers = JSON.stringify(jsonString)
+    this.data_.markers = jsonString
 
     return new Promise((resolve, reject) => {
       m.request({

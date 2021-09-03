@@ -2,7 +2,7 @@ import genUuid from 'uuid/v1'
 
 class MarkerModel {
   constructor(data = {}) {
-    if (!data.pointUuid) { throw Error('pointUuid is required for MarkerModel') }
+    // if (!data.pointUuid) { throw Error('pointUuid is required for MarkerModel') }
 
     this.data_ = {
       uuid: data.uuid || genUuid(),
