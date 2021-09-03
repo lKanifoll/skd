@@ -2,6 +2,8 @@ import genUuid from 'uuid/v1'
 
 class MarkerModel {
   constructor(data = {}) {
+    if (!data.pointUuid) { throw Error('pointUuid is required for MarkerModel') }
+
     this.data_ = {
       uuid: data.uuid || genUuid(),
       x: data.x || 0,
@@ -20,6 +22,8 @@ class MarkerModel {
   get diameter() { return this.data_.diameter }
 
   get pointUuid() { return this.data_.pointUuid }
+
+  get data() { return this.data_ }
 
   set x(value) { this.data_.x = value }
 

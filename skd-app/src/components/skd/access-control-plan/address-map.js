@@ -27,8 +27,6 @@ class AddressMap extends BasicComponent {
       .then(planModels => {
         const mBuildings = this.mBuildings_
 
-        console.log('planModels', planModels)
-
         planModels.forEach(planModel => {
           const building = mBuildings.get(planModel.building)
           if (building) {
@@ -104,7 +102,6 @@ class AddressMap extends BasicComponent {
       onmouseenter: () => { document.getElementById(tag).classList.add('bg-light') },
       onmouseleave: () => { document.getElementById(tag).classList.remove('bg-light') },
       onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) }
-      // onclick: () => { m.route.set(`${this.componentPath_}/${tag}`) }
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
         m('.h5', floorName)

@@ -12,18 +12,6 @@
 local uuid = KEYS[1]
 local key = 'access_control_plan:'..uuid
 
-local function setMarkers(markers)
-  for markerNum, markerObj in pairs(markers) do
-    local args_ = {}
-    local markerKey = key..':marker:'..markerNum
-    for name, value in pairs(markerObj) do
-      table.insert(args_, name)
-      table.insert(args_, value)
-    end
-    redis.call('hmset', markerKey, unpack(args_))
-  end
-end
-
 redis.call('select', 0)
 
 local replica = ARGV[2] == 'r'
@@ -32,10 +20,6 @@ if not replica and exists == 0 then return nil end
 
 local params = cjson.decode(ARGV[1])
 local markers = params.markers
--- params.markers = nil
-params.markers = cjson.encode(markers)
-
-setMarkers(markers)
 
 -- On replication, check which revision to take (our or new)
 local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
