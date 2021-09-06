@@ -129,7 +129,7 @@ class AccessControlPlanModel extends BasicModel {
   create() {
     this.updateMarkersData_()
     const jsonString = JSON.stringify(this.data_.markers)
-    this.data_.markers = JSON.stringify(jsonString)
+    this.data_.markers = jsonString
 
     return new Promise((resolve, reject) => {
       m.request({

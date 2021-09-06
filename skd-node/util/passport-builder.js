@@ -6,6 +6,9 @@ const path = require('path')
 const CertBuilder = require(path.join(__dirname, './cert-builder'))
 const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 const RequestError = require(path.join(__dirname, './request-error'))
+const intel = require('intel')
+
+const log = intel.getLogger('REST.PASSPORT')
 
 class PassportBuilder {
   static buildMainPassport() {

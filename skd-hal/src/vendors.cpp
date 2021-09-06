@@ -8,8 +8,8 @@
 //-------------------------------------------------------------------------------------------------
 #include "vendors.h"
 
-#include "runtime/locale.hpp"
-#include "runtime/task_config.h"
+#include "common/locale.hpp"
+#include "common/task_config.h"
 
 #include <fstream>
 #include <iomanip>

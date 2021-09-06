@@ -6287,7 +6287,8 @@
             "f9c5e6e8.b96738",
             "1f876a1b.c2f086",
             "6e91999f.c742b8",
-            "dfbb096a.5252a8"
+            "dfbb096a.5252a8",
+            "4d604dad.ae3af4"
         ],
         "x": 1855,
         "y": 980,
@@ -12117,7 +12118,7 @@
         "type": "finite-state-machine",
         "z": "cd5095ee.7f39d8",
         "name": "Состояние точки",
-        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\",\"not_entered_from_a\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\",\"a_closed_with_no_entry\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\",\"verified\":\"VERIFIED_FROM_B\",\"verification_failed\":\"REJECTED_FROM_B\"},\"VERIFIED_FROM_B\":{\"a_closed\":\"IDLE\"},\"REJECTED_FROM_B\":{\"b_closed\":\"IDLE\",\"b_closed_with_no_entry\":\"IDLE\"}}}",
+        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\",\"not_entered_from_a\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\",\"a_closed_with_no_entry\":\"IDLE\"},\"LEAVING_AFTER_REJECTION_FROM_A\":{\"a_closed\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\",\"verified\":\"VERIFIED_FROM_B\",\"verification_failed\":\"REJECTED_FROM_B\"},\"VERIFIED_FROM_B\":{\"a_closed\":\"IDLE\"},\"REJECTED_FROM_B\":{\"b_closed\":\"IDLE\",\"b_closed_with_no_entry\":\"IDLE\"}}}",
         "sendInitialState": false,
         "sendStateWithoutChange": false,
         "showTransitionErrors": true,
@@ -12452,7 +12453,8 @@
         "y": 780,
         "wires": [
             [
-                "ed50242c.7784a8"
+                "ed50242c.7784a8",
+                "dc3407f5.b41b58"
             ]
         ]
     },
@@ -13684,7 +13686,8 @@
             [
                 "a981158a.372498",
                 "1fefba6c.2aeb96",
-                "9e7f79d3.e1a3b8"
+                "9e7f79d3.e1a3b8",
+                "f672d2a0.2cbfb"
             ]
         ]
     },
@@ -14324,17 +14327,27 @@
                 "t": "eq",
                 "v": "a_closed_with_no_entry",
                 "vt": "str"
+            },
+            {
+                "t": "else"
             }
         ],
         "checkall": "false",
         "repair": false,
-        "outputs": 1,
+        "outputs": 2,
         "x": 1390,
         "y": 1280,
         "wires": [
             [
                 "7812f742.b87558"
+            ],
+            [
+                "9a444efe.9cfea"
             ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
         ]
     },
     {
@@ -14349,7 +14362,7 @@
         "finalize": "",
         "libs": [],
         "x": 1680,
-        "y": 1280,
+        "y": 1260,
         "wires": [
             [
                 "b6a5e213.edb36"
@@ -14364,8 +14377,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 1895,
-        "y": 1280,
+        "x": 1875,
+        "y": 1260,
         "wires": []
     },
     {
@@ -16458,5 +16471,146 @@
                 "c04aa449.b00d38"
             ]
         ]
+    },
+    {
+        "id": "9a444efe.9cfea",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верификация не пройдена",
+        "property": "payload.access_point.ctx.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "REJECTED_FROM_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1640,
+        "y": 1300,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "f94f6cb3.a1406",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Таймер на выход из шлюза",
+        "links": [
+            "f672d2a0.2cbfb"
+        ],
+        "x": 3745,
+        "y": 2040,
+        "wires": [
+            [
+                "e78a182c.94cf38"
+            ]
+        ]
+    },
+    {
+        "id": "e78a182c.94cf38",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Установить таймер на выход после отказа верификации",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\nmsg.delay = point.close_timeout*1000\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4020,
+        "y": 2040,
+        "wires": [
+            [
+                "ed530107.fba24"
+            ]
+        ]
+    },
+    {
+        "id": "ed530107.fba24",
+        "type": "delay",
+        "z": "cd5095ee.7f39d8",
+        "name": "Таймер на выход",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 4370,
+        "y": 2040,
+        "wires": [
+            [
+                "3b297b63.51c2b4"
+            ]
+        ]
+    },
+    {
+        "id": "3b297b63.51c2b4",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение о человеке в шлюзе",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Пользователь ${point.ctx.user.name} заблокирован в шлюзе \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5007\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 4640,
+        "y": 2040,
+        "wires": [
+            [
+                "4d604dad.ae3af4"
+            ]
+        ]
+    },
+    {
+        "id": "4d604dad.ae3af4",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение об удержании двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 4835,
+        "y": 2040,
+        "wires": []
+    },
+    {
+        "id": "f672d2a0.2cbfb",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "f94f6cb3.a1406"
+        ],
+        "x": 4095,
+        "y": 1160,
+        "wires": []
+    },
+    {
+        "id": "dc3407f5.b41b58",
+        "type": "debug",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "topic",
+        "targetType": "msg",
+        "statusVal": "topic",
+        "statusType": "msg",
+        "x": 2930,
+        "y": 920,
+        "wires": []
     }
 ]

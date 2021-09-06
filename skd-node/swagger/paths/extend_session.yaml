@@ -6,6 +6,25 @@ post:
   responses:
     200:
       description: Successfully extended user session
+      schema:
+        type: object
+        required:
+          - user
+          - token
+        properties:
+          user:
+            type: object
+            required:
+              - login
+              - role
+            properties:
+              login:
+                type: string
+              role:
+                type: string
+                enum: [admin, manager, user, installer]
+          token:
+            type: string
     500:
       description: Server error
       schema:

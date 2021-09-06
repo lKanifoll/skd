@@ -7,10 +7,10 @@ AM_CXXFLAGS = \
 
 skd_hal_SOURCES = \
   main.cpp \
-  advanced/entry_point.hpp \
-  runtime/task_config.cpp runtime/task_config.h \
-  runtime/license.cpp runtime/license.h \
-  runtime/locale.hpp \
+  common/entry_point.hpp \
+  common/task_config.cpp common/task_config.h \
+  common/license.cpp common/license.h \
+  common/locale.hpp \
   serial_port.hpp \
   osdp_link.hpp \
   osdp_encryption.hpp \

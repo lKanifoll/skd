@@ -36,7 +36,7 @@ post:
                 type: string
               role:
                 type: string
-                enum: [admin, user]
+                enum: [admin, manager, user, installer]
           token:
             type: string
     401:
