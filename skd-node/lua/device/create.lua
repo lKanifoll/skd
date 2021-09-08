@@ -58,6 +58,14 @@ for i, v in ipairs(subdevs) do
       v.control = ''
     end
   end
+  if v.access_point ~= nil and v.access_point ~= '' then
+    -- Access point must be exist
+    redis.call('select', 0)
+    if redis.call('exists', 'access_point:'..v.access_point) == 0 then
+      v.access_point = ''
+    end
+    redis.call('select', 1)
+  end
   redis.call('hmset', 'device_subdev:'..uuid..':'..v.address, createArgs(v))
 end
 
