@@ -5,6 +5,7 @@ import AccessPointsFactory from '../../../models/access-point/access-points-fact
 import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
+// import PlanImageModel from '../../../models/access-control-plan/plan-image'
 import SelectInput from '../../common/controls/select-input'
 import Prompt from '../../common/prompt'
 import CustomDropdown from '../../common/custom-dropdown'
@@ -135,13 +136,13 @@ class AccessControlPlan extends BasicComponent {
 
     planModel.deleteMarker(contextMenu.data.pointUuid)
     this.onCloseContextMenu()
-    this.setCanvasMap()
+    this.setCanvasPlan()
     planModel.save()
   }
 
   onResize() {
     if (this.img_) {
-      this.setCanvasMap()
+      this.setCanvasPlan()
     }
   }
 
@@ -151,7 +152,7 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         this.img_ = reader.result
-        this.setCanvasMap(reader.result)
+        this.setCanvasPlan(reader.result)
         m.redraw()
       }
 
@@ -201,7 +202,7 @@ class AccessControlPlan extends BasicComponent {
     ctx.stroke()
   }
 
-  setCanvasMap() {
+  setCanvasPlan() {
     const canvas = document.getElementById('access-control-plan-canvas')
     const naturalSizes = this.naturalSizes_
 
@@ -240,7 +241,7 @@ class AccessControlPlan extends BasicComponent {
     ctx.drawImage(img, 0, 0, naturalSizes.width * scaleCoeff, naturalSizes.height * scaleCoeff)
   }
 
-  createMap() {
+  createPlan() {
     return m('canvas.w-100.h-100#access-control-plan-canvas', { oncontextmenu: this.onContextMenu.bind(this, 'plan') })
   }
 
@@ -373,7 +374,7 @@ class AccessControlPlan extends BasicComponent {
           m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
             !img && this.createUploader(),
             m('.position-relative.w-100.h-100', { style: img ? '' : 'display: none;' }, [
-              this.createMap(),
+              this.createPlan(),
               img && this.createMarkerCards()
             ]),
             (this.setMarkerMode_ || this.setZonesMode_)

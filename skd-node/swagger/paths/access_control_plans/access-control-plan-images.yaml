@@ -1,0 +1,25 @@
+post:
+  tags:
+    - access control plan images
+  description: Save new access control plan image
+  parameters:
+    - in: body
+      name: access control plan image
+      schema:
+        $ref: '../../definitions/access-control-plan-image.yaml'
+      required: true
+  responses:
+    201:
+      description: Access control plan image has been successfully saved
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Access control plan image already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

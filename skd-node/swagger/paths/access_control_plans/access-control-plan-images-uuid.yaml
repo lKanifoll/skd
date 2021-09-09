@@ -1,0 +1,81 @@
+get:
+  tags:
+    - access control plan images
+  description: Get access control plan image by UUID
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      required: true
+  responses:
+    200:
+      description: Successfully returned access control plan image with specified UUID
+      schema:
+        $ref: '../../definitions/image.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access control plan image does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+put:
+  tags:
+    - access control plan images
+  description: Replace image with new
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      required: true
+    - in: body
+      name: access control plan image
+      schema:
+        $ref: '../../definitions/access-control-plan-image.yaml'
+      required: true
+  responses:
+    201:
+      description: Access control plan image has been successfully saved
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access control plan image does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - access control plan images
+  description: Replace image with new
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      required: true
+  responses:
+    201:
+      description: Access control plan image has been successfully saved
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access control plan image does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
