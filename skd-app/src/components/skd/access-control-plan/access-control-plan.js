@@ -5,7 +5,7 @@ import AccessPointsFactory from '../../../models/access-point/access-points-fact
 import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
-// import PlanImageModel from '../../../models/access-control-plan/plan-image'
+import PlanImageModel from '../../../models/access-control-plan/plan-image'
 import SelectInput from '../../common/controls/select-input'
 import Prompt from '../../common/prompt'
 import CustomDropdown from '../../common/custom-dropdown'
@@ -15,13 +15,13 @@ class AccessControlPlan extends BasicComponent {
     super()
 
     this.planModel_ = {}
-    this.planUuid = m.route.param('uuid')
+    this.planUuid_ = m.route.param('uuid')
 
     this.floorName_ = ''
     this.buildingName_ = ''
 
     this.componentName_ = 'access_control_plans'
-    this.componentPath_ = `/skd/access_control_plan/${this.planUuid}`
+    this.componentPath_ = `/skd/access_control_plan/${this.planUuid_}`
 
     this.mBuildings_ = new Map()
     this.points_ = []
@@ -30,6 +30,7 @@ class AccessControlPlan extends BasicComponent {
       name: AccessPointState.getRuName(value)
     }))
     this.img_ = ''
+    this.imageModel_ = {}
     this.naturalSizes_ = {
       width: 0,
       height: 0
@@ -51,7 +52,7 @@ class AccessControlPlan extends BasicComponent {
   oninit() {
     super.oninit()
 
-    AccessControlPlanModel.load(this.planUuid)
+    AccessControlPlanModel.load(this.planUuid_)
       .then(planModel => {
         this.planModel_ = planModel
         this.mMarkers_ = this.planModel_.markersMap
@@ -91,6 +92,11 @@ class AccessControlPlan extends BasicComponent {
       })
       .catch(err => {
         this.onError(err)
+      })
+
+    PlanImageModel.load(this.planUuid_)
+      .then(imageModel => {
+        console.log(imageModel)
       })
   }
 

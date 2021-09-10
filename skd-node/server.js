@@ -88,7 +88,7 @@ const [
   staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
-  biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_images
+  biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -243,7 +243,7 @@ async function startServer() {
   app.use('/api/v1/check_access', AuthCheck.checkFunc, check_access)
   app.use('/api/v1/osdp_lines_backup', AuthCheck.checkFunc, osdp_lines_backup)
   app.use('/api/v1/access_control_plans', AuthCheck.checkFunc, access_control_plan)
-  app.use('/api/v1/access_control_plan_images', AuthCheck.checkFunc, access_control_plan_images)
+  app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
