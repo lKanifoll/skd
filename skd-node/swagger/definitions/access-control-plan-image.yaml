@@ -1,0 +1,11 @@
+type: object
+required:
+  - uuid
+  - image_data
+properties:
+  uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  image_data:
+    type: string
+    format: byte[]
