@@ -29,6 +29,15 @@ class PlanImageModel extends BasicModel {
     return '/api/v1/plan_images'
   }
 
+  static load(uuid) {
+    return super.load(uuid)
+      .catch(err => {
+        if (err.status === 404) {
+          console.info(`There is no plan image for ${uuid}`)
+        } else { throw err }
+      })
+  }
+
   /** @type {string} */
   get uuid() {
     return this.data_.uuid

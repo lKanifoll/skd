@@ -11,7 +11,7 @@ get:
     200:
       description: Successfully returned access control plan image with specified UUID
       schema:
-        $ref: '../../definitions/image.yaml'
+        $ref: '../../definitions/access-control-plan-image.yaml'
     400:
       description: Bad request
       schema:

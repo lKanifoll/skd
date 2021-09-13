@@ -3,7 +3,6 @@ required:
   - uuid
   - building
   - floor
-  - image
   - naturalWidth
   - naturalHeight
   - markers
@@ -15,15 +14,9 @@ properties:
     type: string
   floor:
     type: string
-  image:
-    type: string
-#    format: byte[]
   naturalWidth:
     type: number
   naturalHeight:
     type: number
   markers:
     type: string
-#    type: array
-#    items:
-#      type: object

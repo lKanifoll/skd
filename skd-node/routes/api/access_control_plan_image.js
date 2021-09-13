@@ -3,7 +3,6 @@ const validator = require('validator')
 const intel = require('intel')
 const path = require('path')
 const PlanImageModel = require(path.join(__dirname, '../../nosql/access-control-plan-image'))
-// const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const AccessControlPlanModel = require(path.join(__dirname, '../../nosql/access-control-plan'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 
@@ -11,11 +10,8 @@ const sendAuditEvent = (planModel, user) => {
 	EventSender.sendEvent({
 		reason: EventSender.EVENT_TYPE_MODIFY_DATA,
 		object_type: PlanImageModel.TYPE,
-		// object_type: StaffModel.TYPE,
 		object_id: planModel.uuid,
-		// object_id: employee.uuid,
 		object_name: `PlanImage ${planModel.name}`,
-		// object_name: employee.full_name,
 		author_id: user.login,
 		author_name: user.login
 	})
@@ -70,10 +66,6 @@ router.post('/', (req, res) => {
 		.then(() => {
 			// Generate audit event
 			// eslint-disable-next-line promise/no-nesting
-			// StaffModel.findById(req.body.uuid)
-			// 	.then(employee => sendAuditEvent(employee, req.user))
-			// 	.catch(err => log.error(`Error getting access control plan image owner to send audit event: ${err.message}`))
-			// eslint-disable-next-line promise/no-nesting
 			AccessControlPlanModel.findById(req.body.uuid)
 				.then(planModel => sendAuditEvent(planModel, req.user))
 				.catch(err => log.error(`Error getting access control plan image owner to send audit event: ${err.message}`))
@@ -106,10 +98,6 @@ router.put('/:uuid', (req, res) => {
 		.then(modified => {
 			if (modified) {
 				// Generate audit event
-				// eslint-disable-next-line promise/no-nesting
-				// StaffModel.findById(req.params.uuid)
-				// 	.then(employee => sendAuditEvent(employee, req.user))
-				// 	.catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
 				// eslint-disable-next-line promise/no-nesting
 				AccessControlPlanModel.findById(req.params.uuid)
 					.then(planModel => sendAuditEvent(planModel, req.user))
@@ -144,10 +132,6 @@ router.delete('/:uuid', (req, res) => {
 	PlanImageModel.deleteById(req.params.uuid)
 		.then(() => {
 			// Generate audit event
-			// eslint-disable-next-line promise/no-nesting
-			// StaffModel.findById(req.params.uuid)
-			// 	.then(employee => { if (employee) { sendAuditEvent(employee, req.user) } })
-			// 	.catch(err => log.error(`Error getting image owner to send audit event: ${err.message}`))
 			// eslint-disable-next-line promise/no-nesting
 			AccessControlPlanModel.findById(req.params.uuid)
 				.then(planModel => { if (planModel) { sendAuditEvent(planModel, req.user) } })
