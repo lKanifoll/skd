@@ -10,6 +10,7 @@ import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 import BasicModel from '../basic-model'
 import MarkerModel from './marker'
+import PlanImageModel from './plan-image'
 
 /**
  * @class AccessControlPlanModel represents access control plan with image and markers
@@ -173,6 +174,26 @@ class AccessControlPlanModel extends BasicModel {
           this.data_.markers = JSON.parse(jsonString)
           return resolve()
         })
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Delete model with image from server
+   * @return {Promise} empty promise
+   */
+  delete() {
+    PlanImageModel.deleteWithoutLoad(this.uuid)
+      .catch(err => { if (err.status !== 404) { throw err } })
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `${this.constructor.API_PATH}/${this.id}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(() => resolve())
         .catch(err => reject(err))
     })
   }
