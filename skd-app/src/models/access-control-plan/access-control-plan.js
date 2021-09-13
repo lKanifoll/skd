@@ -66,7 +66,6 @@ class AccessControlPlanModel extends BasicModel {
       uuid: data.uuid || genUuid(),
       building: data.building || '',
       floor: data.floor || '',
-      image: data.image || '',
       naturalWidth: data.naturalWidth || 1,
       naturalHeight: data.naturalHeight || 1,
       markers: data.markers || {}
@@ -90,8 +89,6 @@ class AccessControlPlanModel extends BasicModel {
 
   get floor() { return this.data_.floor }
 
-  get image() { return this.data_.image }
-
   get naturalWidth() { return this.data_.naturalWidth }
 
   get naturalHeight() { return this.data_.naturalHeight }
@@ -103,8 +100,6 @@ class AccessControlPlanModel extends BasicModel {
   set building(value) { this.data_.building = value }
 
   set floor(value) { this.data_.floor = value }
-
-  set image(value) { this.data_.image = value }
 
   set naturalWidth(value) { this.data_.naturalWidth = value }
 
@@ -120,6 +115,16 @@ class AccessControlPlanModel extends BasicModel {
 
   deleteMarker(planUuid) {
     this.markerModels_.delete(planUuid)
+  }
+
+  deleteAllMarkers() {
+    this.markerModels_.clear()
+  }
+
+  clear() {
+    this.deleteAllMarkers()
+    this.naturalHeight = 1
+    this.naturalWidth = 1
   }
 
   /**

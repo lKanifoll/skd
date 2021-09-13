@@ -96,7 +96,6 @@ class AccessControlPlanModel extends BasicModelImpl {
 			uuid: data.uuid,
 			building: data.building,
 			floor: data.floor,
-			image: data.image,
 			naturalWidth: data.naturalWidth,
 			naturalHeight: data.naturalHeight,
 			markers: data.markers
@@ -109,7 +108,12 @@ class AccessControlPlanModel extends BasicModelImpl {
 
 	get floor() { return this.data_.floor }
 
-	get image() { return this.data_.image }
+	get name() {
+		const buildingName = this.data_.building ? `${this.data_.building}` : 'Вне здания'
+		const floorName = this.data_.floor ? `этаж ${this.data_.floor}` : 'без этажа'
+
+		return `${buildingName}, ${floorName}`
+	}
 
 	get naturalWidth() { return this.data_.naturalWidth }
 
@@ -122,8 +126,6 @@ class AccessControlPlanModel extends BasicModelImpl {
 	set building(value) { this.data_.building = value }
 
 	set floor(value) { this.data_.floor = value }
-
-	set image(value) { this.data_.image = value }
 
 	set naturalWidth(value) { this.data_.naturalWidth = value }
 

@@ -4,6 +4,7 @@ log
 firmware.update
 osdp*.update
 images/*
+plan-images/*
 public/assets/*
 public/app.*
 cert/server.*

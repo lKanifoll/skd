@@ -22,7 +22,6 @@ const testObj = {
 	uuid: genUuid(),
 	building: 'улица Декабристов',
 	floor: '1',
-	image: '',
 	naturalWidth: 1920,
 	naturalHeight: 1080,
 	markers: JSON.stringify({
@@ -51,7 +50,6 @@ const updateObj = {
 	uuid: testObj.uuid,
 	building: 'улица Вахтанга-Кикабидзе',
 	floor: '49.5',
-	image: '',
 	naturalWidth: 1600,
 	naturalHeight: 980,
 	markers: JSON.stringify({

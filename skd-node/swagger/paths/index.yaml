@@ -297,3 +297,7 @@
   $ref: './access_control_plans/access_control_plans.yaml'
 /access_control_plans/{id}:
   $ref: './access_control_plans/access_control_plans-id.yaml'
+/plan_images:
+  $ref: './access_control_plans/access_control_plan_images.yaml'
+/plan_images/{uuid}:
+  $ref: './access_control_plans/access_control_plan_images-uuid.yaml'
