@@ -25,6 +25,7 @@ const managerRights = [
   '/api/v1/certificate',
   '/api/v1/tt_export',
   '/api/v1/tt_report',
+  '/api/v1/access_confirmation',
   '/sse'
 ]
 
@@ -62,7 +63,7 @@ function checkError(user, req, res) {
 
   switch (user.role) {
     case 'user':
-      if (req.method !== 'GET') {
+      if (req.method !== 'GET' && req.baseUrl.indexOf('/api/v1/access_confirmation') === -1) {
         res.status(403).json({success: false, message: 'Forbidden'})
         return true
       }

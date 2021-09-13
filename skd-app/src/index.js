@@ -50,7 +50,7 @@ m.route(document.body, '/', {
   '/controller/:submenu': ControllerView,
   '/skd': SkdView,
   '/skd/:submenu': SkdView,
-  '/skd/access_control_plan/:uuid': SkdView,
+  '/skd/access_control_plans/:uuid': SkdView,
   '/admin': AdminView,
   '/admin/:submenu': AdminView,
   '/admin/schedules/:uuid': AdminView,

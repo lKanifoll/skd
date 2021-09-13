@@ -23,7 +23,7 @@ export default class SkdView extends SideMenuView {
 
     const param = m.route.param('uuid')
     if (param) {
-      return { path: `access_control_plan/${param}`, name: 'Графплан', gen_vnode: () => m(AccessControlPlan) }
+      return { path: `access_control_plans/${param}`, name: 'Графплан', gen_vnode: () => m(AccessControlPlan) }
     }
 
     const path = m.route.param('submenu')
