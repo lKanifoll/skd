@@ -9,6 +9,7 @@ import PlanImageModel from '../../../models/access-control-plan/plan-image'
 import SelectInput from '../../common/controls/select-input'
 import Prompt from '../../common/prompt'
 import CustomDropdown from '../../common/custom-dropdown'
+import CustomDialog from '../../common/custom-dialog'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -43,6 +44,9 @@ class AccessControlPlan extends BasicComponent {
       displayType: '',
       data: {},
       isShown: false
+    }
+    this.dialog_ = {
+      displayType: 'none'
     }
 
     this.handleResize_ = () => { this.onResize() }
@@ -192,6 +196,12 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
+  closeDialog() {
+    const dialog = this.dialog_
+
+    dialog.displayType = 'none'
+  }
+
   initSetMarkerMode(point) {
     const canvas = document.getElementById('access-control-plan-canvas')
     this.setMarkerMode_ = true
@@ -292,6 +302,27 @@ class AccessControlPlan extends BasicComponent {
     ))
   }
 
+  createDialog() {
+    const dialog = this.dialog_
+
+    switch (dialog.displayType) {
+      case 'planDeleteWarning':
+        return m(CustomDialog, {
+          header: 'При удалении графплана удалятся все маркеры. Продолжить?',
+          confirmBtnText: 'Удалить',
+          confirmBtnStyleClass: '.btn-outline-danger',
+          cancelCb: this.closeDialog.bind(this),
+          confirmCb: () => {
+            this.onPlanDelete()
+            this.closeDialog()
+          }
+        })
+
+      default:
+        return null
+    }
+  }
+
   createMenu() {
     const mMarkers = this.mMarkers_
 
@@ -369,7 +400,7 @@ class AccessControlPlan extends BasicComponent {
     switch (type) {
       case 'plan':
         options = [
-          m(optStyle, { onclick: this.onPlanDelete.bind(this) }, 'Удалить план')
+          m(optStyle, { onclick: () => { this.dialog_.displayType = 'planDeleteWarning' } }, 'Удалить план')
         ]
         break
 
@@ -390,6 +421,7 @@ class AccessControlPlan extends BasicComponent {
     const img = this.imageModel_.image_data
 
     return m('.row', [
+      this.createDialog(),
       this.createContextMenu(),
 
       m('.col-12', [
