@@ -49,6 +49,7 @@ class AddressMap extends BasicComponent {
               floor.planUuid = newPlan.uuid
             }
           })
+          building.isOpen = false
         })
       })
       .catch(err => {
@@ -61,23 +62,21 @@ class AddressMap extends BasicComponent {
     building.isOpen = !building.isOpen
   }
 
-  createBuilding(buildingArr) {
-    const [buildingName, building] = buildingArr
+  createBuilding([buildingName, building]) {
     const id = `building-${buildingName}`
-    const isExpanded = false
     const colorName = AccessPointState.getColorName(building.state.names[0])
 
     return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, [
       // header
       m(
-        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
+        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${building.isOpen}][aria-controls=collapseLogAccordion${id}]`,
         {
           onclick: e => this.handleBuildingClick(e, building),
           style: { cursor: 'pointer' },
         },
         [
           m('.d-flex.align-items-center.col-md-3.col-sm-auto', [
-            m(`.text-${colorName}.mr-2.mb-2`, m(ExpandArrow, { isExpanded })),
+            m(`.text-${colorName}.mr-2.mb-2`, m(ExpandArrow, { isExpanded: building.isOpen })),
             m('.h4.text-break', buildingName)
           ]),
           this.createAccessPointStateBar(building.state)
@@ -92,8 +91,7 @@ class AddressMap extends BasicComponent {
     ])
   }
 
-  createFloor(floorArr) {
-    const [floorName, floor] = floorArr
+  createFloor([floorName, floor]) {
     const colorName = AccessPointState.getColorName(floor.state.names[0])
     const tag = floor.tags[0] || 'noBuildingNoFloor'
 
