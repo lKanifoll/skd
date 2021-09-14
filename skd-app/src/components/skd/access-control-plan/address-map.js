@@ -48,6 +48,7 @@ class AddressMap extends BasicComponent {
               newPlan.create()
               floor.planUuid = newPlan.uuid
             }
+            floor.isHovered = false
           })
           building.isOpen = false
         })
@@ -95,10 +96,10 @@ class AddressMap extends BasicComponent {
     const colorName = AccessPointState.getColorName(floor.state.names[0])
     const tag = floor.tags[0] || 'noBuildingNoFloor'
 
-    return m(`.card.flex-row.align-items-center.border-${colorName}.p-3.mb-3#${tag}`, {
+    return m(`.card.flex-row.align-items-center.border-${colorName}${floor.isHovered ? '.bg-light' : ''}.p-3.mb-3#${tag}`, {
       style: { cursor: 'pointer' },
-      onmouseenter: () => { document.getElementById(tag).classList.add('bg-light') },
-      onmouseleave: () => { document.getElementById(tag).classList.remove('bg-light') },
+      onmouseenter: () => { floor.isHovered = true },
+      onmouseleave: () => { floor.isHovered = false },
       onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) }
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
