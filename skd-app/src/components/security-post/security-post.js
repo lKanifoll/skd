@@ -1,5 +1,6 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import PointLog from './sp-point-log'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -28,10 +29,11 @@ export default class SecurityPost extends BasicComponent {
     this.accessPointsList_ = []
     this.employees_events_ = []
     this.notificationEvents_ = []
+    this.eventBigCard_ = null
 
     this.accessPointFilter_ = []
     this.search_accessPoint_value_ = ''
-    this.propSelectAccessPoint = {}
+    this.propSelectAccessPoint_ = {}
     this.modelPointsSelected = []
 
     this.last_passes_ = []
@@ -45,6 +47,7 @@ export default class SecurityPost extends BasicComponent {
     this.inputFromB_ = ''
     this.inputAdditional_ = []
     this.countInputAdditional_ = 0
+    this.countAccessPointFilter_ = 0
 
     this.pageSettings = {
       accessPoint: null,
@@ -68,15 +71,24 @@ export default class SecurityPost extends BasicComponent {
         this.accessPointsList_ = points
       })
       .then(() => {
-        const point_uuid = localStorage.getItem('accessPoint')
         this.inputFromA_ = localStorage.getItem('fromA') || ''
         this.inputFromB_ = localStorage.getItem('fromB') || ''
+
+        const selectedAccesPoints = JSON.parse(localStorage.getItem('accessPoint')) || []
         this.inputAdditional_ = JSON.parse(localStorage.getItem('inputAdditional')) || []
-        if (point_uuid) {
+
+        if (selectedAccesPoints) {
+          const accessPoints = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
+          accessPoints.forEach((point, i) => {
+            this.propSelectAccessPoint_[point.uuid] = point
+            this.propSelectAccessPoint_[point.uuid].order = this.orderCalc(i)
+          })
+
           this.accessPointsList_.forEach(point => {
-            if (point.uuid === point_uuid) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
+            if (selectedAccesPoints.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
           })
         }
+
         return StaffPropertyModel.loadAll()
       })
       .then((props) => {
@@ -97,10 +109,20 @@ export default class SecurityPost extends BasicComponent {
   }
 
   onupdate() {
-    if (this.accessPointFilter_[0] && this.pageSettings.accessPoint !== this.accessPointFilter_[0]) {
-      this.pageSettings.accessPoint = this.accessPointFilter_[0]
-      localStorage.setItem('accessPoint', this.pageSettings.accessPoint.val)
-      this.propSelectAccessPoint = this.accessPointsList_.find(point => point.uuid === this.pageSettings.accessPoint.val)
+    if (this.countAccessPointFilter_ !== this.accessPointFilter_.length) {
+      this.pageSettings.accessPoint = []
+      this.countAccessPointFilter_ = this.accessPointFilter_.length
+
+      const selectedAccesPoints = this.accessPointFilter_.map(point => {
+        this.pageSettings.accessPoint.push(point)
+        return point.val
+      })
+
+      localStorage.setItem('accessPoint', JSON.stringify(selectedAccesPoints))
+      this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid)).forEach((point, i) => {
+        this.propSelectAccessPoint_[point.uuid] = point
+        this.propSelectAccessPoint_[point.uuid].order = this.orderCalc(i)
+      })
       m.redraw()
     }
     if (this.pageSettings.fromA !== this.inputFromA_) {
@@ -147,25 +169,32 @@ export default class SecurityPost extends BasicComponent {
       let res, cursor
 
       while (this.employees_events_.length < 9 && (first_find || cursor)) {
+        // let count = 0
         first_find = false
         res = await ctx.Model.find(ts, ts_to, cursor)
         cursor = res.cursor
         for (const event of res.events) {
-          this.unshiftEmployeeEvents(event)
-          if (this.employees_events_.length === 9) {
-            break
+          if (!this.employees_events_[event.access_point_uuid] || this.employees_events_[event.access_point_uuid].length <= 9) {
+            this.unshiftEmployeeEvents(event)
           }
         }
       }
-      this.employees_events_.reverse()
-      this.last_event_user_uuid_ = this.employees_events_[0].event.user_uuid
+      for (const eventList in this.employees_events_) {
+        this.employees_events_[eventList].reverse()
+      }
+      // this.last_event_user_uuid_ = this.employees_events_.length ? this.employees_events_[0].event.user_uuid : null
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
       listener.subscribe('connect', this.onListenerConnect_)
+      this.start_post_ = true
     } catch (err) {
       this.onError(err, 'Ошибка при обработке события')
     }
+  }
+
+  orderCalc(index) {
+    return (index + 1) % 2 === 0 ? Math.floor(index / 2) * -10 - index - 1 : Math.floor(index / 2) * 10 + index + 1
   }
 
   setupStaffProperties() {
@@ -208,7 +237,7 @@ export default class SecurityPost extends BasicComponent {
     })
   }
 
-  async passesPersoneDay() {
+  async passesPersoneDay(pointSuccess) {
     const ts_from = new Date(DateTime.local().startOf('day').toMillis())
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
@@ -218,11 +247,12 @@ export default class SecurityPost extends BasicComponent {
       let cursor
 
       while (cursor !== '') {
-        const res = await ctx.Model.find(ts_from, ts_to)
+        const res = await ctx.Model.find(ts_from, ts_to, cursor)
         cursor = res.cursor
         for (const event of res.events) {
-          if (this.last_uuid_ === event.user_uuid && event.from === this.employees_events_[0].event.from && this.checkSelectedAccesPoints(event.access_point_uuid)) {
-            last_passes.push(event.timestamp)
+          if (this.last_uuid_ === event.user_uuid && pointSuccess === event.access_point_uuid) {
+            // console.log(event)
+            last_passes.push({ timestamp: event.timestamp, from: this.propSelectAccessPoint_[pointSuccess].side_a_terra === event.from })
           }
         }
       }
@@ -260,23 +290,41 @@ export default class SecurityPost extends BasicComponent {
   }
 
   unshiftEmployeeEvents(event) {
+    // const check_access_point = !this.start_post_ ? event.access_point_uuid :
+
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
-      if (this.employees_events_.length > MAX_AUTO_UPDATE_EVENTS) { this.employees_events_.pop() }
-      // Glue events if needed
-      const findEvent = this.employees_events_.find((item, idx) => {
-        if (item.event.uuid === event.uuid) {
-          this.employees_events_[idx].event = event
-          return true
-        }
-        return false
-      })
-      if (!findEvent) {
-        this.last_uuid_ = event.user_uuid
-        const emp = this.crossEmployeeEvent(event.user_uuid)
-        emp.event = event
-        this.employees_events_.unshift(emp)
-        this.passesPersoneDay()
+      let pre_access_point_uuid
+
+      // History event or new event
+      if (!this.start_post_) {
+        pre_access_point_uuid = event.access_point_uuid
+      } else {
+        pre_access_point_uuid = (this.eventBigCard_ && this.eventBigCard_.event) ? this.eventBigCard_.event.access_point_uuid : null
       }
+      if (pre_access_point_uuid && !this.employees_events_[pre_access_point_uuid]) this.employees_events_[pre_access_point_uuid] = []
+
+      const eventsOfPoint = pre_access_point_uuid ? this.employees_events_[pre_access_point_uuid] : []
+      if (eventsOfPoint.length > MAX_AUTO_UPDATE_EVENTS) { eventsOfPoint.pop() }
+
+      this.last_uuid_ = event.user_uuid
+      const emp = this.crossEmployeeEvent(event.user_uuid)
+      let empEventItem = null
+      emp.event = event
+
+      if (this.start_post_) {
+        if (!this.eventBigCard_ || this.eventBigCard_.event.uuid !== event.uuid) {
+          empEventItem = this.eventBigCard_
+          this.eventBigCard_ = emp
+          this.passesPersoneDay(event.access_point_uuid)
+        } else {
+          this.eventBigCard_.event = event
+        }
+      } else {
+        empEventItem = emp
+        this.eventBigCard_ = null
+      }
+
+      if (empEventItem) eventsOfPoint.unshift(empEventItem)
     }
   }
 
@@ -289,7 +337,6 @@ export default class SecurityPost extends BasicComponent {
       return
     }
     this.unshiftEmployeeEvents(event)
-    this.start_post_ = true
     m.redraw()
   }
 
@@ -326,20 +373,20 @@ export default class SecurityPost extends BasicComponent {
   }
 
   changeSateAP(state) {
-    this.propSelectAccessPoint.state = state
-    this.propSelectAccessPoint.save()
+    this.propSelectAccessPoint_.state = state
+    this.propSelectAccessPoint_.save()
   }
 
   settingsBlock() {
     return m('.border.rounded.bg-white.px-3.pt-3.shadow', {
-      style: 'position: absolute; left: 15px; right: 15px; top: 10px; z-index: 100'
+      style: 'position: absolute; top: 10px; z-index: 100'
     }, [
       m('.row', [
         m('.col-12', [
           m('.form-group.form-row', [
             m('.col-12', this.createNewDropdownFilter({
               label: 'Точка прохода',
-              func_mode: 'searchInput',
+              func_mode: 'searchInput, multiselect',
               optionsList: this.accessPointsList_,
               val_cell: 'uuid',
               title_cell: 'name',
@@ -358,7 +405,7 @@ export default class SecurityPost extends BasicComponent {
             })),
           ]),
         ]),
-        this.propSelectAccessPoint.type !== 'single' ? m('.col-6', [
+        this.propSelectAccessPoint_.type !== 'single' ? m('.col-6', [
           m('.form-group.form-row', [
             m('.col-12', m(TextInput, {
               name: 'Движение из В в А',
@@ -383,14 +430,14 @@ export default class SecurityPost extends BasicComponent {
     ])
   }
 
-  titleTrend(side_from, side_to) {
-    if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
+  titleTrend(point_uuid, side_from, side_to) {
+    if (this.pageSettings.fromA && this.propSelectAccessPoint_[point_uuid].side_a_terra === side_from) {
       return m('.col.text-center', this.pageSettings.fromA)
     }
-    if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
+    if (this.pageSettings.fromB && this.propSelectAccessPoint_[point_uuid].side_b_terra === side_from) {
       return m('.col.text-center', this.pageSettings.fromB)
     }
-    if (side_from && this.propSelectAccessPoint.type === 'single') {
+    if (side_from && this.propSelectAccessPoint_[point_uuid].type === 'single') {
       return m('.col.text-center', `Из ${side_from}`)
     }
     return [
@@ -400,24 +447,11 @@ export default class SecurityPost extends BasicComponent {
     ]
   }
 
-  shortTitleTrend(side_from) {
-    let string_side_from = `Из ${side_from}`
-    let fontSize = 1
-    if (this.pageSettings.fromA && this.propSelectAccessPoint.side_a_terra === side_from) {
-      string_side_from = this.pageSettings.fromA
+  lastPassesItem(pass) {
+    if (pass.from) {
+      return m('.dropdown-item.d-flex.justify-content-between.px-2', m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')), m('span.text-muted.ml-3', this.pageSettings.fromB || ' из А'))
     }
-    if (this.pageSettings.fromB && this.propSelectAccessPoint.side_b_terra === side_from) {
-      string_side_from = this.pageSettings.fromB
-    }
-    if (string_side_from.length > 20) fontSize = 0.8
-    if (string_side_from.length > 25) {
-      fontSize = 0.75
-      string_side_from = `${string_side_from.slice(0, 25)}...`
-    }
-
-    return [
-      m('.col', { style: `font-size: ${fontSize}rem` }, string_side_from),
-    ]
+    return m('.dropdown-item.d-flex.justify-content-between.px-2', m('span.text-muted.mr-3', this.pageSettings.fromA || 'из Б '), m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')))
   }
 
   createBigCard(employee_event = { employee: null, event: null, image_data: null }) {
@@ -441,7 +475,7 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
-          this.last_passes_.length > 1 ? m('.dropdown',
+          this.last_passes_.length && this.start_post_ ? m('.dropdown',
             m('.dropdown-toggle', {
               onclick: event => {
                 for (const path of event.composedPath()) {
@@ -456,7 +490,7 @@ export default class SecurityPost extends BasicComponent {
                 }
               }
             }, m('i.fas.fa-history.mr-1'), 'Проходы за сегодня'),
-            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(timestamp => m('.dropdown-item', DateTime.fromMillis(timestamp).toFormat('HH:mm'))))) : m('span', m.trust('&nbsp;')),
+            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(pass => this.lastPassesItem(pass)))) : m('span', m.trust('&nbsp;')),
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
         (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
@@ -466,105 +500,63 @@ export default class SecurityPost extends BasicComponent {
       ]),
       m('.card-body.trend-access', [
         m('.row.align-items-center', m('.col', [
-          m('.row', employee_event.event ? this.titleTrend(employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
+          m('.row', employee_event.event ? this.titleTrend(employee_event.event.access_point_uuid, employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
         ])),
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
     ])
   }
 
-  createSmallCard(employee_event) {
-    const cssClass_footerStatus = employee_event.event && employee_event.event.text_class ? `.${employee_event.event.text_class}` : '.card-footer-default'
-    return m('.card.card-security-small.shadow.mb-2', [
-      m('.card-top-plank.add-label-out',
-        m('.label-out-bottom-right', [
-          m('.angle'),
-          m('span', DateTime.fromMillis(employee_event.event.timestamp).toFormat('HH:mm'))
-        ])),
-      m('.card-body.py-0', [
-        m('.row', [
-          m('.col-6', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
-          m('.col-6.py-1',
-            m('.row.persone-container', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m('span', employee_event.employee.full_name)) : null)),
-            m('.row', this.shortTitleTrend(employee_event.event.from)))
-        ]),
-      ]),
-      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, m('.row.row-status.no-gutters', m('.col-6', employee_event.event.type))),
-    ])
-  }
-
   componentView() {
     return m('securityPost.d-block.min-vh-100', [
       m('.row.justify-content-center', [
-        m('.col-md-12.col-xl-7', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
-          style: 'z-index: 101;',
-          class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
-        }, [
-          m('.row.align-items-center', [
-            m('.col-8.offset-2', [
-              m('.row.align-items-center.justify-content-center', [
-                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
-                m('.col-auto', [
-                  m('h6.mb-1', 'Точка прохода'),
-                  m('h5.mb-0', this.accessPointFilter_[0] ? this.accessPointFilter_[0].title : 'не выбрана')
-                ]),
-                this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
-              ])
-            ]),
-            m('.col-2.text-right',
-              m('button.btn.btn-outline-secondary', {
-                type: 'button',
-                onclick: () => {
-                  this.showSetttings_ = !this.showSetttings_
-                  m.redraw()
-                }
-              }, m('i.fas.fa-cog')))
-          ]),
-        ])),
-        m('.w-100'),
-        m('.col-md-12.col-xl-7.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
-        m('.w-100'),
-
-        // Start col big card
         m('.col-md-7.col-xl-4', { id: this.start_post_ ? 'bigSlot' : '' }, [
-          !this.start_post_ ? this.createBigCard()
-            : [
-              this.phantomCard,
-              this.createBigCard(this.employees_events_[0])
-            ]]),
-        // End col big card
-        // Start col small card
-        m('.col-md-5.col-xl-3', this.employees_events_.map((employee_event, i) => {
-          if (i !== 0 || !this.start_post_) {
-            if (i === 1 && this.start_post_) {
-              return m('#smallSlot', this.createSmallCard(employee_event))
-            }
-            return this.createSmallCard(employee_event)
-          }
-          return null
-        }),
-        m('.row', {
-          style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
-        }, [
-          this.propSelectAccessPoint.state === 'NORMAL'
-            ? [
-              m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
-                onclick: () => {
-                  this.changeSateAP('BLOCKED')
-                }
-              }, 'Заблокировать')),
-              m('.col-6', m('button.btn.btn-block.btn-outline-success', {
-                onclick: () => {
-                  this.changeSateAP('UNBLOCKED')
-                }
-              }, 'Разблокировать'))
-            ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
-              onclick: () => {
-                this.changeSateAP('NORMAL')
-              }
-            }, 'Дежурный')),
-        ])),
-        // End col small card
+          m('.div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.title-post-security.shadow', {
+            style: 'z-index: 101;',
+            class: this.accessPointFilter_.length < 1 ? 'title-post-danger' : ''
+          }, [
+            m('.row.align-items-center', [
+              m('.col-8.offset-2', [
+                m('.row.align-items-center.justify-content-center', [
+                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+                  m('.col-auto', [
+                    m('h6.mb-1', this.accessPointFilter_.length === 0 ? 'Точка прохода' : null),
+                    m('h5.mb-0', this.accessPointFilter_.length === 0 ? 'не выбрана' : null)
+                  ]),
+                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
+                ])
+              ]),
+              m('.col-2.text-right',
+                m('button.btn.btn-outline-secondary', {
+                  type: 'button',
+                  onclick: () => {
+                    this.showSetttings_ = !this.showSetttings_
+                    m.redraw()
+                  }
+                }, m('i.fas.fa-cog')))
+            ]),
+          ])),
+          m('.w-100'),
+          m('.w-100.mb-3.position-sticky', { style: 'top: 65px; z-index: 110' }, this.showSetttings_ ? this.settingsBlock() : null),
+          m('.w-100'),
+          // Start col big card
+          this.eventBigCard_ ? [
+            this.phantomCard,
+            this.createBigCard(this.eventBigCard_)
+          ] : this.createBigCard()
+          // End col big card
+        ]),
+
+        // NEW Start col small card
+        this.accessPointFilter_.map((point, i) => m(PointLog, {
+          width_col: this.accessPointFilter_.length > 2 ? '.col-md-2' : '.col-md-3',
+          index_col: i,
+          count_col: this.accessPointFilter_.length,
+          props_access_point: this.propSelectAccessPoint_[point.val],
+          employee_events: this.employees_events_[point.val],
+          mnemonic_from_a: this.pageSettings.fromA,
+          mnemonic_from_b: this.pageSettings.fromB
+        })),
       ])
     ])
   }
