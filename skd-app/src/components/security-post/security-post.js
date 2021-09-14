@@ -6,6 +6,7 @@ import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 // import AbstractAccessPoint from '../access-point/abstract-access-point'
 import DropdownInputSearch from '../dropdown-input-search'
+import DISnew from '../dropdown-input-search-new'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
@@ -18,6 +19,8 @@ const MAX_AUTO_UPDATE_EVENTS = 10
 export default class SecurityPost extends BasicComponent {
   constructor() {
     super()
+    this.testFilter = []
+
     this.componentPath_ = '/security_post'
 
     this.eventsCtx_ = {
@@ -237,6 +240,29 @@ export default class SecurityPost extends BasicComponent {
     })
   }
 
+  DISnew(prop) {
+    return m(DISnew, {
+      val_cell: prop.val_cell || '',
+      title_cell: prop.title_cell || '',
+      options_list: prop.options_list,
+      current_value: this[prop.filterName],
+      search_value: this[prop.search_value],
+      func_mode_: prop.func_mode,
+      input_label_: prop.label,
+      list_name: prop.filterName,
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if (prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+      },
+      accept_new_values: true
+    })
+  }
+
   async passesPersoneDay(pointSuccess) {
     const ts_from = new Date(DateTime.local().startOf('day').toMillis())
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
@@ -383,6 +409,17 @@ export default class SecurityPost extends BasicComponent {
     }, [
       m('.row', [
         m('.col-12', [
+          this.DISnew({
+            label: 'Тест',
+            func_mode: 'searchInput, multiselect',
+            val_cell: 'uuid',
+            title_cell: 'name',
+            segregate_cell: 'segr',
+            filterName: 'testFilter',
+            options_list: this.accessPointsList_
+          })
+        ]),
+        m('.col-12', [
           m('.form-group.form-row', [
             m('.col-12', this.createNewDropdownFilter({
               label: 'Точка прохода',
@@ -449,9 +486,9 @@ export default class SecurityPost extends BasicComponent {
 
   lastPassesItem(pass) {
     if (pass.from) {
-      return m('.dropdown-item.d-flex.justify-content-between.px-2', m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')), m('span.text-muted.ml-3', this.pageSettings.fromB || ' из А'))
+      return m('.dropdown-item.d-flex.justify-content-between.px-2', { style: 'background: #f0f0f0' }, m('span.text-muted.ml-2', this.pageSettings.fromB || ' из А'), m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')))
     }
-    return m('.dropdown-item.d-flex.justify-content-between.px-2', m('span.text-muted.mr-3', this.pageSettings.fromA || 'из Б '), m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')))
+    return m('.dropdown-item.d-flex.justify-content-between.px-2', m('span.text-muted.ml-2', this.pageSettings.fromA || 'из Б '), m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')))
   }
 
   createBigCard(employee_event = { employee: null, event: null, image_data: null }) {
