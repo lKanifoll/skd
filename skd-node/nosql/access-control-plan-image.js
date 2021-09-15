@@ -16,7 +16,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.IMAGE')
-const imagesPath = config.images_path || path.join(process.cwd(), './plan-images')
+const imagesPath = config.images_path || path.join(process.cwd(), './media/plan-images')
 const db = dbManager.createConnection(config.redis_main, log)
 
 // Create images directory if it does not exist
@@ -48,7 +48,6 @@ class PlanImageModel {
 	 * Models list key in db
 	 * @type {string}
 	 */
-	// static get LIST_KEY() { return 'staff_all' }
 	static get LIST_KEY() { return 'plan_image_all' }
 
   /**
@@ -63,15 +62,6 @@ class PlanImageModel {
 	 * @type {string}
 	 */
 	static get IMAGES_FILES_DIR() { return imagesPath }
-
-	/**
-	 * Get all images UUIDs
-	 * @return {Promise<string[]>} - images UUIDs list
-	 */
-	// static readAllIds() {
-	// 	return Util.readModelList(db, 'staff_all')
-	// }
-
 
   /**
    * Model creation redis script
@@ -156,7 +146,6 @@ class PlanImageModel {
 	 */
 	static async updateData(uuid, image_data) {
 		const sha = LuaLoader.getScriptSha(this.UPDATE_SCRIPT)
-		// const sha = LuaLoader.getScriptSha('access-control-plan-image/update.lua')
 		if (!sha) { throw new Error(`${this.UPDATE_SCRIPT} sha1 was not found`) }
 
 		const meta = await new Promise((resolve, reject) => {
@@ -196,7 +185,6 @@ class PlanImageModel {
 		const model = new PlanImageModel({ uuid, image_data, path: newPath })
 		await model.writeImage()
 
-    // replicator.replicate('access-control-plan-image/update.lua', [uuid, rev_id], [newPath, newHash, image_data])
     replicator.replicate(this.UPDATE_SCRIPT, [uuid, rev_id], [newPath, newHash, image_data])
 			.catch(err => log.error(`Error replicating ${this.UPDATE_SCRIPT}: ${err.message}`))
 
@@ -210,7 +198,6 @@ class PlanImageModel {
 	 */
 	static async deleteById(uuid, skipReplica = false) {
 		const sha = LuaLoader.getScriptSha(this.DELETE_SCRIPT)
-		// const sha = LuaLoader.getScriptSha('access-control-plan-image/delete.lua')
 		if (!sha) { throw new Error(`${this.DELETE_SCRIPT} sha1 was not found`) }
 
 		const path = await new Promise((resolve, reject) => {
@@ -227,7 +214,6 @@ class PlanImageModel {
 				if (err) { reject(new Error(`Error deleting access control plan image data from db: ${err}`)); return }
 				if (res === null) { reject(new RequestError(404, `Access control plan image ${uuid} does not exist`)); return }
 				if (!skipReplica) {
-					// replicator.replicate('image/delete.lua', [uuid], [])
 					replicator.replicate(this.DELETE_SCRIPT, [uuid], [])
 						.catch(err => log.error(`Error replicating ${this.DELETE_SCRIPT}: ${err.message}`))
 				}
@@ -316,7 +302,6 @@ class PlanImageModel {
 	 * @return {Promise} empty promise
 	 */
 	async create() {
-		// const sha = LuaLoader.getScriptSha('access-control-plan-image/create.lua')
 		const sha = LuaLoader.getScriptSha(this.constructor.CREATE_SCRIPT)
 		if (!sha) { throw new Error(`${this.constructor.CREATE_SCRIPT} sha1 was not found`) }
 
@@ -346,7 +331,6 @@ class PlanImageModel {
 			throw err
 		}
 
-		// replicator.replicate('access-control-plan-image/create.lua', [this.uuid], [this.path, hash, this.image_data])
 		replicator.replicate(this.constructor.CREATE_SCRIPT, [this.uuid], [this.path, hash, this.image_data])
 			.catch(err => log.error(`Error replicating ${this.constructor.CREATE_SCRIPT}: ${err.message}`))
 	}

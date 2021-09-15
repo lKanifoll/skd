@@ -15,10 +15,14 @@ class AddressMap extends BasicComponent {
     this.points_ = []
     this.mBuildings_ = new Map()
     this.planModels_ = []
+
+    this.isLoading_ = false
   }
 
   oninit() {
+    this.isLoading_ = true
     super.oninit()
+
     AccessPointsFactory.loadAll()
       .then(points => {
         this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
@@ -48,10 +52,15 @@ class AddressMap extends BasicComponent {
               newPlan.create()
               floor.planUuid = newPlan.uuid
             }
+            floor.isHovered = false
           })
+          building.isOpen = false
         })
+
+        this.isLoading_ = false
       })
       .catch(err => {
+        this.isLoading_ = false
         this.onError(err)
       })
   }
@@ -61,23 +70,21 @@ class AddressMap extends BasicComponent {
     building.isOpen = !building.isOpen
   }
 
-  createBuilding(buildingArr) {
-    const [buildingName, building] = buildingArr
+  createBuilding([buildingName, building]) {
     const id = `building-${buildingName}`
-    const isExpanded = false
     const colorName = AccessPointState.getColorName(building.state.names[0])
 
     return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, [
       // header
       m(
-        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
+        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${building.isOpen}][aria-controls=collapseLogAccordion${id}]`,
         {
           onclick: e => this.handleBuildingClick(e, building),
           style: { cursor: 'pointer' },
         },
         [
           m('.d-flex.align-items-center.col-md-3.col-sm-auto', [
-            m(`.text-${colorName}.mr-2.mb-2`, m(ExpandArrow, { isExpanded })),
+            m(`.text-${colorName}.mr-2.mb-2`, m(ExpandArrow, { isExpanded: building.isOpen })),
             m('.h4.text-break', buildingName)
           ]),
           this.createAccessPointStateBar(building.state)
@@ -92,15 +99,14 @@ class AddressMap extends BasicComponent {
     ])
   }
 
-  createFloor(floorArr) {
-    const [floorName, floor] = floorArr
+  createFloor([floorName, floor]) {
     const colorName = AccessPointState.getColorName(floor.state.names[0])
     const tag = floor.tags[0] || 'noBuildingNoFloor'
 
-    return m(`.card.flex-row.align-items-center.border-${colorName}.p-3.mb-3#${tag}`, {
+    return m(`.card.flex-row.align-items-center.border-${colorName}${floor.isHovered ? '.bg-light' : ''}.p-3.mb-3#${tag}`, {
       style: { cursor: 'pointer' },
-      onmouseenter: () => { document.getElementById(tag).classList.add('bg-light') },
-      onmouseleave: () => { document.getElementById(tag).classList.remove('bg-light') },
+      onmouseenter: () => { floor.isHovered = true },
+      onmouseleave: () => { floor.isHovered = false },
       onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) }
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
@@ -126,11 +132,13 @@ class AddressMap extends BasicComponent {
 
   componentView() {
     return m('.row', [
-      m('.col-11', [
-        [...this.mBuildings_].length
-          ? [...this.mBuildings_].map((arr) => this.createBuilding(arr))
-          : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
-      ])
+      this.isLoading_
+        ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
+        : m('.col-11', [
+          [...this.mBuildings_].length
+            ? [...this.mBuildings_].map((arr) => this.createBuilding(arr))
+            : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
+        ])
     ])
   }
 }

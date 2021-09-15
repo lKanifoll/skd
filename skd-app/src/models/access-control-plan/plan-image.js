@@ -5,7 +5,10 @@
  * @see BasicModel
  */
 
+import m from 'mithril'
 import BasicModel from '../basic-model'
+import AuthService from '../../services/auth'
+import Util from '../../utils/util'
 
 /**
  * @class PlanImageModel implements image model implementation
@@ -36,6 +39,19 @@ class PlanImageModel extends BasicModel {
           console.info(`There is no plan image for ${uuid}`)
         } else { throw err }
       })
+  }
+
+  static deleteWithoutLoad(uuid) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `${this.API_PATH}/${uuid}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(() => resolve())
+        .catch(err => { if (err.status !== 404) { reject(err) } })
+    })
   }
 
   /** @type {string} */
