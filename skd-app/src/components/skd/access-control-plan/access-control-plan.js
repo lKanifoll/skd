@@ -50,10 +50,11 @@ class AccessControlPlan extends BasicComponent {
     this.isLoading_ = false
     this.setMarkerMode_ = false
     this.setZonesMode_ = false
-    this.movingMarkerUuid_ = ''
+    this.movingPointUuid_ = ''
 
     this.handleResize_ = () => { this.onResize() }
-    // this.handleMarkerMove_ = (point, e) => { this.markerMove(point, e) }
+    this.handleMarkerAddNew_ = () => {}
+    this.handleMarkerMove_ = () => {}
   }
 
   oninit() {
@@ -162,7 +163,7 @@ class AccessControlPlan extends BasicComponent {
     style.top = `${e.pageY}px`
   }
 
-  onPlanDelete() {
+  planDelete() {
     const imageModel = this.imageModel_
     const planModel = this.planModel_
 
@@ -216,7 +217,8 @@ class AccessControlPlan extends BasicComponent {
   onMarkerAddNew(point) {
     this.setMarkerMode_ = true
     const canvas = document.getElementById('access-control-plan-canvas')
-    canvas.addEventListener('click', this.markerAddNew.bind(this, point), { once: true })
+    this.handleMarkerAddNew_ = this.markerAddNew.bind(this, point)
+    canvas.addEventListener('click', this.handleMarkerAddNew_, { once: true })
   }
 
   markerAddNew(point, clickEvent) {
@@ -232,9 +234,10 @@ class AccessControlPlan extends BasicComponent {
   }
 
   onMarkerMove(pointUuid) {
-    this.movingMarkerUuid_ = pointUuid
+    this.movingPointUuid_ = pointUuid
     const canvas = document.getElementById('access-control-plan-canvas')
-    canvas.addEventListener('click', this.markerMove.bind(this, pointUuid), { once: true })
+    this.handleMarkerMove_ = this.markerMove.bind(this, pointUuid)
+    canvas.addEventListener('click', this.handleMarkerMove_, { once: true })
     this.closeContextMenu()
   }
 
@@ -245,9 +248,17 @@ class AccessControlPlan extends BasicComponent {
     this.setMarkerCoordsByClick(marker, clickEvent)
     planModel.save()
 
-    this.movingMarkerUuid_ = ''
+    this.movingPointUuid_ = ''
     this.setCanvasPlan()
     m.redraw()
+  }
+
+  cancelMarkerEvents() {
+    const canvas = document.getElementById('access-control-plan-canvas')
+    canvas.removeEventListener('click', this.handleMarkerAddNew_)
+    canvas.removeEventListener('click', this.handleMarkerMove_)
+    this.setMarkerMode_ = false
+    this.movingPointUuid_ = ''
   }
 
   onMarkerDelete(pointUuid) {
@@ -331,22 +342,26 @@ class AccessControlPlan extends BasicComponent {
     const mMarkers = this.mMarkers_
     const scaleCoeff = this.scaleCoeff_
 
-    return Array.from(mMarkers).map(([, marker]) => m(
-      '.card.border-success.position-absolute.px-2',
-      {
-        oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: marker.point?.uuid }),
-        style: {
-          left: `${marker.x * scaleCoeff}px`,
-          top: `${marker.y * scaleCoeff - 42}px`
-        }
-      },
-      [
-        m('.d-flex.align-items-center', [
-          m('i.fas.fa-circle.text-success.mr-2'),
-          m('', marker.point.name)
-        ])
-      ]
-    ))
+    return Array.from(mMarkers).map(([, marker]) => {
+      const isSelected = !this.movingPointUuid_ || (marker.point.uuid === this.movingPointUuid_)
+
+      return m(
+        `.card.border-success.position-absolute.px-2${isSelected ? '' : '.opacity-50'}`,
+        {
+          oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: marker.point?.uuid }),
+          style: {
+            left: `${marker.x * scaleCoeff}px`,
+            top: `${marker.y * scaleCoeff - 42}px`
+          }
+        },
+        [
+          m('.d-flex.align-items-center', [
+            m('i.fas.fa-circle.text-success.mr-2'),
+            m('', marker.point.name)
+          ])
+        ]
+      )
+    })
   }
 
   createDialog() {
@@ -360,7 +375,7 @@ class AccessControlPlan extends BasicComponent {
           confirmBtnStyleClass: '.btn-outline-danger',
           cancelCb: this.closeDialog.bind(this),
           confirmCb: () => {
-            this.onPlanDelete()
+            this.planDelete()
             this.closeDialog()
           }
         })
@@ -466,6 +481,35 @@ class AccessControlPlan extends BasicComponent {
     return m('.list-group', options)
   }
 
+  createMarkerCancelEventBtn() {
+    return m(
+      'button.btn.btn-outline-danger.position-absolute.h-100',
+      {
+        style: { left: '101%', top: 0 },
+        onclick: this.cancelMarkerEvents.bind(this)
+      },
+      'Отмена'
+    )
+  }
+
+  createPrompts() {
+    return [
+      (this.setMarkerMode_ || this.setZonesMode_)
+      && m(Prompt, {
+        body: [
+          m('.h5.mb-0', (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
+            || (this.setZonesMode_ && 'Выделите охранную зону кликами')),
+          this.createMarkerCancelEventBtn()
+        ]
+      }),
+
+      this.movingPointUuid_
+      && m(Prompt, {
+        body: [m('.h5.mb-0', 'Отметьте новое расположение точки прохода'), this.createMarkerCancelEventBtn()]
+      })
+    ]
+  }
+
   componentView() {
     const img = this.imageModel_.image_data
 
@@ -481,20 +525,12 @@ class AccessControlPlan extends BasicComponent {
             ? m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary'))
             : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
               !img && this.createUploader(),
-              img && m('.position-relative.w-100.h-100', { style: img ? '' : 'display: none;' }, [
+              img && m('.position-relative.w-100.h-100', [
                 this.createPlan(),
                 this.createMarkerCards()
               ]),
 
-              (this.setMarkerMode_ || this.setZonesMode_)
-              && m(Prompt, {
-                text: (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
-                  || (this.setZonesMode_ && 'Выделите охранную зону кликами')
-              }),
-              this.movingMarkerUuid_
-              && m(Prompt, {
-                text: 'Отметьте новое расположение точки прохода'
-              })
+              this.createPrompts()
             ]),
           this.createMenu()
         ])
