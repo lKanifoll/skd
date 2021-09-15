@@ -50,8 +50,10 @@ class AccessControlPlan extends BasicComponent {
     this.isLoading_ = false
     this.setMarkerMode_ = false
     this.setZonesMode_ = false
+    this.movingMarkerUuid_ = ''
 
     this.handleResize_ = () => { this.onResize() }
+    // this.handleMarkerMove_ = (point, e) => { this.markerMove(point, e) }
   }
 
   oninit() {
@@ -128,6 +130,20 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
   }
 
+  closeDialog() {
+    const dialog = this.dialog_
+
+    dialog.displayType = 'none'
+  }
+
+  closeContextMenu() {
+    const contextMenu = this.contextMenu_
+
+    contextMenu.displayType = ''
+    contextMenu.isShown = false
+    contextMenu.data = {}
+  }
+
   onContextMenu(...args) {
     const [type, data] = args
     const e = args[args.length - 1]
@@ -144,24 +160,6 @@ class AccessControlPlan extends BasicComponent {
 
     style.left = `${e.pageX}px`
     style.top = `${e.pageY}px`
-  }
-
-  onCloseContextMenu() {
-    const contextMenu = this.contextMenu_
-
-    contextMenu.displayType = ''
-    contextMenu.isShown = false
-    contextMenu.data = {}
-  }
-
-  onMarkerDelete() {
-    const planModel = this.planModel_
-    const contextMenu = this.contextMenu_
-
-    planModel.deleteMarker(contextMenu.data.pointUuid)
-    this.onCloseContextMenu()
-    this.setCanvasPlan()
-    planModel.save()
   }
 
   onPlanDelete() {
@@ -181,7 +179,7 @@ class AccessControlPlan extends BasicComponent {
       })
     imageModel.image_data = ''
 
-    this.onCloseContextMenu()
+    this.closeContextMenu()
   }
 
   onResize() {
@@ -215,21 +213,53 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  closeDialog() {
-    const dialog = this.dialog_
-
-    dialog.displayType = 'none'
-  }
-
-  initSetMarkerMode(point) {
-    const canvas = document.getElementById('access-control-plan-canvas')
+  onMarkerAddNew(point) {
     this.setMarkerMode_ = true
-    canvas.addEventListener('click', this.setNewMarker.bind(this, point), { once: true })
+    const canvas = document.getElementById('access-control-plan-canvas')
+    canvas.addEventListener('click', this.markerAddNew.bind(this, point), { once: true })
   }
 
-  setNewMarker(point, clickEvent) {
+  markerAddNew(point, clickEvent) {
     const planModel = this.planModel_
     const marker = planModel.addMarker({ pointUuid: point.uuid })
+
+    this.setMarkerCoordsByClick(marker, clickEvent)
+    planModel.save()
+    marker.point = point
+
+    this.setMarkerMode_ = false
+    m.redraw()
+  }
+
+  onMarkerMove(pointUuid) {
+    this.movingMarkerUuid_ = pointUuid
+    const canvas = document.getElementById('access-control-plan-canvas')
+    canvas.addEventListener('click', this.markerMove.bind(this, pointUuid), { once: true })
+    this.closeContextMenu()
+  }
+
+  markerMove(pointUuid, clickEvent) {
+    const planModel = this.planModel_
+    const marker = planModel.getMarker(pointUuid)
+
+    this.setMarkerCoordsByClick(marker, clickEvent)
+    planModel.save()
+
+    this.movingMarkerUuid_ = ''
+    this.setCanvasPlan()
+    m.redraw()
+  }
+
+  onMarkerDelete(pointUuid) {
+    const planModel = this.planModel_
+
+    planModel.deleteMarker(pointUuid)
+    this.setCanvasPlan()
+    planModel.save()
+    this.closeContextMenu()
+  }
+
+  setMarkerCoordsByClick(marker, clickEvent) {
     const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
     const scaleCoeff = this.scaleCoeff_
@@ -239,12 +269,7 @@ class AccessControlPlan extends BasicComponent {
     marker.x = mouseXPos / scaleCoeff
     marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
 
-    planModel.save()
     this.drawMarker(canvas, marker)
-
-    marker.point = point
-    this.setMarkerMode_ = false
-    m.redraw()
   }
 
   drawMarker(canvas, marker) {
@@ -356,7 +381,7 @@ class AccessControlPlan extends BasicComponent {
             m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
               type: 'button',
               disabled: !this.imageModel_.image_data || mMarkers.has(point.uuid),
-              onclick: this.initSetMarkerMode.bind(this, point),
+              onclick: this.onMarkerAddNew.bind(this, point),
             }, m('i.fas.fa-map-marker-alt.font-size-24')),
             m(SelectInput, {
               options: this.pointStateOptions_,
@@ -410,13 +435,14 @@ class AccessControlPlan extends BasicComponent {
         triggerElemId: 'access-control-plan-dropdown',
         cssStyle: 'top: unset; position: fixed; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
-        on_close_cb: this.onCloseContextMenu.bind(this)
+        on_close_cb: this.closeContextMenu.bind(this)
       })
     )
   }
 
   createContextMenuBody(type) {
     let options = []
+    const contextMenu = this.contextMenu_
     const optStyle = '.list-group-item.list-group-item-action.list-group-item-light.py-0'
 
     switch (type) {
@@ -428,7 +454,8 @@ class AccessControlPlan extends BasicComponent {
 
       case 'marker':
         options = [
-          m(optStyle, { onclick: this.onMarkerDelete.bind(this) }, 'Удалить маркер')
+          m(optStyle, { onclick: this.onMarkerDelete.bind(this, contextMenu.data.pointUuid) }, 'Удалить маркер'),
+          m(optStyle, { onclick: this.onMarkerMove.bind(this, contextMenu.data.pointUuid) }, 'Переместить маркер')
         ]
         break
 
@@ -458,10 +485,15 @@ class AccessControlPlan extends BasicComponent {
                 this.createPlan(),
                 this.createMarkerCards()
               ]),
+
               (this.setMarkerMode_ || this.setZonesMode_)
               && m(Prompt, {
                 text: (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
                   || (this.setZonesMode_ && 'Выделите охранную зону кликами')
+              }),
+              this.movingMarkerUuid_
+              && m(Prompt, {
+                text: 'Отметьте новое расположение точки прохода'
               })
             ]),
           this.createMenu()
