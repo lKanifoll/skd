@@ -38,8 +38,6 @@ class AccessControlPlan extends BasicComponent {
     /**  key: AccessPoint.uuid, value: Marker */
     this.mMarkers_ = {}
     this.scaleCoeff_ = 1
-    this.setMarkerMode_ = false
-    this.setZonesMode_ = false
     this.contextMenu_ = {
       displayType: '',
       data: {},
@@ -49,10 +47,15 @@ class AccessControlPlan extends BasicComponent {
       displayType: 'none'
     }
 
+    this.isLoading_ = false
+    this.setMarkerMode_ = false
+    this.setZonesMode_ = false
+
     this.handleResize_ = () => { this.onResize() }
   }
 
   oninit() {
+    this.isLoading_ = true
     super.oninit()
     const planUuid = this.planUuid_
 
@@ -93,16 +96,6 @@ class AccessControlPlan extends BasicComponent {
         this.points_.forEach(point => {
           if (this.mMarkers_.has(point.uuid)) { this.mMarkers_.get(point.uuid).point = point }
         })
-        return PlanImageModel.load(planUuid)
-      })
-      .then(imageModel => {
-        if (imageModel) {
-          this.imageModel_ = imageModel
-          this.setCanvasPlan()
-          m.redraw()
-        } else {
-          this.imageModel_ = new PlanImageModel({ uuid: planUuid })
-        }
       })
       .catch(err => {
         this.onError(err)
@@ -111,7 +104,23 @@ class AccessControlPlan extends BasicComponent {
 
   oncreate() {
     super.oncreate()
+    const planUuid = this.planUuid_
+
     window.addEventListener('resize', this.handleResize_)
+
+    PlanImageModel.load(planUuid)
+      .then(imageModel => {
+        if (imageModel) {
+          this.imageModel_ = imageModel
+        } else {
+          this.imageModel_ = new PlanImageModel({ uuid: planUuid })
+        }
+        this.isLoading_ = false
+      })
+      .catch(err => {
+        this.isLoading_ = false
+        this.onError(err)
+      })
   }
 
   onremove() {
@@ -159,10 +168,18 @@ class AccessControlPlan extends BasicComponent {
     const imageModel = this.imageModel_
     const planModel = this.planModel_
 
+    this.isLoading_ = true
     imageModel.delete()
+      .then(() => {
+        planModel.clear()
+        return planModel.save()
+      })
+      .then(() => { this.isLoading_ = false })
+      .catch(err => {
+        this.isLoading_ = false
+        this.onError(err)
+      })
     imageModel.image_data = ''
-    planModel.clear()
-    planModel.save()
 
     this.onCloseContextMenu()
   }
@@ -180,9 +197,10 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         imageModel.image_data = reader.result
+        this.isLoading_ = false
         this.setCanvasPlan()
         imageModel.create()
-        m.redraw()
+          .catch(err => { this.onError(err) })
       }
 
       reader.onerror = (err) => {
@@ -192,6 +210,7 @@ class AccessControlPlan extends BasicComponent {
         })
       }
 
+      this.isLoading_ = true
       reader.readAsDataURL(files[0])
     }
   }
@@ -254,8 +273,8 @@ class AccessControlPlan extends BasicComponent {
 
       img.onerror = (err) => {
         notification.addError({
-          header: `Ошибка ${err.status} загрузки изображения`,
-          body: `${err.message}`
+          header: 'Ошибка загрузки изображения',
+          body: `${err}`
         })
       }
 
@@ -277,7 +296,10 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createPlan() {
-    return m('canvas.w-100.h-100#access-control-plan-canvas', { oncontextmenu: this.onContextMenu.bind(this, 'plan') })
+    return m('canvas.w-100.h-100#access-control-plan-canvas', {
+      oncreate: this.setCanvasPlan.bind(this),
+      oncontextmenu: this.onContextMenu.bind(this, 'plan')
+    })
   }
 
   createMarkerCards() {
@@ -287,7 +309,7 @@ class AccessControlPlan extends BasicComponent {
     return Array.from(mMarkers).map(([, marker]) => m(
       '.card.border-success.position-absolute.px-2',
       {
-        oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: marker.point.uuid }),
+        oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: marker.point?.uuid }),
         style: {
           left: `${marker.x * scaleCoeff}px`,
           top: `${marker.y * scaleCoeff - 42}px`
@@ -428,18 +450,20 @@ class AccessControlPlan extends BasicComponent {
         this.createHeader(),
 
         m('.d-flex.justify-content-between', [
-          m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-            !img && this.createUploader(),
-            m('.position-relative.w-100.h-100', { style: img ? '' : 'display: none;' }, [
-              this.createPlan(),
-              img && this.createMarkerCards()
-            ]),
-            (this.setMarkerMode_ || this.setZonesMode_)
+          this.isLoading_
+            ? m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary'))
+            : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
+              !img && this.createUploader(),
+              img && m('.position-relative.w-100.h-100', { style: img ? '' : 'display: none;' }, [
+                this.createPlan(),
+                this.createMarkerCards()
+              ]),
+              (this.setMarkerMode_ || this.setZonesMode_)
               && m(Prompt, {
                 text: (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
                   || (this.setZonesMode_ && 'Выделите охранную зону кликами')
               })
-          ]),
+            ]),
           this.createMenu()
         ])
       ])

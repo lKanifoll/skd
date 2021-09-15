@@ -15,10 +15,14 @@ class AddressMap extends BasicComponent {
     this.points_ = []
     this.mBuildings_ = new Map()
     this.planModels_ = []
+
+    this.isLoading_ = false
   }
 
   oninit() {
+    this.isLoading_ = true
     super.oninit()
+
     AccessPointsFactory.loadAll()
       .then(points => {
         this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
@@ -52,8 +56,11 @@ class AddressMap extends BasicComponent {
           })
           building.isOpen = false
         })
+
+        this.isLoading_ = false
       })
       .catch(err => {
+        this.isLoading_ = false
         this.onError(err)
       })
   }
@@ -125,11 +132,13 @@ class AddressMap extends BasicComponent {
 
   componentView() {
     return m('.row', [
-      m('.col-11', [
-        [...this.mBuildings_].length
-          ? [...this.mBuildings_].map((arr) => this.createBuilding(arr))
-          : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
-      ])
+      this.isLoading_
+        ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
+        : m('.col-11', [
+          [...this.mBuildings_].length
+            ? [...this.mBuildings_].map((arr) => this.createBuilding(arr))
+            : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
+        ])
     ])
   }
 }
