@@ -10,6 +10,7 @@ import SelectInput from '../../common/controls/select-input'
 import Prompt from '../../common/prompt'
 import CustomDropdown from '../../common/custom-dropdown'
 import CustomDialog from '../../common/custom-dialog'
+// import Icon from '../../common/icon'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -343,7 +344,7 @@ class AccessControlPlan extends BasicComponent {
     const scaleCoeff = this.scaleCoeff_
 
     return Array.from(mMarkers).map(([, marker]) => {
-      const isSelected = !this.movingPointUuid_ || (marker.point.uuid === this.movingPointUuid_)
+      const isSelected = !this.movingPointUuid_ || (marker.point?.uuid === this.movingPointUuid_)
 
       return m(
         `.card.border-success.position-absolute.px-2${isSelected ? '' : '.opacity-50'}`,
@@ -357,7 +358,7 @@ class AccessControlPlan extends BasicComponent {
         [
           m('.d-flex.align-items-center', [
             m('i.fas.fa-circle.text-success.mr-2'),
-            m('', marker.point.name)
+            m('', marker.point?.name)
           ])
         ]
       )
