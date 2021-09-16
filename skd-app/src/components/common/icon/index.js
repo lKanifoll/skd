@@ -43,10 +43,30 @@ class Icon {
     const [width, height] = this.getSize(attrs.size)
     const params = { color: attrs.color }
 
-    return m('', [
-      icon && m('', { style: { width, height } }, icon(params))
-    ])
+    return m('', icon && m('.d-flex.justify-content-center.position-relative.align-items-center', { style: { width, height } }, [
+      icon(params),
+      attrs.nested && m('.position-absolute.d-flex.justify-content-center.align-items-center', {
+        style: {
+          width: `${parseInt(width, 10) / 2}px`, height: `${parseInt(height, 10) / 2}px`, right: 0, bottom: 0
+        }
+      }, attrs.nested)
+    ]))
   }
 }
 
 export default Icon
+
+/** for tests
+ // m(Icon, { name: 'love', nested: m(Icon, { name: 'love' }) }),
+ // m(Icon, { name: 'love', nested: m('.w-100.h-100.position-relative', { style: { backgroundColor: 'blue', borderRadius: '50%' } }, m(Icon, { name: 'love', size: 'ExtraSmall' })) }),
+ m(Icon, {
+          name: 'love',
+          // nested: m(
+          //   '.w-100.h-100.position-relative.d-flex.align-items-center.justify-content-center',
+          //   { style: { backgroundColor: 'blue', borderRadius: '50%' } },
+          //   // m(Icon, { name: 'love', size: 'ExtraSmall' })
+          //   // m('.w-50.h-50', { style: { backgroundColor: 'red' } })
+          // )
+        }),
+ *
+ * */
