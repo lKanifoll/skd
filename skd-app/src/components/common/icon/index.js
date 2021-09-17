@@ -37,7 +37,6 @@ class Icon {
   view(vnode) {
     const attrs = vnode.attrs
     const icon = icons[attrs.name]
-    // tst
 
     if (!icon) { throw new Error(`There is no icon with name "${attrs.name}"`) }
 
