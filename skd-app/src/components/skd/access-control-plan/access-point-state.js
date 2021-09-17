@@ -1,3 +1,6 @@
+import m from 'mithril'
+import Icon from '../../common/icon'
+
 const STATE_RU_NAMES = {
   _ERROR: 'Ошибка',
   NORMAL: 'На дежурстве',
@@ -36,6 +39,16 @@ const STATE_COLORS = {
   BLOCKED_SIDE_A: '#BEBEBE',
   BLOCKED_SIDE_B: '#BEBEBE',
   UNBLOCKED: '#BEBEBE'
+}
+
+const STATE_ICON = {
+  _ERROR: '',
+  NORMAL: color => m(Icon, { name: 'door-outline', color }),
+  GUARDED: '',
+  BLOCKED: '',
+  BLOCKED_SIDE_A: '',
+  BLOCKED_SIDE_B: '',
+  UNBLOCKED: ''
 }
 
 const STATE_PRIORITY = {
@@ -78,6 +91,10 @@ class AccessPointState {
 
   static getColor(value) {
     return STATE_COLORS[value]
+  }
+
+  static getIcon(value) {
+    return STATE_ICON[value]
   }
 
   static getPriority(value) {
