@@ -10,7 +10,7 @@ import SelectInput from '../../common/controls/select-input'
 import Prompt from '../../common/prompt'
 import CustomDropdown from '../../common/custom-dropdown'
 import CustomDialog from '../../common/custom-dialog'
-// import Icon from '../../common/icon'
+import Icon from '../../common/icon'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -287,10 +287,25 @@ class AccessControlPlan extends BasicComponent {
   drawMarker(canvas, marker) {
     const ctx = canvas.getContext('2d')
     const scaleCoeff = this.scaleCoeff_
+    const r = marker.diameter / 2
+    const img = new Image()
+    const elem = document.createElement('div')
 
-    ctx.beginPath()
-    ctx.arc(marker.x * scaleCoeff, marker.y * scaleCoeff, marker.diameter / 2, 0, 2 * Math.PI)
-    ctx.stroke()
+    m.render(elem, m(Icon, { name: 'donut-marker', color: 'green' }))
+
+    const svgElem = elem.querySelector('svg')
+    svgElem.setAttribute('width', `${marker.diameter}px`)
+    svgElem.setAttribute('height', `${marker.diameter}px`)
+
+    const xml = new XMLSerializer().serializeToString(svgElem)
+    const svg64 = btoa(xml)
+    const b64Start = 'data:image/svg+xml;base64,'
+
+    img.onload = () => {
+      ctx.drawImage(img, marker.x * scaleCoeff - r, marker.y * scaleCoeff - r)
+    }
+
+    img.src = `${b64Start}${svg64}`
   }
 
   setCanvasPlan() {
