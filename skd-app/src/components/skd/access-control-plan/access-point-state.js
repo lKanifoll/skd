@@ -28,6 +28,16 @@ const STATE_COLORS_NAMES = {
   UNBLOCKED: 'secondary'
 }
 
+const STATE_COLORS = {
+  _ERROR: '#BEBEBE',
+  NORMAL: '#18A800',
+  GUARDED: '#17A2B8',
+  BLOCKED: '#BEBEBE',
+  BLOCKED_SIDE_A: '#BEBEBE',
+  BLOCKED_SIDE_B: '#BEBEBE',
+  UNBLOCKED: '#BEBEBE'
+}
+
 const STATE_PRIORITY = {
   _ERROR: 1,
   NORMAL: 2,
@@ -64,6 +74,10 @@ class AccessPointState {
 
   static getColorName(value) {
     return STATE_COLORS_NAMES[value]
+  }
+
+  static getColor(value) {
+    return STATE_COLORS[value]
   }
 
   static getPriority(value) {
