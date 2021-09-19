@@ -61,7 +61,13 @@ class AccessControlPlan extends BasicComponent {
   oninit() {
     this.isLoading_ = true
     super.oninit()
+  }
+
+  oncreate() {
+    super.oncreate()
     const planUuid = this.planUuid_
+
+    window.addEventListener('resize', this.handleResize_)
 
     AccessControlPlanModel.load(planUuid)
       .then(planModel => {
@@ -100,19 +106,9 @@ class AccessControlPlan extends BasicComponent {
         this.points_.forEach(point => {
           if (this.mMarkers_.has(point.uuid)) { this.mMarkers_.get(point.uuid).point = point }
         })
+
+        return PlanImageModel.load(planUuid)
       })
-      .catch(err => {
-        this.onError(err)
-      })
-  }
-
-  oncreate() {
-    super.oncreate()
-    const planUuid = this.planUuid_
-
-    window.addEventListener('resize', this.handleResize_)
-
-    PlanImageModel.load(planUuid)
       .then(imageModel => {
         if (imageModel) {
           this.imageModel_ = imageModel
@@ -120,10 +116,12 @@ class AccessControlPlan extends BasicComponent {
           this.imageModel_ = new PlanImageModel({ uuid: planUuid })
         }
         this.isLoading_ = false
+        m.redraw()
       })
       .catch(err => {
-        this.isLoading_ = false
         this.onError(err)
+        this.isLoading_ = false
+        m.redraw()
       })
   }
 
@@ -162,6 +160,15 @@ class AccessControlPlan extends BasicComponent {
 
     style.left = `${e.pageX}px`
     style.top = `${e.pageY}px`
+  }
+
+  onError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
+    if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
+    notification.addError({
+      header: dsc,
+      body: `${err.message}`,
+      isAutoRemove: false
+    })
   }
 
   planDelete() {
@@ -204,10 +211,7 @@ class AccessControlPlan extends BasicComponent {
       }
 
       reader.onerror = (err) => {
-        notification.addError({
-          header: `Ошибка ${err.status} загрузки изображения`,
-          body: `${err.message}`
-        })
+        this.onError(err, 'Ошибка загрузки изображения')
       }
 
       this.isLoading_ = true
@@ -226,9 +230,10 @@ class AccessControlPlan extends BasicComponent {
     const planModel = this.planModel_
     const marker = planModel.addMarker({ pointUuid: point.uuid })
 
+    marker.point = point
     this.setMarkerCoordsByClick(marker, clickEvent)
     planModel.save()
-    marker.point = point
+      .catch(err => { this.onError(err) })
 
     this.setMarkerMode_ = false
     m.redraw()
@@ -248,6 +253,7 @@ class AccessControlPlan extends BasicComponent {
 
     this.setMarkerCoordsByClick(marker, clickEvent)
     planModel.save()
+      .catch(err => { this.onError(err) })
 
     this.movingPointUuid_ = ''
     this.setCanvasPlan()
@@ -268,7 +274,16 @@ class AccessControlPlan extends BasicComponent {
     planModel.deleteMarker(pointUuid)
     this.setCanvasPlan()
     planModel.save()
+      .catch(err => { this.onError(err) })
     this.closeContextMenu()
+  }
+
+  onChangePointState(point, newState) {
+    const mMarkers = this.mMarkers_
+    point.state = newState
+    point.save()
+      .catch(err => { this.onError(err) })
+    this.drawMarker(document.getElementById('access-control-plan-canvas'), mMarkers.get(point.uuid))
   }
 
   setMarkerCoordsByClick(marker, clickEvent) {
@@ -291,7 +306,7 @@ class AccessControlPlan extends BasicComponent {
     const img = new Image()
     const elem = document.createElement('div')
 
-    m.render(elem, m(Icon, { name: 'donut-marker', color: 'green' }))
+    m.render(elem, m(Icon, { name: 'donut-marker', color: AccessPointState.getColor(marker.point?.state) || '#000' }))
 
     const svgElem = elem.querySelector('svg')
     svgElem.setAttribute('width', `${marker.diameter}px`)
@@ -324,10 +339,7 @@ class AccessControlPlan extends BasicComponent {
       }
 
       img.onerror = (err) => {
-        notification.addError({
-          header: 'Ошибка загрузки изображения',
-          body: `${err}`
-        })
+        this.onError(err, 'Ошибка загрузки изображения')
       }
 
       img.src = this.imageModel_.image_data
@@ -337,18 +349,19 @@ class AccessControlPlan extends BasicComponent {
   drawCanvasBackground(canvas, img) {
     const rect = canvas.parentNode.getBoundingClientRect()
     const planModel = this.planModel_
+    const ctx = canvas.getContext('2d')
     const scaleCoeff = rect.width / planModel.naturalWidth
     this.scaleCoeff_ = scaleCoeff
-    const ctx = canvas.getContext('2d')
 
-    canvas.width = rect.width
-    canvas.height = rect.height
+    canvas.width = planModel.naturalWidth * scaleCoeff
+    canvas.height = planModel.naturalHeight * scaleCoeff
 
-    ctx.drawImage(img, 0, 0, planModel.naturalWidth * scaleCoeff, planModel.naturalHeight * scaleCoeff)
+    // ctx.drawImage(img, 0, 0, Math.min(rect.width, planModel.naturalWidth), planModel.naturalHeight * (scaleCoeff <= 1 ? scaleCoeff : 1))
+    ctx.drawImage(img, 0, 0, rect.width, planModel.naturalHeight * scaleCoeff)
   }
 
   createPlan() {
-    return m('canvas.w-100.h-100#access-control-plan-canvas', {
+    return m('canvas.w-100#access-control-plan-canvas', {
       oncreate: this.setCanvasPlan.bind(this),
       oncontextmenu: this.onContextMenu.bind(this, 'plan')
     })
@@ -359,12 +372,14 @@ class AccessControlPlan extends BasicComponent {
     const scaleCoeff = this.scaleCoeff_
 
     return Array.from(mMarkers).map(([, marker]) => {
-      const isSelected = !this.movingPointUuid_ || (marker.point?.uuid === this.movingPointUuid_)
+      const point = marker.point
+      if (!point) { return null }
+      const isSelected = !this.movingPointUuid_ || (point.uuid === this.movingPointUuid_)
 
       return m(
-        `.card.border-success.position-absolute.px-2${isSelected ? '' : '.opacity-50'}`,
+        `.card.border-${AccessPointState.getColorName(point.state)}.position-absolute.px-2.py-1${isSelected ? '' : '.opacity-50'}`,
         {
-          oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: marker.point?.uuid }),
+          oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: point.uuid }),
           style: {
             left: `${marker.x * scaleCoeff}px`,
             top: `${marker.y * scaleCoeff - 42}px`
@@ -372,8 +387,8 @@ class AccessControlPlan extends BasicComponent {
         },
         [
           m('.d-flex.align-items-center', [
-            m('i.fas.fa-circle.text-success.mr-2'),
-            m('', marker.point?.name)
+            AccessPointState.getIcon(point.type, point.state),
+            m('.ml-2', point.name)
           ])
         ]
       )
@@ -404,7 +419,7 @@ class AccessControlPlan extends BasicComponent {
   createMenu() {
     const mMarkers = this.mMarkers_
 
-    return m('.card', { style: { right: 0, minWidth: '20vw', height: '75vh' } }, [
+    return m('.card', { style: { right: 0, width: '350px', height: '72vh' } }, [
       m('.card-body.overflow-auto-y', [
         this.points_.map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
@@ -418,7 +433,9 @@ class AccessControlPlan extends BasicComponent {
               options: this.pointStateOptions_,
               model: point,
               model_prop: 'state',
-              css_style: { borderRadius: '0.25rem' }
+              css_style: { borderRadius: '0.25rem' },
+              disabled: !mMarkers.has(point.uuid),
+              onchange: (stateOptions, newState) => { this.onChangePointState(point, newState) }
             })
           ])
         ]))

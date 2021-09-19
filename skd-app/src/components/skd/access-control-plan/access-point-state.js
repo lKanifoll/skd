@@ -1,5 +1,6 @@
 import m from 'mithril'
 import Icon from '../../common/icon'
+import AbstractAccessPointModel from '../../../models/access-point/abstract-access-point'
 
 const STATE_RU_NAMES = {
   _ERROR: 'Ошибка',
@@ -23,7 +24,7 @@ const STATE_STYLES = {
 
 const STATE_COLORS_NAMES = {
   _ERROR: 'danger',
-  NORMAL: 'secondary',
+  NORMAL: 'success',
   GUARDED: 'info',
   BLOCKED: 'secondary',
   BLOCKED_SIDE_A: 'secondary',
@@ -41,16 +42,6 @@ const STATE_COLORS = {
   UNBLOCKED: '#BEBEBE'
 }
 
-const STATE_ICON = {
-  _ERROR: '',
-  NORMAL: color => m(Icon, { name: 'door-outline', color }),
-  GUARDED: '',
-  BLOCKED: '',
-  BLOCKED_SIDE_A: '',
-  BLOCKED_SIDE_B: '',
-  UNBLOCKED: ''
-}
-
 const STATE_PRIORITY = {
   _ERROR: 1,
   NORMAL: 2,
@@ -60,6 +51,25 @@ const STATE_PRIORITY = {
   BLOCKED_SIDE_B: 6,
   UNBLOCKED: 7
 }
+
+const ACCESS_POINT_ICON_NAME = {
+  double: 'door-outline',
+  single: 'door-one-way-outline',
+  turnstile: 'turnstile-outline',
+  turnstile_with_card_box: 'turnstile-card-box-outline',
+  mantrap: 'mantrap-outline',
+  barrier: 'barrier-outline'
+}
+
+const ACCESS_POINT_NESTED_ICON = {
+  _ERROR: (params = {}) => m(Icon, { name: 'attention-bordered', size: 'Small', ...params }),
+  GUARDED: (params = {}) => m(Icon, { name: 'shield', size: 'Small', ...params }),
+  BLOCKED: (params = {}) => m(Icon, { name: 'lock-bordered', size: 'Small', ...params }),
+  BLOCKED_SIDE_A: (params = {}) => m(Icon, { name: 'lock-a-bordered', size: 'Small', ...params }),
+  BLOCKED_SIDE_B: (params = {}) => m(Icon, { name: 'lock-b-bordered', size: 'Small', ...params }),
+}
+
+const S_ACCESS_POINTS_TYPES = new Set(AbstractAccessPointModel.TYPES_NAMES.map(obj => obj.type))
 
 const STATE_NAMES = ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR']
 
@@ -93,8 +103,32 @@ class AccessPointState {
     return STATE_COLORS[value]
   }
 
-  static getIcon(value) {
-    return STATE_ICON[value]
+  static getStateColor(state) {
+    return STATE_COLORS[state]
+  }
+
+  static checkPointType(pointType) {
+    if (!S_ACCESS_POINTS_TYPES.has(pointType)) {
+      throw new Error(`There is no access point with type "${pointType}"`)
+    }
+  }
+
+  static getIconName(pointType) {
+    this.checkPointType(pointType)
+    return ACCESS_POINT_ICON_NAME[pointType]
+  }
+
+  static getIcon(pointType, state, params = {}) {
+    let nested = ACCESS_POINT_NESTED_ICON[state]
+
+    if (nested) { nested = nested() }
+
+    return m(Icon, {
+      name: this.getIconName(pointType),
+      color: this.getStateColor(state),
+      nested,
+      ...params
+    })
   }
 
   static getPriority(value) {
