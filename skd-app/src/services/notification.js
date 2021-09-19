@@ -59,7 +59,7 @@ class ToastsService {
     }
 
     messages.push(msg)
-    this.addRemoveTimer(msg)
+    if (msg.isAutoRemove) { this.addRemoveTimer(msg) }
     m.redraw()
   }
 
