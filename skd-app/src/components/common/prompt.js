@@ -28,7 +28,7 @@ class Prompt {
 
     return m(
       `.alert.position-absolute.d-flex.justify-content-center.w-75.animate__animated.animate__fadeIn${attrs.cssClass ? attrs.cssClass : '.alert-info'}`,
-      { style: `${attrs.cssStyle || 'top: 70vh;'} --animate-duration: .1s;` },
+      { style: `${attrs.cssStyle} --animate-duration: .1s;` },
       attrs.body
     )
   }
