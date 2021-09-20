@@ -36,6 +36,7 @@ class PlanImageModel extends BasicModel {
     return super.load(uuid)
       .catch(err => {
         if (err.status === 404) {
+          // eslint-disable-next-line no-console
           console.info(`There is no plan image for ${uuid}`)
         } else { throw err }
       })

@@ -11,7 +11,7 @@ class Prompt {
   /**
    * @typedef Prompt.Options
    * @type {object}
-   * @property {string} text                            - Текст сообщения.
+   * @property {string} body                            - Тело сообщения.
    *
    * @property {string} cssStyle                        - css стиль строкой через точку с запятой.
    * @property {string} cssClass                        - css классы через точки.
@@ -28,8 +28,8 @@ class Prompt {
 
     return m(
       `.alert.position-absolute.d-flex.justify-content-center.w-75.animate__animated.animate__fadeIn${attrs.cssClass ? attrs.cssClass : '.alert-info'}`,
-      { style: `${attrs.cssStyle || 'top: 70vh;'} --animate-duration: .1s;` },
-      m('.h5.mb-0', attrs.text)
+      { style: `${attrs.cssStyle} --animate-duration: .1s;` },
+      attrs.body
     )
   }
 }

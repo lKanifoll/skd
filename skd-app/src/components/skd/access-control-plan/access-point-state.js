@@ -1,3 +1,7 @@
+import m from 'mithril'
+import Icon from '../../common/icon'
+import AbstractAccessPointModel from '../../../models/access-point/abstract-access-point'
+
 const STATE_RU_NAMES = {
   _ERROR: 'Ошибка',
   NORMAL: 'На дежурстве',
@@ -20,12 +24,26 @@ const STATE_STYLES = {
 
 const STATE_COLORS_NAMES = {
   _ERROR: 'danger',
-  NORMAL: 'secondary',
+  NORMAL: 'success',
   GUARDED: 'info',
   BLOCKED: 'secondary',
   BLOCKED_SIDE_A: 'secondary',
   BLOCKED_SIDE_B: 'secondary',
   UNBLOCKED: 'secondary'
+}
+
+const STATE_COLORS = {
+  _ERROR: '#DC3545',
+  NORMAL: '#18A800',
+  GUARDED: '#17A2B8',
+  BLOCKED: '#BEBEBE',
+  BLOCKED_SIDE_A: '#BEBEBE',
+  BLOCKED_SIDE_B: '#BEBEBE',
+  UNBLOCKED: '#BEBEBE'
+}
+const ACCESS_POINT_ICON_COLORS = {
+  ...STATE_COLORS,
+  _ERROR: '#BEBEBE'
 }
 
 const STATE_PRIORITY = {
@@ -38,7 +56,37 @@ const STATE_PRIORITY = {
   UNBLOCKED: 7
 }
 
-const STATE_NAMES = ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR']
+const STATE_ICON_NAME = {
+  _ERROR: 'attention',
+  NORMAL: 'check',
+  GUARDED: 'shield',
+  BLOCKED: 'lock',
+  BLOCKED_SIDE_A: 'lock-a',
+  BLOCKED_SIDE_B: 'lock-b',
+  UNBLOCKED: 'unlock'
+}
+
+const ACCESS_POINT_ICON_NAME = {
+  double: 'door-outline',
+  single: 'door-one-way-outline',
+  turnstile: 'turnstile-outline',
+  turnstile_with_card_box: 'turnstile-card-box-outline',
+  mantrap: 'mantrap-outline',
+  barrier: 'barrier-outline'
+}
+
+const ACCESS_POINT_NESTED_ICON = {
+  _ERROR: (params = {}) => m(Icon, { name: 'attention-bordered', size: 'Small', ...params }),
+  GUARDED: (params = {}) => m(Icon, { name: 'shield', size: 'Small', ...params }),
+  BLOCKED: (params = {}) => m(Icon, { name: 'lock-bordered', size: 'Small', ...params }),
+  BLOCKED_SIDE_A: (params = {}) => m(Icon, { name: 'lock-a-bordered', size: 'Small', ...params }),
+  BLOCKED_SIDE_B: (params = {}) => m(Icon, { name: 'lock-b-bordered', size: 'Small', ...params }),
+}
+
+const S_ACCESS_POINTS_TYPES = new Set(AbstractAccessPointModel.TYPES_NAMES.map(obj => obj.type))
+
+const S_STATE_NAMES = new Set(['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR'])
+const STATE_NAMES = [...S_STATE_NAMES]
 
 const STATE_NAMES_BY_PRIORITY = STATE_NAMES.sort((a, b) => {
   const aPriority = STATE_PRIORITY[a]
@@ -54,20 +102,78 @@ const STATE_NAMES_BY_PRIORITY = STATE_NAMES.sort((a, b) => {
 const NON_EDITABLE_STATE_NAMES = ['_ERROR']
 
 class AccessPointState {
-  static getRuName(value) {
-    return STATE_RU_NAMES[value]
+  static checkState(state) {
+    if (!S_STATE_NAMES.has(state)) {
+      throw new Error(`There is no state "${state}"`)
+    }
   }
 
-  static getStyleClass(value) {
-    return STATE_STYLES[value]
+  static getRuName(state) {
+    this.checkState(state)
+    return STATE_RU_NAMES[state]
   }
 
-  static getColorName(value) {
-    return STATE_COLORS_NAMES[value]
+  static getStyleClass(state) {
+    this.checkState(state)
+    return STATE_STYLES[state]
   }
 
-  static getPriority(value) {
-    return STATE_PRIORITY[value]
+  static getColorName(state) {
+    this.checkState(state)
+    return STATE_COLORS_NAMES[state]
+  }
+
+  static getColor(state) {
+    this.checkState(state)
+    return ACCESS_POINT_ICON_COLORS[state]
+  }
+
+  static getStateColor(state) {
+    this.checkState(state)
+    return STATE_COLORS[state]
+  }
+
+  static getPriority(state) {
+    this.checkState(state)
+    return STATE_PRIORITY[state]
+  }
+
+  static getStateIconName(state) {
+    this.checkState(state)
+    return STATE_ICON_NAME[state]
+  }
+
+  static getStateIcon(state, params) {
+    this.checkState(state)
+    return m(Icon, {
+      name: this.getStateIconName(state),
+      color: this.getStateColor(state),
+      ...params
+    })
+  }
+
+  static checkPointType(pointType) {
+    if (!S_ACCESS_POINTS_TYPES.has(pointType)) {
+      throw new Error(`There is no access point with type "${pointType}"`)
+    }
+  }
+
+  static getIconName(pointType) {
+    this.checkPointType(pointType)
+    return ACCESS_POINT_ICON_NAME[pointType]
+  }
+
+  static getIcon(pointType, state, params = {}) {
+    let nested = ACCESS_POINT_NESTED_ICON[state]
+
+    if (nested) { nested = nested() }
+
+    return m(Icon, {
+      name: this.getIconName(pointType),
+      color: this.getColor(state),
+      nested,
+      ...params
+    })
   }
 
   static getStateNames() {
