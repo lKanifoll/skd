@@ -121,9 +121,9 @@ class AddressMap extends BasicComponent {
       areaState.names.map((stateName, i) => m('.mb-2.mr-3', [
         m(
           `.badge.font-size-13.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
-          m('.d-flex', [
-            m('i.fas.fa-circle.mr-2'),
-            m('', `${AccessPointState.getRuName(stateName)} ${areaState[stateName].length}`)
+          m('.d-flex.align-items-center', [
+            AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
+            m('.ml-2', `${AccessPointState.getRuName(stateName)} ${areaState[stateName].length}`)
           ])
         )
       ]))

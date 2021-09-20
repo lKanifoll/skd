@@ -284,6 +284,21 @@ class AccessControlPlan extends BasicComponent {
     point.save()
       .catch(err => { this.onError(err) })
     this.drawMarker(document.getElementById('access-control-plan-canvas'), mMarkers.get(point.uuid))
+    this.closeContextMenu()
+  }
+
+  onChangeAllPointState(newState) {
+    const mMarkers = this.mMarkers_
+    const canvas = document.getElementById('access-control-plan-canvas')
+
+    mMarkers.forEach(async marker => {
+      marker.point.state = newState
+      await marker.point.save()
+        .catch(err => { this.onError(err) })
+      this.drawMarker(canvas, marker)
+    })
+
+    this.closeContextMenu()
   }
 
   setMarkerCoordsByClick(marker, clickEvent) {
@@ -306,7 +321,7 @@ class AccessControlPlan extends BasicComponent {
     const img = new Image()
     const elem = document.createElement('div')
 
-    m.render(elem, m(Icon, { name: 'donut-marker', color: AccessPointState.getColor(marker.point?.state) || '#000' }))
+    m.render(elem, m(Icon, { name: 'donut-marker', color: AccessPointState.getStateColor(marker.point?.state) || '#000' }))
 
     const svgElem = elem.querySelector('svg')
     svgElem.setAttribute('width', `${marker.diameter}px`)
@@ -379,7 +394,7 @@ class AccessControlPlan extends BasicComponent {
       return m(
         `.card.border-${AccessPointState.getColorName(point.state)}.position-absolute.px-2.py-1${isSelected ? '' : '.opacity-50'}`,
         {
-          oncontextmenu: this.onContextMenu.bind(this, 'marker', { pointUuid: point.uuid }),
+          oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
           style: {
             left: `${marker.x * scaleCoeff}px`,
             top: `${marker.y * scaleCoeff - 42}px`
@@ -491,19 +506,49 @@ class AccessControlPlan extends BasicComponent {
   createContextMenuBody(type) {
     let options = []
     const contextMenu = this.contextMenu_
-    const optStyle = '.list-group-item.list-group-item-action.list-group-item-light.py-0'
+    const optStyle = '.list-group-item.list-group-item-action.list-group-item-light.border-0.py-1'
+    const point = contextMenu.data.point
+    const mMarkers = this.mMarkers_
+
+    const changeStateOptions = {
+      NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
+    }
 
     switch (type) {
       case 'plan':
         options = [
+          ...Object.keys(changeStateOptions).map(stateName => {
+            if ([...mMarkers].every(([, marker]) => marker.point.state === stateName)) return null
+            return m(
+              optStyle,
+              { onclick: this.onChangeAllPointState.bind(this, stateName) },
+              m('.d-flex.justify-content-start', [
+                AccessPointState.getStateIcon(stateName),
+                m('.ml-3', `${changeStateOptions[stateName]} везде`)
+              ])
+            )
+          }),
+          m('.dropdown-divider'),
           m(optStyle, { onclick: () => { this.dialog_.displayType = 'planDeleteWarning' } }, 'Удалить план')
         ]
         break
 
       case 'marker':
         options = [
-          m(optStyle, { onclick: this.onMarkerDelete.bind(this, contextMenu.data.pointUuid) }, 'Удалить маркер'),
-          m(optStyle, { onclick: this.onMarkerMove.bind(this, contextMenu.data.pointUuid) }, 'Переместить маркер')
+          ...Object.keys(changeStateOptions).map(stateName => {
+            if (point.state === stateName) return null
+            return m(
+              optStyle,
+              { onclick: this.onChangePointState.bind(this, point, stateName) },
+              m('.d-flex.justify-content-start', [
+                AccessPointState.getIcon(point.type, stateName),
+                m('.ml-3', changeStateOptions[stateName])
+              ])
+            )
+          }),
+          m('.dropdown-divider'),
+          m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
+          m(optStyle, { onclick: this.onMarkerMove.bind(this, point.uuid) }, 'Переместить маркер')
         ]
         break
 
@@ -533,12 +578,14 @@ class AccessControlPlan extends BasicComponent {
           m('.h5.mb-0', (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
             || (this.setZonesMode_ && 'Выделите охранную зону кликами')),
           this.createMarkerCancelEventBtn()
-        ]
+        ],
+        cssStyle: 'z-index: 100; top: 72vh;'
       }),
 
       this.movingPointUuid_
       && m(Prompt, {
-        body: [m('.h5.mb-0', 'Отметьте новое расположение точки прохода'), this.createMarkerCancelEventBtn()]
+        body: [m('.h5.mb-0', 'Отметьте новое расположение точки прохода'), this.createMarkerCancelEventBtn()],
+        cssStyle: 'z-index: 100; top: 72vh;'
       })
     ]
   }
