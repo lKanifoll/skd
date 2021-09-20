@@ -14,7 +14,7 @@ class AddressMap extends BasicComponent {
 
     this.points_ = []
     this.mBuildings_ = new Map()
-    this.planModels_ = []
+    this.mPlanModels_ = new Map()
 
     this.isLoading_ = false
   }
@@ -30,6 +30,7 @@ class AddressMap extends BasicComponent {
       })
       .then(planModels => {
         const mBuildings = this.mBuildings_
+        const mPlanModels = this.mPlanModels_
 
         planModels.forEach(planModel => {
           const building = mBuildings.get(planModel.building)
@@ -37,6 +38,8 @@ class AddressMap extends BasicComponent {
             const floor = building.mFloors.get(planModel.floor)
             if (floor) {
               floor.planUuid = planModel.uuid
+              if (building.planUuids) { building.planUuids.push(planModel.uuid) } else { building.planUuids = [planModel.uuid] }
+              mPlanModels.set(planModel.uuid, planModel)
             } else {
               planModel.delete()
             }
