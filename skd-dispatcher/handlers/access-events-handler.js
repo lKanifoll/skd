@@ -690,6 +690,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   handleOnGuardAutomation(event) {
     const sha = LuaLoader.getScriptSha('update-security-counter.lua')
     if (sha) {
+      this.log_.debug(`Checking security automation for ${event.access_point_uuid}`)
       this.mainDb_.evalsha(sha, 3, event.user_uuid, event.access_point_uuid, event.from_side, (err, res) => {
         if (err) { this.log_.error(`Error updating on guard automation counter: ${err}`) }
         else {

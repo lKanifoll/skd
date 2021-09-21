@@ -22,27 +22,10 @@ class BasicLogView {
     }
   }
 
-  handleExpand_(e) {
-    const caret = e.currentTarget.querySelector('i')
-    caret.className = caret.className.replace(/right|down/, match => (match === 'right' ? 'down' : 'right'))
-  }
-
   getIcon_(type) {
     return Object.keys(this.icons).some(key => key === type)
       ? m(this.icons[type], { style: { marginRight: '4px' } })
       : null
-  }
-
-  getCaret_(isExpanded) {
-    return m(`i.fas.fa-caret-${isExpanded ? 'down' : 'right'}`, {
-      style: {
-        marginRight: '4px',
-        width: '16px',
-        height: '16px',
-        verticalAlign: 'middle',
-        textAlign: 'center'
-      }
-    })
   }
 }
 

@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MERGE APB DATA LUA REDIS EXTENSION                                         --
+-- UPDATE ON SECURITY AUTOMATION TIMER                                        --
 --------------------------------------------------------------------------------
 -- Sets the youngest apb data
 -- KEYS[1] - user UUID
@@ -28,7 +28,7 @@ else
 end
 
 local oldVal = counter
-if point[2] then
+if point[2] == '1' then
   if fromSide == 'b' then
     counter = counter + 1
   else

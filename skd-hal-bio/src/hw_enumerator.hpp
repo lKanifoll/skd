@@ -13,7 +13,7 @@
 #include "bio_common.h"
 #include "mqtt_client.hpp"
 #include "redis_client.hpp"
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include <jsoncpp/json/json.h>
 

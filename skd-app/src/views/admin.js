@@ -21,21 +21,19 @@ export default class AdminView extends SideMenuView {
   }
 
   selectMenu() {
+    if (!this.menus_.length) { m.route.set('/login') }
+
     if (m.route.param('uuid')) {
       return this.scheduleEditMenu_
     }
 
-    let menu = null
+    const path = m.route.param('submenu')
+    const menu = path ? this.menus_.find(item => item.path === path) : null
 
-    switch (m.route.param('submenu')) {
-      case 'schedules': menu = this.menus_[1]; break
-      case 'schedule_create': menu = this.scheduleCreateMenu_; break
-      case 'tmp_access': menu = this.menus_.find(item => item.path === 'tmp_access'); break
-      default: menu = this.menus_[0]
+    switch (path) {
+      case 'schedules': return this.menus_[1]
+      case 'schedule_create': return this.scheduleCreateMenu_
+      default: return menu || this.menus_[0]
     }
-
-    if (!menu) { m.route.set('login') }
-
-    return menu
   }
 }
