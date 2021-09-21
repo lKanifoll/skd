@@ -133,6 +133,7 @@ class AccessRequestCreator {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
         break;
+        // TODO: Здесь устанавливается некорректное направление прохода с подтверждением по нажатию кнопки
       case 'mantrap':
         if (
           `${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
