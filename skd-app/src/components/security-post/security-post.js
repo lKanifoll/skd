@@ -13,6 +13,8 @@ import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
 import NoPhotoImage from '../../../images/no-photo.jpg'
+import Util from '../../utils/util'
+import AuthService from '../../services/auth'
 
 const MAX_AUTO_UPDATE_EVENTS = 10
 
@@ -20,6 +22,7 @@ export default class SecurityPost extends BasicComponent {
   constructor() {
     super()
     this.testFilter = []
+    this.testFilterCount = 0
 
     this.componentPath_ = '/security_post'
 
@@ -28,6 +31,7 @@ export default class SecurityPost extends BasicComponent {
     }
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
     this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено'; this.status_.autoClear() }
+    this.onListenerAccessConfirmation = () => {}
 
     this.accessPointsList_ = []
     this.employees_events_ = []
@@ -88,6 +92,7 @@ export default class SecurityPost extends BasicComponent {
           })
 
           this.accessPointsList_.forEach(point => {
+            console.log(point)
             if (selectedAccesPoints.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
           })
         }
@@ -112,6 +117,20 @@ export default class SecurityPost extends BasicComponent {
   }
 
   onupdate() {
+    if (this.testFilterCount !== this.testFilter.length) {
+      // console.log(this.testFilter)
+      const uniqPoints = this.accessPointsList_.filter(point => !!point.data_.external_access_confirmation)
+      const selectUniqPoint = uniqPoints.filter(point => this.testFilter.filter(selected_point => selected_point.val === point.uuid).length)
+      // console.log(this.accessPointsList_.filter(point => !!point.data_.external_access_confirmation).filter(point => this.testFilter.filter(selected_point => selected_point.val === point.uuid).length))
+      if (selectUniqPoint.length) {
+        this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = true })
+      } else {
+        this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = false })
+      }
+      this.testFilterCount = this.testFilter.length
+      // console.log(this.accessPointsList_)
+    }
+
     if (this.countAccessPointFilter_ !== this.accessPointFilter_.length) {
       this.pageSettings.accessPoint = []
       this.countAccessPointFilter_ = this.accessPointFilter_.length
@@ -126,6 +145,7 @@ export default class SecurityPost extends BasicComponent {
         this.propSelectAccessPoint_[point.uuid] = point
         this.propSelectAccessPoint_[point.uuid].order = this.orderCalc(i)
       })
+      console.log(this.accessPointsList_)
       m.redraw()
     }
     if (this.pageSettings.fromA !== this.inputFromA_) {
@@ -227,13 +247,13 @@ export default class SecurityPost extends BasicComponent {
       func_mode_: prop.func_mode,
       input_label_: prop.label,
       list_name: prop.filterName,
-      on_input_cb: value => {
+      on_input_select_cb: value => {
         this[prop.search_value] = value
         if (prop.funcSearch && this[prop.search_value]) {
           this[prop.funcSearch]()
         }
       },
-      on_input_cb_2: value => {
+      on_input_search_cb: value => {
         this[prop.filterName] = value
       },
       accept_new_values: true
@@ -412,11 +432,11 @@ export default class SecurityPost extends BasicComponent {
           this.DISnew({
             label: 'Тест',
             func_mode: 'searchInput, multiselect',
+            options_list: this.accessPointsList_,
             val_cell: 'uuid',
             title_cell: 'name',
             segregate_cell: 'segr',
             filterName: 'testFilter',
-            options_list: this.accessPointsList_
           })
         ]),
         m('.col-12', [
@@ -486,9 +506,16 @@ export default class SecurityPost extends BasicComponent {
 
   lastPassesItem(pass) {
     if (pass.from) {
-      return m('.dropdown-item.d-flex.justify-content-between.px-2', { style: 'background: #f0f0f0' }, m('span.text-muted.ml-2', this.pageSettings.fromB || ' из А'), m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')))
+      return m('.dropdown-item.d-flex.justify-content-between.px-2',
+        { style: 'background: #f0f0f0' }, [
+          m('span.text-muted.ml-2', this.pageSettings.fromB || ' из А'),
+          m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm'))
+        ])
     }
-    return m('.dropdown-item.d-flex.justify-content-between.px-2', m('span.text-muted.ml-2', this.pageSettings.fromA || 'из Б '), m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm')))
+    return m('.dropdown-item.d-flex.justify-content-between.px-2', [
+      m('span.text-muted.ml-2', this.pageSettings.fromA || 'из Б '),
+      m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm'))
+    ])
   }
 
   createBigCard(employee_event = { employee: null, event: null, image_data: null }) {
@@ -537,8 +564,29 @@ export default class SecurityPost extends BasicComponent {
       ]),
       m('.card-body.trend-access', [
         m('.row.align-items-center', m('.col', [
-          m('.row', employee_event.event ? this.titleTrend(employee_event.event.access_point_uuid, employee_event.event.from || employee_event.event.terra, employee_event.event.to || null) : m('.col', m.trust('&nbsp;'))),
+          m('.row', employee_event.event
+            ? this.titleTrend(employee_event.event.access_point_uuid, employee_event.event.from
+              || employee_event.event.terra, employee_event.event.to
+              || null)
+            : m('.col', m.trust('&nbsp;'))),
         ])),
+        m('.row.justify-content-center',
+          m('.col',
+            m('button.btn.btn-outline-primary', {
+              onclick: () => {
+                console.log(employee_event)
+                m.request({
+                  method: 'POST',
+                  url: '/api/v1//access_confirmation',
+                  data: {
+                    request_uuid: employee_event.event.access_point_uuid,
+                    resolution: 'ALLOWED'
+                  },
+                  headers: { Authorization: `Bearer ${AuthService.token}` },
+                  extract: Util.extractor
+                })
+              }
+            }, 'Пропустить')))
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
     ])
