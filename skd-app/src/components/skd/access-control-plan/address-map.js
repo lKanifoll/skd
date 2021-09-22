@@ -12,9 +12,10 @@ class AddressMap extends BasicComponent {
     this.componentName_ = 'address_map'
     this.componentPath_ = '/skd/access_control_plans'
 
-    this.points_ = []
     this.mBuildings_ = new Map()
-    this.planModels_ = []
+    this.mPlans_ = new Map()
+    this.sPlanPoints_ = new Set()
+    this.mPoints_ = new Map()
 
     this.isLoading_ = false
   }
@@ -22,47 +23,113 @@ class AddressMap extends BasicComponent {
   oninit() {
     this.isLoading_ = true
     super.oninit()
+    let planModels
+    const sPoints = this.sPlanPoints_
+    const mPlans = this.mPlans_
 
-    AccessPointsFactory.loadAll()
-      .then(points => {
-        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
-        return AccessControlPlanModel.loadAll()
+    AccessControlPlanModel.loadAll()
+      .then(plans => {
+        planModels = plans
+        return AccessPointsFactory.loadAll()
       })
-      .then(planModels => {
-        const mBuildings = this.mBuildings_
+      .then(async points => {
+        await this.updatePlans(points, planModels)
 
-        planModels.forEach(planModel => {
-          const building = mBuildings.get(planModel.building)
-          if (building) {
-            const floor = building.mFloors.get(planModel.floor)
-            if (floor) {
-              floor.planUuid = planModel.uuid
-            } else {
-              planModel.delete()
-            }
-          } else {
-            planModel.delete()
-          }
-        })
-
-        mBuildings.forEach((building, buildingName) => {
-          building.mFloors.forEach((floor, floorName) => {
-            if (!floor.planUuid) {
-              const newPlan = new AccessControlPlanModel({ building: buildingName, floor: floorName })
-              newPlan.create()
-              floor.planUuid = newPlan.uuid
-            }
-            floor.isHovered = false
+        /** Set collection with selected points. Using for filter */
+        mPlans.forEach(model => {
+          model.mMarkers.forEach(marker => {
+            sPoints.add(marker.pointUuid)
           })
-          building.isOpen = false
+        })
+        /** set new building structure with filter */
+        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points, { filterFunc: this.filterPoint.bind(this) })
+        /** add plan uuids for routing */
+        mPlans.forEach(model => {
+          const building = this.mBuildings_.get(model.building)
+          const floor = building.mFloors.get(model.floor)
+          floor.planUuid = model.uuid
+          if (!building.planUuids) { building.planUuids = [model.uuid] } else { building.planUuids.push(model.uuid) }
         })
 
         this.isLoading_ = false
+        m.redraw()
       })
       .catch(err => {
         this.isLoading_ = false
         this.onError(err)
       })
+  }
+
+  async updatePlans(points, planModels) {
+    const mPoints = this.mPoints_
+    const mPlanModels = this.mPlans_
+    this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points, {
+      pointsIterationCb: (point) => { mPoints.set(point.uuid, point) }
+    })
+
+    const mBuildings = this.mBuildings_
+    const promisesArr = []
+
+    planModels.forEach(planModel => {
+      const building = mBuildings.get(planModel.building)
+      if (building) {
+        const floor = building.mFloors.get(planModel.floor)
+        if (floor) {
+          floor.planUuid = planModel.uuid
+          if (building.planUuids) { building.planUuids.push(planModel.uuid) } else { building.planUuids = [planModel.uuid] }
+
+          /** Are markers still in this plan checking */
+          let shouldPlanUpdate = false
+          planModel.mMarkers.forEach(marker => {
+            const point = mPoints.get(marker.pointUuid)
+            const tags = point.tags
+
+            tags.forEach(tag => {
+              const [, floorNum, buildingName] = tag.split(':')
+              const tagBuildingName = !buildingName ? AccessControlPlanUtils.getNoBuildingName() : buildingName
+              const tagFloorName = !floorNum ? AccessControlPlanUtils.getNoFloorName() : `Этаж ${floorNum}`
+
+              if (tagBuildingName !== planModel.building || tagFloorName !== planModel.floor) {
+                planModel.deleteMarker(point.uuid)
+                shouldPlanUpdate = true
+              }
+            })
+          })
+          if (shouldPlanUpdate) { promisesArr.push(planModel.save()) }
+
+          mPlanModels.set(planModel.uuid, planModel)
+        } else {
+          promisesArr.push(planModel.delete())
+        }
+      } else {
+        promisesArr.push(planModel.delete())
+      }
+    })
+
+    mBuildings.forEach((building, buildingName) => {
+      building.mFloors.forEach((floor, floorName) => {
+        if (!floor.planUuid) {
+          const newPlan = new AccessControlPlanModel({ building: buildingName, floor: floorName })
+          promisesArr.push(newPlan.create())
+          floor.planUuid = newPlan.uuid
+          if (building.planUuids) { building.planUuids.push(newPlan.uuid) } else { building.planUuids = [newPlan.uuid] }
+          mPlanModels.set(newPlan.uuid, newPlan)
+        }
+        floor.isHovered = false
+      })
+      building.isOpen = false
+    })
+
+    await Promise.all(promisesArr)
+      .catch(err => {
+        // TODO придумать другую обработку 404 ошибки
+        // eslint-disable-next-line no-console
+        if (err.status === 404) { console.info(`Most likely this is ok. ${err.status} ${err}`) }
+      })
+  }
+
+  filterPoint(point) {
+    return this.sPlanPoints_.has(point.uuid)
   }
 
   handleBuildingClick(e, building) {
@@ -72,7 +139,8 @@ class AddressMap extends BasicComponent {
 
   createBuilding([buildingName, building]) {
     const id = `building-${buildingName}`
-    const colorName = AccessPointState.getColorName(building.state.names[0])
+    const priorityName = building.state.names[0]
+    const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
 
     return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, [
       // header
@@ -100,7 +168,8 @@ class AddressMap extends BasicComponent {
   }
 
   createFloor([floorName, floor]) {
-    const colorName = AccessPointState.getColorName(floor.state.names[0])
+    const priorityName = floor.state.names[0]
+    const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
     const tag = floor.tags[0] || 'noBuildingNoFloor'
 
     return m(`.card.flex-row.align-items-center.border-${colorName}${floor.isHovered ? '.bg-light' : ''}.p-3.mb-3#${tag}`, {
