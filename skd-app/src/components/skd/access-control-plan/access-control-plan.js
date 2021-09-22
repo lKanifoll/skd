@@ -23,7 +23,7 @@ class AccessControlPlan extends BasicComponent {
     this.buildingName_ = ''
 
     this.componentName_ = 'access_control_plans'
-    this.componentPath_ = `/skd/access_control_plan/${this.planUuid_}`
+    this.componentPath_ = `/skd/access_control_plans/${this.planUuid_}`
 
     this.mBuildings_ = new Map()
     this.points_ = []
@@ -466,7 +466,7 @@ class AccessControlPlan extends BasicComponent {
           m('.h2.font-weight-bold', `, ${this.floorName_}`)
         ]),
         m('.text-secondary.font-weight-bold', {
-          href: '/skd/access_control_plans',
+          href: this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/')),
           oncreate: m.route.link,
           style: { cursor: 'pointer' }
         }, 'Назад')
