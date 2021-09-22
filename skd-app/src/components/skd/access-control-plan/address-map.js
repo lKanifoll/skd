@@ -83,12 +83,11 @@ class AddressMap extends BasicComponent {
           planModel.mMarkers.forEach(marker => {
             const point = mPoints.get(marker.pointUuid)
             const tags = point.tags
-            if (!tags.length) { tags.push('') }
 
             tags.forEach(tag => {
               const [, floorNum, buildingName] = tag.split(':')
-              const tagBuildingName = buildingName === '' ? AccessControlPlanUtils.getNoBuildingName() : buildingName
-              const tagFloorName = floorNum === '' ? AccessControlPlanUtils.getNoFloorName() : `Этаж ${floorNum}`
+              const tagBuildingName = !buildingName ? AccessControlPlanUtils.getNoBuildingName() : buildingName
+              const tagFloorName = !floorNum ? AccessControlPlanUtils.getNoFloorName() : `Этаж ${floorNum}`
 
               if (tagBuildingName !== planModel.building || tagFloorName !== planModel.floor) {
                 planModel.deleteMarker(point.uuid)
