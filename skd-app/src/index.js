@@ -29,6 +29,8 @@ import SkdView from './views/skd'
 import HomePageView from './views/home-page'
 import ShareVpnView from './views/share-vpn'
 import ReportsView from './views/reports'
+import AddressMapViewerView from './views/access-control-plan-viewer/address-map-viewer'
+import AccessControlPlanViewerView from './views/access-control-plan-viewer/access-control-plan-viewer'
 
 m.route(document.body, '/', {
   '/': HomePageView,
@@ -56,5 +58,7 @@ m.route(document.body, '/', {
   '/admin/schedules/:uuid': AdminView,
   '/share_vpn/:connection_string': ShareVpnView,
   '/reports': ReportsView,
-  '/reports/:submenu': ReportsView
+  '/reports/:submenu': ReportsView,
+  '/access_control_plan_viewer': AddressMapViewerView,
+  '/access_control_plan_viewer/:uuid': AccessControlPlanViewerView
 })

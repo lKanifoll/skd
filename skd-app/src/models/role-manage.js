@@ -121,6 +121,7 @@ const roleMenu = {
     },
     { path: 'journal', name: 'Журнал событий' },
     { path: 'security_post', name: 'Пост охраны' },
+    { path: 'access_control_plan_viewer', name: 'План' },
     {
       path: 'reports',
       name: 'Отчёты',
@@ -236,6 +237,7 @@ const roleMenu = {
       ]
     },
     { path: 'security_post', name: 'Пост охраны' },
+    { path: 'access_control_plan_viewer', name: 'План' },
     { path: 'journal', name: 'Журнал событий' },
     {
       path: 'skd',
