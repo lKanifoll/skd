@@ -72,7 +72,7 @@ class AccessControlPlan extends BasicComponent {
     AccessControlPlanModel.load(planUuid)
       .then(planModel => {
         this.planModel_ = planModel
-        this.mMarkers_ = this.planModel_.markersMap
+        this.mMarkers_ = this.planModel_.mMarkers
         this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
         this.floorName_ = planModel.floor || AccessControlPlanUtils.getNoFloorName()
         return AccessPointsFactory.loadAll()

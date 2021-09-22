@@ -73,13 +73,13 @@ class AccessControlPlanModel extends BasicModel {
     }
 
     /**  key: AccessPoint.uuid, value: MarkerModel */
-    this.markerModels_ = new Map()
+    this.mMarkerModels_ = new Map()
     const markers = this.data_.markers
 
     const pointUuids = Object.keys(markers)
     if (pointUuids.length) {
       pointUuids.forEach(pointUuid => {
-        this.markerModels_.set(pointUuid, new MarkerModel(markers[pointUuid]))
+        this.mMarkerModels_.set(pointUuid, new MarkerModel(markers[pointUuid]))
       })
     }
   }
@@ -94,7 +94,7 @@ class AccessControlPlanModel extends BasicModel {
 
   get naturalHeight() { return this.data_.naturalHeight }
 
-  get markersMap() { return this.markerModels_ }
+  get mMarkers() { return this.mMarkerModels_ }
 
   set uuid(value) { this.data_.uuid = value }
 
@@ -106,20 +106,20 @@ class AccessControlPlanModel extends BasicModel {
 
   set naturalHeight(value) { this.data_.naturalHeight = value }
 
-  getMarker(pointUuid) { return this.markerModels_.get(pointUuid) }
+  getMarker(pointUuid) { return this.mMarkerModels_.get(pointUuid) }
 
   addMarker(markerData) {
     const newMarkerModel = new MarkerModel(markerData)
-    this.markerModels_.set(newMarkerModel.pointUuid, newMarkerModel)
+    this.mMarkerModels_.set(newMarkerModel.pointUuid, newMarkerModel)
     return newMarkerModel
   }
 
-  deleteMarker(planUuid) {
-    this.markerModels_.delete(planUuid)
+  deleteMarker(pointUuid) {
+    this.mMarkerModels_.delete(pointUuid)
   }
 
   deleteAllMarkers() {
-    this.markerModels_.clear()
+    this.mMarkerModels_.clear()
   }
 
   clear() {
@@ -199,7 +199,7 @@ class AccessControlPlanModel extends BasicModel {
   }
 
   updateMarkersData_() {
-    const markerModels = this.markerModels_
+    const markerModels = this.mMarkerModels_
 
     this.data_.markers = {}
     if (markerModels.size) {
