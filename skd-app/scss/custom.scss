@@ -827,3 +827,18 @@
 
 // ===TEXT STYLE ===
 .text-attention { color: #d800ff }
+
+// ===BUTTON STYLE ===
+.btn-opacity-outline-secondary {
+  color: #6c757d;
+  border-color: #6c757d;
+  opacity: .5;
+
+  &:hover {
+    opacity: 1;
+  }
+  &:active {
+    color: #fff;
+    background-color: #6c757d
+  }
+}
