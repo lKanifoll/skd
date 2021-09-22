@@ -5,6 +5,7 @@ class AccessControlPlanViewer extends AccessControlPlan {
     super()
     this.componentName_ = 'access_control_plan_viewer'
     this.componentPath_ = `/access_control_plan_viewer/${this.planUuid_}`
+    this.isEditable_ = false
   }
 }
 
