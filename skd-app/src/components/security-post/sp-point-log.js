@@ -71,13 +71,25 @@ export default class PointLog {
       default:
         break
     }
-    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-center.title-post-security.shadow', {
+    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-between.title-post-security.shadow', {
       class: point_state_stale
     }, [
+      m('button.btn.btn-opacity-outline-secondary', {
+        onclick: () => {
+          this.propsAccessPoint.order -= 3
+          this.onMotionOrderCb(this.propsAccessPoint.order)
+        }
+      }, m('i.fas.fa-caret-left')),
       m('h5.mb-0.py-2', [
         this.propsAccessPoint.name,
         point_state_icon
       ]),
+      m('button.btn.btn-opacity-outline-secondary', {
+        onclick: () => {
+          this.propsAccessPoint.order += 3
+          this.onMotionOrderCb(this.propsAccessPoint.order)
+        }
+      }, m('i.fas.fa-caret-right'))
     ]))
   }
 

@@ -549,6 +549,19 @@ export default class SecurityPost extends BasicComponent {
           employee_events: this.employees_events_[point.val],
           mnemonic_from_a: this.pageSettings.fromA,
           mnemonic_from_b: this.pageSettings.fromB,
+          on_motion_cb: (order) => {
+            // console.log(Array.isArray(this.propSelectAccessPoint_))
+            this.propSelectAccessPoint_[point.val].order = order
+            console.log(this.propSelectAccessPoint_)
+            const temp = []
+            for (const key in this.propSelectAccessPoint_) {
+              temp.push({ order: this.propSelectAccessPoint_[key].order, point_uuid: key })
+            }
+            temp.sort((a, b) => a.order - b.order)
+            // temp.forEach((data, index) => { this.propSelectAccessPoint_[data.point_uuid].order = this.orderCalc(index) })
+            temp.forEach((data, index) => { this.propSelectAccessPoint_[data.point_uuid].order = this.orderCalc(index) })
+            console.log(temp)
+          }
         })),
       ])
     ])
