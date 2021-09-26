@@ -159,9 +159,11 @@ class AccessControlPlan extends BasicComponent {
 
     const dropdown = document.getElementById('access-control-plan-dropdown')
     const style = dropdown.style
+    const component = document.querySelector(this.componentName_)
+    const rect = component.parentNode.getBoundingClientRect()
 
-    style.left = `${e.pageX}px`
-    style.top = `${e.pageY}px`
+    style.left = `${e.clientX - rect.left}px`
+    style.top = `${e.clientY - rect.top}px`
   }
 
   onError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
@@ -498,8 +500,7 @@ class AccessControlPlan extends BasicComponent {
     return (
       contextMenu.isShown && m(CustomDropdown, {
         id: 'access-control-plan-dropdown',
-        triggerElemId: 'access-control-plan-dropdown',
-        cssStyle: 'top: unset; position: fixed; min-width: 400px;',
+        cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
         on_close_cb: this.closeContextMenu.bind(this)
       })
@@ -509,7 +510,7 @@ class AccessControlPlan extends BasicComponent {
   createContextMenuBody(type) {
     let options = []
     const contextMenu = this.contextMenu_
-    const optStyle = '.list-group-item.list-group-item-action.list-group-item-light.border-0.py-1'
+    const optStyle = 'li.list-group-item.list-group-item-action.list-group-item-light.border-0.py-1'
     const point = contextMenu.data.point
     const mMarkers = this.mMarkers_
     const isEditable = this.isEditable_

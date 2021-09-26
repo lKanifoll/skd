@@ -47,10 +47,10 @@ class CustomDropdown {
     this.dropdownContainer_ = document.getElementById(this.componentId_)
     this.dropdownContainer_.focus()
     this.triggerElemId_ = vnode.attrs.triggerElemId
+    this.dropdownMenu_ = document.getElementById(this.dropdownMenuId_)
     if (this.triggerElemId_) {
       this.triggerElem_ = document.getElementById(this.triggerElemId_)
-    }
-    this.dropdownMenu_ = document.getElementById(this.dropdownMenuId_)
+    } else { this.triggerElem_ = document }
 
     this.focusItemNum_ = -1
 
@@ -154,6 +154,7 @@ class CustomDropdown {
     }
 
     this.onCloseCb_()
+    m.redraw()
   }
 
   onremove() {
@@ -174,7 +175,7 @@ class CustomDropdown {
 
     return m(
       '.custom-dropdown-component',
-      { id: this.componentId_, },
+      { id: this.componentId_ },
       [
         m(`.custom-dropdown-menu${attrs.cssClass ? attrs.cssClass : ''}`, {
           id: this.dropdownMenuId_,
