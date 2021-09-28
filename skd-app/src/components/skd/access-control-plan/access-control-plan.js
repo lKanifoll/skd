@@ -597,6 +597,7 @@ class AccessControlPlan extends BasicComponent {
 
   componentView() {
     const img = this.imageModel_.image_data
+    const isEditable = this.isEditable_
 
     return m('.row', [
       this.createDialog(),
@@ -609,7 +610,8 @@ class AccessControlPlan extends BasicComponent {
           this.isLoading_
             ? m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary'))
             : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-              !img && this.createUploader(),
+              !img && isEditable && this.createUploader(),
+              !img && !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
               img && m('.position-relative.w-100.h-100', [
                 this.createPlan(),
                 this.createMarkerCards()
