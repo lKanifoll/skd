@@ -17,6 +17,8 @@ class CustomDropdown {
    * @property {*} body                                 - Тело дропдауна. Митриловская компонента, текст или массив из них.
    * @property {string} triggerElemId                   - Id элемента, на который вешаются обработчики Esc, фокуса по стрелочкам, выбор через Enter.
    * @property {string} id                              - Можно задать Id дропдауна. По умолчанию `dropdown-menu-${this.uuid_}`
+   * @property {string} left                            - Свойство CSS left. CustomDropdown спозиционирован абсолютно, так что это, по сути, координата X. Для работы необходимы оба свойства: top и left. Не изменяется при перерисовке.
+   * @property {string} top                             - Свойство CSS top. Особенности те же.
    * @property {boolean} [isOutClickClose=true]         - Закрывать ли дропдаун по клику снаружи.
    * @property {boolean} [isAutoPositioning=true]       - Перемещать ли дропдаун на другую сторону, если он упирается в границу экрана.
    *
@@ -25,7 +27,7 @@ class CustomDropdown {
    *
    * @property {function} on_close_cb                   - колбэк на закрытие.
    * @property {function} on_open_cb                    - колбэк на закрытие.
-   * @property {function} oncreate                      - колбэк во время митроловского oncreate. для корректной работы авто позиционирования left и top координаты задавать здесь.
+   * @property {function} oncreate                      - колбэк во время митроловского oncreate.
    */
   constructor() {
     this.uuid_ = genUuid()
@@ -45,6 +47,8 @@ class CustomDropdown {
     this.dropdownMenuId_ = attrs.id || `dropdown-menu-${this.uuid_}`
     this.isOutClickClose_ = typeof attrs.isOutClickClose === 'boolean' ? attrs.isOutClickClose : true
     this.isAutoPositioning_ = typeof attrs.isAutoPositioning === 'boolean' ? attrs.isAutoPositioning : true
+    this.top_ = attrs.top
+    this.left_ = attrs.left
   }
 
   oncreate(vnode) {
@@ -63,6 +67,12 @@ class CustomDropdown {
     }
     this.dropdownMenu_.addEventListener('keydown', this.handleInternalKeyPress_)
 
+    if (this.top_ && this.left_) {
+      const style = this.dropdownMenu_.style
+      style.left = this.left_
+      style.top = this.top_
+    }
+
     this.oncreate_(vnode)
 
     if (this.dropdownMenu_ && this.isAutoPositioning_) {
@@ -72,8 +82,8 @@ class CustomDropdown {
 
   autoPositioning() {
     const dropdownMenu = this.dropdownMenu_
-    const windowWidth = window.innerWidth
-    const windowHeight = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0)
+    const windowWidth = document.documentElement.clientWidth
+    const windowHeight = document.documentElement.clientHeight
     const rect = dropdownMenu.getBoundingClientRect()
     const style = dropdownMenu.style
     const top = rect.top

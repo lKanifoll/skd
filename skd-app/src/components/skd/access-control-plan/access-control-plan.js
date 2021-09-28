@@ -154,8 +154,8 @@ class AccessControlPlan extends BasicComponent {
     const contextMenu = this.contextMenu_
     contextMenu.displayType = type
     contextMenu.isShown = true
-    contextMenu.data = data
-    contextMenu.event = e
+    contextMenu.data = data || {}
+    contextMenu.data.event = e
     m.redraw()
   }
 
@@ -284,18 +284,18 @@ class AccessControlPlan extends BasicComponent {
     this.closeContextMenu()
   }
 
-  onChangeAllPointState(newState) {
+  async onChangeAllPointState(newState) {
     const mMarkers = this.mMarkers_
     const canvas = document.getElementById('access-control-plan-canvas')
 
-    mMarkers.forEach(async marker => {
+    this.closeContextMenu()
+
+    for (const [, marker] of mMarkers) {
       marker.point.state = newState
       await marker.point.save()
         .catch(err => { this.onError(err) })
       this.drawMarker(canvas, marker)
-    })
-
-    this.closeContextMenu()
+    }
   }
 
   setMarkerCoordsByClick(marker, clickEvent) {
@@ -489,6 +489,9 @@ class AccessControlPlan extends BasicComponent {
 
   createContextMenu() {
     const contextMenu = this.contextMenu_
+    const component = document.querySelector(this.componentName_)
+    const rect = component?.parentNode.getBoundingClientRect()
+    const e = contextMenu.data.event
 
     return (
       contextMenu.isShown && m(CustomDropdown, {
@@ -496,16 +499,8 @@ class AccessControlPlan extends BasicComponent {
         cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
         on_close_cb: this.closeContextMenu.bind(this),
-        oncreate: () => {
-          const dropdown = document.getElementById('access-control-plan-dropdown')
-          const style = dropdown.style
-          const component = document.querySelector(this.componentName_)
-          const rect = component.parentNode.getBoundingClientRect()
-          const e = contextMenu.event
-
-          style.left = `${e.clientX - rect.left}px`
-          style.top = `${e.clientY - rect.top}px`
-        }
+        left: `${e.clientX - rect.left}px`,
+        top: `${e.clientY - rect.top}px`,
       })
     )
   }
