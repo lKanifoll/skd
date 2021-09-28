@@ -1,10 +1,12 @@
 import m from 'mithril'
+import notification from '../../../services/notification'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import AccessPointState from './access-point-state'
 import AccessControlPlanUtils from './utils'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
+import CustomDropdown from '../../common/custom-dropdown'
 
 class AddressMap extends BasicComponent {
   constructor() {
@@ -16,6 +18,14 @@ class AddressMap extends BasicComponent {
     this.mPlans_ = new Map()
     this.sPlanPoints_ = new Set()
     this.mPoints_ = new Map()
+
+    this.contextMenu_ = {
+      displayType: '',
+      data: {},
+      isShown: false
+    }
+    this.storageKey_ = 'access-control-plan-address-map'
+    this.sessionStorage_ = JSON.parse(sessionStorage.getItem(this.storageKey_)) || { buildings: {} }
 
     this.isLoading_ = false
   }
@@ -33,6 +43,8 @@ class AddressMap extends BasicComponent {
         return AccessPointsFactory.loadAll()
       })
       .then(async points => {
+        const storage = this.sessionStorage_
+
         await this.updatePlans(points, planModels)
 
         /** Set collection with selected points. Using for filter */
@@ -49,6 +61,17 @@ class AddressMap extends BasicComponent {
           const floor = building.mFloors.get(model.floor)
           floor.planUuid = model.uuid
           if (!building.planUuids) { building.planUuids = [model.uuid] } else { building.planUuids.push(model.uuid) }
+          if (!storage.buildings[model.building]) { storage.buildings[model.building] = { isOpen: false } }
+        })
+
+        /** update sessionStorage */
+        Object.keys(storage.buildings).forEach(buildingName => {
+          if (!this.mBuildings_.has(buildingName)) { delete storage.buildings[buildingName] }
+        })
+        this.updateSessionStorage()
+        /** open accordions if necessary */
+        this.mBuildings_.forEach((building, buildingName) => {
+          building.isOpen = storage.buildings[buildingName].isOpen
         })
 
         this.isLoading_ = false
@@ -128,13 +151,162 @@ class AddressMap extends BasicComponent {
       })
   }
 
+  updateSessionStorage() {
+    sessionStorage.setItem(this.storageKey_, JSON.stringify(this.sessionStorage_))
+  }
+
   filterPoint(point) {
     return this.sPlanPoints_.has(point.uuid)
   }
 
-  handleBuildingClick(e, building) {
+  closeContextMenu() {
+    const contextMenu = this.contextMenu_
+
+    contextMenu.displayType = ''
+    contextMenu.isShown = false
+    contextMenu.data = {}
+  }
+
+  onToastError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
+    if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
+    notification.addError({
+      header: dsc,
+      body: `${err.message}`,
+      isAutoRemove: false
+    })
+  }
+
+  onBuildingClick(e, building, buildingName) {
+    const storage = this.sessionStorage_
     ExpandArrow.handleExpand(e)
     building.isOpen = !building.isOpen
+    storage.buildings[buildingName].isOpen = building.isOpen
+    this.updateSessionStorage()
+  }
+
+  onContextMenu(...args) {
+    const [type, data] = args
+    const e = args[args.length - 1]
+
+    e.preventDefault()
+    e.stopPropagation()
+    const contextMenu = this.contextMenu_
+    contextMenu.displayType = type
+    contextMenu.isShown = true
+    contextMenu.data = data || {}
+    contextMenu.data.event = e
+    m.redraw()
+  }
+
+  async onChangePointsState(newState, pointUuidsArr) {
+    const mPoints = this.mPoints_
+    this.isLoading_ = true
+
+    this.closeContextMenu()
+
+    for (const uuid of pointUuidsArr) {
+      const pointModel = mPoints.get(uuid)
+      pointModel.state = newState
+      await pointModel.save()
+        .catch(err => { this.onToastError(err) })
+    }
+
+    this.oninit()
+  }
+
+  createContextMenu() {
+    const contextMenu = this.contextMenu_
+    const component = document.querySelector(this.componentName_)
+    const rect = component?.parentNode.getBoundingClientRect()
+    const e = contextMenu.data.event
+
+    return (
+      contextMenu.isShown && m(CustomDropdown, {
+        id: 'address-map-dropdown',
+        cssStyle: 'top: unset; min-width: 400px;',
+        body: this.createContextMenuBody(contextMenu.displayType),
+        on_close_cb: this.closeContextMenu.bind(this),
+        left: `${e.clientX - rect.left}px`,
+        top: `${e.clientY - rect.top}px`
+      })
+    )
+  }
+
+  createContextMenuBody(type) {
+    let options = []
+    const contextMenu = this.contextMenu_
+    const pointUuids = contextMenu.data.pointUuids
+    const mPoints = this.mPoints_
+    const optStyle = 'li.list-group-item.list-group-item-action.list-group-item-light.border-0.py-1'
+
+    const changeStateOptions = {
+      NORMAL: {
+        text: 'Поставить на дежурство',
+        bTextPostfix: 'здание',
+        fTextPostfix: 'этаж',
+      },
+      GUARDED: {
+        text: 'Поставить на охрану',
+        bTextPostfix: 'здание',
+        fTextPostfix: 'этаж',
+      },
+      BLOCKED: {
+        text: 'Заблокировать',
+        bTextPostfix: 'здание',
+        fTextPostfix: 'этаж',
+      },
+      BLOCKED_SIDE_A: {
+        text: 'Заблокировать сторону А',
+        bTextPostfix: 'в здании',
+        fTextPostfix: 'на этаже',
+      },
+      BLOCKED_SIDE_B: {
+        text: 'Заблокировать сторону B',
+        bTextPostfix: 'в здании',
+        fTextPostfix: 'на этаже',
+      },
+      UNBLOCKED: {
+        text: 'Разблокировать',
+        bTextPostfix: 'здание',
+        fTextPostfix: 'этаж',
+      }
+    }
+    const optionsArr = Object.keys(changeStateOptions)
+
+    switch (type) {
+      case 'building':
+        options = optionsArr.map(stateName => {
+          if (pointUuids.every(uuid => mPoints.get(uuid).state === stateName)) return null
+          return m(
+            optStyle,
+            { onclick: this.onChangePointsState.bind(this, stateName, pointUuids) },
+            m('.d-flex.justify-content-start', [
+              AccessPointState.getStateIcon(stateName),
+              m('.ml-3', `${changeStateOptions[stateName].text} ${changeStateOptions[stateName].bTextPostfix}`)
+            ])
+          )
+        })
+        break
+
+      case 'floor':
+        options = optionsArr.map(stateName => {
+          if (pointUuids.every(uuid => mPoints.get(uuid).state === stateName)) return null
+          return m(
+            optStyle,
+            { onclick: this.onChangePointsState.bind(this, stateName, pointUuids) },
+            m('.d-flex.justify-content-start', [
+              AccessPointState.getStateIcon(stateName),
+              m('.ml-3', `${changeStateOptions[stateName].text} ${changeStateOptions[stateName].fTextPostfix}`)
+            ])
+          )
+        })
+        break
+
+      default:
+        options = []
+    }
+
+    return m('.list-group', options)
   }
 
   createBuilding([buildingName, building]) {
@@ -142,12 +314,14 @@ class AddressMap extends BasicComponent {
     const priorityName = building.state.names[0]
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
 
-    return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, [
+    return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, {
+      oncontextmenu: this.onContextMenu.bind(this, 'building', { pointUuids: building.accessPoints }),
+    }, [
       // header
       m(
         `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${building.isOpen}][aria-controls=collapseLogAccordion${id}]`,
         {
-          onclick: e => this.handleBuildingClick(e, building),
+          onclick: e => this.onBuildingClick(e, building, buildingName),
           style: { cursor: 'pointer' },
         },
         [
@@ -176,7 +350,8 @@ class AddressMap extends BasicComponent {
       style: { cursor: 'pointer' },
       onmouseenter: () => { floor.isHovered = true },
       onmouseleave: () => { floor.isHovered = false },
-      onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) }
+      onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) },
+      oncontextmenu: this.onContextMenu.bind(this, 'floor', { pointUuids: floor.accessPoints }),
     }, [
       m('.col-md-2.col-sm-auto.align-items-center', [
         m('.h5', floorName)
@@ -201,6 +376,8 @@ class AddressMap extends BasicComponent {
 
   componentView() {
     return m('.row', [
+      this.createContextMenu(),
+
       this.isLoading_
         ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
         : m('.col-11', [

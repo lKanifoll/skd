@@ -404,6 +404,7 @@ class SearchInput extends BasicControl {
                 }, m('.spinner-border.spinner-border-sm.text-primary'))
                 : null
             ],
+            isAutoPositioning: false,
             cssClass: '.overflow-auto-y',
             cssStyle: 'min-width: 100%; max-height: 500px; border-radius: .25rem;',
             on_close_cb: () => { this.onCloseDropdown(); m.redraw() },

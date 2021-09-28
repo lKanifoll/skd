@@ -154,14 +154,9 @@ class AccessControlPlan extends BasicComponent {
     const contextMenu = this.contextMenu_
     contextMenu.displayType = type
     contextMenu.isShown = true
-    contextMenu.data = data
+    contextMenu.data = data || {}
+    contextMenu.data.event = e
     m.redraw()
-
-    const dropdown = document.getElementById('access-control-plan-dropdown')
-    const style = dropdown.style
-
-    style.left = `${e.pageX}px`
-    style.top = `${e.pageY}px`
   }
 
   onError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
@@ -289,18 +284,18 @@ class AccessControlPlan extends BasicComponent {
     this.closeContextMenu()
   }
 
-  onChangeAllPointState(newState) {
+  async onChangeAllPointState(newState) {
     const mMarkers = this.mMarkers_
     const canvas = document.getElementById('access-control-plan-canvas')
 
-    mMarkers.forEach(async marker => {
+    this.closeContextMenu()
+
+    for (const [, marker] of mMarkers) {
       marker.point.state = newState
       await marker.point.save()
         .catch(err => { this.onError(err) })
       this.drawMarker(canvas, marker)
-    })
-
-    this.closeContextMenu()
+    }
   }
 
   setMarkerCoordsByClick(marker, clickEvent) {
@@ -494,14 +489,18 @@ class AccessControlPlan extends BasicComponent {
 
   createContextMenu() {
     const contextMenu = this.contextMenu_
+    const component = document.querySelector(this.componentName_)
+    const rect = component?.parentNode.getBoundingClientRect()
+    const e = contextMenu.data.event
 
     return (
       contextMenu.isShown && m(CustomDropdown, {
         id: 'access-control-plan-dropdown',
-        triggerElemId: 'access-control-plan-dropdown',
-        cssStyle: 'top: unset; position: fixed; min-width: 400px;',
+        cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
-        on_close_cb: this.closeContextMenu.bind(this)
+        on_close_cb: this.closeContextMenu.bind(this),
+        left: `${e.clientX - rect.left}px`,
+        top: `${e.clientY - rect.top}px`,
       })
     )
   }
@@ -509,7 +508,7 @@ class AccessControlPlan extends BasicComponent {
   createContextMenuBody(type) {
     let options = []
     const contextMenu = this.contextMenu_
-    const optStyle = '.list-group-item.list-group-item-action.list-group-item-light.border-0.py-1'
+    const optStyle = 'li.list-group-item.list-group-item-action.list-group-item-light.border-0.py-1'
     const point = contextMenu.data.point
     const mMarkers = this.mMarkers_
     const isEditable = this.isEditable_
@@ -598,6 +597,7 @@ class AccessControlPlan extends BasicComponent {
 
   componentView() {
     const img = this.imageModel_.image_data
+    const isEditable = this.isEditable_
 
     return m('.row', [
       this.createDialog(),
@@ -610,7 +610,8 @@ class AccessControlPlan extends BasicComponent {
           this.isLoading_
             ? m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary'))
             : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-              !img && this.createUploader(),
+              !img && isEditable && this.createUploader(),
+              !img && !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
               img && m('.position-relative.w-100.h-100', [
                 this.createPlan(),
                 this.createMarkerCards()
