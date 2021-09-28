@@ -155,15 +155,8 @@ class AccessControlPlan extends BasicComponent {
     contextMenu.displayType = type
     contextMenu.isShown = true
     contextMenu.data = data
+    contextMenu.event = e
     m.redraw()
-
-    const dropdown = document.getElementById('access-control-plan-dropdown')
-    const style = dropdown.style
-    const component = document.querySelector(this.componentName_)
-    const rect = component.parentNode.getBoundingClientRect()
-
-    style.left = `${e.clientX - rect.left}px`
-    style.top = `${e.clientY - rect.top}px`
   }
 
   onError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
@@ -502,7 +495,17 @@ class AccessControlPlan extends BasicComponent {
         id: 'access-control-plan-dropdown',
         cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
-        on_close_cb: this.closeContextMenu.bind(this)
+        on_close_cb: this.closeContextMenu.bind(this),
+        oncreate: () => {
+          const dropdown = document.getElementById('access-control-plan-dropdown')
+          const style = dropdown.style
+          const component = document.querySelector(this.componentName_)
+          const rect = component.parentNode.getBoundingClientRect()
+          const e = contextMenu.event
+
+          style.left = `${e.clientX - rect.left}px`
+          style.top = `${e.clientY - rect.top}px`
+        }
       })
     )
   }
