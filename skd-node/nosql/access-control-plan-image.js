@@ -16,7 +16,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.IMAGE')
-const imagesPath = config.images_path || path.join(process.cwd(), './media/plan-images')
+const imagesPath = config.plan_images_path || path.join(process.cwd(), './media/plan-images')
 const db = dbManager.createConnection(config.redis_main, log)
 
 // Create images directory if it does not exist
