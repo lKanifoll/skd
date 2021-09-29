@@ -90,6 +90,11 @@ properties:
     minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
+  door_hold_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point door hold timeout in seconds
   unclosed_sound_indication_timeout:
     type: integer
     minimum: 0
