@@ -4,6 +4,7 @@ const validator = require('validator')
 const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
+  { name: 'door_hold_timeout', default: 5, type: 'integer' },
   { name: 'apb_cancel_timeout', type: 'integer', default: 30 },
   { name: 'reader_activation_sound', default: true, type: 'boolean' },
   { name: 'reader_activation_light', default: true, type: 'boolean' },
@@ -280,6 +281,10 @@ module.exports = function(RED) {
         if (point) {
           if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
           if (typeof point.remote_close_timeout !== 'number' || Number.isNaN(point.remote_close_timeout)) { point.remote_close_timeout = 5 }
+          if (typeof point.door_hold_timeout !== 'number' || Number.isNaN(point.door_hold_timeout)) { point.door_hold_timeout = 5 }
+          if (point.door_hold_timeout < point.close_timeout) {
+            point.door_hold_timeout = point.close_timeout
+          }
           point.privilege = Number.parseInt(point.privilege, 10)
 
           event.access_point = point
