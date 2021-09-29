@@ -282,8 +282,8 @@ module.exports = function(RED) {
           if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
           if (typeof point.remote_close_timeout !== 'number' || Number.isNaN(point.remote_close_timeout)) { point.remote_close_timeout = 5 }
           if (typeof point.door_hold_timeout !== 'number' || Number.isNaN(point.door_hold_timeout)) { point.door_hold_timeout = 5 }
-          if (point.door_hold_timeout < point.close_timeout) {
-            point.door_hold_timeout = point.close_timeout
+          if (point.door_hold_timeout < Math.max(point.close_timeout, point.remote_close_timeout)) {
+            point.door_hold_timeout = Math.max(point.close_timeout, point.remote_close_timeout)
           }
           point.privilege = Number.parseInt(point.privilege, 10)
 
