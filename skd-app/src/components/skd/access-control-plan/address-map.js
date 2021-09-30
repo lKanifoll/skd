@@ -34,6 +34,7 @@ class AddressMap extends BasicComponent {
     this.isLoading_ = true
     super.oninit()
     let planModels
+    let pointModels
     const sPoints = this.sPlanPoints_
     const mPlans = this.mPlans_
 
@@ -42,10 +43,12 @@ class AddressMap extends BasicComponent {
         planModels = plans
         return AccessPointsFactory.loadAll()
       })
-      .then(async points => {
+      .then(points => {
+        pointModels = points
+        return this.updatePlans(points, planModels)
+      })
+      .then(() => {
         const storage = this.sessionStorage_
-
-        await this.updatePlans(points, planModels)
 
         /** Set collection with selected points. Using for filter */
         mPlans.forEach(model => {
@@ -54,7 +57,7 @@ class AddressMap extends BasicComponent {
           })
         })
         /** set new building structure with filter */
-        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points, { filterFunc: this.filterPoint.bind(this) })
+        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(pointModels, { filterFunc: this.filterPoint.bind(this) })
         /** add plan uuids for routing */
         mPlans.forEach(model => {
           const building = this.mBuildings_.get(model.building)
@@ -83,7 +86,7 @@ class AddressMap extends BasicComponent {
       })
   }
 
-  async updatePlans(points, planModels) {
+  updatePlans(points, planModels) {
     const mPoints = this.mPoints_
     const mPlanModels = this.mPlans_
     this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points, {
@@ -143,7 +146,7 @@ class AddressMap extends BasicComponent {
       building.isOpen = false
     })
 
-    await Promise.all(promisesArr)
+    return Promise.all(promisesArr)
       .catch(err => {
         // TODO придумать другую обработку 404 ошибки
         // eslint-disable-next-line no-console
