@@ -26,7 +26,7 @@ class AccessControlPlan extends BasicComponent {
     this.componentPath_ = `/skd/access_control_plans/${this.planUuid_}`
 
     this.mBuildings_ = new Map()
-    this.points_ = []
+    this.sPoints_ = new Set()
     this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
       value,
       name: AccessPointState.getRuName(value)
@@ -68,11 +68,24 @@ class AccessControlPlan extends BasicComponent {
   oncreate() {
     super.oncreate()
     const planUuid = this.planUuid_
+    /** points in use uuids */
+    const sPointsInUse = new Set()
+    const sPoints = this.sPoints_
 
     window.addEventListener('resize', this.handleResize_)
 
-    AccessControlPlanModel.load(planUuid)
-      .then(planModel => {
+    AccessControlPlanModel.loadAll()
+      .then(planModels => {
+        let planModel
+
+        planModels.forEach(plan => {
+          if (plan.uuid === planUuid) {
+            planModel = plan
+          } else {
+            plan.mMarkers.forEach(marker => { sPointsInUse.add(marker.pointUuid) })
+          }
+        })
+
         this.planModel_ = planModel
         this.mMarkers_ = this.planModel_.mMarkers
         this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
@@ -88,7 +101,7 @@ class AccessControlPlan extends BasicComponent {
         const currentPointsNoFloor = building.mFloors
           .get(AccessControlPlanUtils.getNoFloorName())
           ?.accessPoints
-          .filter(pointUuid => currentPoints.every(uuid => uuid !== pointUuid))
+          .filter(pointUuid => !sPointsInUse.has(pointUuid) && currentPoints.every(uuid => uuid !== pointUuid))
           || []
 
         const noBuildingPoints = []
@@ -96,16 +109,19 @@ class AccessControlPlan extends BasicComponent {
           .get(AccessControlPlanUtils.getNoBuildingName())
           ?.mFloors.forEach(floor => {
             floor.accessPoints.forEach(pointUuid => {
-              if (currentPoints.every(uuid => uuid !== pointUuid) && currentPointsNoFloor.every(uuid => uuid !== pointUuid)) {
+              if (!sPointsInUse.has(pointUuid) && currentPoints.every(uuid => uuid !== pointUuid) && currentPointsNoFloor.every(uuid => uuid !== pointUuid)) {
                 noBuildingPoints.push(pointUuid)
               }
             })
           })
 
         const pointsUuid = [...currentPoints, ...currentPointsNoFloor, ...noBuildingPoints]
-        this.points_ = pointsUuid.map(uuid => points.find(point => point.uuid === uuid))
+        pointsUuid.forEach(uuid => {
+          const pointToShow = points.find(point => point.uuid === uuid)
+          if (pointToShow) { sPoints.add(pointToShow) }
+        })
 
-        this.points_.forEach(point => {
+        sPoints.forEach(point => {
           if (this.mMarkers_.has(point.uuid)) { this.mMarkers_.get(point.uuid).point = point }
         })
 
@@ -429,12 +445,13 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createMenu() {
+    const sPoints = this.sPoints_
     const mMarkers = this.mMarkers_
     const isEditable = this.isEditable_
 
     return m('.card', { style: { right: 0, width: '350px', height: '72vh' } }, [
       m('.card-body.overflow-auto-y', [
-        this.points_.map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
+        [...sPoints].map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
           m('.d-flex.mx-2', [
             isEditable && m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
