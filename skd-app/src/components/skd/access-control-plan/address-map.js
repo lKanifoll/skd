@@ -16,6 +16,7 @@ class AddressMap extends BasicComponent {
 
     this.mBuildings_ = new Map()
     this.mPlans_ = new Map()
+    this.mTagToPlanUuid_ = new Map()
     this.sPlanPoints_ = new Set()
     this.mPoints_ = new Map()
 
@@ -36,6 +37,8 @@ class AddressMap extends BasicComponent {
     let planModels
     let pointModels
     const sPoints = this.sPlanPoints_
+    const mPoints = this.mPoints_
+    const mTagToPlanUuid = this.mTagToPlanUuid_
     const mPlans = this.mPlans_
 
     AccessControlPlanModel.loadAll()
@@ -50,12 +53,29 @@ class AddressMap extends BasicComponent {
       .then(() => {
         const storage = this.sessionStorage_
 
-        /** Set collection with selected points. Using for filter */
-        mPlans.forEach(model => {
-          model.mMarkers.forEach(marker => {
+        /** Set collection with selected points. Using for filter. Also set mTagToPlanUuid */
+        mPlans.forEach(planModel => {
+          planModel.mMarkers.forEach(marker => {
+            const point = mPoints.get(marker.pointUuid)
+
+            /** set mTagToPlanUuid */
+            point.tags.forEach(tag => {
+              if (!mTagToPlanUuid.has(tag)) {
+                const [, floorNum, buildingName] = tag.split(':')
+                const tagBuildingName = !buildingName ? AccessControlPlanUtils.getNoBuildingName() : buildingName
+                const tagFloorName = !floorNum ? AccessControlPlanUtils.getNoFloorName() : `Этаж ${floorNum}`
+
+                if (tagBuildingName === planModel.building && tagFloorName === planModel.floor) {
+                  mTagToPlanUuid.set(tag, planModel.uuid)
+                }
+              }
+            })
+            if (!point.tags.length && !mTagToPlanUuid.has('::')) { mTagToPlanUuid.set('::', planModel.uuid) }
+
             sPoints.add(marker.pointUuid)
           })
         })
+
         /** set new building structure with filter */
         this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(pointModels, { filterFunc: this.filterPoint.bind(this) })
         /** add plan uuids for routing */
@@ -109,17 +129,17 @@ class AddressMap extends BasicComponent {
           planModel.mMarkers.forEach(marker => {
             const point = mPoints.get(marker.pointUuid)
             const tags = point.tags
-
-            tags.forEach(tag => {
+            const shouldDelete = tags.every(tag => {
               const [, floorNum, buildingName] = tag.split(':')
               const tagBuildingName = !buildingName ? AccessControlPlanUtils.getNoBuildingName() : buildingName
               const tagFloorName = !floorNum ? AccessControlPlanUtils.getNoFloorName() : `Этаж ${floorNum}`
 
-              if (tagBuildingName !== planModel.building || tagFloorName !== planModel.floor) {
-                planModel.deleteMarker(point.uuid)
-                shouldPlanUpdate = true
-              }
+              return (tagBuildingName !== planModel.building || tagFloorName !== planModel.floor)
             })
+            if (shouldDelete) {
+              planModel.deleteMarker(point.uuid)
+              shouldPlanUpdate = true
+            }
           })
           if (shouldPlanUpdate) { promisesArr.push(planModel.save()) }
 
@@ -158,8 +178,11 @@ class AddressMap extends BasicComponent {
     sessionStorage.setItem(this.storageKey_, JSON.stringify(this.sessionStorage_))
   }
 
-  filterPoint(point) {
-    return this.sPlanPoints_.has(point.uuid)
+  filterPoint(point, area, tag) {
+    const mPlans = this.mPlans_
+    const planUuid = this.mTagToPlanUuid_.get(tag)
+
+    return this.sPlanPoints_.has(point.uuid) && planUuid && mPlans.get(planUuid).mMarkers.has(point.uuid)
   }
 
   closeContextMenu() {
@@ -339,7 +362,7 @@ class AddressMap extends BasicComponent {
       // body
       m(
         `#collapseLogAccordion${id}.collapse.card-body.pt-0${building.isOpen ? '.show' : ''}[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
-        Array.from(building.mFloors).map(floorArr => this.createFloor(floorArr))
+        [...building.mFloors].map(floorArr => this.createFloor(floorArr))
       ),
     ])
   }
@@ -347,7 +370,7 @@ class AddressMap extends BasicComponent {
   createFloor([floorName, floor]) {
     const priorityName = floor.state.names[0]
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
-    const tag = floor.tags[0] || 'noBuildingNoFloor'
+    const tag = floor.tag || 'noBuildingNoFloor'
 
     return m(`.card.flex-row.align-items-center.border-${colorName}${floor.isHovered ? '.bg-light' : ''}.p-3.mb-3#${tag}`, {
       style: { cursor: 'pointer' },
