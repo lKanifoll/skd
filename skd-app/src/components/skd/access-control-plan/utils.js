@@ -4,9 +4,39 @@ const NO_BUILDING_NAME = 'Вне здания'
 const NO_FLOOR_NAME = 'Без этажа'
 
 class AccessControlPlanUtils {
+  static getNoBuildingName() {
+    return NO_BUILDING_NAME
+  }
+
+  static getNoFloorName() {
+    return NO_FLOOR_NAME
+  }
+
+  static isPointBelongsToPlan(pointTags, planModel) {
+    return pointTags.some(tag => {
+      const noBName = this.getNoBuildingName()
+      const noFName = this.getNoFloorName()
+      const [floorName, buildingName] = this.getNamesFromTag(tag)
+
+      return (
+        (buildingName === planModel.building || buildingName === noBName)
+        && (floorName === planModel.floor || floorName === noFName)
+      )
+    })
+  }
+
+  static getNamesFromTag(tag) {
+    const [, floorNum, tagBuildingName] = tag.split(':')
+    const noBName = this.getNoBuildingName()
+    const noFName = this.getNoFloorName()
+    const buildingName = !tagBuildingName ? noBName : tagBuildingName
+    const floorName = !floorNum ? noFName : `Этаж ${floorNum}`
+
+    return [floorName, buildingName]
+  }
+
   static getBuildingMap(points, options) {
     const mBuildings = new Map()
-    let filterFunc = null
     let pointsIterationCb = null
     let pointsTagIterationCb = null
     let noBuildingName = NO_BUILDING_NAME
@@ -15,7 +45,6 @@ class AccessControlPlanUtils {
     if (options) {
       if (options.noBuildingName) { noBuildingName = options.noBuildingName }
       if (options.noFloorName) { noFloorName = options.noFloorName }
-      if (options.filterFunc) { filterFunc = options.filterFunc }
       if (options.pointsIterationCb) { pointsIterationCb = options.pointsIterationCb }
       if (options.pointsTagIterationCb) { pointsTagIterationCb = options.pointsTagIterationCb }
     }
@@ -27,39 +56,39 @@ class AccessControlPlanUtils {
         const [, floorNum, buildingName] = tag.split(':')
 
         if (buildingName) {
-          this.addPoint(mBuildings, buildingName, point, tag, 'building', filterFunc)
+          this.addArea(mBuildings, buildingName, point, tag, 'building')
 
           if (floorNum) {
-            this.addPoint(mBuildings.get(buildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor', filterFunc)
+            this.addArea(mBuildings.get(buildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor')
           } else {
-            this.addPoint(mBuildings.get(buildingName).mFloors, noFloorName, point, tag, 'floor', filterFunc)
+            this.addArea(mBuildings.get(buildingName).mFloors, noFloorName, point, tag, 'floor')
           }
         } else {
-          this.addPoint(mBuildings, noBuildingName, point, tag, 'building', filterFunc)
+          this.addArea(mBuildings, noBuildingName, point, tag, 'building')
 
           if (floorNum) {
-            this.addPoint(mBuildings.get(noBuildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor', filterFunc)
+            this.addArea(mBuildings.get(noBuildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor')
           } else {
-            this.addPoint(mBuildings.get(noBuildingName).mFloors, noFloorName, point, tag, 'floor', filterFunc)
+            this.addArea(mBuildings.get(noBuildingName).mFloors, noFloorName, point, tag, 'floor')
           }
         }
-        if (pointsIterationCb) { pointsIterationCb(point, tag, mBuildings) }
+        if (pointsTagIterationCb) { pointsTagIterationCb(point, mBuildings, tag) }
       })
 
-      if (pointsTagIterationCb) { pointsTagIterationCb(point, mBuildings) }
+      if (pointsIterationCb) { pointsIterationCb(point, mBuildings) }
     })
 
     return mBuildings
   }
 
-  static addPoint(mAreas, areaName, point, tag, type, filterFunc) {
+  static addArea(mAreas, areaName, point, tag, type) {
     const area = mAreas.get(areaName)
-    const shouldFilter = typeof filterFunc === 'function'
 
     if (!area) {
       const data = {}
       const areaState = new AccessPointState()
       data.state = areaState
+      data.accessPoints = new Set()
 
       if (type === 'building') {
         data.mFloors = new Map()
@@ -74,30 +103,24 @@ class AccessControlPlanUtils {
       }
 
       mAreas.set(areaName, data)
-
-      if (shouldFilter) {
-        if (filterFunc(point, data, tag)) {
-          areaState[point.state].push(point.uuid)
-          data.accessPoints = [point.uuid]
-        } else {
-          data.accessPoints = []
-        }
-      } else {
-        areaState[point.state].push(point.uuid)
-        data.accessPoints = [point.uuid]
-      }
-    } else if (!shouldFilter || (shouldFilter && filterFunc(point, area, tag))) {
-      area.state[point.state].push(point.uuid)
-      area.accessPoints.push(point.uuid)
     }
   }
 
-  static getNoBuildingName() {
-    return NO_BUILDING_NAME
+  static addMarkersState(mBuildings, planModel, mPoints) {
+    const building = mBuildings.get(planModel.building)
+    const floor = building.mFloors.get(planModel.floor)
+
+    planModel.mMarkers.forEach(marker => {
+      const point = mPoints.get(marker.pointUuid)
+
+      this.addPointState(building, point)
+      this.addPointState(floor, point)
+    })
   }
 
-  static getNoFloorName() {
-    return NO_FLOOR_NAME
+  static addPointState(area, point) {
+    area.state[point.state].add(point.uuid)
+    area.accessPoints.add(point.uuid)
   }
 }
 

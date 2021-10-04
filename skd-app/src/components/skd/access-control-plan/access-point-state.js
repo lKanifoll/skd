@@ -189,17 +189,17 @@ class AccessPointState {
   }
 
   constructor() {
-    this.NORMAL = []
-    this.BLOCKED = []
-    this.BLOCKED_SIDE_A = []
-    this.BLOCKED_SIDE_B = []
-    this.UNBLOCKED = []
-    this.GUARDED = []
-    this._ERROR = []
+    this.NORMAL = new Set()
+    this.BLOCKED = new Set()
+    this.BLOCKED_SIDE_A = new Set()
+    this.BLOCKED_SIDE_B = new Set()
+    this.UNBLOCKED = new Set()
+    this.GUARDED = new Set()
+    this._ERROR = new Set()
   }
 
   get names() {
-    return STATE_NAMES_BY_PRIORITY.filter(name => this[name].length > 0)
+    return STATE_NAMES_BY_PRIORITY.filter(name => this[name].size > 0)
   }
 }
 
