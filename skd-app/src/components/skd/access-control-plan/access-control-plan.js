@@ -114,7 +114,10 @@ class AccessControlPlan extends BasicComponent {
 
         const currentFloor = building.mFloors.get(this.floorName_)
         let currentPoints = []
-        if (currentFloor) { currentPoints = [...currentFloor.accessPoints] }
+        if (currentFloor) {
+          currentPoints = [...currentFloor.accessPoints]
+            .filter(pointUuid => !sPointsInUse.has(pointUuid))
+        }
 
         const currentNoFloor = building.mFloors.get(AccessControlPlanUtils.getNoFloorName())
         let currentPointsNoFloor = []
