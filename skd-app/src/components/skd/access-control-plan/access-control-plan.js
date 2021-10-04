@@ -77,6 +77,7 @@ class AccessControlPlan extends BasicComponent {
     AccessControlPlanModel.loadAll()
       .then(planModels => {
         let planModel
+        // plans = planModels
 
         planModels.forEach(plan => {
           if (plan.uuid === planUuid) {
@@ -93,19 +94,40 @@ class AccessControlPlan extends BasicComponent {
         return AccessPointsFactory.loadAll()
       })
       .then(points => {
-        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points)
-        const building = this.mBuildings_.get(this.buildingName_)
+        const mMarkers = this.mMarkers_
+        const mPoints = new Map()
+        points.forEach(point => { mPoints.set(point.uuid, point) })
 
-        const currentPoints = building.mFloors.get(this.floorName_)?.accessPoints || []
+        /** set full buildings structure */
+        this.mBuildings_ = AccessControlPlanUtils.getBuildingMap(points, {
+          pointsTagIterationCb: (point, mBuilds, tag) => {
+            const [floorName, buildingName] = AccessControlPlanUtils.getNamesFromTag(tag)
+            const building = mBuilds.get(buildingName)
+            const floor = building.mFloors.get(floorName)
 
-        const currentPointsNoFloor = building.mFloors
-          .get(AccessControlPlanUtils.getNoFloorName())
-          ?.accessPoints
-          .filter(pointUuid => !sPointsInUse.has(pointUuid) && currentPoints.every(uuid => uuid !== pointUuid))
-          || []
+            AccessControlPlanUtils.addPointState(building, point)
+            AccessControlPlanUtils.addPointState(floor, point)
+          }
+        })
+        const mBuildings = this.mBuildings_
+        const building = mBuildings.get(this.buildingName_)
+
+        const currentFloor = building.mFloors.get(this.floorName_)
+        let currentPoints = []
+        if (currentFloor) {
+          currentPoints = [...currentFloor.accessPoints]
+            .filter(pointUuid => !sPointsInUse.has(pointUuid))
+        }
+
+        const currentNoFloor = building.mFloors.get(AccessControlPlanUtils.getNoFloorName())
+        let currentPointsNoFloor = []
+        if (currentNoFloor) {
+          currentPointsNoFloor = [...currentNoFloor.accessPoints]
+            .filter(pointUuid => !sPointsInUse.has(pointUuid) && currentPoints.every(uuid => uuid !== pointUuid))
+        }
 
         const noBuildingPoints = []
-        this.mBuildings_
+        mBuildings
           .get(AccessControlPlanUtils.getNoBuildingName())
           ?.mFloors.forEach(floor => {
             floor.accessPoints.forEach(pointUuid => {
@@ -115,14 +137,12 @@ class AccessControlPlan extends BasicComponent {
             })
           })
 
-        const pointsUuid = [...currentPoints, ...currentPointsNoFloor, ...noBuildingPoints]
-        pointsUuid.forEach(uuid => {
-          const pointToShow = points.find(point => point.uuid === uuid)
-          if (pointToShow) { sPoints.add(pointToShow) }
-        })
+        currentPoints.forEach(pointUuid => { this.addShownPoint(pointUuid, mPoints) })
+        currentPointsNoFloor.forEach(pointUuid => { this.addShownPoint(pointUuid, mPoints) })
+        noBuildingPoints.forEach(pointUuid => { this.addShownPoint(pointUuid, mPoints) })
 
         sPoints.forEach(point => {
-          if (this.mMarkers_.has(point.uuid)) { this.mMarkers_.get(point.uuid).point = point }
+          if (mMarkers.has(point.uuid)) { mMarkers.get(point.uuid).point = point }
         })
 
         return PlanImageModel.load(planUuid)
@@ -146,6 +166,13 @@ class AccessControlPlan extends BasicComponent {
   onremove() {
     super.onremove()
     window.removeEventListener('resize', this.handleResize_)
+  }
+
+  addShownPoint(pointUuid, mPoints) {
+    const sPoints = this.sPoints_
+    const showPoint = mPoints.has(pointUuid)
+
+    if (showPoint) { sPoints.add(mPoints.get(pointUuid)) }
   }
 
   closeDialog() {
