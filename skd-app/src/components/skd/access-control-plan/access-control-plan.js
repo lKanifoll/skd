@@ -11,6 +11,7 @@ import Prompt from '../../common/prompt'
 import CustomDropdown from '../../common/custom-dropdown'
 import CustomDialog from '../../common/custom-dialog'
 import Icon from '../../common/icon'
+import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -18,6 +19,7 @@ class AccessControlPlan extends BasicComponent {
 
     this.planModel_ = {}
     this.planUuid_ = m.route.param('uuid')
+    this.imageModel_ = {}
 
     this.floorName_ = ''
     this.buildingName_ = ''
@@ -26,16 +28,20 @@ class AccessControlPlan extends BasicComponent {
     this.componentPath_ = `/skd/access_control_plans/${this.planUuid_}`
 
     this.mBuildings_ = new Map()
-    this.sPoints_ = new Set()
+    this.mPoints_ = new Map()
+
+    /** menu points uuids to show */
+    this.sCurrentPoints_ = new Set()
+    this.sCurrentPointsNoFloor_ = new Set()
+    this.sPointsNoBuilding_ = new Set()
+    /** menu points uuids not to show */
+    this.sPointsInUse_ = new Set()
+
     this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
       value,
       name: AccessPointState.getRuName(value)
     }))
-    this.imageModel_ = {}
-    this.naturalSizes_ = {
-      width: 0,
-      height: 0
-    }
+
     /**  key: AccessPoint.uuid, value: Marker */
     this.mMarkers_ = {}
     this.scaleCoeff_ = 1
@@ -48,12 +54,11 @@ class AccessControlPlan extends BasicComponent {
       displayType: 'none'
     }
 
+    this.isEditable_ = true
     this.isLoading_ = false
     this.setMarkerMode_ = false
     this.setZonesMode_ = false
     this.movingPointUuid_ = ''
-
-    this.isEditable_ = true
 
     this.handleResize_ = () => { this.onResize() }
     this.handleMarkerAddNew_ = () => {}
@@ -67,18 +72,17 @@ class AccessControlPlan extends BasicComponent {
 
   oncreate() {
     super.oncreate()
+    const mPoints = this.mPoints_
     const planUuid = this.planUuid_
-    /** points in use uuids */
-    const sPointsInUse = new Set()
-    const sPoints = this.sPoints_
+    const sPointsInUse = this.sPointsInUse_
 
     window.addEventListener('resize', this.handleResize_)
 
     AccessControlPlanModel.loadAll()
       .then(planModels => {
         let planModel
-        // plans = planModels
 
+        /** set sPointsInUse and current planModel */
         planModels.forEach(plan => {
           if (plan.uuid === planUuid) {
             planModel = plan
@@ -95,7 +99,6 @@ class AccessControlPlan extends BasicComponent {
       })
       .then(points => {
         const mMarkers = this.mMarkers_
-        const mPoints = new Map()
         points.forEach(point => { mPoints.set(point.uuid, point) })
 
         /** set full buildings structure */
@@ -109,41 +112,11 @@ class AccessControlPlan extends BasicComponent {
             AccessControlPlanUtils.addPointState(floor, point)
           }
         })
-        const mBuildings = this.mBuildings_
-        const building = mBuildings.get(this.buildingName_)
 
-        const currentFloor = building.mFloors.get(this.floorName_)
-        let currentPoints = []
-        if (currentFloor) {
-          currentPoints = [...currentFloor.accessPoints]
-            .filter(pointUuid => !sPointsInUse.has(pointUuid))
-        }
+        this.setPointsToShow()
 
-        const currentNoFloor = building.mFloors.get(AccessControlPlanUtils.getNoFloorName())
-        let currentPointsNoFloor = []
-        if (currentNoFloor) {
-          currentPointsNoFloor = [...currentNoFloor.accessPoints]
-            .filter(pointUuid => !sPointsInUse.has(pointUuid) && currentPoints.every(uuid => uuid !== pointUuid))
-        }
-
-        const noBuildingPoints = []
-        mBuildings
-          .get(AccessControlPlanUtils.getNoBuildingName())
-          ?.mFloors.forEach(floor => {
-            floor.accessPoints.forEach(pointUuid => {
-              if (!sPointsInUse.has(pointUuid) && currentPoints.every(uuid => uuid !== pointUuid) && currentPointsNoFloor.every(uuid => uuid !== pointUuid)) {
-                noBuildingPoints.push(pointUuid)
-              }
-            })
-          })
-
-        currentPoints.forEach(pointUuid => { this.addShownPoint(pointUuid, mPoints) })
-        currentPointsNoFloor.forEach(pointUuid => { this.addShownPoint(pointUuid, mPoints) })
-        noBuildingPoints.forEach(pointUuid => { this.addShownPoint(pointUuid, mPoints) })
-
-        sPoints.forEach(point => {
-          if (mMarkers.has(point.uuid)) { mMarkers.get(point.uuid).point = point }
-        })
+        /** set point model to marker.point */
+        mMarkers.forEach(marker => { marker.point = mPoints.get(marker.pointUuid) })
 
         return PlanImageModel.load(planUuid)
       })
@@ -168,11 +141,44 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
   }
 
-  addShownPoint(pointUuid, mPoints) {
-    const sPoints = this.sPoints_
-    const showPoint = mPoints.has(pointUuid)
+  setPointsToShow() {
+    const sPointsInUse = this.sPointsInUse_
+    const mBuildings = this.mBuildings_
+    const building = mBuildings.get(this.buildingName_)
+    const currentFloor = building.mFloors.get(this.floorName_)
+    const sCurrentPoints = this.sCurrentPoints_
+    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
+    const sPointsNoBuilding = this.sPointsNoBuilding_
 
-    if (showPoint) { sPoints.add(mPoints.get(pointUuid)) }
+    if (currentFloor) {
+      currentFloor.accessPoints.forEach(pointUuid => {
+        if (!sPointsInUse.has(pointUuid)) {
+          sCurrentPoints.add(pointUuid)
+        }
+      })
+    }
+
+    const currentNoFloor = building.mFloors.get(AccessControlPlanUtils.getNoFloorName())
+    if (currentNoFloor) {
+      currentNoFloor.accessPoints.forEach(pointUuid => {
+        if (!sPointsInUse.has(pointUuid) && !sCurrentPoints.has(pointUuid)) {
+          sCurrentPointsNoFloor.add(pointUuid)
+        }
+      })
+    }
+
+    mBuildings
+      .get(AccessControlPlanUtils.getNoBuildingName())
+      ?.mFloors.forEach(floor => {
+        floor.accessPoints.forEach(pointUuid => {
+          if (
+            !sPointsInUse.has(pointUuid) && !sCurrentPoints.has(pointUuid)
+            && !sCurrentPointsNoFloor.has(pointUuid)
+          ) {
+            sPointsNoBuilding.add(pointUuid)
+          }
+        })
+      })
   }
 
   closeDialog() {
@@ -471,14 +477,64 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
+  createListAccordion(name, list, id) {
+    let isOpen = true
+
+    return m(`#listAccordion${id}.mb-4`, [
+      // header
+      m(
+        `[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isOpen}][aria-controls=collapseLogAccordion${id}]`,
+        {
+          onclick: e => { ExpandArrow.handleExpand(e); isOpen = !isOpen },
+          style: { cursor: 'pointer' },
+        },
+        [
+          m('.d-flex.align-items-center', [
+            m('.mb-2', m(ExpandArrow, { isExpanded: isOpen })),
+            m('.h5', name)
+          ]),
+          m('.dropdown-divider.mt-0.mb-3'),
+        ]
+      ),
+
+      // body
+      m(
+        `#collapseLogAccordion${id}.collapse.pt-0${isOpen ? '.show' : ''}[aria-labelledby=headingOne][data-parent=#listAccordion${id}]`,
+        list
+      ),
+    ])
+  }
+
   createMenu() {
-    const sPoints = this.sPoints_
-    const mMarkers = this.mMarkers_
-    const isEditable = this.isEditable_
+    const sCurrentPoints = this.sCurrentPoints_
+    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
+    const sPointsNoBuilding = this.sPointsNoBuilding_
+    const bName = this.buildingName_
+    const fName = this.floorName_
+    const noBName = AccessControlPlanUtils.getNoBuildingName()
+    const noFName = AccessControlPlanUtils.getNoFloorName()
 
     return m('.card', { style: { right: 0, width: '350px', height: '72vh' } }, [
       m('.card-body.overflow-auto-y', [
-        [...sPoints].map(point => m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
+        !!sCurrentPoints.size
+          && this.createListAccordion(`${bName}, ${fName}`, this.createPointsList(sCurrentPoints), 'current-points'),
+        !!sCurrentPointsNoFloor.size
+          && this.createListAccordion(`${bName}, ${noFName}`, this.createPointsList(sCurrentPointsNoFloor), 'current-points-no-floor'),
+        !!sPointsNoBuilding.size
+          && this.createListAccordion(noBName, this.createPointsList(sPointsNoBuilding), 'no-building-points'),
+      ])
+    ])
+  }
+
+  createPointsList(sPointUuids) {
+    const isEditable = this.isEditable_
+    const mMarkers = this.mMarkers_
+    const mPoints = this.mPoints_
+
+    return m('', [
+      [...sPointUuids].map(pointUuid => {
+        const point = mPoints.get(pointUuid)
+        return m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
           m('.d-flex.mx-2', [
             isEditable && m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
@@ -492,11 +548,13 @@ class AccessControlPlan extends BasicComponent {
               model_prop: 'state',
               css_style: { borderRadius: '0.25rem' },
               disabled: !mMarkers.has(point.uuid),
-              onchange: (stateOptions, newState) => { this.onChangePointState(point, newState) }
+              onchange: (stateOptions, newState) => {
+                this.onChangePointState(point, newState)
+              }
             })
           ])
-        ]))
-      ])
+        ])
+      })
     ])
   }
 
