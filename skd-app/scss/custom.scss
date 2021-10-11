@@ -786,6 +786,16 @@
   border: 1px solid #dfdfdf;
   border-radius: 4px;
   text-align: center;
+  &.title-point {
+    padding: 4px 0;
+
+    .btn {
+      margin: -4px 0;
+      &:hover {
+        background: rgba(0, 0, 0, 0.05);
+      }
+    }
+  }
 
   &.title-post-danger {
     color: #721c24;
@@ -816,6 +826,18 @@
 .btn-opacity-outline-secondary {
   color: #6c757d;
   border-color: #6c757d;
+  opacity: .5;
+
+  &:hover {
+    opacity: 1;
+  }
+  &:active {
+    color: #fff;
+    background-color: #6c757d
+  }
+}
+.btn-opacity-secondary {
+  color: #6c757d;
   opacity: .5;
 
   &:hover {
