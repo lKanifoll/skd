@@ -71,13 +71,23 @@ export default class PointLog {
       default:
         break
     }
-    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-center.title-post-security.shadow', {
+    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-between.title-post-security.title-point.shadow', {
       class: point_state_stale
     }, [
+      m('button.btn.btn-opacity-secondary', {
+        onclick: () => {
+          this.onMotionOrderCb(this.propsAccessPoint.order - 3)
+        }
+      }, m('i.fas.fa-caret-left')),
       m('h5.mb-0.py-2', [
         this.propsAccessPoint.name,
         point_state_icon
       ]),
+      m('button.btn.btn-opacity-secondary', {
+        onclick: () => {
+          this.onMotionOrderCb(this.propsAccessPoint.order + 3)
+        }
+      }, m('i.fas.fa-caret-right'))
     ]))
   }
 
@@ -111,7 +121,10 @@ export default class PointLog {
         ])),
       m('.card-body.py-0', [
         m('.row', [
-          m('.col-6.persone-photo-col', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
+          m('.col-6.persone-photo-col', {
+            class: this.countCol > 2 ? 'many-points' : ''
+          },
+          employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
           m('.col-6.py-1',
             m('.row.persone-container', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m(`span${this.countCol > 2 ? '.text-nowrap' : ''}`, employee_event.employee.full_name)) : null)),
             m('.row', this.shortTitleTrend(employee_event.event.access_point_uuid, employee_event.event.from)))
