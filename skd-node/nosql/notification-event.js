@@ -39,7 +39,8 @@ class NotificationEventModel extends EventModel {
       { code: 5003, source_type: 'SECURITY', description: 'Попытка подбора токена доступа на точке прохода' },
       { code: 5004, source_type: 'SECURITY', description: 'Попытка доступа под принуждением' },
       { code: 5005, source_type: 'SECURITY', description: 'Несанкционированная попытка смены режима точки прохода' },
-      { code: 5006, source_type: 'SECURITY', description: 'Несанкционированная попытка активации автоматизации' }
+      { code: 5006, source_type: 'SECURITY', description: 'Несанкционированная попытка активации автоматизации' },
+      { code: 5007, source_type: 'SECURITY', description: 'Пользователь заблокирован в шлюзе' }
     ]
   }
 

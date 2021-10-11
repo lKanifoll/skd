@@ -10,8 +10,8 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
-#include "advanced/entry_point.hpp"
-#include "runtime/task_config.h"
+#include "common/entry_point.hpp"
+#include "common/task_config.h"
 
 #include <string>
 #include <unordered_map>

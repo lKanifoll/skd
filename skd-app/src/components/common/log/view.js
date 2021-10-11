@@ -6,6 +6,7 @@
  */
 import m from 'mithril'
 import BasicLogView from './basic-view'
+import ExpandArrow from '../graphic-elements/expand-arrow'
 
 /**
  * Лог событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра.
@@ -30,17 +31,17 @@ class LogView extends BasicLogView {
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
-      cursor: 'pointer'
+      cursor: 'pointer',
     }
 
     return m(`#rowAccordion${id}.accordion${row.styleClass}`, [
 
       m(`#heading${id}[data-toggle=collapse][data-target=#collapse${id}][aria-expanded=${isExpanded}][aria-controls=collapse${id}]`, {
         style,
-        onclick: e => this.handleExpand_(e),
+        onclick: e => ExpandArrow.handleExpand(e),
         key: `logMessageRow${rowNum}`
       }, [
-        this.getCaret_(isExpanded),
+        m(ExpandArrow, { isExpanded }),
         this.getIcon_(row.type),
         m('', { style: { marginRight: '4px' } }, `(${row.messages.length})`),
         m('', `${row.group}`)

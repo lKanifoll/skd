@@ -26,6 +26,7 @@ class SelectInput extends BasicControl {
    * @property {object} model                          - экземпляр класса (или просто объект), из чьего свойства читается и куда записывается выбранная опция
    * @property {string} model_prop                     - Имя свойства model, в которое будет записана выбранная опция
    * @property {string} css_class                      - css class to apply on top wrapper div
+   * @property {string} css_style                      - css to apply on select div
    * @property {string} value_type                     - если integer, то вернет число, необязательный параметр
    * @property {SelectInput.onChangeCallback} onchange - on model value changed callback
    */
@@ -60,7 +61,10 @@ class SelectInput extends BasicControl {
           value: modelValue,
           disabled: !!this.opt_.disabled,
           required: this.opt_.required,
-          onchange: this.onChange.bind(this)
+          onchange: this.onChange.bind(this),
+          // style: vnode.attrs.css_style || {}
+          style: this.opt_.css_style || {}
+          // style: {}
         },
         this.opt_.options.map((option, idx) => m(
           'option',

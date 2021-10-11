@@ -290,7 +290,7 @@ export default class AccessPointList {
   }
 
   createPointsTable() {
-    return m('', [
+    return [
       m('table.table.table-bordered.shadow', { access_points_table: true }, [
         m('thead', [
           m('tr', [
@@ -312,7 +312,7 @@ export default class AccessPointList {
                 m(`td#selected_card_${point.uuid}.scale-in`, {
                   colspan: 9,
                   oncreate: () => { document.getElementById(`selected_card_${point.uuid}`).scrollIntoView({ behavior: 'smooth', block: 'start' }) },
-                }, m(getViewClass(point), {
+                }, m('div', m(getViewClass(point), {
                   access_point: point,
                   readers: this.readers_,
                   inputs: this.inputs_,
@@ -326,7 +326,7 @@ export default class AccessPointList {
                   on_clone_callback: newPoint => { this.newPoint_ = newPoint; this.selectedPoint_ = newPoint.uuid; m.redraw() },
                   on_save_callback: () => { this.onAccessPointSaved(point) },
                   on_delete_callback: oldPoint => this.onAccessPointDelete(oldPoint),
-                }))
+                })))
               ])
             }
             let apb = ''
@@ -394,7 +394,7 @@ export default class AccessPointList {
           ])
         ]) // tbody
       ]) // table
-    ])
+    ]
   }
 
   createPointsCards() {
@@ -470,7 +470,7 @@ export default class AccessPointList {
     const element = document.getElementById('points_list')
     if (!element) { return }
     m.mount(element, {
-      view: () => (this.tableView_ ? m('.overflow-auto-x', this.createPointsTable()) : this.createPointsCards())
+      view: () => (this.tableView_ ? this.createPointsTable() : this.createPointsCards())
     })
   }
 

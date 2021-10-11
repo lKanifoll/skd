@@ -4,7 +4,6 @@ import PointLog from './sp-point-log'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
-// import AbstractAccessPoint from '../access-point/abstract-access-point'
 import DropdownInputSearch from '../dropdown-input-search'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
@@ -78,11 +77,11 @@ export default class SecurityPost extends BasicComponent {
         this.inputAdditional_ = JSON.parse(localStorage.getItem('inputAdditional')) || []
 
         if (selectedAccesPoints) {
-          const accessPoints = this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
-          accessPoints.forEach((point, i) => {
-            this.propSelectAccessPoint_[point.uuid] = point
-            this.propSelectAccessPoint_[point.uuid].order = this.orderCalc(i)
-          })
+          this.accessPointsList_.filter(point => selectedAccesPoints.includes(point.uuid))
+            .forEach((point, i) => {
+              this.propSelectAccessPoint_[point.uuid] = point
+              this.propSelectAccessPoint_[point.uuid].order = this.orderCalc(i)
+            })
 
           this.accessPointsList_.forEach(point => {
             if (selectedAccesPoints.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
@@ -165,11 +164,9 @@ export default class SecurityPost extends BasicComponent {
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
       ctx.Model.page_size = 10
       let first_find = true
-      // let res = await ctx.Model.find(ts)
       let res, cursor
 
       while (this.employees_events_.length < 9 && (first_find || cursor)) {
-        // let count = 0
         first_find = false
         res = await ctx.Model.find(ts, ts_to, cursor)
         cursor = res.cursor
@@ -182,7 +179,6 @@ export default class SecurityPost extends BasicComponent {
       for (const eventList in this.employees_events_) {
         this.employees_events_[eventList].reverse()
       }
-      // this.last_event_user_uuid_ = this.employees_events_.length ? this.employees_events_[0].event.user_uuid : null
 
       listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
       listener.subscribe('error', this.onListenerError_)
@@ -194,7 +190,7 @@ export default class SecurityPost extends BasicComponent {
   }
 
   orderCalc(index) {
-    return (index + 1) % 2 === 0 ? Math.floor(index / 2) * -10 - index - 1 : Math.floor(index / 2) * 10 + index + 1
+    return (index + 1) % 2 === 0 ? (index + 1) * -1 : index + 2
   }
 
   setupStaffProperties() {
@@ -251,7 +247,6 @@ export default class SecurityPost extends BasicComponent {
         cursor = res.cursor
         for (const event of res.events) {
           if (this.last_uuid_ === event.user_uuid && pointSuccess === event.access_point_uuid) {
-            // console.log(event)
             last_passes.push({ timestamp: event.timestamp, from: this.propSelectAccessPoint_[pointSuccess].side_a_terra === event.from })
           }
         }
@@ -290,8 +285,6 @@ export default class SecurityPost extends BasicComponent {
   }
 
   unshiftEmployeeEvents(event) {
-    // const check_access_point = !this.start_post_ ? event.access_point_uuid :
-
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       let pre_access_point_uuid
 
@@ -555,7 +548,7 @@ export default class SecurityPost extends BasicComponent {
           props_access_point: this.propSelectAccessPoint_[point.val],
           employee_events: this.employees_events_[point.val],
           mnemonic_from_a: this.pageSettings.fromA,
-          mnemonic_from_b: this.pageSettings.fromB
+          mnemonic_from_b: this.pageSettings.fromB,
         })),
       ])
     ])

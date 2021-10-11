@@ -7,9 +7,9 @@ AM_CXXFLAGS = \
 
 skd_hal_bio_SOURCES = \
   main.cpp \
-  advanced/entry_point.hpp \
-  runtime/task_config.cpp runtime/task_config.h \
-  runtime/locale.hpp \
+  common/entry_point.hpp \
+  common/task_config.cpp common/task_config.h \
+  common/locale.hpp \
   bio_common.cpp bio_common.h \
   vendors/biosmart.cpp vendors/biosmart.hpp \
   mqtt_client.hpp \
