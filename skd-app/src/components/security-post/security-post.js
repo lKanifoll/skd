@@ -39,6 +39,7 @@ export default class SecurityPost extends BasicComponent {
     this.eventBigCard_ = null
 
     this.accessPointFilter_ = []
+    this.accessPointFilterCount_ = 0
     this.search_accessPoint_value_ = ''
     this.propSelectAccessPoint_ = {}
     this.modelPointsSelected = []
@@ -92,7 +93,6 @@ export default class SecurityPost extends BasicComponent {
           })
 
           this.accessPointsList_.forEach(point => {
-            console.log(point)
             if (selectedAccesPoints.includes(point.uuid)) this.accessPointFilter_.push({ val: point.uuid, title: point.name })
           })
         }
@@ -117,18 +117,15 @@ export default class SecurityPost extends BasicComponent {
   }
 
   onupdate() {
-    if (this.testFilterCount !== this.testFilter.length) {
-      // console.log(this.testFilter)
+    if (this.accessPointFilterCount_ !== this.accessPointFilter_.length) {
       const uniqPoints = this.accessPointsList_.filter(point => !!point.data_.external_access_confirmation)
-      const selectUniqPoint = uniqPoints.filter(point => this.testFilter.filter(selected_point => selected_point.val === point.uuid).length)
-      // console.log(this.accessPointsList_.filter(point => !!point.data_.external_access_confirmation).filter(point => this.testFilter.filter(selected_point => selected_point.val === point.uuid).length))
+      const selectUniqPoint = uniqPoints.filter(point => this.accessPointFilter_.filter(selected_point => selected_point.val === point.uuid).length)
       if (selectUniqPoint.length) {
         this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = true })
       } else {
         this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = false })
       }
-      this.testFilterCount = this.testFilter.length
-      // console.log(this.accessPointsList_)
+      this.accessPointFilterCount_ = this.accessPointFilter_.length
     }
 
     if (this.countAccessPointFilter_ !== this.accessPointFilter_.length) {
@@ -145,7 +142,6 @@ export default class SecurityPost extends BasicComponent {
         this.propSelectAccessPoint_[point.uuid] = point
         this.propSelectAccessPoint_[point.uuid].order = this.orderCalc(i)
       })
-      console.log(this.accessPointsList_)
       m.redraw()
     }
     if (this.pageSettings.fromA !== this.inputFromA_) {
@@ -247,20 +243,20 @@ export default class SecurityPost extends BasicComponent {
       func_mode_: prop.func_mode,
       input_label_: prop.label,
       list_name: prop.filterName,
-      on_input_select_cb: value => {
+      on_input_cb: value => {
         this[prop.search_value] = value
         if (prop.funcSearch && this[prop.search_value]) {
           this[prop.funcSearch]()
         }
       },
-      on_input_search_cb: value => {
+      on_input_cb_2: value => {
         this[prop.filterName] = value
       },
       accept_new_values: true
     })
   }
 
-  DISnew(prop) {
+  createDISnew(prop) {
     return m(DISnew, {
       val_cell: prop.val_cell || '',
       title_cell: prop.title_cell || '',
@@ -270,14 +266,15 @@ export default class SecurityPost extends BasicComponent {
       func_mode_: prop.func_mode,
       input_label_: prop.label,
       list_name: prop.filterName,
-      on_input_cb: value => {
+      on_input_select_cb: (value) => {
+        this[prop.filterName] = value
+        m.redraw()
+      },
+      on_input_search_cb: (value) => {
         this[prop.search_value] = value
         if (prop.funcSearch && this[prop.search_value]) {
           this[prop.funcSearch]()
         }
-      },
-      on_input_cb_2: value => {
-        this[prop.filterName] = value
       },
       accept_new_values: true
     })
@@ -297,7 +294,6 @@ export default class SecurityPost extends BasicComponent {
         cursor = res.cursor
         for (const event of res.events) {
           if (this.last_uuid_ === event.user_uuid && pointSuccess === event.access_point_uuid) {
-            // console.log(event)
             last_passes.push({ timestamp: event.timestamp, from: this.propSelectAccessPoint_[pointSuccess].side_a_terra === event.from })
           }
         }
@@ -429,24 +425,17 @@ export default class SecurityPost extends BasicComponent {
     }, [
       m('.row', [
         m('.col-12', [
-          this.DISnew({
-            label: 'Тест',
-            func_mode: 'searchInput, multiselect',
-            options_list: this.accessPointsList_,
-            val_cell: 'uuid',
-            title_cell: 'name',
-            segregate_cell: 'segr',
-            filterName: 'testFilter',
-          })
         ]),
         m('.col-12', [
           m('.form-group.form-row', [
-            m('.col-12', this.createNewDropdownFilter({
+            m('.col-12', this.createDISnew({
               label: 'Точка прохода',
               func_mode: 'searchInput, multiselect',
-              optionsList: this.accessPointsList_,
+              options_list: this.accessPointsList_,
               val_cell: 'uuid',
               title_cell: 'name',
+              segregate_cell: 'segr',
+              // filterName: 'testFilter',
               filterName: 'accessPointFilter_',
               search_value: 'search_accessPoint_value_'
             })),
@@ -574,7 +563,6 @@ export default class SecurityPost extends BasicComponent {
           m('.col',
             m('button.btn.btn-outline-primary', {
               onclick: () => {
-                console.log(employee_event)
                 m.request({
                   method: 'POST',
                   url: '/api/v1//access_confirmation',

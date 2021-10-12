@@ -2,7 +2,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 // import jquery from 'jquery'
 
-export default class DropdownInputSearch {
+export default class DISnew {
   constructor() {
     // property from parent component
     this.originalList_ = []
@@ -18,7 +18,6 @@ export default class DropdownInputSearch {
 
     // search
     this.searchValue_ = ''
-    this.onInputSearch_cb = () => {}
 
     this.id_ = genUuid()
     this.optionsList_ = []
@@ -64,8 +63,11 @@ export default class DropdownInputSearch {
     this.labels_.component = vnode.attrs.input_label_ || ''
     this.labels_.search = vnode.attrs.search_label_ || 'Поиск'
 
-    this.onInputSelect_cb_ = vnode.on_input_select_cb || (() => {})
-    this.onInputSearch_cb_ = vnode.on_input_search_cb || (() => {})
+    this.onInputSelect_cb_ = vnode.attrs.on_input_select_cb || (() => {})
+    this.onInputSearch_cb_ = vnode.attrs.on_input_search_cb || (() => {})
+
+    this.setOptionsList()
+    this.restartFilterValues()
   }
 
   onupdate(vnode) {
@@ -106,30 +108,43 @@ export default class DropdownInputSearch {
   }
 
   setOptionsList() {
-    this.optionsList_ = this.originalList_.length > 0 ? this.originalList_.map(item => {
-      console.log(item.disable)
-      console.log(item)
-      return {
-        val: item[this.listProperty_.value] || item,
-        title: item[this.listProperty_.title] || item,
-        segregation: item[this.listProperty_.segregation] || 0,
-        disable: item[this.listProperty_.disableSelect] || false
-      }
-    }) : []
+    this.optionsList_ = this.originalList_.length > 0 ? this.originalList_.map(item => ({
+      val: item[this.listProperty_.value] || item,
+      title: item[this.listProperty_.title] || item,
+      segregation: item[this.listProperty_.segregation] || 0,
+      disable: item[this.listProperty_.disableSelect] || false
+    })) : []
   }
 
   restartFilterValues() {
-    if ((this.searchValue_ || this.selectedValues_.length > 0) && this.filterDropdown_) {
+    if (this.searchValue_ || this.selectedValues_.length > 0) {
       this.filterValues()
     } else {
       this.optionsListFiltered_ = this.optionsList_
     }
-    console.log(this.optionsListFiltered_)
   }
 
   filterValues() {
     this.optionsListFiltered_ = this.optionsList_.filter(item => (item.title || '').indexOf(this.searchValue_) !== -1)
     this.optionsListFiltered_ = this.optionsListFiltered_.filter(item => (this.selectedValues_ || '').findIndex(it => it.title === item.title) === -1)
+  }
+
+  onInputSearch(value) {
+    this.filtered_ = []
+    this.searchValue_ = value
+    if (value) {
+      const lower = value.toLocaleLowerCase()
+      this.filtered_ = this.optionsList_.filter(item => item.title.toLocaleLowerCase().indexOf(lower) !== -1)
+      if (this.acceptNewValues_) {
+        this.onInputSearch_cb_(value)
+      } else if (this.filtered_.length && value === this.filtered_[0]) {
+        this.onInputSearch_cb_(value)
+      }
+    } else {
+      this.filtered_ = this.optionsList_
+      if (!this.required_) { this.onInputSearch_cb_('') }
+    }
+    this.filterValues()
   }
 
   drawSearchInputRow() {
@@ -138,7 +153,10 @@ export default class DropdownInputSearch {
         m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', 'Поиск')),
         m('input.form-control', {
           type: 'text',
-          oninput: m.withAttr('value', value => this.onInputSearch_cb_(value)),
+          onclick: event => {
+            event.stopPropagation()
+          },
+          oninput: m.withAttr('value', value => this.onInputSearch(value)),
         })
       ])
     ])
@@ -169,8 +187,9 @@ export default class DropdownInputSearch {
       onclick: event => {
         event.stopPropagation()
         event.preventDefault()
-        if (selected) { this.selectedValues_.splice(idx, 1) } else { this.selectedValues_.push(item) }
+        if (selected) { this.selectedValues_.splice(idx, 1) } else if (!item.disable) { this.selectedValues_.push(item) }
         this.onInputSelect_cb_(this.selectedValues_)
+        this.setOptionsList()
         this.filterValues()
       }
     }, [
@@ -179,7 +198,8 @@ export default class DropdownInputSearch {
           id: `${this.id_}checkbox${idx}`,
           name: `${this.id_}checkbox${idx}`,
           type: 'checkbox',
-          checked: selected
+          checked: selected,
+          disabled: item.disable && !selected
         }),
         m('label.custom-control-label', {
           class: selected ? 'font-weight-bold' : '',
