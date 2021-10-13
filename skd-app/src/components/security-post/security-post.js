@@ -554,12 +554,12 @@ export default class SecurityPost extends BasicComponent {
             : m('.col', m.trust('&nbsp;'))),
         ])),
         m('.row.justify-content-center',
-          m('.col',
+          m('.col-auto',
             m('button.btn.btn-outline-primary', {
               onclick: () => {
                 m.request({
                   method: 'POST',
-                  url: '/api/v1//access_confirmation',
+                  url: '/api/v1/access_confirmation',
                   data: {
                     request_uuid: employee_event.event.access_point_uuid,
                     resolution: 'ALLOWED'
