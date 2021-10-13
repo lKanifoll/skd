@@ -71,7 +71,10 @@ export default class PointLog {
       default:
         break
     }
-    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-between.title-post-security.title-point.shadow', {
+    return m('div', {
+      style: 'position: sticky; top: 5px; z-index: 100'
+    }, m('.d-flex.justify-content-between.title-post-security.title-point.shadow', {
+      style: 'position: relative; z-index: 100;',
       class: point_state_stale
     }, [
       m('button.btn.btn-opacity-secondary', {
@@ -88,7 +91,34 @@ export default class PointLog {
           this.onMotionOrderCb(this.propsAccessPoint.order + 3)
         }
       }, m('i.fas.fa-caret-right'))
-    ]))
+    ]),
+    m('.tab-floating.to-bottom', m('.row', [
+      m('.col-auto.shadow.tab-floating-body', [
+        m('.line-striped', { style: 'margin-top: -5px; margin-bottom: 5px;' }),
+        this.propsAccessPoint && this.propsAccessPoint.state === 'NORMAL'
+          ? [
+            m('button.mx-1.btn.btn-sm.btn-outline-danger', {
+              onclick: () => {
+                this.propsAccessPoint.state = 'BLOCKED'
+                this.propsAccessPoint.save()
+              }
+            }, m('i.fas.fa-lock')),
+            m('button.mx-1.btn.btn-sm.btn-outline-success', {
+              onclick: () => {
+                this.propsAccessPoint.state = 'UNBLOCKED'
+                this.propsAccessPoint.save()
+              }
+            }, m('i.fas.fa-lock-open'))
+          ] : m('button.btn.btn-sm.btn-outline-secondary', {
+            onclick: () => {
+              this.propsAccessPoint.state = 'NORMAL'
+              this.propsAccessPoint.save()
+            }
+          }, 'Дежурный')
+      ]),
+      m('.w-100'),
+      m('.col-auto.shadow.pulling-loop', m('i.fas.fa-caret-down'), m('.line-striped')),
+    ])))
   }
 
   shortTitleTrend(point_uuid, side_from) {
@@ -137,35 +167,13 @@ export default class PointLog {
   view() {
     return this.propsAccessPoint ? m(`.${this.widthCol}`, {
       style: `order: ${this.propsAccessPoint.order}`
-    }, this.AccessPointName(),
-    m('.row', [
-      m('.w-100'),
-      m('.w-100.mb-3'),
-      m('.col-12', this.employees_events_ ? this.employees_events_.map(employee_event => this.createSmallCard(employee_event)) : null)
-    ]),
-    m('.row', {
-      style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
     }, [
-      this.propsAccessPoint && this.propsAccessPoint.state === 'NORMAL'
-        ? [
-          m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
-            onclick: () => {
-              this.propsAccessPoint.state = 'BLOCKED'
-              this.propsAccessPoint.save()
-            }
-          }, m('i.fas.fa-lock'))),
-          m('.col-6', m('button.btn.btn-block.btn-outline-success', {
-            onclick: () => {
-              this.propsAccessPoint.state = 'UNBLOCKED'
-              this.propsAccessPoint.save()
-            }
-          }, m('i.fas.fa-lock-open')))
-        ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
-          onclick: () => {
-            this.propsAccessPoint.state = 'NORMAL'
-            this.propsAccessPoint.save()
-          }
-        }, 'Дежурный')),
-    ])) : ''
+      this.AccessPointName(),
+      m('.row', [
+        m('.w-100'),
+        m('.w-100.mb-3'),
+        m('.col-12', this.employees_events_ ? this.employees_events_.map(employee_event => this.createSmallCard(employee_event)) : null)
+      ])
+    ]) : ''
   }
 }

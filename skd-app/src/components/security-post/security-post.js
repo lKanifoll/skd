@@ -554,7 +554,7 @@ export default class SecurityPost extends BasicComponent {
             : m('.col', m.trust('&nbsp;'))),
         ])),
         m('.row.justify-content-center',
-          m('.col',
+          m('.col-auto',
             m('button.btn.btn-outline-primary', {
               onclick: () => {
                 m.request({
