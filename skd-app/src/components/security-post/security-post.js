@@ -565,7 +565,7 @@ export default class SecurityPost extends BasicComponent {
               onclick: () => {
                 m.request({
                   method: 'POST',
-                  url: '/api/v1//access_confirmation',
+                  url: '/api/v1/access_confirmation',
                   data: {
                     request_uuid: employee_event.event.access_point_uuid,
                     resolution: 'ALLOWED'
