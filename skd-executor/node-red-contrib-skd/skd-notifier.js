@@ -29,8 +29,7 @@ module.exports = function(RED) {
         reason: event.reason,
         controller: config.serial,
         source_type: event.source_type || 'HARDWARE',
-        source: event.source || '',
-        ...(event.access_points ? {access_points: event.access_points.join()} : '')
+        source: event.source || ''
       }
 
       if (event.error_code) { data.error_code = event.error_code }
