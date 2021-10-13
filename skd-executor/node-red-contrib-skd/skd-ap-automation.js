@@ -292,8 +292,7 @@ module.exports = function(RED) {
                 reason: `Сработала автоматизация точек прохода "${auto.name}"`,
                 source: auto.uuid,
                 source_type: 'SERVICE',
-                error_code: 3003,
-                access_points: auto.access_points
+                error_code: 3003
               }
             })
 
