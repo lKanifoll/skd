@@ -7,7 +7,7 @@
  */
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include <chrono>
 #include <fstream>

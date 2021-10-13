@@ -14,8 +14,8 @@
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
 #include "redis_client.hpp"
-#include "runtime/locale.hpp"
-#include "runtime/task_config.h"
+#include "common/locale.hpp"
+#include "common/task_config.h"
 #include "tasks/template.hpp"
 
 #include <jsoncpp/json/json.h>

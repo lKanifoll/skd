@@ -89,6 +89,10 @@ export default class DropdownInputSearch {
       m.redraw()
     }
 
+    if (this.optPropVal_ !== vnode.attrs.val_cell) {
+      this.optPropVal_ = vnode.attrs.val_cell
+    }
+
     if (this.optionsList_.length > 0) {
       const maxItems = this.onWindowResize()
       if (this.maxShowItems_ !== maxItems) {

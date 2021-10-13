@@ -8,7 +8,7 @@
 //-------------------------------------------------------------------------------------------------
 #include "hw_enumerator.hpp"
 #include "redis_client.hpp"
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 #include "vendors/biosmart.hpp"
 
 #include <devicesdk.h>

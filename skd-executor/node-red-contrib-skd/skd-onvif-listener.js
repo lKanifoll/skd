@@ -29,7 +29,8 @@ function request(url, data) {
       headers: {
         'Content-Type': 'application/soap+xml',
         'Content-Length': Buffer.byteLength(data) // is not optional param
-      }
+      },
+      timeout: 10000
     }, response => {
       response.on('data', chunk => {
         rawData += chunk;
@@ -44,7 +45,6 @@ function request(url, data) {
       })
     })
 
-    req.setTimeout(3000)
     req.on('error', reject)
     req.on('timeout', () => reject(new Error('HTTP request timed out')))
 
@@ -219,6 +219,8 @@ class CarNumbersListener {
     this.disconnect_ = false
     this.pullAddress_ = ''
     this.subErrors_ = 0
+    this.checkingErrors_ = false
+    this.pulling_ = false
 
     this.resubsribeTimer_ = null
     this.errorCheckerTimer_ = null
@@ -244,11 +246,12 @@ class CarNumbersListener {
   }
 
   async checkErrors() {
-    if (this.disconnect_) { return }
+    if (this.disconnect_ || this.checkingErrors_) { return }
 
+    this.checkingErrors_ = true
     if (this.subErrors_ > this.constructor.MAX_ERRORS_BEFORE_RESUBSCRIBE) {
       try {
-        this.log.warn(`Subscription errors maximum exceeded (${this.subErrors_}), resubscribing to ${this.device_.onvif_url}`)
+        this.log_.warn(`Subscription errors maximum exceeded (${this.subErrors_}), resubscribing to ${this.device_.onvif_url}`)
         clearInterval(this.renewTimer_)
         clearInterval(this.pullTimer_)
         clearTimeout(this.resubsribeTimer_)
@@ -260,10 +263,13 @@ class CarNumbersListener {
       } catch (err) {
         this.log_.error(`Error handling max errors violation: ${err.message}`)
       } finally {
+        this.checkingErrors_ = false
         this.subErrors_ = 0
         this.subscribeAndPull()
       }
     }
+
+    this.checkingErrors_ = false
   }
 
   async subscribeAndPull() {
@@ -310,7 +316,7 @@ class CarNumbersListener {
         <SOAP-ENV:Body>\
           <tet:CreatePullPointSubscription>\
             <tet:Filter>' + filter + '</tet:Filter>\
-            <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</tet:InitialTerminationTime>\
+            <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</tet:InitialTerminationTime>\
           </tet:CreatePullPointSubscription>\
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
@@ -332,7 +338,7 @@ class CarNumbersListener {
     })
 
     this.pullAddress_ = data.Envelope.Body.CreatePullPointSubscriptionResponse.SubscriptionReference.Address // for RVI and ONVIF is the same
-    this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(), SUBSCRIPTION_TIME_IN_MINUTES * 1000)
+    this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(), SUBSCRIPTION_TIME_IN_MINUTES * 60 * 1000)
     this.subErrors_ = 0
   }
 
@@ -352,7 +358,7 @@ class CarNumbersListener {
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
           <wsnt:Renew>\
-            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 'M</wsnt:TerminationTime>\
+            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</wsnt:TerminationTime>\
           </wsnt:Renew>\
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
@@ -372,8 +378,9 @@ class CarNumbersListener {
   }
 
   async getCarNumbers() {
-    if (!this.pullAddress_ || this.disconnect_) { return }
+    if (!this.pullAddress_ || this.disconnect_ || this.pulling_) { return }
 
+    this.pulling_ = true
     const xmlToPull = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -401,7 +408,8 @@ class CarNumbersListener {
       }
     } catch (err) {
       ++this.subErrors_
-      this.log_.error(`Error in getCarNumbers -> ${err.message}`)
+      this.log_.error(`PullMessagesRequest error: ${err.message}`)
+      this.pulling_ = false
       return
     }
 
@@ -414,7 +422,7 @@ class CarNumbersListener {
       })
 
       if (data.Envelope.Body.Fault) {
-        throw new Error(`Error in getCarNumbers -> try -> if (error) -> ${data.Envelope.Body.Fault}`)
+        throw new Error(`Got pull point message with fault response: ${data.Envelope.Body.Fault}`)
       }
 
       let carNumber
@@ -425,10 +433,7 @@ class CarNumbersListener {
       const terminationTime = new Date(PullMessagesResponse.TerminationTime)
 
       if (currentTime && terminationTime && (terminationTime - currentTime > 0)) {
-        if (this.renewTimer_) {
-          clearInterval(this.renewTimer_)
-        }
-        this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(this.log_, this.pullAddress_), terminationTime - currentTime)
+        this.renewTimer_ = setTimeout(() => this.renewSubscriptionToPullPointEvents(this.log_, this.pullAddress_), terminationTime - currentTime)
       }
 
       if ('NotificationMessage' in PullMessagesResponse) {
@@ -454,6 +459,7 @@ class CarNumbersListener {
             lastCarNumbers[onvif_url] === carNumber &&
             (new Date() - lastCarNumbersTimestamp[onvif_url]) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
         ) {
+          this.pulling_ = false
           return
         }
 
@@ -480,7 +486,10 @@ class CarNumbersListener {
     } catch (err) {
       ++this.subErrors_
       this.log_.error(`Error in getCarNumbers -> try -> catch -> ${err}`)
+      this.pulling_ = false
     }
+
+    this.pulling_ = false
   }
 
   async unsubscribeFromPullPointEvents() {
@@ -510,7 +519,7 @@ class CarNumbersListener {
       }
       this.log_.info(`Successfully unsubscribed from ${this.pullAddress_}`)
     } catch (err) {
-      this.log_.error(`Error in unsubscribeFromPullPointEvents -> ${err}`)
+      this.log_.error(`Error unsubscribing from pull point ${this.pullAddress_}: ${err.message}`)
     } finally {
       this.pullAddress_ = ''
     }

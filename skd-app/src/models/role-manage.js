@@ -43,6 +43,7 @@ import ControllerReboot from '../components/controller/controller-reboot'
 import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
 import ControllerBackup from '../components/controller/controller-backup'
+import AddressMap from '../components/skd/access-control-plan/address-map'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
@@ -120,6 +121,7 @@ const roleMenu = {
     },
     { path: 'journal', name: 'Журнал событий' },
     { path: 'security_post', name: 'Пост охраны' },
+    { path: 'access_control_plan_viewer', name: 'План' },
     {
       path: 'reports',
       name: 'Отчёты',
@@ -155,7 +157,8 @@ const roleMenu = {
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition },
-        { path: 'biometry', name: 'Биометрия', component: Biometry }
+        { path: 'biometry', name: 'Биометрия', component: Biometry },
+        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
       ]
     },
     controller_settings,
@@ -234,7 +237,15 @@ const roleMenu = {
       ]
     },
     { path: 'security_post', name: 'Пост охраны' },
+    { path: 'access_control_plan_viewer', name: 'План' },
     { path: 'journal', name: 'Журнал событий' },
+    {
+      path: 'skd',
+      name: 'Настройки СКД',
+      submenu: [
+        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
+      ]
+    }
   ],
   installer: [
     {

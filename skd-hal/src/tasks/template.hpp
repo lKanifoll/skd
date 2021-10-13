@@ -11,7 +11,7 @@
 
 //-------------------------------------------------------------------------------------------------
 #include "osdp_common.h"
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include <condition_variable>
 #include <mutex>

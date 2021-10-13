@@ -139,9 +139,6 @@
         "func": "const reader = msg.payload.reader\nif (!reader) { return }\n\nconst point = msg.payload.access_point\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\nconst commands = []\nif (point.reader_activation_sound) {\n    commands.push({\n        req_id,\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'BUZZER CONTROL',\n        data: {\n            on_time: 300,\n            off_time: 100,\n            count: 3,\n        }\n    })\n}\n\nif (point.reader_activation_light) {\n    commands.push({\n        req_id,\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'LED CONTROL',\n        data: {\n            permanent:{\n                on_color : \"red\",\n                off_color : \"red\",\n                on_time : 100,\n                off_time : 100,\n            },\n            temporary:{\n                on_time : 100,\n                off_time : 100,\n                on_color : \"red\",\n                off_color : \"off\",\n                time : 1000,\n            },\n        }\n    })   \n}\n\nmsg.payload.commands = commands\nreturn msg;\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 630,
         "y": 40,
         "wires": [
@@ -232,9 +229,6 @@
         "func": "const reader  = msg.payload.reader\nif (!reader) { return }\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id,\n    device_addr: reader.device_addr,\n    subdev_addr: reader.subdev_addr,\n    type: 'LED CONTROL',\n    data: {\n        permanent:{\n            on_color : \"red\",\n            off_color : \"red\",\n            on_time : 100,\n            off_time : 100\n        },\n        temporary: {\n            time : 0,\n        },\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 630,
         "y": 240,
         "wires": [
@@ -274,12 +268,9 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Открыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.door_hold_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1240,
         "y": 40,
         "wires": [
@@ -669,9 +660,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nconst commands = []\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.after_hold = point.ctx.hold\nmsg.payload.after_door_break = point.ctx.door_break\ndelete point.ctx.close_ts\npoint.ctx.state = 'CLOSED'\npoint.ctx.sensor = '-'\npoint.ctx.hold = false\npoint.ctx.door_break = false\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1600,
         "y": 600,
         "wires": [
@@ -686,7 +674,7 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Открыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.door_hold_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "x": 1300,
@@ -733,9 +721,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.after_hold = point.ctx.hold\nmsg.payload.after_door_break = point.ctx.door_break\npoint.ctx.hold = false\npoint.ctx.door_break = false\npoint.ctx.sensor = '-'\ndelete point.ctx.close_ts\npoint.ctx.state = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (point.lock) {\n    commands.push({\n        req_id,\n        device_addr: point.lock.device_addr,\n        subdev_addr: point.lock.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false,\n        }\n    })   \n}\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1680,
         "y": 400,
         "wires": [
@@ -765,9 +750,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    },\n})\n\nmsg.delay = point.close_timeout*1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1750,
         "y": 160,
         "wires": [
@@ -810,9 +792,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst sensor = point.side_a_open_sensor\n\nif (!sensor) { return }\n\nif (sensor.device_addr == event.device_addr) {\n    if (sensor.subdev_addr == event.subdev_addr) {\n        if ((point.open_sensor_nc && event.data.state) ||\n            (!point.open_sensor_nc && !event.data.state)) {\n            return msg\n        }\n    }\n}\n\nreturn null\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1180,
         "y": 520,
         "wires": [
@@ -833,9 +812,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1470,
         "y": 520,
         "wires": [
@@ -868,9 +844,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_b = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1750,
         "y": 280,
         "wires": [
@@ -978,9 +951,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\ncheckList = [\n    [point.reader, point.reader],\n    [point.side_a_reader, point.side_a_reader],\n    [point.side_b_reader, point.side_b_reader],\n    [point.side_a_reader, point.side_a_open_sensor],\n    [point.side_b_reader, point.side_b_open_sensor],\n    [point.side_b_card_box_reader, point.side_b_card_box_reader],\n    [point.side_inner_reader, point.side_inner_open_sensor]\n]\n\nlet reader = null\ncheckList.find(function (item) {\n    const device = item[0]\n    const checkDevice = item[1]\n    if (device && checkDevice) {\n        if (event.device_addr == checkDevice.device_addr && event.subdev_addr == checkDevice.subdev_addr) {\n            reader = device;\n            return true\n        }        \n    }\n    return false\n})\n\nmsg.payload.reader = reader\nreturn msg\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 390,
         "y": 240,
         "wires": [
@@ -997,9 +967,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\nlet reader = null\n\ncheckList = [\n    [point.reader, point.reader],\n    [point.reader, point.button],\n    [point.side_a_reader, point.side_a_reader],\n    [point.side_b_reader, point.side_b_reader],\n    [point.side_a_reader, point.side_a_open_sensor],\n    [point.side_b_reader, point.side_b_open_sensor],\n    [point.side_b_card_box_reader, point.side_b_card_box_reader],\n    [point.side_inner_reader, point.side_inner_reader]\n]\n    \ncheckList.find(item => {\n    const device = item[0]\n    const checkDevice = item[1]\n    if (device && checkDevice) {\n        if (event.device_addr == checkDevice.device_addr && \n            event.subdev_addr == checkDevice.subdev_addr) {\n            reader = device\n            return true\n        }\n    }\n    return false\n})\n\nmsg.payload.reader = reader\nreturn msg;\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 390,
         "y": 140,
         "wires": [
@@ -1628,16 +1595,11 @@
         "name": "Получение прав доступа",
         "links": [
             "533ae5b9.a0de9c",
-            "80964644.96a158",
-            "1032a23b.06f70e",
-            "d780f7c9.012bf8",
-            "8f848cd8.6f23c",
-            "82e9c206.bec43",
             "5d553479.a041ec",
-            "99877b5d.4633e8",
-            "4a3710d6.93b6f",
             "71013feb.24dd9",
-            "9fd463e.a4952a"
+            "82e9c206.bec43",
+            "8f848cd8.6f23c",
+            "99877b5d.4633e8"
         ],
         "x": 35,
         "y": 140,
@@ -2057,9 +2019,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\nif (!event.data.state) { return msg }\n\nconst subdevId = `${event.device_uuid}:${event.subdev_addr}`\nswitch(point.type) {\n    case 'single':\n    case 'double':\n    case 'barrier':\n        if (point.button &&\n            `${point.button.device_uuid}:${point.button.subdev_addr}` === subdevId) {\n            event.type = 'BUTTON PRESSED'\n        } else if (point.remote_button &&\n                   `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n    case 'turnstile':\n    case 'turnstile_with_card_box':\n    case 'mantrap':\n        if (point.side_a_remote_button &&\n            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n        } else if (point.side_b_remote_button &&\n                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1040,
         "y": 500,
         "wires": [
@@ -2178,9 +2137,6 @@
         "func": "const event = msg.payload\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    if (event.device_addr === '/0') {\n        msg.payload = {\n            type: 'INFO',\n            reason: 'Корпус контроллера закрыт',\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1002\n        }\n    } else {\n        msg.payload = {\n            type: 'INFO',\n            reason: `Корпус модуля доступа ${event.device_addr} закрыт`,\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1003\n        }\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    if (event.device_addr === '/0') {\n        msg.payload = {\n            type: 'ALERT',\n            reason: 'Корпус контроллера вскрыт',\n            source:  `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1002\n        }\n    } else {\n        msg.payload = {\n            type: 'ALERT',\n            reason: `Корпус модуля доступа ${event.device_addr} вскрыт`,\n            source:  `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1003\n        }\n    }\n    return msg;\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1500,
         "y": 820,
         "wires": [
@@ -2226,9 +2182,6 @@
         "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device.name} -> ${event.subdevice.name} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device.name} -> ${event.subdevice.name}: ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        error_code: 1001\n    }\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1530,
         "y": 900,
         "wires": [
@@ -2333,13 +2286,13 @@
         "type": "inject",
         "z": "29c6be2a.8703a2",
         "name": "Получать статистику OSDP устройств каждые 3 минуты",
+        "topic": "",
+        "payload": "{\"commands\":[{\"type\":\"GET HAL DEVICE STATISTICS\"}]}",
+        "payloadType": "json",
         "repeat": "180",
         "crontab": "",
         "once": false,
         "onceDelay": 0.1,
-        "topic": "",
-        "payload": "{\"commands\":[{\"type\":\"GET HAL DEVICE STATISTICS\"}]}",
-        "payloadType": "json",
         "x": 3180,
         "y": 440,
         "wires": [
@@ -3207,9 +3160,6 @@
         "func": "msg.payload.commands = []\nmsg.payload.readers.forEach(reader => {\n    msg.payload.commands.push({\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'LED CONTROL',\n        data: {\n            permanent:{\n                on_time : 500,\n                off_time: 500,\n                on_color : \"red\",\n                off_color : \"off\",\n            },\n            temporary : { time: 0 }\n        }\n    }, {\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'BUZZER CONTROL',\n        data: {\n            on_time: 1000,\n            off_time: 200,\n            count: 2,\n        }\n    })\n})\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 380,
         "y": 580,
         "wires": [
@@ -3323,9 +3273,6 @@
         "func": "msg.payload.commands = []\nmsg.payload.readers.forEach(reader => {\n    msg.payload.commands.push({\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'LED CONTROL',\n        data: {\n            permanent:{\n                on_color : \"red\",\n                off_color : \"red\",\n                on_time : 100,\n                off_time : 100,\n            },\n            temporary: {\n                time: 0\n            }\n        }\n    }, {\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'BUZZER CONTROL',\n        data: {\n            on_time: 100,\n            off_time: 100,\n            count: 2,\n        }\n    })\n})\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 380,
         "y": 460,
         "wires": [
@@ -3423,9 +3370,6 @@
         "func": "msg.payload.commands = []\nmsg.payload.readers.forEach(reader => {\n    msg.payload.commands.push({\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'LED CONTROL',\n        data: {\n            permanent:{\n                on_time : 3000,\n                off_time: 500,\n                on_color : \"red\",\n                off_color : \"off\",\n            },\n            temporary : { time: 0 }\n        }\n    }, {\n        device_addr: reader.device_addr,\n        subdev_addr: reader.subdev_addr,\n        type: 'BUZZER CONTROL',\n        data: {\n            on_time: 1000,\n            off_time: 200,\n            count: 3,\n        }\n    })\n})\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 370,
         "y": 640,
         "wires": [
@@ -4083,9 +4027,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1410,
         "y": 940,
         "wires": [
@@ -4146,9 +4087,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\ndelete point.ctx.access_response_a\ndelete point.ctx.access_response_b\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: false\n    },\n})\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1250,
         "y": 1020,
         "wires": [
@@ -4687,9 +4625,6 @@
         "func": "const point = msg.payload.access_point\nif (point.state !== 'BLOCKED' &&\n    point.state !== 'BLOCKED_SIDE_A' &&\n    point.state !== 'GUARDED' &&\n    point.reader) {\n    msg.payload.reader = point.reader\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 970,
         "y": 340,
         "wires": [
@@ -4731,9 +4666,6 @@
         "func": "const point = msg.payload.access_point\nif (point.state === 'BLOCKED' ||\n    point.state === 'GUARDED') {\n    return\n}\n\nif (point.state !== 'BLOCKED_SIDE_A' &&\n    msg.payload.device_addr === point.side_a_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_a_reader.subdev_addr) {\n    msg.payload.reader = point.side_a_reader\n    return msg\n}\n\nif (point.state !== 'BLOCKED_SIDE_B' &&\n    msg.payload.device_addr === point.side_b_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_b_reader.subdev_addr) {\n    msg.payload.reader = point.side_b_reader\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 930,
         "y": 160,
         "wires": [
@@ -5597,9 +5529,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.sens_state = { A: '-', B: '-' }\npoint.ctx.state = 'CLOSING'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.up_lock) { msg.payload.commands = []; return msg }\n\nconst req_id = event.access_response ? event.access_response.req_id : undefined\nconst commands = []\n\ncommands.push({\n    req_id,\n    device_addr: point.up_lock.device_addr,\n    subdev_addr: point.up_lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 3050,
         "y": 740,
         "wires": [
@@ -6287,7 +6216,8 @@
             "f9c5e6e8.b96738",
             "1f876a1b.c2f086",
             "6e91999f.c742b8",
-            "dfbb096a.5252a8"
+            "dfbb096a.5252a8",
+            "4d604dad.ae3af4"
         ],
         "x": 1855,
         "y": 980,
@@ -6363,9 +6293,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (!point.ctx || typeof point.ctx !== 'object') {\n    point.ctx = {\n        state: 'CLOSED',\n        sensor: '-',\n        hold: false,\n        door_break: false,\n        access_responses: []\n    }\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 360,
         "y": 80,
         "wires": [
@@ -6447,9 +6374,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2250,
         "y": 460,
         "wires": [
@@ -6501,9 +6425,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (!point.ctx.close_ts || point.ctx.close_ts > Date.now() || point.ctx.state === 'CLOSED') {\n    return\n}\n\nconst responses = point.ctx.access_responses\npoint.ctx.access_responses = []\n\npoint.ctx.state = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\n// Not executed\nif (responses.length) {\n    const events = responses.map(res => {\n        return {\n            payload: {\n                access_execution: {\n                    type: 'UNEXECUTED',\n                    timestamp: Date.now(),\n                    access_point_uuid: point.uuid\n                },\n                access_response: res\n            }\n        }\n    })\n    return [events]\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1710,
         "y": 40,
         "wires": [
@@ -6691,9 +6612,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.sensor = '+'\npoint.ctx.wait_hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.delay = msg.payload.access_point.close_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1630,
         "y": 500,
         "wires": [
@@ -6734,9 +6652,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.date_now = Date.now()\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2470,
         "y": 500,
         "wires": [
@@ -6777,9 +6692,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx.hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2900,
         "y": 460,
         "wires": [
@@ -6808,9 +6720,6 @@
         "func": "const point = msg.payload.access_point\nif (point.reader) {\n    msg.payload.readers = [point.reader]\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2930,
         "y": 500,
         "wires": [
@@ -6903,9 +6812,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2350,
         "y": 260,
         "wires": [
@@ -7004,9 +6910,6 @@
         "func": "\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 990,
         "y": 820,
         "wires": [
@@ -7196,9 +7099,6 @@
         "func": "msg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${msg.payload.access_point.name}\" закрыта`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: msg.payload.after_hold ? 5001 : 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2220,
         "y": 640,
         "wires": [
@@ -7227,9 +7127,6 @@
         "func": "msg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${msg.payload.access_point.name}\" закрыта`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: msg.payload.after_hold ? 5001 : 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2320,
         "y": 460,
         "wires": [
@@ -7294,9 +7191,6 @@
         "func": "msg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${msg.payload.access_point.name}\" закрыта`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1720,
         "y": 140,
         "wires": [
@@ -7543,9 +7437,6 @@
         "func": "const ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\n\nconst messages = []\nctx.access_responses.forEach(response => {\n    messages.push({ payload: {\n        access_execution: {\n            type: 'EXECUTED',\n            access_point_uuid: msg.payload.access_point.uuid,\n            timestamp: Date.now(),\n        },\n        access_response: response\n    }})\n})\nctx.access_responses.length = 0\n\nflow.set('ap_ctx:' + msg.payload.access_point.uuid, ctx)\n\nif (messages.length) {\n    return [messages]\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1940,
         "y": 540,
         "wires": [
@@ -7574,9 +7465,6 @@
         "func": "const point = msg.payload.access_point\nconst ctx = flow.get('ap_ctx:' + point.uuid)\nif (msg.payload.access_response) {\n    ctx.access_responses.push(msg.payload.access_response)\n    flow.set('ap_ctx:' + point.uuid, ctx)\n}",
         "outputs": 0,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1890,
         "y": 180,
         "wires": []
@@ -7688,9 +7576,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (!point.ctx || typeof point.ctx !== 'object') {\n    point.ctx = {\n        session_id: 0\n    }\n    flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 340,
         "y": 260,
         "wires": [
@@ -7711,9 +7596,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_a\n++point.ctx.session_id\ndelete point.ctx.access_response_a\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1980,
         "y": 520,
         "wires": [
@@ -7742,9 +7624,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_b\n++point.ctx.session_id\ndelete point.ctx.access_response_b\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1980,
         "y": 560,
         "wires": [
@@ -7773,9 +7652,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\n++point.ctx.session_id\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    return {\n        payload: {\n            access_execution: {\n                type: 'UNEXECUTED',\n                timestamp: Date.now(),\n                access_point_uuid: point.uuid\n            },\n            access_response: response\n        }\n    }\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2780,
         "y": 180,
         "wires": [
@@ -7995,9 +7871,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nif (!point.ctx) { point.ctx = { no_access_count: 0 } }\nelse { point.ctx.no_access_count = 0 }\nflow.set('ap_ctx:' + point.uuid, point.ctx)",
         "outputs": 0,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1790,
         "y": 220,
         "wires": []
@@ -8888,9 +8761,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nlet lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.access_response_a = msg.payload.access_response\npoint.ctx.last_response = msg.payload.access_response\nflow.set('ap_ctx:' + point.uuid, point.ctx)\npoint.ctx.state_a = 'OPEN'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nglobal.set('ap_user:' + point.uuid, event.access_request.user_uuid)\nglobal.set('ap_user_name:' + point.uuid, event.access_request.user_name)\nglobal.set('ap_ctx:' + point.uuid, point.ctx)\n\nlet time = point.close_timeout*1000\nif (point.ctx.from === 'b') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\nif (point.access_confirmed_relay && point.ctx.from === 'b') {\n    lock = point.access_confirmed_relay\n    time = 1000\n}\n\nconst commands = []\ncommands.push({\n  req_id : req_id,\n  device_addr: lock.device_addr,\n  subdev_addr: lock.subdev_addr,\n  type: 'OUT CONTROL',\n  data: {\n    state: true,\n    temporary: true,\n    time\n  },\n})\n\nmsg.delay = point.close_timeout*1000 + 1000\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2310,
         "y": 200,
         "wires": [
@@ -8957,9 +8827,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nconst req_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nif (point.access_confirmed_relay && point.ctx.from === 'b') {\n    delete point.ctx.from\n    commands.push({\n        device_addr: point.access_confirmed_relay.device_addr,\n        subdev_addr: point.access_confirmed_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state_a = 'CLOSED'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\nglobal.set('ap_ctx:' + point.uuid, point.ctx)\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1950,
         "y": 600,
         "wires": [
@@ -9832,9 +9699,6 @@
         "func": "const point = msg.payload.access_point\nlet sensor \nif ('side_inner_open_sensor' in point) {\n  sensor = point.side_inner_open_sensor\n}\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (sensor) {\n  point.ctx.waiting_for_passage = true\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n}\n\nif (point.ctx.from === 'b') {\n    global.set('ap_event:' + point.uuid, undefined)\n}\n\nlet type = point.ctx.access_response_a && (point.ctx.access_response_a.reason === 'BY SECURITY') ? 'FORBIDDEN' : 'EXECUTED'\n\nif (point.ctx.access_response_a) {\n  msg.payload.access_response = point.ctx.access_response_a\n  \n  if (point.ctx.from === 'a' && type === 'EXECUTED') {\n    type = 'PARTIALLY EXECUTED'\n  }\n  \n  msg.payload.access_execution = {\n    type,\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n  }\n  delete point.ctx.access_response_a\n  flow.set('ap_ctx:' + point.uuid, point.ctx)\n  return msg\n} \n  \n\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2340,
         "y": 600,
         "wires": [
@@ -10280,9 +10144,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2770,
         "y": 140,
         "wires": [
@@ -10300,9 +10161,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\n++point.ctx.session_id\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 3000,
         "y": 140,
         "wires": [
@@ -10319,9 +10177,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2770,
         "y": 260,
         "wires": [
@@ -10339,9 +10194,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_b\n++point.ctx.session_id\ndelete point.ctx.access_response_b\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 3000,
         "y": 260,
         "wires": [
@@ -10586,9 +10438,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_b\ndelete point.ctx.access_response_b\n++point.ctx.session_id\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    return {\n        payload: {\n            access_execution: {\n                type: 'UNEXECUTED',\n                timestamp: Date.now(),\n                access_point_uuid: point.uuid\n            },\n            access_response: response\n        }\n    }\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2780,
         "y": 300,
         "wires": [
@@ -11460,9 +11309,6 @@
         "func": "const point = msg.payload.access_point\n\nflow.set('ap_ctx:' + msg.payload.access_point.uuid, {})\nglobal.set('ap_ctx_lock:' + point.uuid, undefined)\nglobal.set('ap_event:' + point.uuid, undefined)\nglobal.set('ap_event_user:' + point.uuid, undefined)\nglobal.set('ap_inner:' + point.uuid, undefined)\nglobal.set('ap_ctx:' + point.uuid, undefined)\nglobal.set('ap_user:' + point.uuid, undefined)\nglobal.set('ap_user_name:' + point.uuid, undefined)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1170,
         "y": 1120,
         "wires": [
@@ -11477,9 +11323,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nif (point.ctx.last_response && point.ctx.last_response.card_privilege >= point.privilege) {\n    return msg   \n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2750,
         "y": 740,
         "wires": [
@@ -11677,9 +11520,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2760,
         "y": 260,
         "wires": [
@@ -12094,12 +11934,9 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Инициализировать контекст",
-        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return }\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (!point.ctx) {\n    point.ctx = {\n        state: 'IDLE',\n        session_id: 0\n    }\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return }\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (!point.ctx) {\n    point.ctx = {\n        state: 'IDLE',\n        session_id: 0\n    }\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 210,
         "y": 360,
         "wires": [
@@ -12117,7 +11954,7 @@
         "type": "finite-state-machine",
         "z": "cd5095ee.7f39d8",
         "name": "Состояние точки",
-        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\",\"not_entered_from_a\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\",\"a_closed_with_no_entry\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\",\"verified\":\"VERIFIED_FROM_B\",\"verification_failed\":\"REJECTED_FROM_B\"},\"VERIFIED_FROM_B\":{\"a_closed\":\"IDLE\"},\"REJECTED_FROM_B\":{\"b_closed\":\"IDLE\",\"b_closed_with_no_entry\":\"IDLE\"}}}",
+        "fsmDefinition": "{\"state\":{\"status\":\"IDLE\"},\"transitions\":{\"IDLE\":{\"allowed_from_a\":\"ENTERING_FROM_A\",\"allowed_from_b\":\"ENTERING_FROM_B\",\"not_entered_from_a\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERING_FROM_A\":{\"not_executed_from_a\":\"IDLE\",\"a_closed\":\"ENTERED_FROM_A\",\"a_closed_with_no_entry\":\"IDLE\",\"not_entered_from_a\":\"IDLE\"},\"ENTERED_FROM_A\":{\"verification_failed\":\"REJECTED_FROM_A\",\"verified\":\"VERIFIED_FROM_A\"},\"REJECTED_FROM_A\":{\"a_closed\":\"IDLE\",\"a_closed_with_no_entry\":\"IDLE\"},\"LEAVING_AFTER_REJECTION_FROM_A\":{\"a_closed\":\"IDLE\"},\"VERIFIED_FROM_A\":{\"b_closed\":\"IDLE\"},\"ENTERING_FROM_B\":{\"b_closed\":\"ENTERED_FROM_B\",\"b_closed_with_no_entry\":\"IDLE\",\"not_entered_from_b\":\"IDLE\"},\"ENTERED_FROM_B\":{\"a_closed\":\"IDLE\",\"verified\":\"VERIFIED_FROM_B\",\"verification_failed\":\"REJECTED_FROM_B\"},\"VERIFIED_FROM_B\":{\"a_closed\":\"IDLE\"},\"REJECTED_FROM_B\":{\"b_closed\":\"IDLE\",\"b_closed_with_no_entry\":\"IDLE\"}}}",
         "sendInitialState": false,
         "sendStateWithoutChange": false,
         "showTransitionErrors": true,
@@ -12284,9 +12121,6 @@
         "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'a'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_a'\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 940,
         "y": 120,
         "wires": [
@@ -12426,9 +12260,6 @@
         "func": "msg.control = 'reset'\nglobal.set(`ap_ctx:${msg.payload.access_point.uuid}`, {\n    state: 'IDLE',\n    session_id: 0\n})\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 910,
         "y": 1800,
         "wires": [
@@ -12445,14 +12276,12 @@
         "func": "const ctx = global.get(`ap_ctx:${msg.payload.access_point.uuid}`)\n\nif (msg.control === 'reset') { return msg }\n\nconst topic = msg.topic\ndelete msg.topic\nmsg.control = 'sync'\nmsg.payload.status = ctx.state\n\nconst topicMsg =  { topic, payload: { ...msg.payload } }\ndelete topicMsg.payload.status\n\nreturn [[msg, topicMsg]]",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2570,
         "y": 780,
         "wires": [
             [
-                "ed50242c.7784a8"
+                "ed50242c.7784a8",
+                "dc3407f5.b41b58"
             ]
         ]
     },
@@ -12476,9 +12305,6 @@
         "func": "if (!msg.payload.data || !msg.payload.data.access_point) { return }\n\nconst event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.state = msg.payload.status\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 3080,
         "y": 780,
         "wires": [
@@ -12646,9 +12472,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1090,
         "y": 1984,
         "wires": [
@@ -12690,9 +12513,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1090,
         "y": 2224,
         "wires": [
@@ -12753,9 +12573,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1090,
         "y": 2024,
         "wires": [
@@ -12817,9 +12634,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\nif (point.side_inner_reader) {\n    msg.payload.readers.push(point.side_inner_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1090,
         "y": 2264,
         "wires": [
@@ -12864,9 +12678,6 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1120,
         "y": 2104,
         "wires": [
@@ -12883,9 +12694,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\nconst commands = []\n\ncommands.push({\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: false\n    },\n})\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1070,
         "y": 2324,
         "wires": [
@@ -12902,9 +12710,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\nconst commands = []\n\ncommands.push({\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1070,
         "y": 2364,
         "wires": [
@@ -12921,9 +12726,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\nconst commands = []\n\ncommands.push({\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1070,
         "y": 2420,
         "wires": [
@@ -12940,9 +12742,6 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nlet lock  = point.side_b_lock\nconst commands = []\n\ncommands.push({\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nif (point.access_confirmed_relay) {\n    lock = point.access_confirmed_relay\n    commands.push({\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1070,
         "y": 2464,
         "wires": [
@@ -12994,9 +12793,6 @@
         "func": "const point = msg.payload.access_point\n\nif (point.ctx.user.response) {\n    point.ctx.event_to_delete = point.ctx.user.response.uuid\n    point.ctx.user.response = msg.payload.access_response\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nmsg.topic = 'verified'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1010,
         "y": 260,
         "wires": [
@@ -13071,9 +12867,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_a = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nif (point.ctx.from === 'a' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'a_closed_with_no_entry'\n} else {\n    msg.topic = 'a_closed'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1170,
         "y": 1280,
         "wires": [
@@ -13103,9 +12896,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4390,
         "y": 940,
         "wires": [
@@ -13217,9 +13007,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4390,
         "y": 1140,
         "wires": [
@@ -13276,9 +13063,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4390,
         "y": 980,
         "wires": [
@@ -13295,9 +13079,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4390,
         "y": 1100,
         "wires": [
@@ -13413,9 +13194,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_b = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nif (point.ctx.from === 'b' &&\n    point.side_inner_open_sensor &&\n    !point.ctx.man_inside) {\n        \n    msg.topic = 'b_closed_with_no_entry'\n} else {\n    msg.topic = 'b_closed'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1170,
         "y": 1620,
         "wires": [
@@ -13445,9 +13223,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4430,
         "y": 1040,
         "wires": [
@@ -13508,12 +13283,9 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить состояние шлюза",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\nif (!innerReader) { request.request_flag = 'from_outside' }\n\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        // We using inner reader only for verification from A, other events skipped\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else if (event.type === 'REMOTE BUTTON PRESSED') {\n        // Remote button\n        const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                     event.subdev_addr === point.side_a_remote_button.subdev_addr\n        const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                     event.subdev_addr === point.side_b_remote_button.subdev_addr\n            \n        request.user_uuid = ctx.user.uuid\n        request.user_name = ctx.user.name\n        \n        if (ctx.state === 'ENTERED_FROM_A') {\n            // Allowed\n            if (bBtn) {\n                request.user_notify = 'REMOTE BUTTON PRESSED'\n                return msg\n            }\n            \n            // Forbidden\n            if (aBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n            \n            return\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            // Allowed\n            if (aBtn) {\n                request.user_notify = 'REMOTE BUTTON PRESSED'\n                return msg\n            }\n            \n            // Forbidden\n            if (bBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n            \n            return\n        }\n        \n        // We only support buttons as verification and skip other events\n        return\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n} else if (innerReader || event.type === 'REMOTE BUTTON PRESSED') {\n    return\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\nif (!innerReader) { request.request_flag = 'from_outside' }\n\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        // We using inner reader only for verification from A, other events skipped\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else if (event.type === 'REMOTE BUTTON PRESSED') {\n        // Remote button\n        const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                     event.subdev_addr === point.side_a_remote_button.subdev_addr\n        const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                     event.subdev_addr === point.side_b_remote_button.subdev_addr\n            \n        request.user_uuid = ctx.user.uuid\n        request.user_name = ctx.user.name\n        \n        if (ctx.state === 'ENTERED_FROM_A') {\n            // Allowed\n            if (bBtn) {\n                ctx.user.response.from && (request.from = ctx.user.response.from)\n                ctx.user.response.to && (request.to = ctx.user.response.to)\n                ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                request.user_notify = 'REMOTE BUTTON PRESSED'\n                return msg\n            }\n            \n            // Forbidden\n            if (aBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n            \n            return\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            // Allowed\n            if (aBtn) {\n                request.user_notify = 'REMOTE BUTTON PRESSED'\n                ctx.user.response.from && (request.from = ctx.user.response.from)\n                ctx.user.response.to && (request.to = ctx.user.response.to)\n                ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                ctx.user.response.detach_card && (request.detach_card = ctx.user.response.detach_card)\n                return msg\n            }\n            \n            // Forbidden\n            if (bBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n            \n            return\n        }\n        \n        // We only support buttons as verification and skip other events\n        return\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n} else if (innerReader || event.type === 'REMOTE BUTTON PRESSED') {\n    return\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 730,
         "y": 100,
         "wires": [
@@ -13573,9 +13345,6 @@
         "func": "const point = msg.payload.access_point\nif (point.state === 'BLOCKED' ||\n    point.state === 'GUARDED') {\n    return\n}\n\nif (point.state !== 'BLOCKED_SIDE_A' &&\n    msg.payload.device_addr === point.side_a_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_a_reader.subdev_addr) {\n    msg.payload.reader = point.side_a_reader\n    return msg\n}\n\nif (point.state !== 'BLOCKED_SIDE_A' &&\n    msg.payload.device_addr === point.side_inner_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_inner_reader.subdev_addr) {\n    msg.payload.reader = point.side_inner_reader\n    return msg\n}\n\nif (point.state !== 'BLOCKED_SIDE_B' &&\n    msg.payload.device_addr === point.side_b_reader.device_addr &&\n    msg.payload.subdev_addr === point.side_b_reader.subdev_addr) {\n    msg.payload.reader = point.side_b_reader\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 850,
         "y": 760,
         "wires": [
@@ -13592,9 +13361,6 @@
         "func": "msg.topic = 'forbidden_from_a'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 940,
         "y": 820,
         "wires": [
@@ -13684,7 +13450,8 @@
             [
                 "a981158a.372498",
                 "1fefba6c.2aeb96",
-                "9e7f79d3.e1a3b8"
+                "9e7f79d3.e1a3b8",
+                "f672d2a0.2cbfb"
             ]
         ]
     },
@@ -13696,9 +13463,6 @@
         "func": "msg.topic = 'verification_failed'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1050,
         "y": 880,
         "wires": [
@@ -13750,9 +13514,6 @@
         "func": "msg.topic = 'forbidden_from_b'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 940,
         "y": 940,
         "wires": [
@@ -13781,9 +13542,6 @@
         "func": "global.set(`ap_ctx:${msg.payload.access_point.uuid}`, {\n    state: 'IDLE',\n    session_id: 0\n})\n\nreturn msg",
         "outputs": 0,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 690,
         "y": 2320,
         "wires": []
@@ -13796,9 +13554,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4450,
         "y": 880,
         "wires": [
@@ -13827,9 +13582,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user && point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        event_to_delete: point.ctx.event_to_delete\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete msg.payload.data\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4500,
         "y": 1340,
         "wires": [
@@ -13858,9 +13610,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n    source_type: 'SECURITY',\n    source: msg.payload.access_point.uuid,\n    error_code: 5002\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1680,
         "y": 1180,
         "wires": [
@@ -13926,9 +13675,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: 'Взлом точки прохода \"' + msg.payload.access_point.name + '\"',\n        source_type: 'SECURITY',\n        source: msg.payload.access_point.uuid,\n        error_code: 5002\n    }\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1640,
         "y": 1520,
         "wires": [
@@ -13957,9 +13703,6 @@
         "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.user = {\n    uuid: request.user_uuid,\n    name: request.user_name,\n    response: msg.payload.access_response\n}\npoint.ctx.from = 'b'\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.topic = 'allowed_from_b'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1000,
         "y": 380,
         "wires": [
@@ -14001,9 +13744,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4490,
         "y": 1560,
         "wires": [
@@ -14076,9 +13816,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4490,
         "y": 1440,
         "wires": [
@@ -14122,9 +13859,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4490,
         "y": 1600,
         "wires": [
@@ -14141,9 +13875,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4490,
         "y": 1400,
         "wires": [
@@ -14160,9 +13891,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4530,
         "y": 1500,
         "wires": [
@@ -14236,9 +13964,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.man_inside = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1180,
         "y": 1400,
         "wires": [
@@ -14255,9 +13980,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.man_inside = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1190,
         "y": 1440,
         "wires": [
@@ -14274,9 +13996,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\nlet lock = point.side_a_lock\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nlock = point.side_b_lock\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nlock = point.access_confirmed_relay\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1420,
         "y": 1420,
         "wires": [
@@ -14305,9 +14024,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\ndelete point.ctx.user.response\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 0,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4470,
         "y": 1200,
         "wires": []
@@ -14324,17 +14040,27 @@
                 "t": "eq",
                 "v": "a_closed_with_no_entry",
                 "vt": "str"
+            },
+            {
+                "t": "else"
             }
         ],
         "checkall": "false",
         "repair": false,
-        "outputs": 1,
+        "outputs": 2,
         "x": 1390,
         "y": 1280,
         "wires": [
             [
                 "7812f742.b87558"
+            ],
+            [
+                "9a444efe.9cfea"
             ]
+        ],
+        "outputLabels": [
+            "да",
+            "нет"
         ]
     },
     {
@@ -14345,11 +14071,8 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    delete point.ctx.user\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1680,
-        "y": 1280,
+        "y": 1260,
         "wires": [
             [
                 "b6a5e213.edb36"
@@ -14364,8 +14087,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 1895,
-        "y": 1280,
+        "x": 1875,
+        "y": 1260,
         "wires": []
     },
     {
@@ -14426,9 +14149,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4450,
         "y": 120,
         "wires": [
@@ -14493,9 +14213,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.side_b_lock\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4450,
         "y": 320,
         "wires": [
@@ -14540,9 +14257,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4450,
         "y": 160,
         "wires": [
@@ -14585,9 +14299,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4490,
         "y": 240,
         "wires": [
@@ -14644,9 +14355,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4510,
         "y": 60,
         "wires": [
@@ -14675,9 +14383,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\ndelete point.ctx.user.response\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 0,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4530,
         "y": 360,
         "wires": []
@@ -14709,9 +14414,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4510,
         "y": 200,
         "wires": [
@@ -14728,9 +14430,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4520,
         "y": 280,
         "wires": [
@@ -14775,9 +14474,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, { state: 'IDLE' })\n\nif (point.ctx.user && point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n        event_to_delete: point.ctx.event_to_delete\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete msg.payload.data\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4600,
         "y": 460,
         "wires": [
@@ -14843,9 +14539,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4590,
         "y": 580,
         "wires": [
@@ -14889,9 +14582,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_a_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4590,
         "y": 700,
         "wires": [
@@ -14908,9 +14598,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = event.access_point.side_b_lock\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4590,
         "y": 540,
         "wires": [
@@ -14927,9 +14614,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\nreturn { ...msg, payload: msg.payload.data }",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4630,
         "y": 640,
         "wires": [
@@ -14990,9 +14674,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4660,
         "y": 500,
         "wires": [
@@ -15009,9 +14690,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.access_confirmed_relay\nconst time = point.close_timeout*1000\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4650,
         "y": 740,
         "wires": [
@@ -15053,9 +14731,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    delete point.ctx.user\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1680,
         "y": 1620,
         "wires": [
@@ -15107,9 +14782,6 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1900,
         "y": 120,
         "wires": [
@@ -15138,9 +14810,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = point.close_timeout*1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1200,
         "y": 120,
         "wires": [
@@ -15157,9 +14826,6 @@
         "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_open_a) {\n    return\n}\n\nmsg.topic = 'not_entered_from_a'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1620,
         "y": 120,
         "wires": [
@@ -15209,12 +14875,9 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Регистрация несовершённого прохода",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1960,
         "y": 380,
         "wires": [
@@ -15243,9 +14906,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = point.close_timeout*1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1250,
         "y": 380,
         "wires": [
@@ -15262,9 +14922,6 @@
         "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_open_b) {\n    return\n}\n\nmsg.topic = 'not_entered_from_b'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1670,
         "y": 380,
         "wires": [
@@ -15340,9 +14997,6 @@
         "func": "const point = msg.payload.access_point\n\nif (point.ctx.user.response) {\n    point.ctx.event_to_delete = point.ctx.user.response.uuid\n    \n    const res = msg.payload.access_response\n    res.card_code = point.ctx.user.response.card_code\n    res.card_privilege = point.ctx.user.response.card_privilege\n    res.pin = point.ctx.user.response.pin\n    point.ctx.user.response = res\n    \n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nmsg.topic = 'verified'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 910,
         "y": 580,
         "wires": [
@@ -15359,9 +15013,6 @@
         "func": "const point = msg.payload.access_point\n\nif (point.ctx.user.response) {\n    point.ctx.event_to_delete = point.ctx.user.response.uuid\n    \n    const res = msg.payload.access_response\n    res.card_code = point.ctx.user.response.card_code\n    res.card_privilege = point.ctx.user.response.card_privilege\n    res.pin = point.ctx.user.response.pin\n    point.ctx.user.response = res\n    \n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n}\n\nmsg.topic = 'verified'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 910,
         "y": 660,
         "wires": [
@@ -15494,9 +15145,6 @@
         "func": "msg.topic = 'verification_failed'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 970,
         "y": 1060,
         "wires": [
@@ -15525,9 +15173,6 @@
         "func": "msg.topic = 'verification_failed'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 970,
         "y": 1120,
         "wires": [
@@ -15634,9 +15279,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4650,
         "y": 780,
         "wires": [
@@ -15698,9 +15340,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nmsg.payload.access_response = point.ctx.user.response\n\nmsg.payload.access_execution = {\n    type: 'PARTIALLY EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now()\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\ndelete msg.payload.data\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4550,
         "y": 1660,
         "wires": [
@@ -15775,9 +15414,6 @@
         "func": "msg.topic = 'forbidden_from_b'\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1040,
         "y": 1000,
         "wires": [
@@ -15891,9 +15527,6 @@
         "func": "const point = msg.payload.access_point\nconst lock = point.side_b_card_box_lock\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: true,\n            time: 1000\n        }\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1610,
         "y": 500,
         "wires": [
@@ -15970,9 +15603,6 @@
         "func": "if (msg.payload.type === 'ACCESS POINT STATE CHANGED') {\n    return\n}\n\nreturn { ...msg, type: 'ACCESS POINT STATE CHANGED' }\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 110,
         "y": 1640,
         "wires": [
@@ -15989,9 +15619,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_a = false\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1230,
         "y": 1340,
         "wires": [
@@ -16029,12 +15656,9 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Установить таймер на удержание",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = msg.payload.access_point.close_timeout*1000 + 1000\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = msg.payload.access_point.door_hold_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1740,
         "y": 1220,
         "wires": [
@@ -16074,9 +15698,6 @@
         "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_a) {\n    return\n}\n\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2210,
         "y": 1220,
         "wires": [
@@ -16128,9 +15749,6 @@
         "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_b) {\n    return\n}\n\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5001\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2170,
         "y": 1560,
         "wires": [
@@ -16193,12 +15811,9 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Установить таймер на удержание",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = msg.payload.access_point.close_timeout*1000 + 1000\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.delay = msg.payload.access_point.door_hold_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1700,
         "y": 1560,
         "wires": [
@@ -16215,9 +15830,6 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_b = false\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5002\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${msg.payload.access_point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: msg.payload.access_point.uuid,\n            error_code: 5001\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1230,
         "y": 1680,
         "wires": [
@@ -16258,9 +15870,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_a = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1220,
         "y": 1200,
         "wires": [
@@ -16277,9 +15886,6 @@
         "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.waiting_open_b = false\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 1180,
         "y": 1540,
         "wires": [
@@ -16296,9 +15902,6 @@
         "func": "const point = msg.payload.access_point\nconst sessionId = point.ctx.session_id\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 220,
         "y": 1760,
         "wires": [
@@ -16315,9 +15918,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4210,
         "y": 1840,
         "wires": [
@@ -16410,9 +16010,6 @@
         "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 4220,
         "y": 1800,
         "wires": [
@@ -16429,9 +16026,6 @@
         "func": "const point = msg.payload.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.session_id === sessionId) {\n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2250,
         "y": 160,
         "wires": [
@@ -16448,9 +16042,6 @@
         "func": "const point = msg.payload.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\n\nif (point.ctx.session_id === sessionId) {\n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
         "x": 2250,
         "y": 280,
         "wires": [
@@ -16458,5 +16049,138 @@
                 "c04aa449.b00d38"
             ]
         ]
+    },
+    {
+        "id": "9a444efe.9cfea",
+        "type": "switch",
+        "z": "cd5095ee.7f39d8",
+        "name": "Верификация не пройдена",
+        "property": "payload.access_point.ctx.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "REJECTED_FROM_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1640,
+        "y": 1300,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "f94f6cb3.a1406",
+        "type": "link in",
+        "z": "cd5095ee.7f39d8",
+        "name": "Таймер на выход из шлюза",
+        "links": [
+            "f672d2a0.2cbfb"
+        ],
+        "x": 3745,
+        "y": 2040,
+        "wires": [
+            [
+                "e78a182c.94cf38"
+            ]
+        ]
+    },
+    {
+        "id": "e78a182c.94cf38",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Установить таймер на выход после отказа верификации",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\n\nmsg.delay = point.close_timeout*1000\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 4020,
+        "y": 2040,
+        "wires": [
+            [
+                "ed530107.fba24"
+            ]
+        ]
+    },
+    {
+        "id": "ed530107.fba24",
+        "type": "delay",
+        "z": "cd5095ee.7f39d8",
+        "name": "Таймер на выход",
+        "pauseType": "delayv",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "x": 4370,
+        "y": 2040,
+        "wires": [
+            [
+                "3b297b63.51c2b4"
+            ]
+        ]
+    },
+    {
+        "id": "3b297b63.51c2b4",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение о человеке в шлюзе",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Пользователь ${point.ctx.user.name} заблокирован в шлюзе \"${msg.payload.access_point.name}\"`,\n    source: msg.payload.access_point.uuid,\n    source_type: 'SECURITY',\n    error_code: 5007\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 4640,
+        "y": 2040,
+        "wires": [
+            [
+                "4d604dad.ae3af4"
+            ]
+        ]
+    },
+    {
+        "id": "4d604dad.ae3af4",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "Оповещение об удержании двери",
+        "links": [
+            "e889d154.085c1"
+        ],
+        "x": 4835,
+        "y": 2040,
+        "wires": []
+    },
+    {
+        "id": "f672d2a0.2cbfb",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "f94f6cb3.a1406"
+        ],
+        "x": 4095,
+        "y": 1160,
+        "wires": []
+    },
+    {
+        "id": "dc3407f5.b41b58",
+        "type": "debug",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": true,
+        "complete": "topic",
+        "targetType": "msg",
+        "x": 2930,
+        "y": 920,
+        "wires": []
     }
 ]

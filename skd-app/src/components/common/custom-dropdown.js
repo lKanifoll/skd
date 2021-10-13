@@ -17,13 +17,17 @@ class CustomDropdown {
    * @property {*} body                                 - Тело дропдауна. Митриловская компонента, текст или массив из них.
    * @property {string} triggerElemId                   - Id элемента, на который вешаются обработчики Esc, фокуса по стрелочкам, выбор через Enter.
    * @property {string} id                              - Можно задать Id дропдауна. По умолчанию `dropdown-menu-${this.uuid_}`
+   * @property {string} left                            - Свойство CSS left. CustomDropdown спозиционирован абсолютно, так что это, по сути, координата X. Для работы необходимы оба свойства: top и left. Не изменяется при перерисовке.
+   * @property {string} top                             - Свойство CSS top. Особенности те же.
    * @property {boolean} [isOutClickClose=true]         - Закрывать ли дропдаун по клику снаружи.
+   * @property {boolean} [isAutoPositioning=true]       - Перемещать ли дропдаун на другую сторону, если он упирается в границу экрана.
    *
    * @property {string} cssStyle                        - css стиль дропдауна.
    * @property {string} cssClass                        - css класс дропдауна.
    *
    * @property {function} on_close_cb                   - колбэк на закрытие.
    * @property {function} on_open_cb                    - колбэк на закрытие.
+   * @property {function} oncreate                      - колбэк во время митроловского oncreate.
    */
   constructor() {
     this.uuid_ = genUuid()
@@ -37,20 +41,24 @@ class CustomDropdown {
 
   oninit(vnode) {
     const attrs = vnode.attrs
-    this.onCloseCb_ = vnode.attrs.on_close_cb || (() => {})
-    this.onOpenCb_ = vnode.attrs.on_open_cb || (() => {})
+    this.onCloseCb_ = attrs.on_close_cb || (() => {})
+    this.onOpenCb_ = attrs.on_open_cb || (() => {})
+    this.oncreate_ = attrs.oncreate || (() => {})
     this.dropdownMenuId_ = attrs.id || `dropdown-menu-${this.uuid_}`
     this.isOutClickClose_ = typeof attrs.isOutClickClose === 'boolean' ? attrs.isOutClickClose : true
+    this.isAutoPositioning_ = typeof attrs.isAutoPositioning === 'boolean' ? attrs.isAutoPositioning : true
+    this.top_ = attrs.top
+    this.left_ = attrs.left
   }
 
   oncreate(vnode) {
     this.dropdownContainer_ = document.getElementById(this.componentId_)
     this.dropdownContainer_.focus()
     this.triggerElemId_ = vnode.attrs.triggerElemId
+    this.dropdownMenu_ = document.getElementById(this.dropdownMenuId_)
     if (this.triggerElemId_) {
       this.triggerElem_ = document.getElementById(this.triggerElemId_)
-    }
-    this.dropdownMenu_ = document.getElementById(this.dropdownMenuId_)
+    } else { this.triggerElem_ = document }
 
     this.focusItemNum_ = -1
 
@@ -58,6 +66,33 @@ class CustomDropdown {
       this.triggerElem_.addEventListener('keydown', this.handleExternalKeyPressCb_)
     }
     this.dropdownMenu_.addEventListener('keydown', this.handleInternalKeyPress_)
+
+    if (this.top_ && this.left_) {
+      const style = this.dropdownMenu_.style
+      style.left = this.left_
+      style.top = this.top_
+    }
+
+    this.oncreate_(vnode)
+
+    if (this.dropdownMenu_ && this.isAutoPositioning_) {
+      this.autoPositioning()
+    }
+  }
+
+  autoPositioning() {
+    const dropdownMenu = this.dropdownMenu_
+    const windowWidth = document.documentElement.clientWidth
+    const windowHeight = document.documentElement.clientHeight
+    const rect = dropdownMenu.getBoundingClientRect()
+    const style = dropdownMenu.style
+    const top = rect.top
+    const left = rect.left
+
+    const topMove = (top > rect.height) && ((top + rect.height) > windowHeight) ? `-${rect.height}px` : '0'
+    const leftMove = (left > rect.width) && ((left + rect.width) > windowWidth) ? `-${rect.width}px` : '0'
+
+    style.transform = `translate(${leftMove}, ${topMove})`
   }
 
   onExternalKeyPress(e) {
@@ -154,6 +189,7 @@ class CustomDropdown {
     }
 
     this.onCloseCb_()
+    m.redraw()
   }
 
   onremove() {
@@ -174,11 +210,11 @@ class CustomDropdown {
 
     return m(
       '.custom-dropdown-component',
-      { id: this.componentId_, },
+      { id: this.componentId_ },
       [
         m(`.custom-dropdown-menu${attrs.cssClass ? attrs.cssClass : ''}`, {
           id: this.dropdownMenuId_,
-          style: attrs.cssStyle || ''
+          style: attrs.cssStyle || '',
         }, attrs.body),
         m('.close-wrapper', { onclick: this.onWrapperClick.bind(this) })
       ]

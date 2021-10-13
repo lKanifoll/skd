@@ -12,6 +12,8 @@ export default class PointLog {
 
     this.mnemonicFromA = ''
     this.mnemonicFromB = ''
+
+    this.onMotionOrderCb = () => {}
   }
 
   oninit(vnode) {
@@ -24,9 +26,13 @@ export default class PointLog {
 
     this.mnemonicFromA = vnode.attrs.mnemonic_from_a || ''
     this.mnemonicFromB = vnode.attrs.mnemonic_from_b || ''
+
+    this.onMotionOrderCb = vnode.attrs.on_motion_cb || (() => {})
   }
 
-  oncreate() {}
+  oncreate(vnode) {
+    this.onMotionOrderCb = vnode.attrs.on_motion_cb || (() => {})
+  }
 
   onupdate(vnode) {
     const m_redraw = (this.countCol !== vnode.attrs.count_col
@@ -65,21 +71,21 @@ export default class PointLog {
       default:
         break
     }
-    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-between.title-post-security.shadow', {
+    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-between.title-post-security.title-point.shadow', {
       class: point_state_stale
     }, [
-      m('button.btn.btn-opacity-outline-secondary', {
+      m('button.btn.btn-opacity-secondary', {
         onclick: () => {
-          this.propsAccessPoint.order -= 10
+          this.onMotionOrderCb(this.propsAccessPoint.order - 3)
         }
       }, m('i.fas.fa-caret-left')),
       m('h5.mb-0.py-2', [
         this.propsAccessPoint.name,
         point_state_icon
       ]),
-      m('button.btn.btn-opacity-outline-secondary', {
+      m('button.btn.btn-opacity-secondary', {
         onclick: () => {
-          this.propsAccessPoint.order += 10
+          this.onMotionOrderCb(this.propsAccessPoint.order + 3)
         }
       }, m('i.fas.fa-caret-right'))
     ]))
@@ -115,7 +121,10 @@ export default class PointLog {
         ])),
       m('.card-body.py-0', [
         m('.row', [
-          m('.col-6.persone-photo-col', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
+          m('.col-6.persone-photo-col', {
+            class: this.countCol > 2 ? 'many-points' : ''
+          },
+          employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
           m('.col-6.py-1',
             m('.row.persone-container', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m(`span${this.countCol > 2 ? '.text-nowrap' : ''}`, employee_event.employee.full_name)) : null)),
             m('.row', this.shortTitleTrend(employee_event.event.access_point_uuid, employee_event.event.from)))
@@ -127,7 +136,6 @@ export default class PointLog {
 
   view() {
     return this.propsAccessPoint ? m(`.${this.widthCol}`, {
-      // style: (this.indexCol + 1) % 2 === 0 ? `order: ${(this.indexCol + 1) / -2}` : ''
       style: `order: ${this.propsAccessPoint.order}`
     }, this.AccessPointName(),
     m('.row', [
@@ -144,21 +152,18 @@ export default class PointLog {
             onclick: () => {
               this.propsAccessPoint.state = 'BLOCKED'
               this.propsAccessPoint.save()
-              // this.changeSateAP('BLOCKED')
             }
           }, m('i.fas.fa-lock'))),
           m('.col-6', m('button.btn.btn-block.btn-outline-success', {
             onclick: () => {
               this.propsAccessPoint.state = 'UNBLOCKED'
               this.propsAccessPoint.save()
-              // this.changeSateAP('UNBLOCKED')
             }
           }, m('i.fas.fa-lock-open')))
         ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
           onclick: () => {
             this.propsAccessPoint.state = 'NORMAL'
             this.propsAccessPoint.save()
-            // this.changeSateAP('NORMAL')
           }
         }, 'Дежурный')),
     ])) : ''

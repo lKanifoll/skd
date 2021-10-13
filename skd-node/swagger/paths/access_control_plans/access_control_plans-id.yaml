@@ -1,0 +1,85 @@
+get:
+  tags:
+    - access control plans
+  description: Get access control plan by id
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully got access control plan by name
+      schema:
+        $ref: '../../definitions/access-control-plan.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access control plan does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+put:
+  tags:
+    - access control plans
+  description: Update access control plan
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+    - in: body
+      name: access_control_plans
+      required: true
+      schema:
+        $ref: '../../definitions/access-control-plan.yaml'
+  responses:
+    200:
+      description: Successfully updated access control plan with specified name
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access control plan does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - access control plans
+  description: Delete access control plan
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully deleted access control plans
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: access control plan does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
