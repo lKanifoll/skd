@@ -11,6 +11,7 @@ export default class DISnew {
     }
     this.originalTitleSegregation_ = []
     this.selectedValues_ = []
+    this.selectedValuesMax_ = 0
     this.requiredSearch_ = false
     this.acceptNewValueSearch_ = true
 
@@ -52,6 +53,7 @@ export default class DISnew {
 
     this.searchValue_ = vnode.attrs.search_value || []
     this.selectedValues_ = vnode.attrs.current_value || []
+    this.selectedValuesMax_ = vnode.attrs.max_values || 0
     this.requiredSearch_ = !!vnode.attrs.required
     this.acceptNewValueSearch_ = !!vnode.attrs.accept_new_values
 
@@ -105,14 +107,17 @@ export default class DISnew {
     if (vnode.attrs.disable_cell && this.listProperty_.disableSelect !== vnode.attrs.disable_cell) {
       this.listProperty_.disableSelect = vnode.attrs.disable_cell
     }
+    if (this.selectedValuesMax_ !== vnode.attrs.max_values) {
+      this.selectedValuesMax_ = vnode.attrs.max_values
+    }
   }
 
-  setOptionsList() {
+  setOptionsList(default_disable = false) {
     this.optionsList_ = this.originalList_.length > 0 ? this.originalList_.map(item => ({
       val: item[this.listProperty_.value] || item,
       title: item[this.listProperty_.title] || item,
       segregation: item[this.listProperty_.segregation] || 0,
-      disable: item[this.listProperty_.disableSelect] || false
+      disable: !default_disable ? item[this.listProperty_.disableSelect] || false : true
     })) : []
   }
 
@@ -189,7 +194,8 @@ export default class DISnew {
         event.preventDefault()
         if (selected) { this.selectedValues_.splice(idx, 1) } else if (!item.disable) { this.selectedValues_.push(item) }
         this.onInputSelect_cb_(this.selectedValues_)
-        this.setOptionsList()
+        if (this.selectedValuesMax_ !== 0 && this.selectedValues_.length >= this.selectedValuesMax_) this.setOptionsList(true)
+        else this.setOptionsList()
         this.filterValues()
       }
     }, [
