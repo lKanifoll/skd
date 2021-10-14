@@ -3,6 +3,11 @@ import { DateTime } from 'luxon'
 
 export default class PointLog {
   constructor() {
+    this.activSign = false
+    this.lastEventType = null
+    this.lastEventBlink = ''
+    this.blinkTimeout = null
+
     this.countCol = 1
     this.widthCol = 'col-md-3'
     this.indexCol = null
@@ -21,6 +26,8 @@ export default class PointLog {
     this.widthCol = vnode.attrs.width_col || 'col-md-3'
     this.indexCol = vnode.attrs.index_col || null
     this.propsAccessPoint = vnode.attrs.props_access_point || null
+    this.activSign = vnode.attrs.activ_point_uuid === this.propsAccessPoint.uuid
+    this.lastEventType = vnode.attrs.last_event_type || null
 
     this.employees_events_ = vnode.attrs.employee_events || []
 
@@ -51,14 +58,27 @@ export default class PointLog {
     if (this.mnemonicFromA !== vnode.attrs.mnemonic_from_a) this.mnemonicFromA = vnode.attrs.mnemonic_from_a
     if (this.mnemonicFromB !== vnode.attrs.mnemonic_from_b) this.mnemonicFromB = vnode.attrs.mnemonic_from_b
 
+    if (this.activSign !== (vnode.attrs.activ_point_uuid === this.propsAccessPoint.uuid)) {
+      this.activSign = vnode.attrs.activ_point_uuid === this.propsAccessPoint.uuid
+    }
+    if (this.lastEventType !== vnode.attrs.last_event_type) {
+      this.lastEventType = vnode.attrs.last_event_type
+      this.lastEventBlink = '.event-blink'
+      if (this.blinkTimeout) clearTimeout(this.blinkTimeout)
+      this.blinkTimeout = setTimeout(() => { this.lastEventBlink = '' }, 5000)
+    }
+
     if (m_redraw) m.redraw()
   }
 
-  onremove() {}
+  onremove() {
+    clearTimeout(this.blinkTimeout)
+  }
 
   AccessPointName() {
     let point_state_icon = null
     let point_state_stale = ''
+    let eventClassCss = ''
     switch (this.propsAccessPoint.state) {
       case 'BLOCKED':
         point_state_icon = m('i.fas.fa-lock.ml-2')
@@ -71,22 +91,38 @@ export default class PointLog {
       default:
         break
     }
+
+    if (this.activSign && this.lastEventType) {
+      switch (this.lastEventType) {
+        case 'FORBIDDEN':
+          eventClassCss = '.event-forbidden'
+          break
+        case 'EXECUTED':
+          eventClassCss = '.event-executed'
+          break
+        case 'REQUEST':
+          eventClassCss = '.event-request'
+          break
+        default:
+          break
+      }
+    }
     return m('div', {
       style: 'position: sticky; top: 5px; z-index: 100'
     }, m('.d-flex.justify-content-between.title-post-security.title-point.shadow', {
       style: 'position: relative; z-index: 100;',
       class: point_state_stale
     }, [
-      m('button.btn.btn-opacity-secondary', {
+      m('button.btn.btn-opacity', {
         onclick: () => {
           this.onMotionOrderCb(this.propsAccessPoint.order - 3)
         }
       }, m('i.fas.fa-caret-left')),
-      m('h5.mb-0.py-2', [
+      m(`h5.mb-0.py-2${eventClassCss}${this.lastEventBlink}`, [
         this.propsAccessPoint.name,
-        point_state_icon
+        point_state_icon,
       ]),
-      m('button.btn.btn-opacity-secondary', {
+      m('button.btn.btn-opacity', {
         onclick: () => {
           this.onMotionOrderCb(this.propsAccessPoint.order + 3)
         }

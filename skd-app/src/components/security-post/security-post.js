@@ -328,6 +328,7 @@ export default class SecurityPost extends BasicComponent {
   }
 
   unshiftEmployeeEvents(event) {
+    console.log(event)
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       let pre_access_point_uuid
 
@@ -553,22 +554,23 @@ export default class SecurityPost extends BasicComponent {
               || null)
             : m('.col', m.trust('&nbsp;'))),
         ])),
-        m('.row.justify-content-center',
-          m('.col-auto',
-            m('button.btn.btn-outline-primary', {
-              onclick: () => {
-                m.request({
-                  method: 'POST',
-                  url: '/api/v1/access_confirmation',
-                  data: {
-                    request_uuid: employee_event.event.access_point_uuid,
-                    resolution: 'ALLOWED'
-                  },
-                  headers: { Authorization: `Bearer ${AuthService.token}` },
-                  extract: Util.extractor
-                })
-              }
-            }, 'Пропустить')))
+        employee_event.event && employee_event.event.event_type === 'REQUEST'
+          ? m('.row.justify-content-center',
+            m('.col-auto',
+              m('button.btn.btn-outline-primary', {
+                onclick: () => {
+                  m.request({
+                    method: 'POST',
+                    url: '/api/v1/access_confirmation',
+                    data: {
+                      request_uuid: employee_event.event.uuid,
+                      resolution: 'ALLOWED'
+                    },
+                    headers: { Authorization: `Bearer ${AuthService.token}` },
+                    extract: Util.extractor
+                  })
+                }
+              }, 'Пропустить'))) : null
       ]),
       m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
     ])
@@ -616,6 +618,8 @@ export default class SecurityPost extends BasicComponent {
 
         // NEW Start col small card
         this.accessPointFilter_.map((point, i) => m(PointLog, {
+          activ_point_uuid: this.eventBigCard_ ? this.eventBigCard_.event.access_point_uuid : null,
+          last_event_type: this.eventBigCard_ ? this.eventBigCard_.event.event_type : null,
           width_col: this.accessPointFilter_.length > 2 ? '.col-md-2' : '.col-md-3',
           index_col: i,
           count_col: this.accessPointFilter_.length,
