@@ -149,10 +149,13 @@ class AccessControlPlan extends BasicComponent {
     const sCurrentPoints = this.sCurrentPoints_
     const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
     const sPointsNoBuilding = this.sPointsNoBuilding_
+    const isEditable = this.isEditable_
+    const mMarkers = this.planModel_.mMarkers
 
     if (currentFloor) {
       currentFloor.accessPoints.forEach(pointUuid => {
         if (!sPointsInUse.has(pointUuid)) {
+          if (!isEditable && !mMarkers.has(pointUuid)) { return }
           sCurrentPoints.add(pointUuid)
         }
       })
@@ -162,6 +165,7 @@ class AccessControlPlan extends BasicComponent {
     if (currentNoFloor) {
       currentNoFloor.accessPoints.forEach(pointUuid => {
         if (!sPointsInUse.has(pointUuid) && !sCurrentPoints.has(pointUuid)) {
+          if (!isEditable && !mMarkers.has(pointUuid)) { return }
           sCurrentPointsNoFloor.add(pointUuid)
         }
       })
@@ -175,6 +179,7 @@ class AccessControlPlan extends BasicComponent {
             !sPointsInUse.has(pointUuid) && !sCurrentPoints.has(pointUuid)
             && !sCurrentPointsNoFloor.has(pointUuid)
           ) {
+            if (!isEditable && !mMarkers.has(pointUuid)) { return }
             sPointsNoBuilding.add(pointUuid)
           }
         })
@@ -619,12 +624,12 @@ class AccessControlPlan extends BasicComponent {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
     const optionsArr = Object.keys(changeStateOptions)
-    const showDivider = isEditable && !!mMarkers.size
 
     switch (type) {
       case 'plan':
-        options = [
-          ...optionsArr.map(stateName => {
+        options = isEditable
+          ? [m(optStyle, { onclick: () => { this.dialog_.displayType = 'planDeleteWarning' } }, 'Удалить план')]
+          : optionsArr.map(stateName => {
             if ([...mMarkers].every(([, marker]) => marker.point.state === stateName)) return null
             return m(
               optStyle,
@@ -634,15 +639,16 @@ class AccessControlPlan extends BasicComponent {
                 m('.ml-3', `${changeStateOptions[stateName]} везде`)
               ])
             )
-          }),
-          showDivider && optionsArr.length && m('.dropdown-divider'),
-          isEditable && m(optStyle, { onclick: () => { this.dialog_.displayType = 'planDeleteWarning' } }, 'Удалить план')
-        ]
+          })
         break
 
       case 'marker':
-        options = [
-          ...Object.keys(changeStateOptions).map(stateName => {
+        options = isEditable
+          ? [
+            m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
+            m(optStyle, { onclick: this.onMarkerMove.bind(this, point.uuid) }, 'Переместить маркер')
+          ]
+          : Object.keys(changeStateOptions).map(stateName => {
             if (point.state === stateName) return null
             return m(
               optStyle,
@@ -652,11 +658,7 @@ class AccessControlPlan extends BasicComponent {
                 m('.ml-3', changeStateOptions[stateName])
               ])
             )
-          }),
-          showDivider && m('.dropdown-divider'),
-          isEditable && m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
-          isEditable && m(optStyle, { onclick: this.onMarkerMove.bind(this, point.uuid) }, 'Переместить маркер')
-        ]
+          })
         break
 
       default:
