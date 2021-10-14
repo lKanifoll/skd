@@ -71,11 +71,14 @@ class AddressMap extends BasicComponent {
         Object.keys(storage.buildings).forEach(buildingName => {
           if (!mBuildings.has(buildingName)) { delete storage.buildings[buildingName] }
         })
-        this.updateSessionStorage()
-        /** open accordions if necessary */
         mBuildings.forEach((building, buildingName) => {
+          if (!storage.buildings[buildingName]) {
+            storage.buildings[buildingName].isOpen = false
+          }
+          /** open accordions if necessary */
           building.isOpen = storage.buildings[buildingName].isOpen
         })
+        this.updateSessionStorage()
 
         this.isLoading_ = false
         m.redraw()
@@ -171,9 +174,9 @@ class AddressMap extends BasicComponent {
 
   onBuildingClick(e, building, buildingName) {
     const storage = this.sessionStorage_
-    ExpandArrow.handleExpand(e)
-    building.isOpen = !building.isOpen
-    storage.buildings[buildingName].isOpen = building.isOpen
+    const isOpen = !building.isOpen
+    building.isOpen = isOpen
+    storage.buildings[buildingName].isOpen = isOpen
     this.updateSessionStorage()
   }
 
@@ -312,7 +315,7 @@ class AddressMap extends BasicComponent {
     }, [
       // header
       m(
-        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${building.isOpen}][aria-controls=collapseLogAccordion${id}]`,
+        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2`,
         {
           onclick: e => this.onBuildingClick(e, building, buildingName),
           style: { cursor: 'pointer' },
@@ -328,7 +331,7 @@ class AddressMap extends BasicComponent {
 
       // body
       m(
-        `#collapseLogAccordion${id}.collapse.card-body.pt-0${building.isOpen ? '.show' : ''}[aria-labelledby=headingOne][data-parent=#logAccordion${id}]`,
+        `#collapseLogAccordion${id}.collapse.card-body.pt-0${building.isOpen ? '.show' : ''}`,
         [...building.mFloors].map(floorArr => this.createFloor(floorArr))
       ),
     ])
