@@ -45,6 +45,8 @@ class AccessControlPlan extends BasicComponent {
     /**  key: AccessPoint.uuid, value: Marker */
     this.mMarkers_ = {}
     this.scaleCoeff_ = 1
+    this.zoomCoeff_ = 1
+    this.zoomCoords_ = { x: 0, y: 0 }
     this.contextMenu_ = {
       displayType: '',
       data: {},
@@ -61,6 +63,7 @@ class AccessControlPlan extends BasicComponent {
     this.movingPointUuid_ = ''
 
     this.handleResize_ = () => { this.onResize() }
+    // this.handleZoomCanvas_ = (e) => { this.onZoomCanvas(e) }
     this.handleMarkerAddNew_ = () => {}
     this.handleMarkerMove_ = () => {}
   }
@@ -75,6 +78,7 @@ class AccessControlPlan extends BasicComponent {
     const mPoints = this.mPoints_
     const planUuid = this.planUuid_
     const sPointsInUse = this.sPointsInUse_
+    const zoomCoords = this.zoomCoords_
 
     window.addEventListener('resize', this.handleResize_)
 
@@ -95,6 +99,8 @@ class AccessControlPlan extends BasicComponent {
         this.mMarkers_ = this.planModel_.mMarkers
         this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
         this.floorName_ = planModel.floor || AccessControlPlanUtils.getNoFloorName()
+        zoomCoords.x = planModel.naturalWidth / 2
+        zoomCoords.y = planModel.naturalHeight / 2
         return AccessPointsFactory.loadAll()
       })
       .then(points => {
@@ -237,8 +243,60 @@ class AccessControlPlan extends BasicComponent {
     this.closeContextMenu()
   }
 
+  getZoomCoord(initCoord, zoomFocusCoord) {
+    const zoomCoeff = this.zoomCoeff_
+    // return naturalParam / 2 - zoomCoeff * (zoomFocusCoord - initCoord)
+    return (zoomFocusCoord * (zoomCoeff - 1) + initCoord) / zoomCoeff
+  }
+
+  getNaturalCoord(zoomedCoord, zoomFocusCoord) {
+    const zoomCoeff = this.zoomCoeff_
+    // return zoomFocusCoord - ((naturalParam / 2) - zoomedCoord) / zoomCoeff
+    return zoomFocusCoord - zoomCoeff * (zoomFocusCoord - zoomedCoord)
+  }
+
+  onZoomCanvas(e) {
+    // const planModel = this.planModel_
+    const scaleCoeff = this.scaleCoeff_
+    const zoomCoords = this.zoomCoords_
+    const canvas = document.getElementById('access-control-plan-canvas')
+    // const ctx = canvas.getContext('2d')
+    const rect = canvas.getBoundingClientRect()
+    e.preventDefault()
+    // console.log(e)
+    if (e.deltaY > 0) { this.zoomCoeff_ /= 1.2 }
+    if (e.deltaY < 0) { this.zoomCoeff_ *= 1.2 }
+    // canvas.style.transform = `scale(${this.zoomCoeff_})`
+    // this.setScale()
+    // ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+    // console.log(e.x, e.y)
+    // console.log(e.clientX, e.clientY)
+
+    const mouseXPos = ((e.x - rect.left)) / scaleCoeff
+    const mouseYPos = ((e.y - rect.top)) / scaleCoeff
+
+    zoomCoords.x = this.getNaturalCoord(mouseXPos, zoomCoords.x)
+    // zoomCoords.x = this.getNaturalCoord(mouseXPos, zoomCoords.x, planModel.naturalWidth)
+    zoomCoords.y = this.getNaturalCoord(mouseYPos, zoomCoords.y)
+
+    console.log(zoomCoords)
+
+    // zoomCoords.x = (canvas.width / 2)
+    // zoomCoords.x = (canvas.width / 2) / scaleCoeff
+    // zoomCoords.x = (this.planModel_.naturalWidth / 2)
+    // zoomCoords.y = (canvas.length / 2)
+    // zoomCoords.y = (canvas.length / 2) / scaleCoeff
+    // zoomCoords.y = (this.planModel_.naturalHeight / 2)
+    // zoomCoords.y = (canvas.length / 2) / scaleCoeff
+
+    this.setCanvasPlan()
+    m.redraw()
+  }
+
   onResize() {
     if (this.imageModel_) {
+      // this.setScale()
       this.setCanvasPlan()
     }
   }
@@ -251,9 +309,11 @@ class AccessControlPlan extends BasicComponent {
       reader.onload = () => {
         imageModel.image_data = reader.result
         this.isLoading_ = false
+        // this.setScale()
         this.setCanvasPlan()
         imageModel.create()
           .catch(err => { this.onError(err) })
+        // TODO протестируй сохранение изначальных размеров
       }
 
       reader.onerror = (err) => {
@@ -329,7 +389,9 @@ class AccessControlPlan extends BasicComponent {
     point.state = newState
     point.save()
       .catch(err => { this.onError(err) })
-    this.drawMarker(document.getElementById('access-control-plan-canvas'), mMarkers.get(point.uuid))
+    const canvas = document.getElementById('access-control-plan-canvas')
+    this.drawCanvasPlan(canvas)
+    this.drawMarker(canvas, mMarkers.get(point.uuid))
     this.closeContextMenu()
   }
 
@@ -343,6 +405,7 @@ class AccessControlPlan extends BasicComponent {
       marker.point.state = newState
       await marker.point.save()
         .catch(err => { this.onError(err) })
+      this.drawCanvasPlan(canvas)
       this.drawMarker(canvas, marker)
     }
   }
@@ -351,16 +414,31 @@ class AccessControlPlan extends BasicComponent {
     const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
     const scaleCoeff = this.scaleCoeff_
+    // const zoomCoeff = this.zoomCoeff_
+    const zoomCoords = this.zoomCoords_
+    // const planModel = this.planModel_
 
-    const mouseXPos = (clickEvent.x - rect.left)
-    const mouseYPos = (clickEvent.y - rect.top)
-    marker.x = mouseXPos / scaleCoeff
-    marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
+    const mouseXPos = ((clickEvent.x - rect.left)) / scaleCoeff
+    const mouseYPos = ((clickEvent.y - rect.top)) / scaleCoeff
+    marker.x = this.getNaturalCoord(mouseXPos, zoomCoords.x)
+    // marker.x = this.getNaturalCoord(mouseXPos, zoomCoords.x, planModel.naturalWidth)
+    // marker.x = this.getZoomCoord(mouseXPos, zoomCoords.x, planModel.naturalWidth)
+    // marker.x = (mouseXPos * zoomCoeff) / (scaleCoeff)
+    // marker.x = mouseXPos / scaleCoeff
+    marker.y = this.getNaturalCoord(mouseYPos, zoomCoords.y)
+    // marker.y = this.getNaturalCoord(mouseYPos, zoomCoords.y, planModel.naturalHeight)
+    // marker.y = this.getZoomCoord(mouseYPos, zoomCoords.y, planModel.naturalHeight)
+    // marker.y = (mouseYPos * zoomCoeff) / (scaleCoeff)
+    // marker.y = (mouseYPos - (marker.diameter / 2)) / (scaleCoeff * zoomCoeff)
+    // marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
 
+    this.setCanvasPlan()
+    this.drawCanvasPlan(canvas)
     this.drawMarker(canvas, marker)
   }
 
   drawMarker(canvas, marker) {
+    // const zoomCoeff = this.zoomCoeff_
     const ctx = canvas.getContext('2d')
     const scaleCoeff = this.scaleCoeff_
     const r = marker.diameter / 2
@@ -379,6 +457,7 @@ class AccessControlPlan extends BasicComponent {
 
     img.onload = () => {
       ctx.drawImage(img, marker.x * scaleCoeff - r, marker.y * scaleCoeff - r)
+      // ctx.drawImage(img, marker.x * scaleCoeff * zoomCoeff - r, marker.y * scaleCoeff * zoomCoeff - r)
     }
 
     img.src = `${b64Start}${svg64}`
@@ -394,7 +473,7 @@ class AccessControlPlan extends BasicComponent {
       img.onload = () => {
         planModel.naturalWidth = img.naturalWidth
         planModel.naturalHeight = img.naturalHeight
-        this.drawCanvasBackground(canvas, img)
+        this.drawCanvasPlan(canvas, img)
         Array.from(this.mMarkers_).forEach(([, marker]) => { this.drawMarker(canvas, marker) })
         m.redraw()
       }
@@ -407,23 +486,80 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  drawCanvasBackground(canvas, img) {
+  drawCanvasPlan(canvas, img) {
+    if (!img) {
+      img = new Image()
+      img.src = this.imageModel_.image_data
+    }
+
     const rect = canvas.parentNode.getBoundingClientRect()
     const planModel = this.planModel_
     const ctx = canvas.getContext('2d')
+    const zoomCoords = this.zoomCoords_
+    const zoomCoeff = this.zoomCoeff_
     const scaleCoeff = rect.width / planModel.naturalWidth
     this.scaleCoeff_ = scaleCoeff
+    // const scaleCoeff = this.scaleCoeff_
 
+    // canvas.width = planModel.naturalWidth * scaleCoeff * zoomCoeff
     canvas.width = planModel.naturalWidth * scaleCoeff
+    // canvas.height = planModel.naturalHeight * scaleCoeff * zoomCoeff
     canvas.height = planModel.naturalHeight * scaleCoeff
 
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+    ctx.scale(zoomCoeff, zoomCoeff)
+    // ctx.translate(
+    //   -(zoomCoords.x - planModel.naturalWidth / (2 * zoomCoeff)) * scaleCoeff,
+    //   -(zoomCoords.y - planModel.naturalHeight / (2 * zoomCoeff)) * scaleCoeff
+    // )
+
+    const naturalCenterX = planModel.naturalWidth / 2
+    const naturalCenterY = planModel.naturalHeight / 2
+    const zoomedCenterX = this.getZoomCoord(naturalCenterX, zoomCoords.x)
+    const zoomedCenterY = this.getZoomCoord(naturalCenterY, zoomCoords.y)
+    ctx.translate(
+      -(zoomedCenterX - naturalCenterX) * scaleCoeff,
+      -(zoomedCenterY - naturalCenterY) * scaleCoeff
+    )
     // ctx.drawImage(img, 0, 0, Math.min(rect.width, planModel.naturalWidth), planModel.naturalHeight * (scaleCoeff <= 1 ? scaleCoeff : 1))
     ctx.drawImage(img, 0, 0, rect.width, planModel.naturalHeight * scaleCoeff)
+
+    // console.log('zoomCoeff', zoomCoeff)
+    // console.log('img', img.width, img.height)
+    // console.log('zoomCoords.x', zoomCoords.x, 'zoomCoords.y', zoomCoords.y, 'zoomCoeff', zoomCoeff)
+    // console.log('naturalWidth', planModel.naturalWidth, 'naturalHeight', planModel.naturalHeight)
+
+    // ctx.drawImage(
+    //   img,
+    //   this.getZoomCoord(zoomCoords.x - (planModel.naturalWidth / (2 * zoomCoeff)), zoomCoords.x),
+    //   this.getZoomCoord(zoomCoords.y - (planModel.naturalHeight / (2 * zoomCoeff)), zoomCoords.y),
+    //   // (planModel.naturalWidth * zoomCoeff),
+    //   (planModel.naturalWidth / zoomCoeff),
+    //   // (planModel.naturalHeight * zoomCoeff),
+    //   (planModel.naturalHeight / zoomCoeff),
+    //   0,
+    //   0,
+    //   // rect.width * zoomCoeff,
+    //   rect.width,
+    //   // planModel.naturalHeight * scaleCoeff * zoomCoeff
+    //   planModel.naturalHeight * scaleCoeff
+    // )
   }
 
   createPlan() {
     return m('canvas.w-100#access-control-plan-canvas', {
-      oncreate: this.setCanvasPlan.bind(this),
+      oncreate: () => {
+        const zoomCoords = this.zoomCoords_
+        const planModel = this.planModel_
+        // const canvas = document.getElementById('access-control-plan-canvas')
+        zoomCoords.x = planModel.naturalWidth / 2
+        // zoomCoords.x = canvas.width / 2
+        zoomCoords.y = planModel.naturalHeight / 2
+        // zoomCoords.y = canvas.height / 2
+        this.setCanvasPlan()
+      },
+      onwheel: this.onZoomCanvas.bind(this),
       oncontextmenu: this.onContextMenu.bind(this, 'plan')
     })
   }
@@ -431,19 +567,29 @@ class AccessControlPlan extends BasicComponent {
   createMarkerCards() {
     const mMarkers = this.mMarkers_
     const scaleCoeff = this.scaleCoeff_
+    const planModel = this.planModel_
+    const zoomCoords = this.zoomCoords_
+    const xCenter = zoomCoords.x
+    const yCenter = zoomCoords.y
 
     return Array.from(mMarkers).map(([, marker]) => {
       const point = marker.point
       if (!point) { return null }
       const isSelected = !this.movingPointUuid_ || (point.uuid === this.movingPointUuid_)
+      const x = marker.x
+      const y = marker.y
+
+      // console.log('x', x, 'y', y)
+      // console.log('xCenter', xCenter, 'yCenter', yCenter)
 
       return m(
         `.card.border-${AccessPointState.getColorName(point.state)}.position-absolute.px-2.py-1${isSelected ? '' : '.opacity-50'}`,
         {
           oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
+          onwheel: this.onZoomCanvas.bind(this),
           style: {
-            left: `${marker.x * scaleCoeff}px`,
-            top: `${marker.y * scaleCoeff - 42}px`
+            left: `${this.getZoomCoord(x, xCenter, planModel.naturalWidth) * scaleCoeff}px`,
+            top: `${this.getZoomCoord(y, yCenter, planModel.naturalHeight) * scaleCoeff - 42}px`
           }
         },
         [
@@ -514,7 +660,7 @@ class AccessControlPlan extends BasicComponent {
     const noBName = AccessControlPlanUtils.getNoBuildingName()
     const noFName = AccessControlPlanUtils.getNoFloorName()
 
-    return m('.card', { style: { right: 0, width: '350px', height: '72vh' } }, [
+    return m('.card', { style: { right: 0, minWidth: '350px', height: '72vh' } }, [
       m('.card-body.overflow-auto-y', [
         !!sCurrentPoints.size
           && this.createListAccordion(`${bName}, ${fName}`, this.createPointsList(sCurrentPoints), 'current-points'),
@@ -714,7 +860,7 @@ class AccessControlPlan extends BasicComponent {
             : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
               !img && isEditable && this.createUploader(),
               !img && !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
-              img && m('.position-relative.w-100.h-100', [
+              img && m('.position-relative.overflow-hidden.w-100.h-100', [
                 this.createPlan(),
                 this.createMarkerCards()
               ]),
