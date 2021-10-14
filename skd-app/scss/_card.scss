@@ -163,8 +163,8 @@
   }
 
   .trend-access {
-    min-height: 97px;
-    padding-top: 10px; padding-bottom: 10px;
+    min-height: 45px;
+    padding-top: 20px; padding-bottom: 20px;
     font-size: 18px;
 
     & .fas {
@@ -173,8 +173,8 @@
       margin-right: .5rem;
     }
 
-    & > .row {
-      min-height: 97px;
+    & > .row + .row {
+      margin-top: 15px;
     }
   }
 

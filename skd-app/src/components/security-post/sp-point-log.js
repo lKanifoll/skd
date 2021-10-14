@@ -26,7 +26,7 @@ export default class PointLog {
     this.widthCol = vnode.attrs.width_col || 'col-md-3'
     this.indexCol = vnode.attrs.index_col || null
     this.propsAccessPoint = vnode.attrs.props_access_point || null
-    this.activSign = vnode.attrs.activ_point_uuid === this.propsAccessPoint.uuid
+    // this.activSign = vnode.attrs.activ_point_uuid === vnode.attrs.props_access_point.propsAccessPoint.uuid || false
     this.lastEventType = vnode.attrs.last_event_type || null
 
     this.employees_events_ = vnode.attrs.employee_events || []
@@ -196,7 +196,7 @@ export default class PointLog {
             m('.row', this.shortTitleTrend(employee_event.event.access_point_uuid, employee_event.event.from)))
         ]),
       ]),
-      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, m('.row.row-status.no-gutters', m(`${this.countCol > 2 ? '.col' : '.col-6'}`, employee_event.event.type))),
+      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, m('.row.row-status.no-gutters', m(`${this.countCol > 2 ? '.col' : '.col-xl-6'}`, employee_event.event.type))),
     ])
   }
 
