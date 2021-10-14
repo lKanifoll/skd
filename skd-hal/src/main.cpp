@@ -6,15 +6,18 @@
  * @since
  */
 //-------------------------------------------------------------------------------------------------
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include "hw_enumerator.hpp"
 #include "osdp_application.hpp"
 #include "osdp_command.hpp"
+#include "osdp_encryption.hpp"
 #include "osdp_io_statistics.hpp"
 #include "osdp_link.hpp"
+#include "osdp_management.hpp"
 #include "osdp_mkd_redundancy.hpp"
 #include "osdp_poll.hpp"
+#include "osdp_secure_session.hpp"
 #include "osdp_service.hpp"
 #include "osdp_template.hpp"
 #include "osdp_transport.hpp"
@@ -91,12 +94,17 @@ int main(int argc, char** argv)
   Osdp::BindInput(SerialPortInst, OsdpLinkLayerReader);
   Osdp::BindOutput(OsdpLinkLayerWriter, SerialPortInst);
 
+  Osdp::Encryption::Common OsdpEncryptionLayer;
   Osdp::Transport::Common OsdpTransportLayer;
+
   Osdp::BindInput(OsdpLinkLayerReader, OsdpTransportLayer);
-  Osdp::BindOutput(OsdpTransportLayer, OsdpLinkLayerWriter);
+  Osdp::BindOutput(OsdpEncryptionLayer, OsdpLinkLayerWriter);
+
+  Osdp::BindInput(OsdpTransportLayer, OsdpEncryptionLayer);
+  Osdp::BindOutput(OsdpTransportLayer, OsdpEncryptionLayer);
 
   Osdp::IoStatistics::Common OsdpIoStatisticsLayer;
-  Osdp::BindInput(OsdpTransportLayer, OsdpIoStatisticsLayer);
+  Osdp::BindInput(OsdpEncryptionLayer, OsdpIoStatisticsLayer);
   Osdp::BindOutput(OsdpIoStatisticsLayer, OsdpTransportLayer);
 
   Osdp::Command::Common OsdpCommandLayer;
@@ -115,12 +123,20 @@ int main(int argc, char** argv)
   Osdp::BindInput(OsdpServiceLayer, OsdpMkdRedundancyLayer);
   Osdp::BindOutput(OsdpMkdRedundancyLayer, OsdpServiceLayer);
 
-  Osdp::Poll::Common OsdpPollLayer;
-  Osdp::BindInput(OsdpMkdRedundancyLayer, OsdpPollLayer);
-  Osdp::BindOutput(OsdpPollLayer, OsdpMkdRedundancyLayer);
+  Osdp::SecureSession::Common OsdpSecureSessioLayer;
+  Osdp::BindInput(OsdpMkdRedundancyLayer, OsdpSecureSessioLayer);
+  Osdp::BindOutput(OsdpSecureSessioLayer, OsdpMkdRedundancyLayer);
 
-  auto& OsdpTopLayerReader = OsdpPollLayer;
-  auto& OsdpTopLayerWriter = OsdpPollLayer;
+  Osdp::Poll::Common OsdpPollLayer;
+  Osdp::BindInput(OsdpSecureSessioLayer, OsdpPollLayer);
+  Osdp::BindOutput(OsdpPollLayer, OsdpSecureSessioLayer);
+
+  Osdp::Management::Common OsdpManagementLayer;
+  Osdp::BindInput(OsdpPollLayer, OsdpManagementLayer);
+  Osdp::BindOutput(OsdpManagementLayer, OsdpPollLayer);
+
+  auto& OsdpTopLayerReader = OsdpManagementLayer;
+  auto& OsdpTopLayerWriter = OsdpManagementLayer;
 
   /* This function parses incoming OSDP packets and
    * sends a POLL packet to the next OSDP device
@@ -165,7 +181,7 @@ int main(int argc, char** argv)
     auto delay = std::chrono::milliseconds(RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs + 100);
     std::this_thread::sleep_for(delay);
 
-    if (++WatchDog > 10)
+    if (++WatchDog > 100)
     {
       Message(ml::error, "Main cycle is not active too long\n");
       exit(1);

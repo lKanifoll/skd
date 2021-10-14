@@ -8,8 +8,8 @@
 //-------------------------------------------------------------------------------------------------
 #include "vendors.h"
 
-#include "runtime/locale.hpp"
-#include "runtime/task_config.h"
+#include "common/locale.hpp"
+#include "common/task_config.h"
 
 #include <fstream>
 #include <iomanip>
@@ -58,6 +58,8 @@ int OsdpIdParser::Init(const std::string& configFilename)
       if (-1 != vendorCode)
         VendorsMap[vendorCode] = vendors[i];
     }
+    const Json::Value& defaultDevice = jsonConfig["default_device"];
+    DefaultDevice = defaultDevice;
   }
   catch (std::exception& e)
   {
@@ -100,6 +102,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
           else
           {
             const Json::Value& array = devices[i]["model"];
+            checkModel = array.empty();
             for (int j = 0; !checkModel && j < array.size(); j++)
             {
               checkModel = (array[j].asInt() == modelNumber);
@@ -122,6 +125,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
           else
           {
             const Json::Value& array = devices[i]["version"];
+            checkVersion = array.empty();
             for (int j = 0; !checkVersion && j < array.size(); j++)
             {
               checkVersion = (array[j].asInt() == modelVersion);
@@ -144,6 +148,11 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
     {
       Message(ml::error, "Vendor description problem %s\n", e.what());
     }
+  }
+
+  if (desc["subdevices"].empty())
+  {
+    desc["subdevices"] = DefaultDevice["subdevices"];
   }
 
   if (desc["hw_uuid"].empty())
@@ -218,6 +227,34 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
   vendor["oui"] = vendorCode;
   desc["vendor"] = vendor;
 
+  { // Add link device
+    auto& configSubdevices = desc["subdevices"];
+
+    auto FindSubdevice = [&](const std::string address) -> Json::Value* {
+      for (int i = 0; i < configSubdevices.size(); i++)
+      {
+        if (configSubdevices[i].isMember("address"))
+        {
+          if (configSubdevices[i]["address"].asString() == address)
+          {
+            return &configSubdevices[i];
+          }
+        }
+      }
+      return nullptr;
+    };
+
+    if (!FindSubdevice("/link"))
+    {
+      std::string address = "/link";
+      Json::Value subdev;
+      subdev["address"] = address;
+      subdev["type"] = "link";
+      subdev["name"] = "Link";
+      configSubdevices.append(subdev);
+    }
+  }
+
   return desc;
 }
 
@@ -252,6 +289,10 @@ Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PD
     {
       Json::Value& existSubdev = *currSubdev;
       if (existSubdev["type"] != subdev["type"])
+      {
+        existSubdev = subdev;
+      }
+      if (std::string::npos != existSubdev["name"].asString().find("(default)"))
       {
         existSubdev = subdev;
       }
@@ -306,16 +347,6 @@ Json::Value OsdpIdParser::CompleteDeviceDescription(const unsigned char* osdp_PD
     }
     break;
     }
-  }
-
-  if (!FindSubdevice("/link")) // Add link device
-  {
-    std::string address = "/link";
-    Json::Value subdev;
-    subdev["address"] = address;
-    subdev["type"] = "link";
-    subdev["name"] = "Link";
-    configSubdevices.append(subdev);
   }
 
   return devDesc;

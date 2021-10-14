@@ -18,6 +18,7 @@ const replicator  = require(path.join(__dirname, '../util/replicator'))
 const configurator = require(path.join(__dirname, '../util/configurator'))
 const Notifier = require(path.join(__dirname, '../util/notifier'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const EventSender = require(path.join(__dirname, '../util/event-sender'))
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -32,6 +33,7 @@ const EXT_PARAMS_SECTIONS = [ 'Время ожидания', 'Считывате
 const EXT_PARAMS = [
   { sectionID: 0, name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
   { sectionID: 0, name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
+  { sectionID: 0, name: 'door_hold_timeout', type: 'integer', default_value: 5, description: 'Максимальное время удержания двери, сек.' },
   { sectionID: 0, name: 'apb_cancel_timeout', type: 'integer', default_value: 30, description: 'Время действия ограничений зонального контроля, мин.' },
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
   { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
@@ -60,6 +62,8 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
   { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
   { sectionID: 3, name: 'pin_code_additional_privilege', type: 'integer', default_value: 0, description: 'Величина добавочного уровня привилегий пин кода' },
+  { sectionID: 3, name: 'on_guard_automation_point', type: 'boolean', default_value: false, description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника' },
+  { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' }
 ]
 
 const STATE_DSC = {
@@ -74,7 +78,7 @@ const STATE_DSC = {
 const PARAMS_ARE_DEVICES = [
   'reader', 'button', 'remote_button', 'open_sensor', 'lock', 'side_a_reader', 'side_b_reader', 'side_a_open_sensor', 'side_b_open_sensor',
   'side_inner_open_sensor', 'side_inner_reader', 'side_a_lock', 'side_b_lock', 'side_b_card_box_reader', 'side_a_remote_button', 'side_b_remote_button',
-  'side_a_sensor', 'side_b_sensor', 'up_lock', 'down_lock', 'side_b_card_box_lock'
+  'side_a_sensor', 'side_b_sensor', 'up_lock', 'down_lock', 'side_b_card_box_lock', 'access_confirmed_relay', 'busy_indication_relay'
 ]
 
 {
@@ -106,20 +110,29 @@ client.on('connect', () => {
   })
 })
 
-client.on('message', (_topic, message) => {
+client.on('message', async (_topic, message) => {
   try {
     const event = JSON.parse(message)
     if (event.type === 'ACCESS POINT') {
-      AccessPointModel.findById(event.access_point)
-        .then(point => {
-          if (!point) { return }
-          const data = { ...point.json() }
-          data.state = event.state
-          point.update(data, event.source)
-        })
-        .catch(err => {
-          log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
-        })
+      const point = await AccessPointModel.findById(event.access_point)
+      if (!point) { return }
+      const data = { ...point.json() }
+      data.state = event.state
+      try {
+        await point.update(data, event.source)
+      } catch (err) {
+        log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
+      }
+
+      EventSender.sendEvent({
+        reason: EventSender.EVENT_TYPE_INTERNAL_MODIFY_TOKEN,
+        object_type: AccessPointModel.TYPE,
+        object_id: point.uuid,
+        object_name: `ТП "${point.name}"`,
+        author_id: event.author_id,
+        author_name: event.author_name,
+        author_type: event.author_type
+      })
     }
   } catch (err) {
     log.error(`Error handling access points automation command "${message}": ${err.message}`)
@@ -242,7 +255,7 @@ class AccessPointModel {
       if (value !== undefined) {
         switch (param.type) {
           case 'integer': this.data_[param.name] = Number.parseInt(value, 10); break
-          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1'} break
+          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1' } break
         }
       }
     })
@@ -254,6 +267,8 @@ class AccessPointModel {
   get name() { return this.data_.name }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {string} */
+  get state() { return this.data_.state }
 
   /**
    * array of attached devices UUIDs
@@ -300,7 +315,7 @@ class AccessPointModel {
         break
       case 'mantrap':
         devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.access_confirmed_relay, data.side_inner_open_sensor, data.side_a_lock, data.side_b_lock,
-                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
+                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor, data.busy_indication_relay,
                      data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
         break
       case 'barrier':
@@ -309,7 +324,7 @@ class AccessPointModel {
         break
     }
 
-    return devices.filter(dev => dev !== '')
+    return devices.filter(dev => !!dev)
   }
 
   /**

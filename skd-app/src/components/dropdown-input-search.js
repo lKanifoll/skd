@@ -276,7 +276,7 @@ export default class DropdownInputSearch {
               (this.funcMode_.multiselect && values && values.length > 0) ? m('.dropdown-divider') : null,
               (!this.funcMode_.multiselect)
                 ? this.filtered_.map((item, idx) => {
-                  const item_selected = (this.selectedValues_[0].value === item.val)
+                  const item_selected = (this.selectedValues_.length > 0 && this.selectedValues_[0].value === item.val)
                   if ((idx === 0 && this.titleGroup_.length > 0) || (idx > 0 && this.filtered_[idx].segr !== this.filtered_[idx - 1].segr)) { return [this.drawSegregate(item.segr), this.drawItemSingle(item, item_selected)] }
                   return this.drawItemSingle(item, item_selected)
                 })

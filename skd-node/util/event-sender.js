@@ -30,6 +30,8 @@ const EVENT_TYPE_MODIFY_TOKEN = 'MODIFY_TOKEN'
 const EVENT_TYPE_DELETE = 'DELETE'
 const EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED = 'EXECUTE_TOKEN_ACCEPTED'
 const EVENT_TYPE_EXECUTE_TOKEN_REJECTED = 'EXECUTE_TOKEN_REJECTED'
+const EVENT_TYPE_INTERNAL_MODIFY_DATA = 'INTERNAL_MODIFY_DATA'
+const EVENT_TYPE_INTERNAL_MODIFY_TOKEN = 'INTERNAL_MODIFY_TOKEN'
 
 /**
  * @class EventSender represents event sending utility for MQTT system bus
@@ -45,6 +47,7 @@ class EventSender {
    * @property {string} object_name   - event object short description
    * @property {string} author_id     - event author id
    * @property {string} author_name   - event author name
+   * @property {string} author_type   - event author type
    */
 
   /**
@@ -68,30 +71,44 @@ class EventSender {
    */
   static get EVENT_TYPE_DELETE() { return EVENT_TYPE_DELETE }
   /**
-  * @readonly
-  * @type {string}
-  */
+   * @readonly
+   * @type {string}
+   */
   static get EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED() { return EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED }
   /**
-  * @readonly
-  * @type {string}
-  */
+   * @readonly
+   * @type {string}
+   */
   static get EVENT_TYPE_EXECUTE_TOKEN_REJECTED() { return EVENT_TYPE_EXECUTE_TOKEN_REJECTED }
+  /**
+   * @readonly
+   * @type {string}
+   */
+  static get EVENT_TYPE_INTERNAL_MODIFY_DATA() { return EVENT_TYPE_INTERNAL_MODIFY_DATA }
+  /**
+   * @readonly
+   * @type {string}
+   */
+  static get EVENT_TYPE_INTERNAL_MODIFY_TOKEN() { return EVENT_TYPE_INTERNAL_MODIFY_TOKEN }
 
   /**
    * Write event to MQTT bus
    * @param  {EventSender.EventParameters} params - event parameters
    */
   static sendEvent(params) {
+    if (!params.author_type) { params.author_type = 'auth_users' }
+
     params.timestamp = Math.round(Date.now())
     params.tz_offset = process.env.TZ_OFFSET || 0
     switch(params.reason) {
       case EVENT_TYPE_CREATE:
       case EVENT_TYPE_DELETE:
       case EVENT_TYPE_MODIFY_DATA:
+      case EVENT_TYPE_INTERNAL_MODIFY_DATA:
         params.type = 'DATA'
         break
       case EVENT_TYPE_MODIFY_TOKEN:
+      case EVENT_TYPE_INTERNAL_MODIFY_TOKEN:
         params.type = 'ACCESS'
         break
       case EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED:

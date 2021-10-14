@@ -19,7 +19,7 @@ const sendAuditEvent = (reason, schedule, user) => {
 }
 
 function validateIntervals(req, res, next) {
-  if (Object.keys(req.body.access_intervals).sort((a, b) => Number.parseInt(a) < Number.parseInt(b) ? -1 : 1 ).every((id, idx) => id == idx)) {
+  if (Object.keys(req.body.access_intervals).sort((a, b) => Number.parseInt(a) - Number.parseInt(b)).every((id, idx) => id == idx)) {
     next()
   } else {
     res.status(400).json({ success: false, message: '"access_intervals" day types must be consecutive numbers' })

@@ -4,6 +4,7 @@ const validator = require('validator')
 const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
+  { name: 'door_hold_timeout', default: 5, type: 'integer' },
   { name: 'apb_cancel_timeout', type: 'integer', default: 30 },
   { name: 'reader_activation_sound', default: true, type: 'boolean' },
   { name: 'reader_activation_light', default: true, type: 'boolean' },
@@ -156,7 +157,7 @@ class AccessPointReader {
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                        'side_b_remote_button']; break
       case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay',
-                                    'side_inner_open_sensor', 'side_a_lock', 'side_b_lock',
+                                    'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'busy_indication_relay',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                     'side_b_remote_button']; break
@@ -174,7 +175,7 @@ class AccessPointReader {
     }
 
     // Set extended parameters
-    for (let param of EXT_PARAMS) {
+    for (const param of EXT_PARAMS) {
       if (!(param.name in point)) { point[param.name] = param.default; continue }
       switch (param.type) {
         case 'integer': point[param.name] = Number.parseInt(point[param.name], 10); break
@@ -280,6 +281,10 @@ module.exports = function(RED) {
         if (point) {
           if (typeof point.close_timeout !== 'number' || Number.isNaN(point.close_timeout)) { point.close_timeout = 5 }
           if (typeof point.remote_close_timeout !== 'number' || Number.isNaN(point.remote_close_timeout)) { point.remote_close_timeout = 5 }
+          if (typeof point.door_hold_timeout !== 'number' || Number.isNaN(point.door_hold_timeout)) { point.door_hold_timeout = 5 }
+          if (point.door_hold_timeout < Math.max(point.close_timeout, point.remote_close_timeout)) {
+            point.door_hold_timeout = Math.max(point.close_timeout, point.remote_close_timeout)
+          }
           point.privilege = Number.parseInt(point.privilege, 10)
 
           event.access_point = point

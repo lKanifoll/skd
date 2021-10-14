@@ -29,6 +29,7 @@ class AuditEventModel extends EventModel {
    * @property {string} object_type - event object api path (type)
    * @property {string} author_id   - event author id
    * @property {string} author_name - event author short description
+   * @property {string} author_type - event author type
    */
 
   /**

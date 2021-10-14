@@ -7,9 +7,9 @@ AM_CXXFLAGS = \
 
 skd_hal_r3_SOURCES = \
   main.cpp \
-  advanced/entry_point.hpp \
-  runtime/task_config.cpp runtime/task_config.h \
-  runtime/locale.hpp \
+  common/entry_point.hpp \
+  common/task_config.cpp common/task_config.h \
+  common/locale.hpp \
   usb_hid_device.hpp \
   r3ms_media.hpp \
   r3ms_link.hpp \

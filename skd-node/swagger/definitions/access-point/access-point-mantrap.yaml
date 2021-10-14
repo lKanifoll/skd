@@ -83,6 +83,8 @@ properties:
     $ref: './subdevice.yaml'
   side_b_remote_button:
     $ref: './subdevice.yaml'
+  busy_indication_relay:
+    $ref: './subdevice.yaml'
   side_a_identification_method:
     type: string
     enum: [card, card_and_pin, card_or_pin, bio]
@@ -102,6 +104,11 @@ properties:
     minimum: 0
     maximum: 30
     description: Access point locks close timeout after been opened programmatically in seconds
+  door_hold_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point door hold timeout in seconds
   unclosed_sound_indication_timeout:
     type: integer
     minimum: 0

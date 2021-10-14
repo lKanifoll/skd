@@ -12,9 +12,9 @@
 //-------------------------------------------------------------------------------------------------
 #include "mqtt_client.hpp"
 #include "osdp_common.h"
-#include "runtime/license.h"
-#include "runtime/locale.hpp"
-#include "runtime/task_config.h"
+#include "common/license.h"
+#include "common/locale.hpp"
+#include "common/task_config.h"
 #include "vendors.h"
 #include "wiegand.h"
 
@@ -122,14 +122,14 @@ public:
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.Paused && Actions.IncompleteCounter)
       {
-        if (!IsValidReply(packet))
+        const Packet& LastSentPacket = Actions.List.front();
+        if (!IsValidReply(packet, LastSentPacket))
         {
           Message(ml::info, "Last command execution failed\n");
-          const Packet& LastSendPacket = Actions.List.front();
-          if (Actions.IncompleteCounter > LastSendPacket.CtrlPrms().Out.RetryCounter)
+          if (Actions.IncompleteCounter > LastSentPacket.CtrlPrms().Out.RetryCounter)
           {
-            int address = LastSendPacket.Header().ADDR;
-            if (LastSendPacket.CtrlPrms().Out.RetryCounter)
+            int address = LastSentPacket.Header().ADDR;
+            if (LastSentPacket.CtrlPrms().Out.RetryCounter)
             {
               Message(ml::info, "Too many retries. Delete the command for device %d\n", address);
             }
@@ -307,26 +307,7 @@ public:
         packet.print();
 
       Json::Value devDesc = OsdpIdParser.MakeDeviceDescription(&DATA[0]);
-      Json::Value newEvent;
-      newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
-      newEvent["type"] = "FOUND";
-      newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
-      newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-      newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
-      newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
-      newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
-      newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
-      newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
-      newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
-      newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
-      newEvent["device"]["subdevices"] = devDesc["subdevices"];
-
-      const std::string NewMqttEvent = newEvent.toStyledString();
-      if (NewMqttEvent.size())
-      {
-        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-      }
+      SendIdEvent(packet.Header().ADDR, devDesc);
 
       Cache.OsdpId[packet.Header().ADDR] = packet;
     }
@@ -346,26 +327,7 @@ public:
       auto ID_DATA = osdpIdPacket.DATA();
 
       Json::Value devDesc = OsdpIdParser.CompleteDeviceDescription(&ID_DATA[0], &CAP_DATA[0], CAP_SIZE);
-      Json::Value newEvent;
-      newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
-      newEvent["type"] = "FOUND";
-      newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
-      newEvent["device"]["address"] = MakeDeviceAddressString(packet.Header().ADDR);
-      newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
-      newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
-      newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
-      newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
-      newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
-      newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
-      newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
-      newEvent["device"]["subdevices"] = devDesc["subdevices"];
-
-      const std::string NewMqttEvent = newEvent.toStyledString();
-      if (NewMqttEvent.size())
-      {
-        Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-        Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-      }
+      SendIdEvent(packet.Header().ADDR, devDesc);
     }
     break;
     case RepType::LSTATR:
@@ -373,7 +335,7 @@ public:
       if (Message(ml::info, "[%hhu] Local Status Report: ", packet.Header().ADDR))
         packet.print();
 
-      if (Osdp::InternalProxyAddress != packet.Header().ADDR)
+      if (InternalProxyAddress != packet.Header().ADDR)
       {
         const std::string subdev = "/tamper";
         if (0 == DATA[0])
@@ -429,7 +391,7 @@ public:
           continue;
 
         const std::string subdev = "/input/" + std::to_string(i);
-        const auto lineControlEnable =
+        const auto lineControlEnabled =
             InputLinesConfiguration.CheckLineControlMode(MakeDeviceAddressString(packet.Header().ADDR) + subdev);
 
         if (0 == DATA[i])
@@ -444,15 +406,15 @@ public:
         }
         else if (2 == DATA[i])
         {
-          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnable ? "ERROR" : "OK",
-                          lineControlEnable ? "Short Circuit"_locale : "");
-          SendInputEvent(subdev, true, lineControlEnable ? "SHORT CIRCUIT" : "");
+          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnabled ? "ERROR" : "OK",
+                          lineControlEnabled ? "Short Circuit"_locale : "");
+          SendInputEvent(subdev, true, lineControlEnabled ? "SHORT CIRCUIT" : "");
         }
         else if (3 == DATA[i])
         {
-          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnable ? "ERROR" : "OK",
-                          lineControlEnable ? "Line Break"_locale : "");
-          SendInputEvent(subdev, false, lineControlEnable ? "LINE BREAK" : "");
+          SendStatusEvent(packet.Header().ADDR, subdev, lineControlEnabled ? "ERROR" : "OK",
+                          lineControlEnabled ? "Line Break"_locale : "");
+          SendInputEvent(subdev, false, lineControlEnabled ? "LINE BREAK" : "");
         }
         else
         {
@@ -503,9 +465,9 @@ public:
       }
     }
     break;
+    case RepType::NAK:
     case RepType::MFGREP:
     case RepType::COM:
-    case RepType::NAK:
     {
     }
     break;
@@ -543,6 +505,30 @@ protected:
       Mqtt.publish(nullptr, EventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
     }
   };
+
+  void SendIdEvent(int addr, const Json::Value& devDesc)
+  {
+    Json::Value newEvent;
+    newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
+    newEvent["type"] = "FOUND";
+    newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
+    newEvent["device"]["address"] = MakeDeviceAddressString(addr);
+    newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
+    newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
+    newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
+    newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
+    newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
+    newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
+    newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
+    newEvent["device"]["subdevices"] = devDesc["subdevices"];
+
+    const std::string NewMqttEvent = newEvent.toStyledString();
+    if (NewMqttEvent.size())
+    {
+      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+      Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+    }
+  }
 
 private:
   __disallow_copy_and_move(Reader);
@@ -634,7 +620,7 @@ public:
       std::lock_guard<std::mutex> lk(Actions.Mutex);
       if (!Actions.List.empty())
       {
-        Packet& outPacket = Actions.List.front();
+        Packet outPacket = Actions.List.front();
         if (Message(ml::debug, Actions.IncompleteCounter ? "Resend last command: " : "Send new command: "))
         {
           outPacket.print();

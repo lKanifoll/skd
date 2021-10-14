@@ -9,7 +9,7 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
 #include <stdexcept>
 #include <string>

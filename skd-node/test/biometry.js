@@ -32,7 +32,7 @@ const updateObj = {
   uuid: testObj.uuid,
   serial: '1111',
   name: 'Second',
-  model: 'BioSmart 5M',
+  model: 'BioSmart WTC2',
   controller: genUuid(),
   ip: '198.100.255.245',
   identification_method: 'bio',

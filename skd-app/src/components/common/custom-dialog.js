@@ -30,6 +30,8 @@ class CustomDialog {
    * @property {boolean} [showCancelBtn=true]        - показывать ли кнопку отмены.
    * @property {boolean} [showCancelCross=true]      - показывать ли крестик в header.
    * @property {boolean} [showFooter=true]           - показывать ли footer.
+   * @property {string} confirmBtnStyleClass         - классы (через точку) кнопки подверждения.
+   * @property {string} cancelBtnStyleClass          - классы (через точку) кнопки отмены.
    */
   constructor() {
     this.id_ = genUuid()
@@ -37,7 +39,6 @@ class CustomDialog {
   }
 
   oninit(vnode) {
-    // TODO отрефакторить по объектам
     this.confirmRedirect_ = vnode.attrs.confirmRedirect
     this.cancelRedirect_ = vnode.attrs.cancelRedirect
     this.showFooter_ = typeof vnode.attrs.showFooter === 'boolean' ? vnode.attrs.showFooter : true
@@ -139,7 +140,7 @@ class CustomDialog {
               : null,
 
             showCancelBtn
-              ? m('button.btn.btn-outline-secondary.ml-2', {
+              ? m(`button.btn${vnode.attrs.cancelBtnStyleClass ? vnode.attrs.cancelBtnStyleClass : '.btn-outline-secondary'}.ml-2`, {
                 type: 'button',
                 onclick: () => this.handleCancel(vnode),
                 disabled: typeof vnode.attrs.cancelBtnDisabled === 'boolean' ? vnode.attrs.cancelBtnDisabled : false
@@ -147,7 +148,7 @@ class CustomDialog {
               : null,
 
             showConfirmBtn
-              ? m('button.btn.btn-outline-primary.ml-2', {
+              ? m(`button.btn${vnode.attrs.confirmBtnStyleClass ? vnode.attrs.confirmBtnStyleClass : '.btn-outline-primary'}.ml-2`, {
                 type: 'button',
                 onclick: () => this.handleConfirm(vnode),
                 disabled: typeof vnode.attrs.confirmBtnDisabled === 'boolean' ? vnode.attrs.confirmBtnDisabled : false

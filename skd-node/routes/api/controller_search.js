@@ -4,22 +4,51 @@ const Client = require('node-ssdp').Client
 const request = require('request')
 const config = require('config')
 const xml = require('fast-xml-parser')
+const os = require('os')
 
 const log = intel.getLogger('REST.API.CTLS_SEARCH')
-const client = new Client({ reuseAddr: true })
+const client = new Client({ reuseAddr: true, explicitSocketBind: true })
 
 let searching = false
 let searchResults = []
+let isGlobalScopeSearch = false
 let timer = null
+
+function isLinkLocalIp(ip) {
+  return ip.startsWith('169.254.')
+}
+
+function containsGlobalIp(iface, family) {
+  try {
+    for(const ipconf of os.networkInterfaces()[iface]) {
+      if (ipconf.family != family) { continue }
+      if (!isLinkLocalIp(ipconf.address)) { return true }
+    }
+  } catch (err) {
+    log.warning(`Error checking if interface "${iface}" contains a global ip address: ${err.message}`)
+  }
+  return false
+}
 
 client.on('response', (headers, _statusCode, _rinfo) => {
   if (!headers.LOCATION || !headers.USN) { return }
 
   if (headers.USN.indexOf('uuid:' + config.upnp_udn_prefix) !== 0) { return }
+  const address = _rinfo.address
+  const family = _rinfo.family
+
+  if (family !== 'IPv4') { 
+    log.debug(`Skip non IPv4 addresses ${address}`)
+    return
+  }
+  if (isGlobalScopeSearch && isLinkLocalIp(address)) { 
+    log.debug(`Skip link local address ${address} in the global scope searching mode`)
+    return
+  }
+
   request.get(headers.LOCATION, (err, request, body) => {
     if (err || request.statusCode !== 200) { return }
     // Parse UPnP device description
-    const address = (new URL(headers.LOCATION)).hostname
     log.debug(`Got UPnP device description from ${address}`)
     try {
       // Skip duplicates
@@ -62,8 +91,9 @@ router.post('/', (req, res) => {
     log.info('Starting controllers search')
 
     searchResults = []
+    isGlobalScopeSearch = containsGlobalIp(config.network_iface_name, 'IPv4')
     searching = true
-    client.search('upnp:rootdevice')
+    client.search('urn:schemas-upnp-org:device:Basic:1')
     timer = setTimeout(() => {
       log.info('Stopping controllers search')
       client.stop()

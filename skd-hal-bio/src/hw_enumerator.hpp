@@ -10,10 +10,10 @@
 #pragma once
 
 //-------------------------------------------------------------------------------------------------
+#include "bio_common.h"
 #include "mqtt_client.hpp"
 #include "redis_client.hpp"
-#include "runtime/task_config.h"
-#include "bio_common.h"
+#include "common/task_config.h"
 
 #include <jsoncpp/json/json.h>
 
@@ -29,7 +29,6 @@
 class DeviceEnumerator
 {
   using DevAddrType = int;
-  using ZoneAddrType = int;
 
 public:
   struct Device
@@ -37,75 +36,7 @@ public:
     int Addr = -1;
     uint64_t Timepoint = 0;
     bool Init = false;
-    std::set<std::pair<ZoneAddrType, ZoneAddrType>> LocalSecZones;
   };
-
-  struct SecZone
-  {
-    int Addr = -1;
-    struct SecZoneStatus
-    {
-      ZoneAddrType LocalAddress = 0;
-      uint32_t ZoneStatus = 0;
-    };
-    std::map<DevAddrType, SecZoneStatus> OnDevice;
-  };
-
-  template <typename T> class LockedReference
-  {
-  public:
-    ~LockedReference()
-    {
-      try
-      {
-        Lock.unlock();
-      }
-      catch (std::exception& e)
-      {
-        // pass
-      }
-    }
-    LockedReference(LockedReference&& dref)
-    {
-      std::swap(Base, dref.Base);
-      std::swap(Lock, dref.Lock);
-    }
-    LockedReference& operator=(LockedReference&& dref)
-    {
-      if (this != &dref)
-      {
-        std::swap(Base, dref.Base);
-        std::swap(Lock, dref.Lock);
-      }
-      return *this;
-    }
-    LockedReference(const LockedReference&) = delete;
-    LockedReference& operator=(const LockedReference&) = delete;
-
-    T* operator->()
-    {
-      return Base;
-    }
-
-  private:
-    friend class DeviceEnumerator;
-    LockedReference() = default;
-    void LockRef(std::mutex& m)
-    {
-      Lock = std::unique_lock<std::mutex>(m);
-    }
-    void SetRef(T& _base)
-    {
-      Base = &_base;
-    }
-
-  private:
-    T* Base = nullptr;
-    std::unique_lock<std::mutex> Lock;
-  };
-
-  using LockedDeviceRef = LockedReference<Device>;
-  using LockedSecZoneRef = LockedReference<SecZone>;
 
 public:
   DeviceEnumerator(bool initFromRedis = true, bool autoRefresh = true, bool excpAllow = false)
@@ -148,7 +79,6 @@ public:
     InitSettings.LastTryTime = Bio::GetTickCountMs();
 
     std::map<DevAddrType, Device> localDeviceMap;
-    std::map<ZoneAddrType, SecZone> localSecZoneMap;
     bool error = false;
 
     try
@@ -166,22 +96,6 @@ public:
       Json::Value jsonValue;
       Json::Reader jsonReader;
       jsonReader.parse(r3Config, jsonValue);
-
-      for (const auto& sec_zone : jsonValue["sec_zones"])
-      {
-        auto globalSecZoneAddr = sec_zone["address"].asInt();
-        for (const auto& device : sec_zone["devices"])
-        {
-          auto deviceAddress = device["address"].asInt();
-          auto localSecZoneAddr = device["zone"].asInt();
-
-          localDeviceMap[deviceAddress].Addr = deviceAddress;
-          localDeviceMap[deviceAddress].LocalSecZones.insert({localSecZoneAddr, globalSecZoneAddr});
-
-          localSecZoneMap[globalSecZoneAddr].Addr = globalSecZoneAddr;
-          localSecZoneMap[globalSecZoneAddr].OnDevice[deviceAddress].LocalAddress = localSecZoneAddr;
-        }
-      }
     }
     catch (std::exception& e)
     {
@@ -202,16 +116,6 @@ public:
       std::lock_guard<std::mutex> lk(Devices.Mutex);
       std::swap(localDeviceList, Devices.List);
       std::swap(localDeviceMap, Devices.Map);
-    }
-
-    std::list<SecZone> localSecZoneList;
-    for (auto& x : localSecZoneMap)
-      localSecZoneList.push_back(x.second);
-
-    {
-      std::lock_guard<std::mutex> lk(SecZones.Mutex);
-      std::swap(localSecZoneList, SecZones.List);
-      std::swap(localSecZoneMap, SecZones.Map);
     }
 
     return !error;
@@ -258,45 +162,6 @@ public:
     }
   }
 
-  template <typename __cb> void ForEachSecZone(__cb cb)
-  {
-    ReTryInit();
-    std::lock_guard<std::mutex> lk(SecZones.Mutex);
-    for (const auto& x : SecZones.List)
-    {
-      cb(x);
-    }
-  }
-
-  LockedDeviceRef GetLockedDeviceRef(DevAddrType addr)
-  {
-    ReTryInit();
-    LockedDeviceRef out;
-    out.LockRef(Devices.Mutex);
-    auto res = Devices.Map.find(addr);
-    if (Devices.Map.end() == res)
-      throw std::logic_error("No device in device map");
-    out.SetRef(res->second);
-    return out;
-  }
-
-  LockedSecZoneRef GetLockedSecZoneRef(ZoneAddrType addr)
-  {
-    ReTryInit();
-    LockedSecZoneRef out;
-    out.LockRef(SecZones.Mutex);
-    auto res = SecZones.Map.find(addr);
-    if (SecZones.Map.end() == res)
-      throw std::logic_error("No zone in zones map");
-    out.SetRef(res->second);
-    return out;
-  }
-
-  bool IntegrationIsActive() const
-  {
-    return IntagrationIsActiveFlag;
-  }
-
 protected:
   void MqttOnMessageCallback(const std::string& topic, const Json::Value& message)
   {
@@ -332,13 +197,6 @@ protected:
     std::map<DevAddrType, Device> Map;
     std::mutex Mutex;
   } Devices;
-
-  struct
-  {
-    std::list<SecZone> List;
-    std::map<ZoneAddrType, SecZone> Map;
-    std::mutex Mutex;
-  } SecZones;
 
 private:
   DeviceEnumerator(DeviceEnumerator&&) = delete;

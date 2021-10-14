@@ -11,10 +11,12 @@
 //-------------------------------------------------------------------------------------------------
 #include "bio_common.h"
 
-#include "runtime/task_config.h"
+#include "common/task_config.h"
 
+#include <bs4_cdefs.h>
+#include <bs5m_cdefs.h>
+#include <bsquasar_cdefs.h>
 #include <devicesdk.h>
-#include <proxe_cdefs.h>
 
 #include <cstring>
 #include <ctime>
@@ -24,6 +26,7 @@
 #include <iostream>
 #include <list>
 #include <map>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -88,7 +91,7 @@ struct HDevice
 
   int Connect(const std::string ip, uint16_t port = 20002, uint16_t timeout_s = 10) const
   {
-    return dsdk_connect(_Handle, _Hdev, ip.c_str(), port, timeout_s);
+    return RefreshLinkStatus(dsdk_connect(_Handle, _Hdev, ip.c_str(), port, timeout_s));
   }
 
   int Disconnect() const
@@ -98,18 +101,19 @@ struct HDevice
 
   int Init() const
   {
-    return dsdk_init_device(_Handle, _Hdev);
+    return RefreshLinkStatus(dsdk_init_device(_Handle, _Hdev));
   }
 
   int Reset() const
   {
-    return dsdk_reset_device(_Handle, _Hdev);
+    return RefreshLinkStatus(dsdk_reset_device(_Handle, _Hdev));
   }
 
   std::string GetFirmwareVersion() const
   {
     char version[DSDK_MAX_FIRMWARE_NAME_SIZE];
     int res = dsdk_get_firmware_version(_Handle, _Hdev, version);
+    RefreshLinkStatus(res);
     return res ? "" : version;
   }
 
@@ -135,7 +139,7 @@ struct HDevice
     char gate[DSDK_MAX_HOST_ADDR_SIZE];
     char mac[DSDK_MAC_ADDR_SIZE];
     int res = dsdk_get_network_config_full(_Handle, _Hdev, addr, &port, mask, gate, mac);
-
+    RefreshLinkStatus(res);
     if (!res)
     {
       out.Addr = addr;
@@ -150,10 +154,11 @@ struct HDevice
 
   int SetNetworkConfig(const NetworkConfig& conf) const
   {
-    return dsdk_set_network_config_full(_Handle, _Hdev, conf.Addr.size() ? conf.Addr.c_str() : nullptr, conf.Port,
-                                        conf.Mask.size() ? conf.Mask.c_str() : nullptr,
-                                        conf.Gate.size() ? conf.Gate.c_str() : nullptr,
-                                        conf.Mac.size() ? conf.Mac.c_str() : nullptr);
+    auto res = dsdk_set_network_config_full(_Handle, _Hdev, conf.Addr.size() ? conf.Addr.c_str() : nullptr, conf.Port,
+                                            conf.Mask.size() ? conf.Mask.c_str() : nullptr,
+                                            conf.Gate.size() ? conf.Gate.c_str() : nullptr,
+                                            conf.Mac.size() ? conf.Mac.c_str() : nullptr);
+    return RefreshLinkStatus(res);
   }
 
   int SyncTime() const
@@ -170,7 +175,7 @@ struct HDevice
     dtm.minute = ltm->tm_min;
     dtm.second = ltm->tm_sec;
 
-    return dsdk_set_time(_Handle, _Hdev, &dtm);
+    return RefreshLinkStatus(dsdk_set_time(_Handle, _Hdev, &dtm));
   }
 
   using SYS_PARAM_ID = decltype(DSDK_SYS_PARAMETER::id);
@@ -181,6 +186,7 @@ struct HDevice
     int count;
 
     int res = dsdk_get_system_parameters(_Handle, _Hdev, reinterpret_cast<DSDK_SYS_PARAMETER*>(prms.data()), &count);
+    RefreshLinkStatus(res);
     if (res)
       return {};
 
@@ -206,7 +212,8 @@ struct HDevice
       idx++;
     }
 
-    return dsdk_set_system_parameters(_Handle, _Hdev, reinterpret_cast<DSDK_SYS_PARAMETER*>(prms.data()), count);
+    auto res = dsdk_set_system_parameters(_Handle, _Hdev, reinterpret_cast<DSDK_SYS_PARAMETER*>(prms.data()), count);
+    return RefreshLinkStatus(res);
   }
 
   std::map<SYS_PARAM_ID, SYS_PARAM_VALUE> GetDiagnostics() const
@@ -215,6 +222,7 @@ struct HDevice
     int count;
 
     int res = dsdk_get_diagnostics(_Handle, _Hdev, reinterpret_cast<DSDK_SYS_PARAMETER*>(prms.data()), &count);
+    RefreshLinkStatus(res);
     if (res)
       return {};
 
@@ -233,6 +241,7 @@ struct HDevice
     int count;
 
     int res = dsdk_get_io_config(_Handle, _Hdev, reinterpret_cast<DSDK_IO_EVENT*>(evts.data()), &count);
+    RefreshLinkStatus(res);
     if (res)
       return {};
 
@@ -256,12 +265,13 @@ struct HDevice
       idx++;
     }
 
-    return dsdk_set_io_config(_Handle, _Hdev, reinterpret_cast<DSDK_IO_EVENT*>(prms.data()), count);
+    auto res = dsdk_set_io_config(_Handle, _Hdev, reinterpret_cast<DSDK_IO_EVENT*>(prms.data()), count);
+    return RefreshLinkStatus(res);
   }
 
   int UpdateFirmware(const void* data, size_t size) const
   {
-    return dsdk_update_firmware(_Handle, _Hdev, data, size);
+    return RefreshLinkStatus(dsdk_update_firmware(_Handle, _Hdev, data, size));
   }
 
   std::list<DSDK_LOG_RECORD> GetLogs(size_t maxcount = 10) const
@@ -269,6 +279,7 @@ struct HDevice
     std::vector<DSDK_LOG_RECORD> logs(maxcount);
     int count;
     int res = dsdk_get_logs(_Handle, _Hdev, maxcount, reinterpret_cast<DSDK_LOG_RECORD*>(logs.data()), &count);
+    RefreshLinkStatus(res);
     if (res)
       return {};
 
@@ -286,6 +297,7 @@ struct HDevice
     std::vector<DSDK_LOG_RECORD> logs(maxcount);
     int count;
     int res = dsdk_get_log_cache(_Handle, _Hdev, maxcount, reinterpret_cast<DSDK_LOG_RECORD*>(logs.data()), &count);
+    RefreshLinkStatus(res);
     if (res)
       return {};
 
@@ -377,7 +389,8 @@ struct HDevice
       idx++;
     }
 
-    return dsdk_add_user(_Handle, _Hdev, &cUserData, cUserTemplates.size(), cUserTemplates.data(), 0, nullptr);
+    auto res = dsdk_add_user(_Handle, _Hdev, &cUserData, cUserTemplates.size(), cUserTemplates.data(), 0, nullptr);
+    return RefreshLinkStatus(res);
   }
 
   int RemoveUser(uint32_t uid) const
@@ -385,7 +398,8 @@ struct HDevice
     DSDK_USER_DATA cUserData = {};
     cUserData.uid = uid;
 
-    return dsdk_remove_user(_Handle, _Hdev, &cUserData);
+    auto res = dsdk_remove_user(_Handle, _Hdev, &cUserData);
+    return RefreshLinkStatus(res);
   }
 
   int BlockUser(uint32_t uid) const
@@ -393,7 +407,8 @@ struct HDevice
     DSDK_USER_DATA cUserData = {};
     cUserData.uid = uid;
 
-    return dsdk_block_user(_Handle, _Hdev, &cUserData);
+    auto res = dsdk_block_user(_Handle, _Hdev, &cUserData);
+    return RefreshLinkStatus(res);
   }
 
   int UnblockUser(uint32_t uid) const
@@ -401,23 +416,25 @@ struct HDevice
     DSDK_USER_DATA cUserData = {};
     cUserData.uid = uid;
 
-    return dsdk_unblock_user(_Handle, _Hdev, &cUserData);
+    auto res = dsdk_unblock_user(_Handle, _Hdev, &cUserData);
+    return RefreshLinkStatus(res);
   }
 
   int OpenRelay() const
   {
-    return dsdk_open_relay(_Handle, _Hdev);
+    return RefreshLinkStatus(dsdk_open_relay(_Handle, _Hdev));
   }
 
   int CloseRelay() const
   {
-    return dsdk_open_relay(_Handle, _Hdev);
+    return RefreshLinkStatus(dsdk_open_relay(_Handle, _Hdev));
   }
 
   std::string ScanCard() const
   {
     uint32_t card;
     int res = dsdk_scan_card(_Handle, _Hdev, &card);
+    RefreshLinkStatus(res);
     if (res)
       return "";
 
@@ -431,6 +448,7 @@ struct HDevice
     uint16_t quality;
 
     int res = dsdk_scan_biometric(_Handle, _Hdev, &quality, &cUserTemplate, &sizeofcUserTemplate);
+    RefreshLinkStatus(res);
     if (!res && cUserTemplate)
     {
       UserTemplate out(cUserTemplate, sizeofcUserTemplate);
@@ -443,9 +461,29 @@ struct HDevice
     return {};
   }
 
+  bool GetLinkStatus() const
+  {
+    if (LastResponseCode == DSDK_ERR_TIMEOUT || LastResponseCode == DSDK_ERR_NOT_OPENED)
+      return false;
+    return (Bio::GetTickCountMs() - LastValidResponseTimeMs) < MaxPollIntervalMs;
+  }
+
+private:
+  int RefreshLinkStatus(const int status = DSDK_ERR_OK) const
+  {
+    if (status == DSDK_ERR_OK)
+      LastValidResponseTimeMs = Bio::GetTickCountMs();
+    LastResponseCode = status;
+    return status;
+  }
+
 private:
   DSDK_HANDLE _Handle;
   DSDK_HDEVICE _Hdev;
+
+  mutable int LastResponseCode = 0;
+  mutable uint64_t LastValidResponseTimeMs = 0;
+  const uint64_t MaxPollIntervalMs = 5000;
 };
 
 class Terminal
@@ -495,9 +533,47 @@ protected:
 
   void BackgroundProcess();
 
+  virtual void InitSystemParameters(const HDevice& hdev) = 0;
+
+  virtual std::string StringsFormat()
+  {
+    return "UTF-8";
+  }
+
+  virtual void InitTimeSleep()
+  {
+    return;
+  }
+
+  virtual bool isAccessDeniedEvent(const DSDK_LOG_RECORD& e)
+  {
+    return (e.user == 0 || e.user == -1) && e.event == 56;
+  }
+
+  bool IsTemplateCompatible(const std::string& deviceType)
+  {
+    const std::vector<std::set<std::string>> compatibility = {
+        {"BioSmart 5M", "BioSmart 4", "BioSmart WTC2"}, {"BioSmart Quasar"}, {"BioSmart PV-WTC"}};
+
+    if (CompatibleTemplates.empty())
+    {
+      for (const auto& x : compatibility)
+      {
+        if (x.count(DeviceTypeStr()))
+        {
+          CompatibleTemplates = x;
+        }
+      }
+    }
+
+    return CompatibleTemplates.count(deviceType) > 0;
+  };
+
 private:
   std::thread BackgroundThread;
   int BackgroundThreadRun = 0;
+
+  std::set<std::string> CompatibleTemplates;
 
 private:
   __disallow_copy_and_move(Terminal);
@@ -522,6 +598,12 @@ public:
   {
     return "BioSmart 5M";
   }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{BS5M_SYS_KEY_IDENT_TYPE, BS5M_SYS_KEY_IDENT_TYPE_CARD_OR_FINGER},
+                              {BS5M_SYS_KEY_WIEGAND_OUT_MODE, BS5M_SYS_KEY_WIEGAND_OUT_MODE_32}});
+  }
 };
 
 class _Quasar : public Terminal
@@ -542,6 +624,114 @@ public:
   virtual std::string DeviceTypeStr() override
   {
     return "BioSmart Quasar";
+  }
+
+  virtual void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{BSQ_SYS_KEY_WIEGAND_OUT_MODE, BSQ_WIEGAND_OUT_MODE_W32},
+                              {BSQ_SYS_KEY_WIEGAND_OUT_TYPE, BSQ_WIEGAND_OUT_TYPE_CARD}});
+  }
+
+  virtual bool isAccessDeniedEvent(const DSDK_LOG_RECORD& e) override
+  {
+    return (e.user == 0 || e.user == -1) && e.event == 62;
+  }
+};
+
+class _4 : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  ~_4()
+  {
+    StopBackgroundThread();
+  }
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_4;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "BioSmart 4";
+  }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{BS4_SYS_KEY_IDENT_TYPE, BS4_SYS_KEY_IDENT_TYPE_TEMPL_OR_CARD},
+                              {BS4_SYS_KEY_WIEGAND_OUT_MODE, BS4_SYS_KEY_WIEGAND_OUT_MODE_32},
+                              {BS4_SYS_KEY_WIEGAND_OUT_DATATYPE, BS4_SYS_KEY_WIEGAND_OUT_DATATYPE_UID_CARDID}});
+  }
+};
+
+class _WTC2 : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  ~_WTC2()
+  {
+    StopBackgroundThread();
+  }
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_WTC2;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "BioSmart WTC2";
+  }
+
+  void InitSystemParameters(const HDevice& hdev) override
+  {
+    hdev.SetSystemParamaters({{21 /*wiegand mode*/, 2 /*32 bit*/}});
+  }
+
+  virtual std::string StringsFormat() override
+  {
+    return "WINDOWS-1251";
+  }
+};
+
+class _PVWTC2 : public Terminal
+{
+public:
+  using Terminal::Terminal;
+
+  ~_PVWTC2()
+  {
+    StopBackgroundThread();
+  }
+
+  virtual DSDKTypes DeviceType() override
+  {
+    return DSDK_Type_Biosmart_PVWTC2;
+  }
+
+  virtual std::string DeviceTypeStr() override
+  {
+    return "BioSmart PV-WTC";
+  }
+
+  virtual void InitTimeSleep() override
+  {
+    std::this_thread::sleep_for(std::chrono::seconds(10));
+  }
+
+  virtual void InitSystemParameters(const HDevice& hdev) override
+  {
+    /*hdev.SetSystemParamaters({{BS4_SYS_KEY_IDENT_TYPE, BS4_SYS_KEY_IDENT_TYPE_TEMPL_OR_CARD},
+                              {BS4_SYS_KEY_WIEGAND_OUT_MODE, BS4_SYS_KEY_WIEGAND_OUT_MODE_32},
+                              {BS4_SYS_KEY_WIEGAND_OUT_DATATYPE, BS4_SYS_KEY_WIEGAND_OUT_DATATYPE_UID_CARDID}});*/
+  }
+
+  virtual bool isAccessDeniedEvent(const DSDK_LOG_RECORD& e) override
+  {
+    return (e.user == 0 || e.user == -1) && e.event == 65;
   }
 };
 
