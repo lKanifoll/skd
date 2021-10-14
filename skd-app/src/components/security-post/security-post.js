@@ -329,7 +329,6 @@ export default class SecurityPost extends BasicComponent {
   }
 
   unshiftEmployeeEvents(event) {
-    console.log(event)
     if (this.checkSelectedAccesPoints(event.access_point_uuid)) {
       let pre_access_point_uuid
 
