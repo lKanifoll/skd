@@ -262,6 +262,7 @@ export default class SecurityPost extends BasicComponent {
       func_mode_: prop.func_mode,
       input_label_: prop.label,
       list_name: prop.filterName,
+      max_values: prop.maxValues,
       on_input_select_cb: (value) => {
         this[prop.filterName] = value
         m.redraw()
@@ -430,8 +431,8 @@ export default class SecurityPost extends BasicComponent {
               val_cell: 'uuid',
               title_cell: 'name',
               segregate_cell: 'segr',
-              // filterName: 'testFilter',
               filterName: 'accessPointFilter_',
+              maxValues: 4,
               search_value: 'search_accessPoint_value_'
             })),
           ]),
