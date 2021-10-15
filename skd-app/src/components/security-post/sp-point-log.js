@@ -109,24 +109,14 @@ export default class PointLog {
     }
     return m('div', {
       style: 'position: sticky; top: 5px; z-index: 100'
-    }, m('.d-flex.justify-content-between.title-post-security.title-point.shadow', {
+    }, m('.title-post-security.title-point.shadow', {
       style: 'position: relative; z-index: 100;',
       class: point_state_stale
     }, [
-      m('button.btn.btn-opacity', {
-        onclick: () => {
-          this.onMotionOrderCb(this.propsAccessPoint.order - 3)
-        }
-      }, m('i.fas.fa-caret-left')),
-      m(`h5.mb-0.py-2${eventClassCss}${this.lastEventBlink}`, [
+      m(`h5.text-center.mb-0.mx-4.py-2${eventClassCss}${this.lastEventBlink}`, [
         this.propsAccessPoint.name,
         point_state_icon,
       ]),
-      m('button.btn.btn-opacity', {
-        onclick: () => {
-          this.onMotionOrderCb(this.propsAccessPoint.order + 3)
-        }
-      }, m('i.fas.fa-caret-right'))
     ]),
     m('.tab-floating.to-bottom', m('.row', [
       m('.col-auto.shadow.tab-floating-body', [
