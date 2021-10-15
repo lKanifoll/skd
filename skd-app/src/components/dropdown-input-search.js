@@ -89,6 +89,10 @@ export default class DropdownInputSearch {
       m.redraw()
     }
 
+    if (this.optPropVal_ !== vnode.attrs.val_cell) {
+      this.optPropVal_ = vnode.attrs.val_cell
+    }
+
     if (this.optionsList_.length > 0) {
       const maxItems = this.onWindowResize()
       if (this.maxShowItems_ !== maxItems) {
@@ -235,13 +239,22 @@ export default class DropdownInputSearch {
     ])
   }
 
+  drawSearchInputRow() {
+    return m('.px-4.py-2', [
+      m('.input-group', [
+        m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', 'Поиск')),
+        m('input.form-control', {
+          type: 'text',
+          oninput: m.withAttr('value', value => this.onInput(value)),
+        })
+      ])
+    ])
+  }
+
   view() {
-    let values = null
-    if (this.selectedValues_.length > 0) {
-      values = (this.funcMode_.multiselect)
-        ? this.selectedValues_.map((val, idx) => this.drawItemMulti(val, idx, true))
-        : null
-    }
+    const selected_values = (this.selectedValues_.length > 0 && this.funcMode_.multiselect)
+      ? this.selectedValues_.map((val, idx) => this.drawItemMulti(val, idx, true))
+      : null
 
     return m(`.dropdown.multifunc#dropdown${this.id_}`, [
       m('.btn-group.input-group.w-100', [
@@ -259,21 +272,13 @@ export default class DropdownInputSearch {
 
           m('.dropdown-menu', { style: 'min-width: 100%; z-index: 1030;' }, [
 
-            (this.funcMode_.searchInput) ? m('.px-4.py-2', [
-              m('.input-group', [
-                m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', 'Поиск')),
-                m('input.form-control', {
-                  type: 'text',
-                  oninput: m.withAttr('value', value => this.onInput(value)),
-                })
-              ])
-            ]) : null,
-
+            (this.funcMode_.searchInput) ? this.drawSearchInputRow() : null,
             (this.funcMode_.searchInput && (this.filtered_.length > 0 || this.selectedValues_.length > 0)) ? m('.dropdown-divider.mb-0') : null,
 
             m('div', { style: this.scroll_ ? `max-height: ${this.maxHeightItems_}px; overflow: hidden auto;` : '' }, [
-              values,
-              (this.funcMode_.multiselect && values && values.length > 0) ? m('.dropdown-divider') : null,
+              selected_values,
+              (this.funcMode_.multiselect && selected_values) ? m('.dropdown-divider') : null,
+
               (!this.funcMode_.multiselect)
                 ? this.filtered_.map((item, idx) => {
                   const item_selected = (this.selectedValues_.length > 0 && this.selectedValues_[0].value === item.val)

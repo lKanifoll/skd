@@ -94,9 +94,6 @@ class OsdpLinesBackupModel {
     this.data_ = data
   }
 
-  /** @type {number|string} */
-  get rev_id() { return this.data_.rev_id }
-
   async update(data) {
     const sha = LuaReader.getScriptSha('osdp-lines-backup/update.lua')
     if (!sha) { throw new Error('Update script not loaded') }
