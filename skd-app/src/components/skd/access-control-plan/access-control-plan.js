@@ -51,6 +51,8 @@ class AccessControlPlan extends BasicComponent {
     this.zoomFactor_ = 1.05
     this.zoomFocus_ = { x: 0, y: 0 }
     this.translate_ = { x: 0, y: 0 }
+    this.panTranslate_ = { x: 0, y: 0 }
+    this.panStart_ = { x: 0, y: 0 }
 
     this.contextMenu_ = {
       displayType: '',
@@ -63,6 +65,7 @@ class AccessControlPlan extends BasicComponent {
 
     this.isEditable_ = true
     this.isLoading_ = false
+    this.isPanning_ = false
     this.setMarkerMode_ = false
     this.setZonesMode_ = false
     this.movingPointUuid_ = ''
@@ -288,14 +291,62 @@ class AccessControlPlan extends BasicComponent {
     zoomCoords.x = newXFocus
     zoomCoords.y = newYFocus
 
-    this.setCanvasPlan()
-    m.redraw()
+    this.updatePlan()
+  }
+
+  onPanStart(e) {
+    const panStart = this.panStart_
+    const scaleCoeff = this.scaleCoeff_
+    const canvas = document.getElementById('access-control-plan-canvas')
+    const rect = canvas.getBoundingClientRect()
+
+    e.preventDefault()
+
+    if (e.button === 0) {
+      this.isPanning_ = true
+      panStart.x = (e.x - rect.left) / scaleCoeff
+      panStart.y = (e.y - rect.top) / scaleCoeff
+    }
+  }
+
+  onPanEnd() {
+    const panTranslate = this.panTranslate_
+    const panStart = this.panStart_
+
+    this.isPanning_ = false
+    panStart.x = 0
+    panStart.y = 0
+    panTranslate.x = 0
+    panTranslate.y = 0
+  }
+
+  onPan(e) {
+    if (!this.isPanning_) return
+    const panStart = this.panStart_
+    const translate = this.translate_
+    const panTranslate = this.panTranslate_
+    const scaleCoeff = this.scaleCoeff_
+    const canvas = document.getElementById('access-control-plan-canvas')
+    const rect = canvas.getBoundingClientRect()
+
+    e.preventDefault()
+
+    const newPanTranslateX = (e.x - rect.left) / scaleCoeff - panStart.x
+    const newPanTranslateY = (e.y - rect.top) / scaleCoeff - panStart.y
+
+    translate.x += newPanTranslateX - panTranslate.x
+    translate.y += newPanTranslateY - panTranslate.y
+
+    panTranslate.x = newPanTranslateX
+    panTranslate.y = newPanTranslateY
+
+    this.updatePlan()
   }
 
   onResize() {
     if (this.imageModel_) {
       this.setScaleCoeff()
-      this.setCanvasPlan()
+      this.updatePlan()
     }
   }
 
@@ -338,7 +389,7 @@ class AccessControlPlan extends BasicComponent {
         planModel.naturalHeight = image.naturalHeight
         planModel.save()
       }
-      this.setCanvasPlan()
+      this.updatePlan()
     }
 
     image.onerror = (err) => {
@@ -385,8 +436,7 @@ class AccessControlPlan extends BasicComponent {
       .catch(err => { this.onError(err) })
 
     this.movingPointUuid_ = ''
-    this.setCanvasPlan()
-    m.redraw()
+    this.updatePlan()
   }
 
   cancelMarkerEvents() {
@@ -401,7 +451,7 @@ class AccessControlPlan extends BasicComponent {
     const planModel = this.planModel_
 
     planModel.deleteMarker(pointUuid)
-    this.setCanvasPlan()
+    this.updatePlan()
     planModel.save()
       .catch(err => { this.onError(err) })
     this.closeContextMenu()
@@ -420,7 +470,6 @@ class AccessControlPlan extends BasicComponent {
 
   async onChangeAllPointState(newState) {
     const mMarkers = this.mMarkers_
-    const canvas = document.getElementById('access-control-plan-canvas')
 
     this.closeContextMenu()
 
@@ -428,9 +477,8 @@ class AccessControlPlan extends BasicComponent {
       marker.point.state = newState
       await marker.point.save()
         .catch(err => { this.onError(err) })
-      this.drawCanvasPlan(canvas)
-      this.drawMarker(canvas, marker)
     }
+    this.updatePlan()
   }
 
   setScaleCoeff() {
@@ -453,7 +501,7 @@ class AccessControlPlan extends BasicComponent {
     marker.x = this.getNaturalCoord(cursorX, translate.x)
     marker.y = this.getNaturalCoord(cursorY, translate.y)
 
-    this.setCanvasPlan()
+    this.updatePlan()
   }
 
   drawMarker(canvas, marker) {
@@ -483,7 +531,7 @@ class AccessControlPlan extends BasicComponent {
     img.src = `${b64Start}${svg64}`
   }
 
-  setCanvasPlan() {
+  updatePlan() {
     const canvas = document.getElementById('access-control-plan-canvas')
 
     if (canvas) {
@@ -514,8 +562,8 @@ class AccessControlPlan extends BasicComponent {
       0,
       0,
       zoomCoeff * scaleCoeff,
-      (translate.x * scaleCoeff),
-      (translate.y * scaleCoeff)
+      (translate.x) * scaleCoeff,
+      (translate.y) * scaleCoeff
     )
 
     // ctx.drawImage(img, 0, 0, Math.min(rect.width, planModel.naturalWidth), planModel.naturalHeight * (scaleCoeff <= 1 ? scaleCoeff : 1))
@@ -530,7 +578,10 @@ class AccessControlPlan extends BasicComponent {
         this.setImage()
       },
       onwheel: this.onZoomCanvas.bind(this),
-      oncontextmenu: this.onContextMenu.bind(this, 'plan')
+      oncontextmenu: this.onContextMenu.bind(this, 'plan'),
+      onmousedown: this.onPanStart.bind(this),
+      onmouseup: this.onPanEnd.bind(this),
+      onmousemove: this.onPan.bind(this)
     })
   }
 
@@ -555,7 +606,7 @@ class AccessControlPlan extends BasicComponent {
           }
         },
         [
-          m('.d-flex.align-items-center', [
+          m('.d-flex.align-items-center.text-truncate', [
             AccessPointState.getIcon(point.type, point.state),
             m('.ml-2', point.name)
           ])
