@@ -796,94 +796,12 @@
   }
 }
 
-@keyframes title-blink-last-forbidden {
-  from { background: rgba(220, 53, 69, 1); }
-  to { background: rgba(220, 53, 69, .5); }
-}
-
-@keyframes title-blink-last-executed {
-  from { background: rgba(40, 167, 69, 1); }
-  to { background: rgba(40, 167, 69, .5); }
-}
-
-@keyframes title-blink-last-request {
-  from { background: rgba(23, 162, 184, 1); }
-  to { background: rgba(23, 162, 184, .5); }
-}
-
 .title-post-security {
   padding: 4px 15px;
   background: #f7f7f7;
   border: 1px solid #dfdfdf;
   border-radius: 4px;
   text-align: center;
-  &.title-point {
-    padding: 4px 0;
-
-    .btn {
-      margin: -4px 0;
-      &:hover {
-        background: rgba(0, 0, 0, 0.05);
-      }
-    }
-
-    h5 {
-      &:before {
-        content: '';
-        position: absolute;
-        left: 15px;
-        top: calc(50% - .5rem);
-        display: inline-block;
-        width: .75rem;
-        height: .75rem;
-        border-radius: 50%;
-        background: #d0d0d0;
-        box-shadow: 1px 1px 4px inset rgba(0, 0, 0, .5);
-      }
-
-      &.event-executed:before, &.event-forbidden:before, &.event-request:before {
-        box-shadow: 1px 1px 2px inset rgba(0, 0, 0, .75);
-        
-      }
-
-      &.event-executed {
-        &:before {
-          background: #28a745;
-        }
-        &.event-blink:before {
-          animation-name: title-blink-last-executed;
-          animation-duration:  .3s;
-          animation-timing-function: ease-in-out;
-          animation-direction: alternate;
-          animation-iteration-count: 5;
-        }
-      }
-      &.event-forbidden {
-        &:before {
-          background: #dc3545;
-        }
-        &.event-blink:before {
-          animation-name: title-blink-last-forbidden;
-          animation-duration:  .3s;
-          animation-timing-function: ease-in-out;
-          animation-direction: alternate;
-          animation-iteration-count: 5;
-        }
-      }
-      &.event-request {
-        &:before {
-          background: #17a2b8;
-        }
-        &.event-blink:before {
-          animation-name: title-blink-last-request;
-          animation-duration:  .3s;
-          animation-timing-function: ease-in-out;
-          animation-direction: infinite;
-          animation-iteration-count: 5;
-        }
-      }
-    }
-  }
 
   &.title-post-danger {
     color: #721c24;
@@ -911,114 +829,16 @@
 .text-attention { color: #d800ff }
 
 // ===BUTTON STYLE ===
-.btn-opacity-outline {
-  color: inherit;
-  border-color: inherit;
+.btn-opacity-outline-secondary {
+  color: #6c757d;
+  border-color: #6c757d;
   opacity: .5;
-  &-secondary {
-    @extend .btn-opacity-outline;
-    color: #6c757d;
-    border-color: #6c757d;
-  
-    &:hover {
-      opacity: 1;
-    }
-    &:active {
-      color: #fff;
-      background-color: #6c757d
-    }
-  }
 
   &:hover {
     opacity: 1;
   }
-}
-
-.btn-opacity {
-  color: inherit;
-  opacity: .5;
-
-  &-secondary {
-    color: #6c757d;
-
-    &:hover {
-      opacity: 1;
-    }
-    &:active {
-      color: #fff;
-      background-color: #6c757d
-    }
-  }
-
-  &:hover {
-    color: inherit;
-    opacity: 1;
-  }
-}
-
-// .tab-floating {
-//   background: rgb(247, 247, 247);
-//   border: 1px solid rgb(223, 223, 223);
-//   padding-top: 5px;
-//   padding-bottom: 5px;
-//   &.to-bottom {
-//     border-top: none;
-//     margin-top: -1px;
-//   }
-// }
-
-.tab-floating {
-  position: absolute;
-  margin: 0px 15px;
-  padding: 0px 15px;
-
-  .tab-floating-body {
-    background: #f7f7f7;
-    border: 1px solid #dfdfdf;
-    border-top: none;
-    padding-top: 5px;
-    padding-bottom: 5px;
-  }
-  &.to-bottom, &.to-top {
-    transition-property: top;
-    transition-duration: .5s;
-  }
-  &.to-bottom {
-    top: 4px;
-
-    &:hover {
-      top: 100%
-    }
-    .tab-floating-body {
-      border-bottom-right-radius: 5px;
-    }
-    .pulling-loop {
-      border-bottom-left-radius: 5px;
-      border-bottom-right-radius: 5px;
-    }
-  }
-
-  .pulling-loop {
-    background: #f7f7f7;
-    border: 1px solid #dfdfdf;
-    border-top: none;
-    margin-top: -1px;
-    line-height: 8px;
-    overflow: hidden;
-  }
-  .line-striped {
-    height: 3px;
-    margin: 0 -15px;
-    background-color: #ffc107;
-    background-image: linear-gradient(
-      135deg, #000 25%,
-      transparent 25%,
-      transparent 50%,
-      #000 50%,
-      #000 75%,
-      transparent 75%,
-      transparent);
-    background-size: 1rem 1rem;
-    opacity: .75;
+  &:active {
+    color: #fff;
+    background-color: #6c757d
   }
 }

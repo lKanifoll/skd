@@ -57,7 +57,7 @@ class LogView extends BasicLogView {
         }
 
         return m(`${msg.styleClass}`, {
-          style: bodyStyle,
+          bodyStyle,
           onclick,
           key: `logRow${rowNum}-logMessage${msgNum}`
         }, `${msg.group}: ${msg.text}`)
