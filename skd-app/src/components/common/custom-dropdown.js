@@ -145,7 +145,7 @@ class CustomDropdown {
     }
 
     if (isEnterPressed) {
-      this.arrowsFocusableContent[this.focusItemNum_].click()
+      this.arrowsFocusableContent[this.focusItemNum_]?.click()
       this.onClose()
     }
   }

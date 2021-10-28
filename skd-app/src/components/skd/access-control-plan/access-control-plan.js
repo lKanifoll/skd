@@ -134,7 +134,7 @@ class AccessControlPlan extends BasicComponent {
         if (imageModel) {
           this.imageModel_ = imageModel
         } else {
-          this.imageModel_ = new PlanImageModel({ uuid: planUuid })
+          this.setEmptyImageModel()
         }
         this.isLoading_ = false
         m.redraw()
@@ -223,11 +223,11 @@ class AccessControlPlan extends BasicComponent {
     m.redraw()
   }
 
-  onError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
-    if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
+  onError(err, dsc = `Ошибка ${err?.status || ''} при загрузке данных`) {
+    if (err?.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
     notification.addError({
       header: dsc,
-      body: `${err.message}`,
+      body: `${err?.message || ''}`,
       isAutoRemove: false
     })
   }
@@ -239,6 +239,7 @@ class AccessControlPlan extends BasicComponent {
     this.isLoading_ = true
     imageModel.delete()
       .then(() => {
+        this.setEmptyImageModel()
         planModel.clear()
         return planModel.save()
       })
@@ -247,7 +248,6 @@ class AccessControlPlan extends BasicComponent {
         this.isLoading_ = false
         this.onError(err)
       })
-    imageModel.image_data = ''
 
     this.closeContextMenu()
   }
@@ -275,8 +275,8 @@ class AccessControlPlan extends BasicComponent {
 
     e.preventDefault()
 
-    if (e.deltaY > 0) { this.zoomCoeff_ /= zoomFactor }
-    if (e.deltaY < 0) { this.zoomCoeff_ *= zoomFactor }
+    if (e.deltaY > 0 && this.zoomCoeff_ > 0.5) { this.zoomCoeff_ /= zoomFactor }
+    if (e.deltaY < 0 && (this.zoomCoeff_ * scaleCoeff) < 10) { this.zoomCoeff_ *= zoomFactor }
     const newZoomCoeff = this.zoomCoeff_
 
     const cursorX = (e.x - rect.left) / scaleCoeff
@@ -299,8 +299,6 @@ class AccessControlPlan extends BasicComponent {
     const scaleCoeff = this.scaleCoeff_
     const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
-
-    e.preventDefault()
 
     if (e.button === 0) {
       this.isPanning_ = true
@@ -329,8 +327,6 @@ class AccessControlPlan extends BasicComponent {
     const canvas = document.getElementById('access-control-plan-canvas')
     const rect = canvas.getBoundingClientRect()
 
-    e.preventDefault()
-
     const newPanTranslateX = (e.x - rect.left) / scaleCoeff - panStart.x
     const newPanTranslateY = (e.y - rect.top) / scaleCoeff - panStart.y
 
@@ -344,7 +340,7 @@ class AccessControlPlan extends BasicComponent {
   }
 
   onResize() {
-    if (this.imageModel_) {
+    if (this.imageModel_.image_data) {
       this.setScaleCoeff()
       this.updatePlan()
     }
@@ -357,18 +353,18 @@ class AccessControlPlan extends BasicComponent {
 
       reader.onload = () => {
         imageModel.image_data = reader.result
-        this.setImage()
         this.isLoading_ = false
+        this.setImage()
+
         imageModel.create()
           .catch(err => {
             this.isLoading_ = false
             this.onError(err)
           })
-        // TODO протестируй сохранение изначальных размеров
       }
 
       reader.onerror = (err) => {
-        this.onError(err, 'Ошибка загрузки изображения')
+        this.onError(err, 'Ошибка  считывании изображения')
       }
 
       this.isLoading_ = true
@@ -393,10 +389,14 @@ class AccessControlPlan extends BasicComponent {
     }
 
     image.onerror = (err) => {
-      this.onError(err, 'Ошибка загрузки изображения')
+      this.onError(err, 'Ошибка отрисовки изображения')
     }
 
     image.src = this.imageModel_.image_data
+  }
+
+  setEmptyImageModel() {
+    this.imageModel_ = new PlanImageModel({ uuid: this.planUuid_, image_data: '' })
   }
 
   onMarkerAddNew(point) {
@@ -483,11 +483,28 @@ class AccessControlPlan extends BasicComponent {
 
   setScaleCoeff() {
     const planModel = this.planModel_
+    const container = document.getElementById('plan-body-container')
     const menu = document.getElementById('access-points-menu')
     const canvas = document.getElementById('access-control-plan-canvas')
     const menuRect = menu.getBoundingClientRect()
-    const canvasRect = canvas.getBoundingClientRect()
-    this.scaleCoeff_ = (menuRect.left - canvasRect.left) / planModel.naturalWidth
+    const containerRect = container.getBoundingClientRect()
+
+    const viewZoneX = menuRect.left - containerRect.left
+    const vh = Math.min(
+      document.getElementsByTagName('body')[0].clientHeight,
+      window.innerHeight,
+      document.documentElement.clientHeight
+    )
+    const viewZoneY = vh - containerRect.top
+
+    if (viewZoneX - planModel.naturalWidth > viewZoneY - planModel.naturalHeight) {
+      this.scaleCoeff_ = viewZoneY / planModel.naturalHeight
+    } else {
+      this.scaleCoeff_ = viewZoneX / planModel.naturalWidth
+    }
+
+    canvas.width = viewZoneX
+    canvas.height = viewZoneY
   }
 
   setMarkerCoordsByClick(marker, clickEvent) {
@@ -524,8 +541,6 @@ class AccessControlPlan extends BasicComponent {
 
     img.onload = () => {
       ctx.drawImage(img, marker.x - r, marker.y - r)
-      // ctx.drawImage(img, marker.x * scaleCoeff - r, marker.y * scaleCoeff - r)
-      // ctx.drawImage(img, marker.x * scaleCoeff * zoomCoeff - r, marker.y * scaleCoeff * zoomCoeff - r)
     }
 
     img.src = `${b64Start}${svg64}`
@@ -551,12 +566,8 @@ class AccessControlPlan extends BasicComponent {
     const scaleCoeff = this.scaleCoeff_
     const translate = this.translate_
 
-    canvas.width = planModel.naturalWidth * scaleCoeff
-    canvas.height = planModel.naturalHeight * scaleCoeff
+    ctx.clearRect(0, 0, planModel.naturalWidth, planModel.naturalHeight)
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-
-    ctx.save()
     ctx.setTransform(
       zoomCoeff * scaleCoeff,
       0,
@@ -566,13 +577,12 @@ class AccessControlPlan extends BasicComponent {
       (translate.y) * scaleCoeff
     )
 
-    // ctx.drawImage(img, 0, 0, Math.min(rect.width, planModel.naturalWidth), planModel.naturalHeight * (scaleCoeff <= 1 ? scaleCoeff : 1))
-    // ctx.drawImage(img, 0, 0, rect.width, planModel.naturalHeight * scaleCoeff)
     ctx.drawImage(img, 0, 0)
   }
 
   createPlan() {
-    return m('canvas.w-100#access-control-plan-canvas', {
+    const isPanning = this.isPanning_
+    return m('canvas#access-control-plan-canvas', {
       oncreate: () => {
         this.setScaleCoeff()
         this.setImage()
@@ -581,7 +591,8 @@ class AccessControlPlan extends BasicComponent {
       oncontextmenu: this.onContextMenu.bind(this, 'plan'),
       onmousedown: this.onPanStart.bind(this),
       onmouseup: this.onPanEnd.bind(this),
-      onmousemove: this.onPan.bind(this)
+      onmousemove: this.onPan.bind(this),
+      style: { cursor: isPanning ? 'grabbing' : '' }
     })
   }
 
@@ -854,8 +865,9 @@ class AccessControlPlan extends BasicComponent {
   }
 
   componentView() {
-    const img = this.imageModel_.image_data
+    const imgModel = this.imageModel_
     const isEditable = this.isEditable_
+    const isLoading = this.isLoading_
 
     return m('.row', [
       this.createDialog(),
@@ -864,22 +876,24 @@ class AccessControlPlan extends BasicComponent {
       m('.col-12', [
         this.createHeader(),
 
-        m('.d-flex.justify-content-between', [
-          this.isLoading_
-            ? m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary'))
-            : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-              !img && isEditable && this.createUploader(),
-              !img && !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
-              img && m('.position-relative.overflow-hidden.w-100.h-100', [
-                this.createPlan(),
-                this.createMarkerCards()
-              ]),
-
+        m('.d-flex.justify-content-between#plan-body-container', [
+          isLoading
+            && m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary')),
+          !isLoading && !imgModel.image_data
+            && m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
+              isEditable && this.createUploader(),
+              !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
               this.createPrompts()
             ]),
+          !isLoading && imgModel.image_data
+            && m('.position-relative.overflow-hidden', [
+              this.createPlan(),
+              this.createMarkerCards()
+            ]),
+
           this.createMenu()
         ])
-      ])
+      ]),
     ])
   }
 }
