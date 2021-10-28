@@ -156,6 +156,7 @@ test access:
         - docker-compose.yaml
   before_script:
     - apk --update add py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
+    - python -m pip install --upgrade pip
     - pip install docker-compose
     - docker info
     - docker-compose --version
