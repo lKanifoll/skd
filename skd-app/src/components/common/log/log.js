@@ -108,6 +108,11 @@ class Log {
     }
   }
 
+  /** посчитать успешное событие без добавления новой строки в log. */
+  countingSuccess() {
+    this.statistic.success++
+  }
+
   /** Очистить лог. */
   clear() {
     this.log_ = []

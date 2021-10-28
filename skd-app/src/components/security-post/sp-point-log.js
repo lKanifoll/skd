@@ -3,6 +3,11 @@ import { DateTime } from 'luxon'
 
 export default class PointLog {
   constructor() {
+    this.activSign = false
+    this.lastEventType = null
+    this.lastEventBlink = ''
+    this.blinkTimeout = null
+
     this.countCol = 1
     this.widthCol = 'col-md-3'
     this.indexCol = null
@@ -21,6 +26,8 @@ export default class PointLog {
     this.widthCol = vnode.attrs.width_col || 'col-md-3'
     this.indexCol = vnode.attrs.index_col || null
     this.propsAccessPoint = vnode.attrs.props_access_point || null
+    // this.activSign = vnode.attrs.activ_point_uuid === vnode.attrs.props_access_point.propsAccessPoint.uuid || false
+    this.lastEventType = vnode.attrs.last_event_type || null
 
     this.employees_events_ = vnode.attrs.employee_events || []
 
@@ -51,14 +58,27 @@ export default class PointLog {
     if (this.mnemonicFromA !== vnode.attrs.mnemonic_from_a) this.mnemonicFromA = vnode.attrs.mnemonic_from_a
     if (this.mnemonicFromB !== vnode.attrs.mnemonic_from_b) this.mnemonicFromB = vnode.attrs.mnemonic_from_b
 
+    if (this.activSign !== (vnode.attrs.activ_point_uuid === this.propsAccessPoint.uuid)) {
+      this.activSign = vnode.attrs.activ_point_uuid === this.propsAccessPoint.uuid
+    }
+    if (this.lastEventType !== vnode.attrs.last_event_type) {
+      this.lastEventType = vnode.attrs.last_event_type
+      this.lastEventBlink = '.event-blink'
+      if (this.blinkTimeout) clearTimeout(this.blinkTimeout)
+      this.blinkTimeout = setTimeout(() => { this.lastEventBlink = '' }, 5000)
+    }
+
     if (m_redraw) m.redraw()
   }
 
-  onremove() {}
+  onremove() {
+    clearTimeout(this.blinkTimeout)
+  }
 
   AccessPointName() {
     let point_state_icon = null
     let point_state_stale = ''
+    let eventClassCss = ''
     switch (this.propsAccessPoint.state) {
       case 'BLOCKED':
         point_state_icon = m('i.fas.fa-lock.ml-2')
@@ -71,14 +91,60 @@ export default class PointLog {
       default:
         break
     }
-    return m('div', { style: 'position: sticky; top: 5px; z-index: 100' }, m('.d-flex.justify-content-center.title-post-security.shadow', {
+
+    if (this.activSign && this.lastEventType) {
+      switch (this.lastEventType) {
+        case 'FORBIDDEN':
+          eventClassCss = '.event-forbidden'
+          break
+        case 'EXECUTED':
+          eventClassCss = '.event-executed'
+          break
+        case 'REQUEST':
+          eventClassCss = '.event-request'
+          break
+        default:
+          break
+      }
+    }
+    return m('div', {
+      style: 'position: sticky; top: 5px; z-index: 100'
+    }, m('.title-post-security.title-point.shadow', {
+      style: 'position: relative; z-index: 100;',
       class: point_state_stale
     }, [
-      m('h5.mb-0.py-2', [
+      m(`h5.text-center.mb-0.mx-4.py-2${eventClassCss}${this.lastEventBlink}`, [
         this.propsAccessPoint.name,
-        point_state_icon
+        point_state_icon,
       ]),
-    ]))
+    ]),
+    m('.tab-floating.to-bottom', m('.row', [
+      m('.col-auto.shadow.tab-floating-body', [
+        m('.line-striped', { style: 'margin-top: -5px; margin-bottom: 5px;' }),
+        this.propsAccessPoint && this.propsAccessPoint.state === 'NORMAL'
+          ? [
+            m('button.mx-1.btn.btn-sm.btn-outline-danger', {
+              onclick: () => {
+                this.propsAccessPoint.state = 'BLOCKED'
+                this.propsAccessPoint.save()
+              }
+            }, m('i.fas.fa-lock')),
+            m('button.mx-1.btn.btn-sm.btn-outline-success', {
+              onclick: () => {
+                this.propsAccessPoint.state = 'UNBLOCKED'
+                this.propsAccessPoint.save()
+              }
+            }, m('i.fas.fa-lock-open'))
+          ] : m('button.btn.btn-sm.btn-outline-secondary', {
+            onclick: () => {
+              this.propsAccessPoint.state = 'NORMAL'
+              this.propsAccessPoint.save()
+            }
+          }, 'Дежурный')
+      ]),
+      m('.w-100'),
+      m('.col-auto.shadow.pulling-loop', m('i.fas.fa-caret-down'), m('.line-striped')),
+    ])))
   }
 
   shortTitleTrend(point_uuid, side_from) {
@@ -111,48 +177,29 @@ export default class PointLog {
         ])),
       m('.card-body.py-0', [
         m('.row', [
-          m('.col-6.persone-photo-col', employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
+          m('.col-6.persone-photo-col', {
+            class: this.countCol > 2 ? 'many-points' : ''
+          },
+          employee_event && employee_event.image_data ? m('.persone-photo', m('img.img-fluid', { src: employee_event.image_data })) : m('.persone-photo.no-photo')),
           m('.col-6.py-1',
             m('.row.persone-container', m('.col', employee_event.employee ? m('p.persone-name.mb-1', m(`span${this.countCol > 2 ? '.text-nowrap' : ''}`, employee_event.employee.full_name)) : null)),
             m('.row', this.shortTitleTrend(employee_event.event.access_point_uuid, employee_event.event.from)))
         ]),
       ]),
-      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, m('.row.row-status.no-gutters', m(`${this.countCol > 2 ? '.col' : '.col-6'}`, employee_event.event.type))),
+      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, m('.row.row-status.no-gutters', m(`${this.countCol > 2 ? '.col' : '.col-xl-6'}`, employee_event.event.type))),
     ])
   }
 
   view() {
     return this.propsAccessPoint ? m(`.${this.widthCol}`, {
       style: `order: ${this.propsAccessPoint.order}`
-    }, this.AccessPointName(),
-    m('.row', [
-      m('.w-100'),
-      m('.w-100.mb-3'),
-      m('.col-12', this.employees_events_ ? this.employees_events_.map(employee_event => this.createSmallCard(employee_event)) : null)
-    ]),
-    m('.row', {
-      style: 'position: sticky; top: calc(100vh - 58px); bottom: 0; background: #fff; padding-top: 5px; padding-bottom: 15px; z-index: 10;'
     }, [
-      this.propsAccessPoint && this.propsAccessPoint.state === 'NORMAL'
-        ? [
-          m('.col-6', m('button.btn.btn-block.btn-outline-danger', {
-            onclick: () => {
-              this.propsAccessPoint.state = 'BLOCKED'
-              this.propsAccessPoint.save()
-            }
-          }, m('i.fas.fa-lock'))),
-          m('.col-6', m('button.btn.btn-block.btn-outline-success', {
-            onclick: () => {
-              this.propsAccessPoint.state = 'UNBLOCKED'
-              this.propsAccessPoint.save()
-            }
-          }, m('i.fas.fa-lock-open')))
-        ] : m('.col-12', m('button.btn.btn-block.btn-outline-secondary', {
-          onclick: () => {
-            this.propsAccessPoint.state = 'NORMAL'
-            this.propsAccessPoint.save()
-          }
-        }, 'Дежурный')),
-    ])) : ''
+      this.AccessPointName(),
+      m('.row', [
+        m('.w-100'),
+        m('.w-100.mb-3'),
+        m('.col-12', this.employees_events_ ? this.employees_events_.map(employee_event => this.createSmallCard(employee_event)) : null)
+      ])
+    ]) : ''
   }
 }
