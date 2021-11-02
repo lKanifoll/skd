@@ -123,6 +123,10 @@ class AccessPointState {
     return STATE_COLORS_NAMES[state]
   }
 
+  static getColorNames() {
+    return { ...STATE_COLORS_NAMES }
+  }
+
   static getColor(state) {
     this.checkState(state)
     return ACCESS_POINT_ICON_COLORS[state]

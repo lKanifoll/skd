@@ -17,7 +17,7 @@ class Droppable {
   /**
    * @property {*} body                 - mithril компонент, строка или массив из них.
    * @property {string} styleClass      - css классы (через точку).
-   * @property {string} cssStyle        - css стили (через точку).
+   * @property {string} cssStyle        - css стили (через точку с запятой).
    * @property {function} isValidFunc   - функция проверки на валидность. Если Возвращает true, то фон становится зеленым, если false - красным
    * @property {function} ondragover    - callback на событие ondragover.
    * @property {function} ondrop        - callback на событие ondrop.

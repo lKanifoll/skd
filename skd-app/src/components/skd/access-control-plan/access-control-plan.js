@@ -12,6 +12,8 @@ import CustomDropdown from '../../common/custom-dropdown'
 import CustomDialog from '../../common/custom-dialog'
 import Icon from '../../common/icon'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
+import Draggable from '../../common/drag-n-drop/draggable'
+import Droppable from '../../common/drag-n-drop/droppable'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -20,6 +22,7 @@ class AccessControlPlan extends BasicComponent {
     this.planModel_ = {}
     this.planUuid_ = m.route.param('uuid')
     this.imageModel_ = {}
+    this.image_ = new Image()
 
     this.floorName_ = ''
     this.buildingName_ = ''
@@ -29,6 +32,8 @@ class AccessControlPlan extends BasicComponent {
 
     this.mBuildings_ = new Map()
     this.mPoints_ = new Map()
+    /**  key: AccessPoint.uuid, value: Marker */
+    this.mMarkers_ = {}
 
     /** menu points uuids to show */
     this.sCurrentPoints_ = new Set()
@@ -36,15 +41,19 @@ class AccessControlPlan extends BasicComponent {
     this.sPointsNoBuilding_ = new Set()
     /** menu points uuids not to show */
     this.sPointsInUse_ = new Set()
-
     this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
       value,
       name: AccessPointState.getRuName(value)
     }))
 
-    /**  key: AccessPoint.uuid, value: Marker */
-    this.mMarkers_ = {}
     this.scaleCoeff_ = 1
+    this.zoomCoeff_ = 1
+    this.zoomFactor_ = 1.05
+    this.zoomFocus_ = { x: 0, y: 0 }
+    this.translate_ = { x: 0, y: 0 }
+    this.panTranslate_ = { x: 0, y: 0 }
+    this.panStart_ = { x: 0, y: 0 }
+
     this.contextMenu_ = {
       displayType: '',
       data: {},
@@ -53,15 +62,20 @@ class AccessControlPlan extends BasicComponent {
     this.dialog_ = {
       displayType: 'none'
     }
+    this.drag_ = {
+      isActive: false,
+      data: {}
+    }
 
     this.isEditable_ = true
     this.isLoading_ = false
-    this.setMarkerMode_ = false
+    this.isPanning_ = false
     this.setZonesMode_ = false
     this.movingPointUuid_ = ''
 
+    this.canvasElem_ = null
+
     this.handleResize_ = () => { this.onResize() }
-    this.handleMarkerAddNew_ = () => {}
     this.handleMarkerMove_ = () => {}
   }
 
@@ -124,7 +138,7 @@ class AccessControlPlan extends BasicComponent {
         if (imageModel) {
           this.imageModel_ = imageModel
         } else {
-          this.imageModel_ = new PlanImageModel({ uuid: planUuid })
+          this.setEmptyImageModel()
         }
         this.isLoading_ = false
         m.redraw()
@@ -200,6 +214,39 @@ class AccessControlPlan extends BasicComponent {
     contextMenu.data = {}
   }
 
+  deletePlan() {
+    const imageModel = this.imageModel_
+    const planModel = this.planModel_
+
+    this.isLoading_ = true
+    imageModel.delete()
+      .then(() => {
+        this.canvasElem_ = null
+        this.setEmptyImageModel()
+        planModel.clear()
+        return planModel.save()
+      })
+      .then(() => { this.isLoading_ = false })
+      .catch(err => {
+        this.isLoading_ = false
+        this.onError(err)
+      })
+
+    this.closeContextMenu()
+  }
+
+  endDrag() {
+    const drag = this.drag_
+    drag.isActive = false
+    drag.data = {}
+  }
+
+  startDrag(data) {
+    const drag = this.drag_
+    drag.isActive = true
+    drag.data = data
+  }
+
   onContextMenu(...args) {
     const [type, data] = args
     const e = args[args.length - 1]
@@ -213,38 +260,106 @@ class AccessControlPlan extends BasicComponent {
     m.redraw()
   }
 
-  onError(err, dsc = `Ошибка ${err.status} при загрузке данных`) {
-    if (err.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
+  onError(err, dsc = `Ошибка ${err?.status || ''} при загрузке данных`) {
+    if (err?.status === 401) { m.route.set('/login', { redirect: this.componentPath_ ? this.componentPath_ : '/' }); return }
     notification.addError({
       header: dsc,
-      body: `${err.message}`,
+      body: `${err?.message || ''}`,
       isAutoRemove: false
     })
   }
 
-  planDelete() {
-    const imageModel = this.imageModel_
-    const planModel = this.planModel_
+  getCursorCoord(naturalPoint, translate, zoomCoeff = this.zoomCoeff_) {
+    return zoomCoeff * naturalPoint + translate
+  }
 
-    this.isLoading_ = true
-    imageModel.delete()
-      .then(() => {
-        planModel.clear()
-        return planModel.save()
-      })
-      .then(() => { this.isLoading_ = false })
-      .catch(err => {
-        this.isLoading_ = false
-        this.onError(err)
-      })
-    imageModel.image_data = ''
+  getNaturalCoord(cursorPoint, translate, zoomCoeff = this.zoomCoeff_) {
+    return (cursorPoint - translate) / zoomCoeff
+  }
 
-    this.closeContextMenu()
+  getZoomTranslate(newNaturalFocus, newCursorFocus, newZoomCoeff = this.zoomCoeff_) {
+    return newCursorFocus - newNaturalFocus * newZoomCoeff
+  }
+
+  onZoomCanvas(e) {
+    const oldZoomCoeff = this.zoomCoeff_
+    const scaleCoeff = this.scaleCoeff_
+    const zoomCoords = this.zoomFocus_
+    const zoomFactor = this.zoomFactor_
+    const translate = this.translate_
+    const canvas = this.canvasElem_
+    const rect = canvas.getBoundingClientRect()
+
+    e.preventDefault()
+
+    if (e.deltaY > 0 && this.zoomCoeff_ > 0.5) { this.zoomCoeff_ /= zoomFactor }
+    if (e.deltaY < 0 && (this.zoomCoeff_ * scaleCoeff) < 10) { this.zoomCoeff_ *= zoomFactor }
+    const newZoomCoeff = this.zoomCoeff_
+
+    const cursorX = (e.x - rect.left) / scaleCoeff
+    const cursorY = (e.y - rect.top) / scaleCoeff
+
+    const newXFocus = this.getNaturalCoord(cursorX, translate.x, oldZoomCoeff)
+    const newYFocus = this.getNaturalCoord(cursorY, translate.y, oldZoomCoeff)
+
+    translate.x = this.getZoomTranslate(newXFocus, cursorX, newZoomCoeff)
+    translate.y = this.getZoomTranslate(newYFocus, cursorY, newZoomCoeff)
+
+    zoomCoords.x = newXFocus
+    zoomCoords.y = newYFocus
+
+    this.updatePlan()
+  }
+
+  onPanStart(e) {
+    const panStart = this.panStart_
+    const scaleCoeff = this.scaleCoeff_
+    const canvas = this.canvasElem_
+    const rect = canvas.getBoundingClientRect()
+
+    if (e.button === 0) {
+      this.isPanning_ = true
+      panStart.x = (e.x - rect.left) / scaleCoeff
+      panStart.y = (e.y - rect.top) / scaleCoeff
+    }
+  }
+
+  onPanEnd() {
+    const panTranslate = this.panTranslate_
+    const panStart = this.panStart_
+
+    this.isPanning_ = false
+    panStart.x = 0
+    panStart.y = 0
+    panTranslate.x = 0
+    panTranslate.y = 0
+  }
+
+  onPan(e) {
+    if (!this.isPanning_) return
+    const panStart = this.panStart_
+    const translate = this.translate_
+    const panTranslate = this.panTranslate_
+    const scaleCoeff = this.scaleCoeff_
+    const canvas = this.canvasElem_
+    const rect = canvas.getBoundingClientRect()
+
+    const newPanTranslateX = (e.x - rect.left) / scaleCoeff - panStart.x
+    const newPanTranslateY = (e.y - rect.top) / scaleCoeff - panStart.y
+
+    translate.x += newPanTranslateX - panTranslate.x
+    translate.y += newPanTranslateY - panTranslate.y
+
+    panTranslate.x = newPanTranslateX
+    panTranslate.y = newPanTranslateY
+
+    this.updatePlan()
   }
 
   onResize() {
-    if (this.imageModel_) {
-      this.setCanvasPlan()
+    if (this.imageModel_.image_data) {
+      this.setScaleCoeff()
+      this.updatePlan()
     }
   }
 
@@ -256,13 +371,17 @@ class AccessControlPlan extends BasicComponent {
       reader.onload = () => {
         imageModel.image_data = reader.result
         this.isLoading_ = false
-        this.setCanvasPlan()
+        this.setImage()
+
         imageModel.create()
-          .catch(err => { this.onError(err) })
+          .catch(err => {
+            this.isLoading_ = false
+            this.onError(err)
+          })
       }
 
       reader.onerror = (err) => {
-        this.onError(err, 'Ошибка загрузки изображения')
+        this.onError(err, 'Ошибка  считывании изображения')
       }
 
       this.isLoading_ = true
@@ -270,11 +389,31 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  onMarkerAddNew(point) {
-    this.setMarkerMode_ = true
-    const canvas = document.getElementById('access-control-plan-canvas')
-    this.handleMarkerAddNew_ = this.markerAddNew.bind(this, point)
-    canvas.addEventListener('click', this.handleMarkerAddNew_, { once: true })
+  setImage() {
+    const planModel = this.planModel_
+    const image = this.image_
+
+    image.onload = () => {
+      if (
+        planModel.naturalWidth !== image.naturalWidth
+        || planModel.naturalHeight !== image.naturalHeight
+      ) {
+        planModel.naturalWidth = image.naturalWidth
+        planModel.naturalHeight = image.naturalHeight
+        planModel.save()
+      }
+      this.updatePlan()
+    }
+
+    image.onerror = (err) => {
+      this.onError(err, 'Ошибка отрисовки изображения')
+    }
+
+    image.src = this.imageModel_.image_data
+  }
+
+  setEmptyImageModel() {
+    this.imageModel_ = new PlanImageModel({ uuid: this.planUuid_, image_data: '' })
   }
 
   markerAddNew(point, clickEvent) {
@@ -282,17 +421,19 @@ class AccessControlPlan extends BasicComponent {
     const marker = planModel.addMarker({ pointUuid: point.uuid })
 
     marker.point = point
-    this.setMarkerCoordsByClick(marker, clickEvent)
-    planModel.save()
-      .catch(err => { this.onError(err) })
+    if (this.setMarkerCoords(marker, clickEvent)) {
+      planModel.save()
+        .catch(err => { this.onError(err) })
+    } else {
+      planModel.deleteMarker(point.uuid)
+    }
 
-    this.setMarkerMode_ = false
     m.redraw()
   }
 
   onMarkerMove(pointUuid) {
     this.movingPointUuid_ = pointUuid
-    const canvas = document.getElementById('access-control-plan-canvas')
+    const canvas = this.canvasElem_
     this.handleMarkerMove_ = this.markerMove.bind(this, pointUuid)
     canvas.addEventListener('click', this.handleMarkerMove_, { once: true })
     this.closeContextMenu()
@@ -302,20 +443,18 @@ class AccessControlPlan extends BasicComponent {
     const planModel = this.planModel_
     const marker = planModel.getMarker(pointUuid)
 
-    this.setMarkerCoordsByClick(marker, clickEvent)
-    planModel.save()
-      .catch(err => { this.onError(err) })
+    if (this.setMarkerCoords(marker, clickEvent)) {
+      planModel.save()
+        .catch(err => { this.onError(err) })
+    }
 
     this.movingPointUuid_ = ''
-    this.setCanvasPlan()
     m.redraw()
   }
 
   cancelMarkerEvents() {
-    const canvas = document.getElementById('access-control-plan-canvas')
-    canvas.removeEventListener('click', this.handleMarkerAddNew_)
+    const canvas = this.canvasElem_
     canvas.removeEventListener('click', this.handleMarkerMove_)
-    this.setMarkerMode_ = false
     this.movingPointUuid_ = ''
   }
 
@@ -323,7 +462,7 @@ class AccessControlPlan extends BasicComponent {
     const planModel = this.planModel_
 
     planModel.deleteMarker(pointUuid)
-    this.setCanvasPlan()
+    this.updatePlan()
     planModel.save()
       .catch(err => { this.onError(err) })
     this.closeContextMenu()
@@ -334,13 +473,14 @@ class AccessControlPlan extends BasicComponent {
     point.state = newState
     point.save()
       .catch(err => { this.onError(err) })
-    this.drawMarker(document.getElementById('access-control-plan-canvas'), mMarkers.get(point.uuid))
+    const canvas = this.canvasElem_
+    this.drawCanvasPlan(canvas)
+    this.drawMarker(canvas, mMarkers.get(point.uuid))
     this.closeContextMenu()
   }
 
   async onChangeAllPointState(newState) {
     const mMarkers = this.mMarkers_
-    const canvas = document.getElementById('access-control-plan-canvas')
 
     this.closeContextMenu()
 
@@ -348,24 +488,64 @@ class AccessControlPlan extends BasicComponent {
       marker.point.state = newState
       await marker.point.save()
         .catch(err => { this.onError(err) })
-      this.drawMarker(canvas, marker)
     }
+    this.updatePlan()
   }
 
-  setMarkerCoordsByClick(marker, clickEvent) {
-    const canvas = document.getElementById('access-control-plan-canvas')
+  setScaleCoeff() {
+    const planModel = this.planModel_
+    const container = document.getElementById('plan-body-container')
+    const menu = document.getElementById('access-points-menu')
+    const canvas = this.canvasElem_
+    const menuRect = menu.getBoundingClientRect()
+    const containerRect = container.getBoundingClientRect()
+
+    const viewZoneX = menuRect.left - containerRect.left
+    const vh = Math.min(
+      document.getElementsByTagName('body')[0].clientHeight,
+      window.innerHeight,
+      document.documentElement.clientHeight
+    )
+    const viewZoneY = vh - containerRect.top
+
+    if (viewZoneX - planModel.naturalWidth > viewZoneY - planModel.naturalHeight) {
+      this.scaleCoeff_ = viewZoneY / planModel.naturalHeight
+    } else {
+      this.scaleCoeff_ = viewZoneX / planModel.naturalWidth
+    }
+
+    canvas.width = viewZoneX
+    canvas.height = viewZoneY
+  }
+
+  setMarkerCoords(marker, e) {
+    const planModel = this.planModel_
+    const canvas = this.canvasElem_
     const rect = canvas.getBoundingClientRect()
     const scaleCoeff = this.scaleCoeff_
+    const translate = this.translate_
 
-    const mouseXPos = (clickEvent.x - rect.left)
-    const mouseYPos = (clickEvent.y - rect.top)
-    marker.x = mouseXPos / scaleCoeff
-    marker.y = (mouseYPos - (marker.diameter / 2)) / scaleCoeff
+    const pointerX = ((e.x - rect.left)) / scaleCoeff
+    const pointerY = ((e.y - rect.top)) / scaleCoeff
 
-    this.drawMarker(canvas, marker)
+    const naturalX = this.getNaturalCoord(pointerX, translate.x)
+    const naturalY = this.getNaturalCoord(pointerY, translate.y)
+
+    if (
+      naturalX > 0 && naturalX < planModel.naturalWidth
+      && naturalY > 0 && naturalY < planModel.naturalHeight
+    ) {
+      marker.x = naturalX
+      marker.y = naturalY
+      this.updatePlan()
+      return true
+    }
+
+    return false
   }
 
   drawMarker(canvas, marker) {
+    const zoomCoeff = this.zoomCoeff_
     const ctx = canvas.getContext('2d')
     const scaleCoeff = this.scaleCoeff_
     const r = marker.diameter / 2
@@ -375,67 +555,75 @@ class AccessControlPlan extends BasicComponent {
     m.render(elem, m(Icon, { name: 'donut-marker', color: AccessPointState.getStateColor(marker.point?.state) || '#000' }))
 
     const svgElem = elem.querySelector('svg')
-    svgElem.setAttribute('width', `${marker.diameter}px`)
-    svgElem.setAttribute('height', `${marker.diameter}px`)
+    svgElem.setAttribute('width', `${marker.diameter / (scaleCoeff * zoomCoeff)}px`)
+    svgElem.setAttribute('height', `${marker.diameter / (scaleCoeff * zoomCoeff)}px`)
 
     const xml = new XMLSerializer().serializeToString(svgElem)
     const svg64 = btoa(xml)
     const b64Start = 'data:image/svg+xml;base64,'
 
     img.onload = () => {
-      ctx.drawImage(img, marker.x * scaleCoeff - r, marker.y * scaleCoeff - r)
+      ctx.drawImage(img, marker.x - r, marker.y - r)
     }
 
     img.src = `${b64Start}${svg64}`
   }
 
-  setCanvasPlan() {
-    const canvas = document.getElementById('access-control-plan-canvas')
-    const planModel = this.planModel_
+  updatePlan() {
+    const canvas = this.canvasElem_
 
     if (canvas) {
-      const img = new Image()
+      const mMarkers = this.mMarkers_
 
-      img.onload = () => {
-        planModel.naturalWidth = img.naturalWidth
-        planModel.naturalHeight = img.naturalHeight
-        this.drawCanvasBackground(canvas, img)
-        Array.from(this.mMarkers_).forEach(([, marker]) => { this.drawMarker(canvas, marker) })
-        m.redraw()
-      }
-
-      img.onerror = (err) => {
-        this.onError(err, 'Ошибка загрузки изображения')
-      }
-
-      img.src = this.imageModel_.image_data
+      this.drawCanvasPlan(canvas)
+      mMarkers.forEach(marker => { this.drawMarker(canvas, marker) })
+      m.redraw()
     }
   }
 
-  drawCanvasBackground(canvas, img) {
-    const rect = canvas.parentNode.getBoundingClientRect()
+  drawCanvasPlan(canvas) {
+    const img = this.image_
     const planModel = this.planModel_
     const ctx = canvas.getContext('2d')
-    const scaleCoeff = rect.width / planModel.naturalWidth
-    this.scaleCoeff_ = scaleCoeff
+    const zoomCoeff = this.zoomCoeff_
+    const scaleCoeff = this.scaleCoeff_
+    const translate = this.translate_
 
-    canvas.width = planModel.naturalWidth * scaleCoeff
-    canvas.height = planModel.naturalHeight * scaleCoeff
+    ctx.clearRect(0, 0, planModel.naturalWidth, planModel.naturalHeight)
 
-    // ctx.drawImage(img, 0, 0, Math.min(rect.width, planModel.naturalWidth), planModel.naturalHeight * (scaleCoeff <= 1 ? scaleCoeff : 1))
-    ctx.drawImage(img, 0, 0, rect.width, planModel.naturalHeight * scaleCoeff)
+    ctx.setTransform(
+      zoomCoeff * scaleCoeff,
+      0,
+      0,
+      zoomCoeff * scaleCoeff,
+      (translate.x) * scaleCoeff,
+      (translate.y) * scaleCoeff
+    )
+
+    ctx.drawImage(img, 0, 0)
   }
 
   createPlan() {
-    return m('canvas.w-100#access-control-plan-canvas', {
-      oncreate: this.setCanvasPlan.bind(this),
-      oncontextmenu: this.onContextMenu.bind(this, 'plan')
+    const isPanning = this.isPanning_
+    return m('canvas#access-control-plan-canvas', {
+      oncreate: () => {
+        this.canvasElem_ = document.getElementById('access-control-plan-canvas')
+        this.setScaleCoeff()
+        this.setImage()
+      },
+      onwheel: this.onZoomCanvas.bind(this),
+      oncontextmenu: this.onContextMenu.bind(this, 'plan'),
+      onmousedown: this.onPanStart.bind(this),
+      onmouseup: this.onPanEnd.bind(this),
+      onmousemove: this.onPan.bind(this),
+      style: { cursor: isPanning ? 'grabbing' : '' }
     })
   }
 
   createMarkerCards() {
     const mMarkers = this.mMarkers_
     const scaleCoeff = this.scaleCoeff_
+    const translate = this.translate_
 
     return Array.from(mMarkers).map(([, marker]) => {
       const point = marker.point
@@ -446,13 +634,14 @@ class AccessControlPlan extends BasicComponent {
         `.card.border-${AccessPointState.getColorName(point.state)}.position-absolute.px-2.py-1${isSelected ? '' : '.opacity-50'}`,
         {
           oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
+          onwheel: this.onZoomCanvas.bind(this),
           style: {
-            left: `${marker.x * scaleCoeff}px`,
-            top: `${marker.y * scaleCoeff - 42}px`
+            left: `${this.getCursorCoord(marker.x, translate.x) * scaleCoeff}px`,
+            top: `${this.getCursorCoord(marker.y, translate.y) * scaleCoeff - 42}px`
           }
         },
         [
-          m('.d-flex.align-items-center', [
+          m('.d-flex.align-items-center.text-truncate', [
             AccessPointState.getIcon(point.type, point.state),
             m('.ml-2', point.name)
           ])
@@ -472,7 +661,7 @@ class AccessControlPlan extends BasicComponent {
           confirmBtnStyleClass: '.btn-outline-danger',
           cancelCb: this.closeDialog.bind(this),
           confirmCb: () => {
-            this.planDelete()
+            this.deletePlan()
             this.closeDialog()
           }
         })
@@ -519,7 +708,7 @@ class AccessControlPlan extends BasicComponent {
     const noBName = AccessControlPlanUtils.getNoBuildingName()
     const noFName = AccessControlPlanUtils.getNoFloorName()
 
-    return m('.card', { style: { right: 0, width: '350px', height: '72vh' } }, [
+    return m('.card#access-points-menu', { style: { right: 0, minWidth: '350px', height: '72vh' } }, [
       m('.card-body.overflow-auto-y', [
         !!sCurrentPoints.size
           && this.createListAccordion(`${bName}, ${fName}`, this.createPointsList(sCurrentPoints), 'current-points'),
@@ -539,14 +728,14 @@ class AccessControlPlan extends BasicComponent {
     return m('', [
       [...sPointUuids].map(pointUuid => {
         const point = mPoints.get(pointUuid)
+        const isDragDisabled = !this.imageModel_.image_data || mMarkers.has(point.uuid)
+
         return m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
           m('.h6', point.name),
           m('.d-flex.mx-2', [
-            isEditable && m('button.btn.btn-outline-dark.d-flex.align-items-center.p-0.px-2.mr-2', {
-              type: 'button',
-              disabled: !this.imageModel_.image_data || mMarkers.has(point.uuid),
-              onclick: this.onMarkerAddNew.bind(this, point),
-            }, m('i.fas.fa-map-marker-alt.font-size-24')),
+            isEditable && !isDragDisabled && m('.d-flex.align-items-center.mr-3', this.createDraggable(point)),
+            isEditable && isDragDisabled && m('.d-flex.align-items-center.mr-3', m('i.fas.fa-map-marker-alt.text-secondary.font-size-24')),
+
             m(SelectInput, {
               options: this.pointStateOptions_,
               model: point,
@@ -561,6 +750,31 @@ class AccessControlPlan extends BasicComponent {
         ])
       })
     ])
+  }
+
+  createDraggable(point) {
+    return m(Draggable, {
+      styleClass: '',
+      cssStyle: 'cursor: move;',
+      onmousedown: this.startDrag.bind(this, { point }),
+      onmouseup: () => { this.endDrag() },
+      ondragend: () => { this.endDrag() },
+      body: [
+        m('i.fas.fa-map-marker-alt.font-size-24')
+      ]
+    })
+  }
+
+  createDroppable() {
+    const drag = this.drag_
+    const canvas = this.canvasElem_
+    if (!canvas) return null
+
+    return m(Droppable, {
+      ondrop: this.markerAddNew.bind(this, drag.data.point),
+      styleClass: '.position-absolute.border-0',
+      cssStyle: `width: ${canvas.width}px; height: ${canvas.height}px; pointer-events: ${drag.isActive ? 'auto' : 'none'};`
+    })
   }
 
   createHeader() {
@@ -681,15 +895,15 @@ class AccessControlPlan extends BasicComponent {
 
   createPrompts() {
     return [
-      (this.setMarkerMode_ || this.setZonesMode_)
-      && m(Prompt, {
-        body: [
-          m('.h5.mb-0', (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
-            || (this.setZonesMode_ && 'Выделите охранную зону кликами')),
-          this.createMarkerCancelEventBtn()
-        ],
-        cssStyle: 'z-index: 100; top: 72vh;'
-      }),
+      // (this.setMarkerMode_ || this.setZonesMode_)
+      // && m(Prompt, {
+      //   body: [
+      //     m('.h5.mb-0', (this.setMarkerMode_ && 'Отметьте расположение точки прохода')
+      //       || (this.setZonesMode_ && 'Выделите охранную зону кликами')),
+      //     this.createMarkerCancelEventBtn()
+      //   ],
+      //   cssStyle: 'z-index: 100; top: 72vh;'
+      // }),
 
       this.movingPointUuid_
       && m(Prompt, {
@@ -700,8 +914,9 @@ class AccessControlPlan extends BasicComponent {
   }
 
   componentView() {
-    const img = this.imageModel_.image_data
+    const imgModel = this.imageModel_
     const isEditable = this.isEditable_
+    const isLoading = this.isLoading_
 
     return m('.row', [
       this.createDialog(),
@@ -710,22 +925,25 @@ class AccessControlPlan extends BasicComponent {
       m('.col-12', [
         this.createHeader(),
 
-        m('.d-flex.justify-content-between', [
-          this.isLoading_
-            ? m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary'))
-            : m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-              !img && isEditable && this.createUploader(),
-              !img && !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
-              img && m('.position-relative.w-100.h-100', [
-                this.createPlan(),
-                this.createMarkerCards()
-              ]),
-
-              this.createPrompts()
+        m('.d-flex.justify-content-between#plan-body-container', [
+          isLoading
+            && m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary')),
+          !isLoading && !imgModel.image_data
+            && m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
+              isEditable && this.createUploader(),
+              !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
             ]),
+          !isLoading && imgModel.image_data
+            && m('.position-relative.overflow-hidden', [
+              isEditable && this.createDroppable(),
+              this.createPlan(),
+              this.createMarkerCards()
+            ]),
+
+          this.createPrompts(),
           this.createMenu()
         ])
-      ])
+      ]),
     ])
   }
 }

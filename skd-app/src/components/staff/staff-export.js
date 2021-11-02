@@ -35,6 +35,7 @@ export default class StaffExport {
     }
     this.imageNames = []
     this.zip_ = new JSZip()
+    // TODO хоспаде, да переделай на статический метод
     this.util_ = new Util()
   }
 
