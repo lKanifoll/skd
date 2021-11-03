@@ -18,7 +18,7 @@ class Draggable {
   /**
    * @property {*} body                 - mithril компонент, строка или массив из них.
    * @property {string} styleClass      - css классы (через точку).
-   * @property {string} cssStyle        - css стили (через точку).
+   * @property {string} cssStyle        - css стили (через точку с запятой).
    * @property {function} onmousedown   - callback на событие mousedown.
    * @property {function} onmouseup     - callback на событие onmouseup.
    * @property {function} ondragend     - callback на событие ondragend.
