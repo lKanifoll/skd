@@ -73,6 +73,7 @@ class AccessControlPlan extends BasicComponent {
     this.isPanning_ = false
     this.setZonesMode_ = false
     this.movingPointUuid_ = ''
+    this.movingExtraMarkerElem_ = null
 
     this.canvasElem_ = null
 
@@ -595,49 +596,58 @@ class AccessControlPlan extends BasicComponent {
       const point = marker.point
       if (!point) { return null }
 
-      return this.createMarker(marker)
+      return m('', [
+        this.createMarkerCard(marker),
+        this.createMarker(marker),
+      ])
     })
   }
 
-  createMarker(marker) {
+  createMarkerCard(marker) {
     const point = marker.point
     const translate = this.translate_
     const scaleCoeff = this.scaleCoeff_
     const isSelected = !this.movingPointUuid_ || (point.uuid === this.movingPointUuid_)
-    const r = marker.diameter / 2
-    const markerScale = marker.diameter / 24
     const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff
     const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
 
-    return m('', [
-      m(
-        `.card.border-${AccessPointState.getColorName(point.state)}.position-absolute.px-2.py-1${isSelected ? '' : '.opacity-50'}`,
-        {
-          oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
-          onwheel: this.onZoomCanvas.bind(this),
-          style: {
-            left: `${left}px`,
-            top: `${top - 42}px`
-          }
-        },
-        [
-          m('.d-flex.align-items-center.text-truncate', [
-            AccessPointState.getIcon(point.type, point.state),
-            m('.ml-2', point.name)
-          ])
-        ]
-      ),
-      m(Icon, {
-        name: 'donut-marker',
-        color: AccessPointState.getStateColor(marker.point?.state) || '#000',
-        styleClass: '.position-absolute',
-        cssStyle: {
-          left: `${left - r / markerScale}px`,
-          top: `${top - r / markerScale}px`,
-          transform: `scale(${markerScale})`,
+    return m(
+      `.card.border-${AccessPointState.getColorName(point.state)}.position-absolute.px-2.py-1${isSelected ? '' : '.opacity-50'}`,
+      {
+        oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
+        onwheel: this.onZoomCanvas.bind(this),
+        style: {
+          left: `${left}px`,
+          top: `${top - 42}px`
         }
-      })
-    ])
+      },
+      [
+        m('.d-flex.align-items-center.text-truncate', [
+          AccessPointState.getIcon(point.type, point.state),
+          m('.ml-2', point.name)
+        ])
+      ]
+    )
+  }
+
+  createMarker(marker, offsetCoords = { x: 0, y: 0 }) {
+    const translate = this.translate_
+    const scaleCoeff = this.scaleCoeff_
+    const r = marker.diameter / 2
+    const markerScale = marker.diameter / 24
+    const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff + offsetCoords.x
+    const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff + offsetCoords.y
+
+    return m(Icon, {
+      name: 'donut-marker',
+      color: AccessPointState.getStateColor(marker.point?.state) || '#000',
+      styleClass: '.position-absolute',
+      cssStyle: {
+        left: `${left - r / markerScale}px`,
+        top: `${top - r / markerScale}px`,
+        transform: `scale(${markerScale})`,
+      }
+    })
   }
 
   createDialog() {
@@ -759,6 +769,7 @@ class AccessControlPlan extends BasicComponent {
     const mMarkers = this.mMarkers_
     const scaleCoeff = this.scaleCoeff_
     const translate = this.translate_
+    const drag = this.drag_
     const canvas = this.canvasElem_
     const rect = canvas?.getBoundingClientRect()
 
@@ -768,21 +779,34 @@ class AccessControlPlan extends BasicComponent {
       const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff
       const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
 
-      return m(Draggable, {
-        styleClass: '',
-        cssStyle: 'cursor: move;',
-        onmousedown: (e) => {
-          if (e.button !== 0) return
-          this.movingPointUuid_ = point.uuid
-          this.startDrag({
-            point,
-            pointerOffset: { x: (left - (e.x - rect.left)) / scaleCoeff, y: (top - (e.y - rect.top)) / scaleCoeff }
-          })
-        },
-        onmouseup: () => { this.endDrag(); this.movingPointUuid_ = '' },
-        ondragend: () => { this.endDrag(); this.movingPointUuid_ = '' },
-        body: this.createMarker(marker)
-      })
+      return m('', [
+        m(Draggable, {
+          cssStyle: { cursor: 'move' },
+          onmousedown: (e) => {
+            if (e.button !== 0) return
+            this.movingPointUuid_ = point.uuid
+
+            const deltaX = (left - (e.x - rect.left)) / scaleCoeff
+            const deltaY = (top - (e.y - rect.top)) / scaleCoeff
+
+            this.startDrag({
+              point,
+              pointerOffset: { x: deltaX, y: deltaY }
+            })
+          },
+          ondrag: (e) => {
+            const deltaX = drag.data.pointerOffset.x
+            const deltaY = drag.data.pointerOffset.y
+            const offsetX = (e.x - rect.left) - left + deltaX * scaleCoeff
+            const offsetY = (e.y - rect.top) - top + deltaY * scaleCoeff
+            this.movingExtraMarkerElem_ = this.createMarker(marker, { x: offsetX, y: offsetY })
+          },
+          onmouseup: () => { this.endDrag(); this.movingPointUuid_ = ''; this.movingExtraMarkerElem_ = null },
+          ondragend: () => { this.endDrag(); this.movingPointUuid_ = ''; this.movingExtraMarkerElem_ = null },
+          body: this.createMarkerCard(marker)
+        }),
+        this.createMarker(marker)
+      ])
     })
   }
 
@@ -926,7 +950,8 @@ class AccessControlPlan extends BasicComponent {
             && m('.position-relative.overflow-hidden', [
               isEditable && this.createDroppablePlanWrapper(),
               this.createPlan(),
-              isEditable ? this.createDraggableMarkers() : this.createMarkers()
+              isEditable ? this.createDraggableMarkers() : this.createMarkers(),
+              this.movingExtraMarkerElem_
             ]),
 
           this.createMenu()
