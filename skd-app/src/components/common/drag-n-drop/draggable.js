@@ -46,6 +46,7 @@ class Draggable {
     this.onmousedown_ = attrs.onmousedown
     this.onmouseup_ = attrs.onmouseup
     this.ondragend_ = attrs.ondragend
+    this.ondrag_ = attrs.ondrag
   }
 
   onupdate(vnode) {
@@ -54,6 +55,7 @@ class Draggable {
     this.onmousedown_ = attrs.onmousedown
     this.onmouseup_ = attrs.onmouseup
     this.ondragend_ = attrs.ondragend
+    this.ondrag_ = attrs.ondrag
   }
 
   oncreate() {
@@ -126,6 +128,8 @@ class Draggable {
     cloneStyle.position = 'absolute'
     cloneStyle.left = `${touch.pageX - coordinates.leftCorrection}px`
     cloneStyle.top = `${touch.pageY - coordinates.topCorrection}px`
+
+    if (this.ondrag_) { this.ondrag_(e) }
   }
 
   onTouchEnd(e) {
@@ -240,6 +244,7 @@ class Draggable {
       onmousedown: event => { if (this.onmousedown_) { this.onmousedown_(event) } },
       onmouseup: event => { if (this.onmouseup_) { this.onmouseup_(event) } },
       ondragend: event => { if (this.ondragend_) { this.ondragend_(event) } },
+      ondrag: event => { if (this.ondrag_) this.ondrag_(event) }
     }, attrs.body)
   }
 }
