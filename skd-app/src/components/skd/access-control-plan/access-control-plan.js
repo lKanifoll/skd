@@ -15,6 +15,7 @@ import Icon from '../../common/icon'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import Draggable from '../../common/drag-n-drop/draggable'
 import Droppable from '../../common/drag-n-drop/droppable'
+// import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -79,6 +80,9 @@ class AccessControlPlan extends BasicComponent {
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
+
+    this.buildLvl1 = false
+    this.buildLvl2 = false
   }
 
   oninit() {
@@ -709,6 +713,7 @@ class AccessControlPlan extends BasicComponent {
     const noFName = AccessControlPlanUtils.getNoFloorName()
 
     return m('.card#access-points-menu', { style: { right: 0, minWidth: '350px', height: '72vh' } }, [
+      m('h5.card-header', this.buildingName_),
       m('.card-body.overflow-auto-y', [
         !!sCurrentPoints.size
           && this.createListAccordion(`${bName}, ${fName}`, this.createPointsList(sCurrentPoints), 'current-points'),
@@ -716,6 +721,113 @@ class AccessControlPlan extends BasicComponent {
           && this.createListAccordion(`${bName}, ${noFName}`, this.createPointsList(sCurrentPointsNoFloor), 'current-points-no-floor'),
         !!sPointsNoBuilding.size
           && this.createListAccordion(noBName, this.createPointsList(sPointsNoBuilding), 'no-building-points'),
+      ])
+    ])
+  }
+
+  state_in_menu_2() {
+    return m('.row.justify-content-end.flex-wrap.g-1', [
+      m('.col-auto', [
+        m('.badge.py-2.badge-secondary',
+          m('.d-flex.align-items-center', [
+            AccessPointState.getStateIcon('BLOCKED', { color: '#FFF', size: 'Small' }),
+            m('.ml-2', 'Заблокированно')
+          ])),
+      ])
+    ])
+  }
+
+  createMenu_2() {
+    return m('.card', [
+      m('.card-header.position-relative', {
+        onclick: () => {
+          document.getElementById('building-menu').classList.toggle('show')
+        }
+      }, [
+        m('h5.mb-0', 'Главный корпус'),
+        m('#building-menu.dropdown-menu', [
+          m('a.dropdown-item', 'Главный корпус'),
+          m('a.dropdown-item', 'Корпус А'),
+          m('a.dropdown-item', 'Корпус Б'),
+        ])
+      ]),
+      m('.card-body', [
+        m('ul.list-group.list-group-flush', [
+          m(`.li.list-group-item${!this.buildLvl1 ? '.list-group-item-action' : ''}.px-1`, [
+            m('.row.justify-content-end', [
+              m('.col-12', {
+                onclick: () => {
+                  this.buildLvl1 = !this.buildLvl1
+                }
+              }, [
+                m('.row.justify-content-between.align-items-center', [
+                  m('col', m('strong', 'Уровень 1')),
+                  !this.buildLvl1 ? m('col', this.state_in_menu_2()) : null
+                ]),
+              ]),
+              m('.col-11', m(`.collapse.my-2${this.buildLvl1 ? '.show' : ''}`, [
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Лестница 2й')),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ]),
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Кабинет 21'),),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ]),
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Кабинет 22'),),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ]),
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Кабинет 23'),),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ])
+              ])),
+            ])
+          ]),
+          m(`.li.list-group-item${!this.buildLvl2 ? '.list-group-item-action' : ''}.px-1`, [
+            m('.row.justify-content-end', [
+              m('.col-12', {
+                onclick: () => {
+                  this.buildLvl2 = !this.buildLvl2
+                }
+              }, [
+                m('.row.justify-content-between.align-items-center', [
+                  m('col', m('strong', 'Уровень 2')),
+                  !this.buildLvl2 ? m('col', this.state_in_menu_2()) : null
+                ]),
+              ]),
+              m('.col-11', m(`.collapse.my-2${this.buildLvl2 ? '.show' : ''}`, [
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Лестница 3й')),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ]),
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Кабинет 31'),),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ]),
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Кабинет 32'),),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ]),
+                m('.form-row', [
+                  m('.col-12', m('strong', 'Кабинет 33'),),
+                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
+                  m('.col', m('select.custom-select'))
+                ])
+              ])),
+            ])
+          ]),
+          m('li.list-group-item.list-group-item-action.px-1', m('strong', 'Уровень 3')),
+          m('li.list-group-item.list-group-item-action.px-1', m('strong', 'Уровень 4'))
+        ])
       ])
     ])
   }
@@ -935,7 +1047,7 @@ class AccessControlPlan extends BasicComponent {
       this.createDialog(),
       this.createContextMenu(),
 
-      m('.col-12', [
+      m('.col', [
         this.createHeader(),
 
         m('.d-flex.justify-content-between#plan-body-container', [
@@ -953,10 +1065,9 @@ class AccessControlPlan extends BasicComponent {
               isEditable ? this.createDraggableMarkers() : this.createMarkers(),
               this.movingExtraMarkerElem_
             ]),
-
-          this.createMenu()
         ])
       ]),
+      m('.col-4', this.createMenu_2())
     ])
   }
 }
