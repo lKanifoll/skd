@@ -1,0 +1,52 @@
+// copy from bootstrap-5
+.row {
+  --skd-gutter-x: 30px;
+  --skd-gutter-y: 0;
+
+  margin-top: calc(-1 * var(--skd-gutter-y));
+  margin-right: calc(-1 * var(--skd-gutter-x) * .5);
+  margin-left: calc(-1 * var(--skd-gutter-x) * .5);
+}
+.row>* {
+  padding-right: calc(var(--skd-gutter-x) * .5);
+  padding-left: calc(var(--skd-gutter-x) * .5);
+  margin-top: var(--skd-gutter-y);
+}
+.gx-0 {--skd-gutter-x: 0}
+.gx-1 {--skd-gutter-x: 3.75px}
+.gx-2 {--skd-gutter-x: 7.5px}
+.gx-3 {--skd-gutter-x: 15px}
+.gx-4 {--skd-gutter-x: 30px}
+.gx-5 {--skd-gutter-x: 45px}
+
+.gy-0 {--skd-gutter-y: 0}
+.gy-1 {--skd-gutter-y: 3.75px}
+.gy-2 {--skd-gutter-y: 7.5px}
+.gy-3 {--skd-gutter-y: 15px}
+.gy-4 {--skd-gutter-y: 30px}
+.gy-5 {--skd-gutter-y: 45px}
+
+.g-0 {
+  @extend .gx-0;
+  @extend .gy-0;
+}
+.g-1 {
+  @extend .gx-1;
+  @extend .gy-1;
+}
+.g-2 {
+  @extend .gx-2;
+  @extend .gy-2;
+}
+.g-3 {
+  @extend .gx-3;
+  @extend .gy-3;
+}
+.g-4 {
+  @extend .gx-4;
+  @extend .gy-4;
+}
+.g-5 {
+  @extend .gx-5;
+  @extend .gy-5;
+}
