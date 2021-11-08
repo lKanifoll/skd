@@ -311,7 +311,7 @@ class AddressMap extends BasicComponent {
     const priorityName = building.state.names[0]
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
 
-    return m('.col-lg-4', m(`.card.shadow#logCard${id}.border-${colorName}`, [
+    return m('.col-lg-4', m(`.card.shadow.h-100#logCard${id}.border-${colorName}`, [
       m('h5.card-header', buildingName),
       m('.card-body', [
         m('ul.list-group.list-group-flush', [...building.mFloors].map(floorArr => this.createFloor(floorArr)))
@@ -356,7 +356,7 @@ class AddressMap extends BasicComponent {
         ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
         : m('.col-11', [
           [...this.mBuildings_].length
-            ? m('.row', [...this.mBuildings_].map((arr) => this.createBuilding(arr)))
+            ? m('.row.gy-3', [...this.mBuildings_].map((arr) => this.createBuilding(arr)))
             : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
         ])
     ])
