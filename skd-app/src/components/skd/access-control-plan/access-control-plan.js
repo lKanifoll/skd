@@ -800,7 +800,7 @@ class AccessControlPlan extends BasicComponent {
     return m('.card', [
       m('.card-header.position-relative', [
         m('.d-flex.justify-content-between.align-items-center', [
-          m('h5.mb-0', 'Главный корпус'),
+          m('h5.mb-0', buildingName),
           m('button.btn.btn-outline-dark', {
             onclick: () => {
               document.getElementById('building-menu').classList.toggle('show')
