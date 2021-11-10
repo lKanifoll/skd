@@ -24,7 +24,6 @@ class AddressMap extends BasicComponent {
       isShown: false
     }
     this.storageKey_ = 'access-control-plan-address-map'
-    this.sessionStorage_ = JSON.parse(sessionStorage.getItem(this.storageKey_)) || { buildings: {} }
 
     this.isLoading_ = false
   }
@@ -44,7 +43,6 @@ class AddressMap extends BasicComponent {
       })
       .then(points => this.updatePlans(points, planModels))
       .then(() => {
-        const storage = this.sessionStorage_
         const mBuildings = this.mBuildings_
 
         /** Set collection with selected points. Using for filter */
@@ -61,23 +59,9 @@ class AddressMap extends BasicComponent {
           floor.planUuid = model.uuid
 
           if (!building.planUuids) { building.planUuids = [model.uuid] } else { building.planUuids.push(model.uuid) }
-          if (!storage.buildings[model.building]) { storage.buildings[model.building] = { isOpen: false } }
 
           AccessControlPlanUtils.addMarkersState(mBuildings, model, mPoints)
         })
-
-        /** update sessionStorage */
-        Object.keys(storage.buildings).forEach(buildingName => {
-          if (!mBuildings.has(buildingName)) { delete storage.buildings[buildingName] }
-        })
-        mBuildings.forEach((building, buildingName) => {
-          if (!storage.buildings[buildingName]) {
-            storage.buildings[buildingName].isOpen = false
-          }
-          /** open accordions if necessary */
-          building.isOpen = storage.buildings[buildingName].isOpen
-        })
-        this.updateSessionStorage()
 
         this.isLoading_ = false
         m.redraw()
@@ -150,10 +134,6 @@ class AddressMap extends BasicComponent {
       })
   }
 
-  updateSessionStorage() {
-    sessionStorage.setItem(this.storageKey_, JSON.stringify(this.sessionStorage_))
-  }
-
   closeContextMenu() {
     const contextMenu = this.contextMenu_
 
@@ -170,16 +150,6 @@ class AddressMap extends BasicComponent {
       isAutoRemove: false
     })
   }
-
-  // ---drop function---
-  onBuildingClick(e, building, buildingName) {
-    const storage = this.sessionStorage_
-    const isOpen = !building.isOpen
-    building.isOpen = isOpen
-    storage.buildings[buildingName].isOpen = isOpen
-    this.updateSessionStorage()
-  }
-  // -/-drop function-/-
 
   onContextMenu(...args) {
     const [type, data] = args
@@ -340,10 +310,13 @@ class AddressMap extends BasicComponent {
     return m('.row.justify-content-end.flex-wrap.g-1', [
       areaState.names.map((stateName, i) => m('.col-auto', [
         m(`.badge.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
-          m('.d-flex.align-items-center', [
-            AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
-            m('.ml-2', `${AccessPointState.getRuName(stateName)} ${areaState[stateName].size}`)
-          ])),
+          { title: `${AccessPointState.getRuName(stateName)}` },
+          [
+            m('.d-flex.align-items-center', [
+              AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
+              m('.ml-2', `${areaState[stateName].size}`)
+            ])
+          ]),
       ]))
     ])
   }

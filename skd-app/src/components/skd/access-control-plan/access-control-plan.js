@@ -15,13 +15,13 @@ import Icon from '../../common/icon'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import Draggable from '../../common/drag-n-drop/draggable'
 import Droppable from '../../common/drag-n-drop/droppable'
-// import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
     super()
 
     this.planModel_ = {}
+    this.mPlanModels_ = new Map()
     this.planUuid_ = m.route.param('uuid')
     this.imageModel_ = {}
     this.image_ = new Image()
@@ -80,36 +80,69 @@ class AccessControlPlan extends BasicComponent {
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
+  }
 
-    this.buildLvl1 = false
-    this.buildLvl2 = false
+  onupdate() {
+    if (this.planUuid_ !== m.route.param('uuid')) {
+      this.onremove()
+      this.oninit()
+      this.oncreate()
+    }
   }
 
   oninit() {
     this.isLoading_ = true
+    this.planUuid_ = m.route.param('uuid')
     super.oninit()
     listener.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
   }
 
   oncreate() {
     super.oncreate()
-    const mPoints = this.mPoints_
-    const planUuid = this.planUuid_
-    const sPointsInUse = this.sPointsInUse_
 
     window.addEventListener('resize', this.handleResize_)
 
-    AccessControlPlanModel.loadAll()
+    this.updateState()
+      .then(imageModel => {
+        if (imageModel) {
+          this.imageModel_ = imageModel
+        } else {
+          this.setEmptyImageModel()
+        }
+        this.isLoading_ = false
+        m.redraw()
+      })
+      .catch(err => {
+        this.onError(err)
+        this.isLoading_ = false
+        m.redraw()
+      })
+  }
+
+  onremove() {
+    super.onremove()
+    window.removeEventListener('resize', this.handleResize_)
+    listener.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
+  }
+
+  updateState() {
+    const mPoints = this.mPoints_
+    const planUuid = this.planUuid_
+    const sPointsInUse = this.sPointsInUse_
+    const mPlanModels = this.mPlanModels_
+
+    return AccessControlPlanModel.loadAll()
       .then(planModels => {
         let planModel
 
-        /** set sPointsInUse and current planModel */
+        /** set sPointsInUse and current planModel and mPlanModels */
         planModels.forEach(plan => {
           if (plan.uuid === planUuid) {
             planModel = plan
           } else {
             plan.mMarkers.forEach(marker => { sPointsInUse.add(marker.pointUuid) })
           }
+          mPlanModels.set(plan.uuid, plan)
         })
 
         this.planModel_ = planModel
@@ -139,28 +172,15 @@ class AccessControlPlan extends BasicComponent {
         /** set point model to marker.point */
         mMarkers.forEach(marker => { marker.point = mPoints.get(marker.pointUuid) })
 
+        /** add plan model uuid to floor for routing */
+        mPlanModels.forEach(model => {
+          const building = this.mBuildings_.get(model.building)
+          const floor = building.mFloors.get(model.floor)
+          floor.planUuid = model.uuid
+        })
+
         return PlanImageModel.load(planUuid)
       })
-      .then(imageModel => {
-        if (imageModel) {
-          this.imageModel_ = imageModel
-        } else {
-          this.setEmptyImageModel()
-        }
-        this.isLoading_ = false
-        m.redraw()
-      })
-      .catch(err => {
-        this.onError(err)
-        this.isLoading_ = false
-        m.redraw()
-      })
-  }
-
-  onremove() {
-    super.onremove()
-    window.removeEventListener('resize', this.handleResize_)
-    listener.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
   }
 
   setPointsToShow() {
@@ -210,7 +230,11 @@ class AccessControlPlan extends BasicComponent {
 
   onSSE() {
     this.isLoading_ = true
-    this.oncreate()
+    this.updateState()
+      .then(() => {
+        this.isLoading_ = false
+        m.redraw()
+      })
   }
 
   closeDialog() {
@@ -495,28 +519,29 @@ class AccessControlPlan extends BasicComponent {
 
   setScaleCoeff() {
     const planModel = this.planModel_
-    const container = document.getElementById('plan-body-container')
-    const menu = document.getElementById('access-points-menu')
+    const menuColumn = document.getElementById('menu-column')
+    const canvasWrapper = document.getElementById('access-control-plan-wrapper')
     const canvas = this.canvasElem_
-    const menuRect = menu.getBoundingClientRect()
-    const containerRect = container.getBoundingClientRect()
+    const canvasWrapperRect = canvasWrapper.getBoundingClientRect()
+    const menuColumnRect = menuColumn.getBoundingClientRect()
 
-    const viewZoneX = menuRect.left - containerRect.left
+    const viewZoneWidth = menuColumnRect.left - canvasWrapperRect.left
+
     const vh = Math.min(
-      document.getElementsByTagName('body')[0].clientHeight,
       window.innerHeight,
       document.documentElement.clientHeight
     )
-    const viewZoneY = vh - containerRect.top
 
-    if (viewZoneX - planModel.naturalWidth > viewZoneY - planModel.naturalHeight) {
-      this.scaleCoeff_ = viewZoneY / planModel.naturalHeight
+    const viewZoneHeight = vh - canvasWrapperRect.top - 35
+
+    if (viewZoneWidth - planModel.naturalWidth > viewZoneHeight - planModel.naturalHeight) {
+      this.scaleCoeff_ = viewZoneHeight / planModel.naturalHeight
     } else {
-      this.scaleCoeff_ = viewZoneX / planModel.naturalWidth
+      this.scaleCoeff_ = viewZoneWidth / planModel.naturalWidth
     }
 
-    canvas.width = viewZoneX
-    canvas.height = viewZoneY
+    canvas.width = viewZoneWidth
+    canvas.height = viewZoneHeight
   }
 
   setMarkerCoords(marker, e, pointerOffset = { x: 0, y: 0 }) {
@@ -578,19 +603,21 @@ class AccessControlPlan extends BasicComponent {
 
   createPlan() {
     const isPanning = this.isPanning_
-    return m('canvas#access-control-plan-canvas', {
-      oncreate: () => {
-        this.canvasElem_ = document.getElementById('access-control-plan-canvas')
-        this.setScaleCoeff()
-        this.setImage()
-      },
-      onwheel: this.onZoomCanvas.bind(this),
-      oncontextmenu: this.onContextMenu.bind(this, 'plan'),
-      onpointerdown: this.onPanStart.bind(this),
-      onpointerup: this.onPanEnd.bind(this),
-      onpointermove: this.onPan.bind(this),
-      style: { cursor: isPanning ? 'grabbing' : '' }
-    })
+    return m('#access-control-plan-wrapper', [
+      m('canvas#access-control-plan-canvas', {
+        oncreate: () => {
+          this.canvasElem_ = document.getElementById('access-control-plan-canvas')
+          this.setScaleCoeff()
+          this.setImage()
+        },
+        onwheel: this.onZoomCanvas.bind(this),
+        oncontextmenu: this.onContextMenu.bind(this, 'plan'),
+        onpointerdown: this.onPanStart.bind(this),
+        onpointerup: this.onPanEnd.bind(this),
+        onpointermove: this.onPan.bind(this),
+        style: { cursor: isPanning ? 'grabbing' : '' }
+      })
+    ])
   }
 
   createMarkers() {
@@ -725,111 +752,125 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
-  state_in_menu_2() {
+  createAccessPointStateBar(areaState) {
     return m('.row.justify-content-end.flex-wrap.g-1', [
-      m('.col-auto', [
-        m('.badge.py-2.badge-secondary',
-          m('.d-flex.align-items-center', [
-            AccessPointState.getStateIcon('BLOCKED', { color: '#FFF', size: 'Small' }),
-            m('.ml-2', 'Заблокированно')
-          ])),
+      areaState.names.map((stateName, i) => m('.col-auto', [
+        m(`.badge.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
+          { title: `${AccessPointState.getRuName(stateName)}` },
+          [
+            m('.d-flex.align-items-center', [
+              AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
+              m('.ml-2', `${areaState[stateName].size}`)
+            ])
+          ]),
+      ]))
+    ])
+  }
+
+  createBuildingContextMenu() {
+    const mBuildings = this.mBuildings_
+    const buildingName = this.buildingName_
+
+    return m('.w-100#building-menu.dropdown-menu', [
+      [...mBuildings].map(([bName, b], i) => {
+        if (bName === buildingName) return null
+        return m('', [
+          m('.d-flex.justify-content-between.align-items-center.dropdown-item.py-1', {
+            onclick: () => {
+              const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
+              m.route.set(path, { uuid: [...b.mFloors][0][1].planUuid })
+              document.getElementById('building-menu').classList.toggle('show')
+            }
+          }, [
+            m('.col-4', m('strong', bName)),
+            m('.col', this.createAccessPointStateBar(b.state))
+          ]),
+          (i !== mBuildings.size - 1) && m('.dropdown-divider')
+        ])
+      })
+    ])
+  }
+
+  createMenu2() {
+    const mBuildings = this.mBuildings_
+    const buildingName = this.buildingName_
+    const building = mBuildings.get(buildingName)
+    const mFloors = building?.mFloors || []
+
+    return m('.card', [
+      m('.card-header.position-relative', [
+        m('.d-flex.justify-content-between.align-items-center', [
+          m('h5.mb-0', 'Главный корпус'),
+          m('button.btn.btn-outline-dark', {
+            onclick: () => {
+              document.getElementById('building-menu').classList.toggle('show')
+            }
+          }, [
+            m('i.far.fa-building.font-size-24')
+          ])
+        ]),
+        this.createBuildingContextMenu()
+      ]),
+      m('.card-body', [
+        [...mFloors].map(([floorName, floor]) => this.createListAccordion2(floorName, this.createPointsList2(floor.accessPoints))),
       ])
     ])
   }
 
-  createMenu_2() {
-    return m('.card', [
-      m('.card-header.position-relative', {
-        onclick: () => {
-          document.getElementById('building-menu').classList.toggle('show')
-        }
-      }, [
-        m('h5.mb-0', 'Главный корпус'),
-        m('#building-menu.dropdown-menu', [
-          m('a.dropdown-item', 'Главный корпус'),
-          m('a.dropdown-item', 'Корпус А'),
-          m('a.dropdown-item', 'Корпус Б'),
+  createListAccordion2(name, list) {
+    const isOpened = name === this.floorName_
+    const floor = this.mBuildings_.get(this.buildingName_).mFloors.get(name)
+
+    return m('ul.list-group.list-group-flush', [
+      m(`.li.list-group-item${!isOpened ? '.list-group-item-action' : ''}.px-1`, [
+        m('.row.justify-content-end', [
+          m('.col-12', {
+            style: { cursor: isOpened ? '' : 'pointer' },
+            onclick: () => {
+              if (!isOpened) {
+                const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
+                m.route.set(path, { uuid: floor.planUuid })
+              }
+            }
+          }, [
+            m('.row.justify-content-between.align-items-center', [
+              m('.col-4', m('strong', name)),
+              m('.col', this.createAccessPointStateBar(floor.state))
+            ]),
+          ]),
+          m('.col-11', m(`.collapse.my-2${isOpened ? '.show' : ''}`, list)),
         ])
       ]),
-      m('.card-body', [
-        m('ul.list-group.list-group-flush', [
-          m(`.li.list-group-item${!this.buildLvl1 ? '.list-group-item-action' : ''}.px-1`, [
-            m('.row.justify-content-end', [
-              m('.col-12', {
-                onclick: () => {
-                  this.buildLvl1 = !this.buildLvl1
-                }
-              }, [
-                m('.row.justify-content-between.align-items-center', [
-                  m('col', m('strong', 'Уровень 1')),
-                  !this.buildLvl1 ? m('col', this.state_in_menu_2()) : null
-                ]),
-              ]),
-              m('.col-11', m(`.collapse.my-2${this.buildLvl1 ? '.show' : ''}`, [
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Лестница 2й')),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ]),
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Кабинет 21'),),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ]),
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Кабинет 22'),),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ]),
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Кабинет 23'),),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ])
-              ])),
-            ])
-          ]),
-          m(`.li.list-group-item${!this.buildLvl2 ? '.list-group-item-action' : ''}.px-1`, [
-            m('.row.justify-content-end', [
-              m('.col-12', {
-                onclick: () => {
-                  this.buildLvl2 = !this.buildLvl2
-                }
-              }, [
-                m('.row.justify-content-between.align-items-center', [
-                  m('col', m('strong', 'Уровень 2')),
-                  !this.buildLvl2 ? m('col', this.state_in_menu_2()) : null
-                ]),
-              ]),
-              m('.col-11', m(`.collapse.my-2${this.buildLvl2 ? '.show' : ''}`, [
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Лестница 3й')),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ]),
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Кабинет 31'),),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ]),
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Кабинет 32'),),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ]),
-                m('.form-row', [
-                  m('.col-12', m('strong', 'Кабинет 33'),),
-                  m('.col-auto', m('button.btn.btn-outline-dark', '!')),
-                  m('.col', m('select.custom-select'))
-                ])
-              ])),
-            ])
-          ]),
-          m('li.list-group-item.list-group-item-action.px-1', m('strong', 'Уровень 3')),
-          m('li.list-group-item.list-group-item-action.px-1', m('strong', 'Уровень 4'))
+    ])
+  }
+
+  createPointsList2(sPointUuids) {
+    const isEditable = this.isEditable_
+    const mMarkers = this.mMarkers_
+    const mPoints = this.mPoints_
+
+    return [...sPointUuids].map(pointUuid => {
+      const point = mPoints.get(pointUuid)
+      const isDragDisabled = !this.imageModel_.image_data || mMarkers.has(point.uuid)
+
+      return m('.form-row.align-items-center.mb-2', [
+        m('.col-12', m('strong', point.name)),
+        isEditable && !isDragDisabled && m('.col-auto', this.createDraggablePoint(point)),
+        isEditable && isDragDisabled && m('.col-auto', m('i.fas.fa-map-marker-alt.text-secondary.font-size-24')),
+        m('.col', [
+          m(SelectInput, {
+            options: this.pointStateOptions_,
+            model: point,
+            model_prop: 'state',
+            css_style: { borderRadius: '0.25rem' },
+            disabled: !mMarkers.has(point.uuid),
+            onchange: (stateOptions, newState) => {
+              this.onChangePointState(point, newState)
+            }
+          })
         ])
       ])
-    ])
+    })
   }
 
   createPointsList(sPointUuids) {
@@ -967,8 +1008,7 @@ class AccessControlPlan extends BasicComponent {
 
   createContextMenu() {
     const contextMenu = this.contextMenu_
-    const component = document.querySelector(this.componentName_)
-    const rect = component?.parentNode.getBoundingClientRect()
+    const rect = this.canvasElem_?.getBoundingClientRect()
     const e = contextMenu.data.event
 
     return (
@@ -1043,31 +1083,28 @@ class AccessControlPlan extends BasicComponent {
     const isEditable = this.isEditable_
     const isLoading = this.isLoading_
 
-    return m('.row', [
+    return m('.row.h-100', [
       this.createDialog(),
-      this.createContextMenu(),
 
-      m('.col', [
-        this.createHeader(),
-
-        m('.d-flex.justify-content-between#plan-body-container', [
-          isLoading
-            && m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary')),
-          !isLoading && !imgModel.image_data
-            && m('.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-              isEditable && this.createUploader(),
-              !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
-            ]),
-          !isLoading && imgModel.image_data
-            && m('.position-relative.overflow-hidden', [
-              isEditable && this.createDroppablePlanWrapper(),
-              this.createPlan(),
-              isEditable ? this.createDraggableMarkers() : this.createMarkers(),
-              this.movingExtraMarkerElem_
-            ]),
-        ])
+      m('.col.pr-0#plan-column', [
+        isLoading
+          && m('.h-100.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary')),
+        !isLoading && !imgModel.image_data
+          && m('.h-100.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
+            isEditable && this.createUploader(),
+            !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
+          ]),
+        !isLoading && imgModel.image_data
+          && m('.h-100.position-relative.overflow-hidden', [
+            this.createContextMenu(),
+            isEditable && this.createDroppablePlanWrapper(),
+            this.createPlan(),
+            isEditable ? this.createDraggableMarkers() : this.createMarkers(),
+            this.movingExtraMarkerElem_
+          ]),
       ]),
-      m('.col-4', this.createMenu_2())
+
+      m('.col-4.pl-0#menu-column', this.createMenu2())
     ])
   }
 }
