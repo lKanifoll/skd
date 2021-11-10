@@ -2,7 +2,6 @@ import m from 'mithril'
 import notification from '../../../services/notification'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
-import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import AccessPointState from './access-point-state'
 import AccessControlPlanUtils from './utils'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
@@ -25,7 +24,6 @@ class AddressMap extends BasicComponent {
       isShown: false
     }
     this.storageKey_ = 'access-control-plan-address-map'
-    this.sessionStorage_ = JSON.parse(sessionStorage.getItem(this.storageKey_)) || { buildings: {} }
 
     this.isLoading_ = false
   }
@@ -45,7 +43,6 @@ class AddressMap extends BasicComponent {
       })
       .then(points => this.updatePlans(points, planModels))
       .then(() => {
-        const storage = this.sessionStorage_
         const mBuildings = this.mBuildings_
 
         /** Set collection with selected points. Using for filter */
@@ -62,23 +59,9 @@ class AddressMap extends BasicComponent {
           floor.planUuid = model.uuid
 
           if (!building.planUuids) { building.planUuids = [model.uuid] } else { building.planUuids.push(model.uuid) }
-          if (!storage.buildings[model.building]) { storage.buildings[model.building] = { isOpen: false } }
 
           AccessControlPlanUtils.addMarkersState(mBuildings, model, mPoints)
         })
-
-        /** update sessionStorage */
-        Object.keys(storage.buildings).forEach(buildingName => {
-          if (!mBuildings.has(buildingName)) { delete storage.buildings[buildingName] }
-        })
-        mBuildings.forEach((building, buildingName) => {
-          if (!storage.buildings[buildingName]) {
-            storage.buildings[buildingName].isOpen = false
-          }
-          /** open accordions if necessary */
-          building.isOpen = storage.buildings[buildingName].isOpen
-        })
-        this.updateSessionStorage()
 
         this.isLoading_ = false
         m.redraw()
@@ -151,10 +134,6 @@ class AddressMap extends BasicComponent {
       })
   }
 
-  updateSessionStorage() {
-    sessionStorage.setItem(this.storageKey_, JSON.stringify(this.sessionStorage_))
-  }
-
   closeContextMenu() {
     const contextMenu = this.contextMenu_
 
@@ -170,14 +149,6 @@ class AddressMap extends BasicComponent {
       body: `${err.message}`,
       isAutoRemove: false
     })
-  }
-
-  onBuildingClick(e, building, buildingName) {
-    const storage = this.sessionStorage_
-    const isOpen = !building.isOpen
-    building.isOpen = isOpen
-    storage.buildings[buildingName].isOpen = isOpen
-    this.updateSessionStorage()
   }
 
   onContextMenu(...args) {
@@ -310,31 +281,12 @@ class AddressMap extends BasicComponent {
     const priorityName = building.state.names[0]
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
 
-    return m(`#logAccordion${id}.card.border-${colorName}.mb-4`, {
-      oncontextmenu: this.onContextMenu.bind(this, 'building', { pointUuids: [...building.accessPoints] }),
-    }, [
-      // header
-      m(
-        `#headingOne${id}.row.card-body.form-inline.align-items-center.mr-2`,
-        {
-          onclick: e => this.onBuildingClick(e, building, buildingName),
-          style: { cursor: 'pointer' },
-        },
-        [
-          m('.d-flex.align-items-center.col-md-3.col-sm-auto', [
-            m(`.text-${colorName}.mr-2.mb-2`, m(ExpandArrow, { isExpanded: building.isOpen })),
-            m('.h4.text-break', buildingName)
-          ]),
-          this.createAccessPointStateBar(building.state)
-        ]
-      ),
-
-      // body
-      m(
-        `#collapseLogAccordion${id}.collapse.card-body.pt-0${building.isOpen ? '.show' : ''}`,
-        [...building.mFloors].map(floorArr => this.createFloor(floorArr))
-      ),
-    ])
+    return m('.col-lg-4', m(`.card.shadow.h-100#logCard${id}.border-${colorName}`, [
+      m('h5.card-header', buildingName),
+      m('.card-body', [
+        m('ul.list-group.list-group-flush', [...building.mFloors].map(floorArr => this.createFloor(floorArr)))
+      ])
+    ]))
   }
 
   createFloor([floorName, floor]) {
@@ -342,30 +294,29 @@ class AddressMap extends BasicComponent {
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
     const tag = floor.tag || 'noBuildingNoFloor'
 
-    return m(`.card.flex-row.align-items-center.border-${colorName}${floor.isHovered ? '.bg-light' : ''}.p-3.mb-3#${tag}`, {
+    return m(`li.list-group-item.list-group-item-action.px-0.border-${colorName}#${tag}`, {
       style: { cursor: 'pointer' },
-      onmouseenter: () => { floor.isHovered = true },
-      onmouseleave: () => { floor.isHovered = false },
       onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) },
       oncontextmenu: this.onContextMenu.bind(this, 'floor', { pointUuids: [...floor.accessPoints] }),
     }, [
-      m('.col-md-2.col-sm-auto.align-items-center', [
-        m('.h5', floorName)
-      ]),
-      this.createAccessPointStateBar(floor.state)
+      m('.row.flex-nowrap', [
+        m('.col-4', m('strong', floorName)),
+        m('.col', this.createAccessPointStateBar(floor.state))
+      ])
     ])
   }
 
   createAccessPointStateBar(areaState) {
-    return m('.col.d-flex.align-items-center.flex-wrap', [
-      areaState.names.map((stateName, i) => m('.mb-2.mr-3', [
-        m(
-          `.badge.font-size-13.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
-          m('.d-flex.align-items-center', [
-            AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
-            m('.ml-2', `${AccessPointState.getRuName(stateName)} ${areaState[stateName].size}`)
-          ])
-        )
+    return m('.row.justify-content-end.flex-wrap.g-1', [
+      areaState.names.map((stateName, i) => m('.col-auto', [
+        m(`.badge.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
+          { title: `${AccessPointState.getRuName(stateName)}` },
+          [
+            m('.d-flex.align-items-center', [
+              AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
+              m('.ml-2', `${areaState[stateName].size}`)
+            ])
+          ]),
       ]))
     ])
   }
@@ -378,7 +329,7 @@ class AddressMap extends BasicComponent {
         ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
         : m('.col-11', [
           [...this.mBuildings_].length
-            ? [...this.mBuildings_].map((arr) => this.createBuilding(arr))
+            ? m('.row.gy-3', [...this.mBuildings_].map((arr) => this.createBuilding(arr)))
             : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
         ])
     ])
