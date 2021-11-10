@@ -282,7 +282,9 @@ class AddressMap extends BasicComponent {
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
 
     return m('.col-lg-4', m(`.card.shadow.h-100#logCard${id}.border-${colorName}`, [
-      m('h5.card-header', buildingName),
+      m('h5.card-header', {
+        oncontextmenu: this.onContextMenu.bind(this, 'building', { pointUuids: [...building.accessPoints] }),
+      }, buildingName),
       m('.card-body', [
         m('ul.list-group.list-group-flush', [...building.mFloors].map(floorArr => this.createFloor(floorArr)))
       ])
@@ -314,7 +316,7 @@ class AddressMap extends BasicComponent {
           [
             m('.d-flex.align-items-center', [
               AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
-              m('.ml-2', `${areaState[stateName].size}`)
+              m('.ml-1', `${areaState[stateName].size}`)
             ])
           ]),
       ]))
@@ -323,7 +325,6 @@ class AddressMap extends BasicComponent {
 
   componentView() {
     return m('.row', [
-      this.createContextMenu(),
 
       this.isLoading_
         ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
@@ -331,7 +332,9 @@ class AddressMap extends BasicComponent {
           [...this.mBuildings_].length
             ? m('.row.gy-3', [...this.mBuildings_].map((arr) => this.createBuilding(arr)))
             : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
-        ])
+        ]),
+
+      this.createContextMenu()
     ])
   }
 }

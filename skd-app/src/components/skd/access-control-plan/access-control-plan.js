@@ -12,14 +12,17 @@ import SelectInput from '../../common/controls/select-input'
 import CustomDropdown from '../../common/custom-dropdown'
 import CustomDialog from '../../common/custom-dialog'
 import Icon from '../../common/icon'
-import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import Draggable from '../../common/drag-n-drop/draggable'
 import Droppable from '../../common/drag-n-drop/droppable'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
     super()
+    this.setConstructor()
+  }
 
+  /** костыль, не перезагружается страница через m.route.set */
+  setConstructor() {
     this.planModel_ = {}
     this.mPlanModels_ = new Map()
     this.planUuid_ = m.route.param('uuid')
@@ -85,6 +88,7 @@ class AccessControlPlan extends BasicComponent {
   onupdate() {
     if (this.planUuid_ !== m.route.param('uuid')) {
       this.onremove()
+      this.setConstructor()
       this.oninit()
       this.oncreate()
     }
@@ -146,7 +150,7 @@ class AccessControlPlan extends BasicComponent {
         })
 
         this.planModel_ = planModel
-        this.mMarkers_ = this.planModel_.mMarkers
+        this.mMarkers_ = planModel.mMarkers
         this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
         this.floorName_ = planModel.floor || AccessControlPlanUtils.getNoFloorName()
         return AccessPointsFactory.loadAll()
@@ -160,10 +164,14 @@ class AccessControlPlan extends BasicComponent {
           pointsTagIterationCb: (point, mBuilds, tag) => {
             const [floorName, buildingName] = AccessControlPlanUtils.getNamesFromTag(tag)
             const building = mBuilds.get(buildingName)
-            const floor = building.mFloors.get(floorName)
+            const floor = building?.mFloors.get(floorName)
 
-            AccessControlPlanUtils.addPointState(building, point)
-            AccessControlPlanUtils.addPointState(floor, point)
+            if (sPointsInUse.has(point.uuid) || this.mMarkers_.has(point.uuid)) {
+              AccessControlPlanUtils.addPointState(building, point)
+              AccessControlPlanUtils.addPointState(floor, point)
+            }
+            AccessControlPlanUtils.addPoint(building, point)
+            AccessControlPlanUtils.addPoint(floor, point)
           }
         })
 
@@ -702,56 +710,6 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
-  createListAccordion(name, list, id) {
-    let isOpen = true
-
-    return m(`#listAccordion${id}.mb-4`, [
-      // header
-      m(
-        `[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isOpen}][aria-controls=collapseLogAccordion${id}]`,
-        {
-          onclick: e => { ExpandArrow.handleExpand(e); isOpen = !isOpen },
-          style: { cursor: 'pointer' },
-        },
-        [
-          m('.d-flex.align-items-center', [
-            m('.mb-2', m(ExpandArrow, { isExpanded: isOpen })),
-            m('.h5', name)
-          ]),
-          m('.dropdown-divider.mt-0.mb-3'),
-        ]
-      ),
-
-      // body
-      m(
-        `#collapseLogAccordion${id}.collapse.pt-0${isOpen ? '.show' : ''}[aria-labelledby=headingOne][data-parent=#listAccordion${id}]`,
-        list
-      ),
-    ])
-  }
-
-  createMenu() {
-    const sCurrentPoints = this.sCurrentPoints_
-    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
-    const sPointsNoBuilding = this.sPointsNoBuilding_
-    const bName = this.buildingName_
-    const fName = this.floorName_
-    const noBName = AccessControlPlanUtils.getNoBuildingName()
-    const noFName = AccessControlPlanUtils.getNoFloorName()
-
-    return m('.card#access-points-menu', { style: { right: 0, minWidth: '350px', height: '72vh' } }, [
-      m('h5.card-header', this.buildingName_),
-      m('.card-body.overflow-auto-y', [
-        !!sCurrentPoints.size
-          && this.createListAccordion(`${bName}, ${fName}`, this.createPointsList(sCurrentPoints), 'current-points'),
-        !!sCurrentPointsNoFloor.size
-          && this.createListAccordion(`${bName}, ${noFName}`, this.createPointsList(sCurrentPointsNoFloor), 'current-points-no-floor'),
-        !!sPointsNoBuilding.size
-          && this.createListAccordion(noBName, this.createPointsList(sPointsNoBuilding), 'no-building-points'),
-      ])
-    ])
-  }
-
   createAccessPointStateBar(areaState) {
     return m('.row.justify-content-end.flex-wrap.g-1', [
       areaState.names.map((stateName, i) => m('.col-auto', [
@@ -760,7 +718,7 @@ class AccessControlPlan extends BasicComponent {
           [
             m('.d-flex.align-items-center', [
               AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
-              m('.ml-2', `${areaState[stateName].size}`)
+              m('.ml-1', `${areaState[stateName].size}`)
             ])
           ]),
       ]))
@@ -791,16 +749,19 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
-  createMenu2() {
+  createMenu() {
     const mBuildings = this.mBuildings_
     const buildingName = this.buildingName_
     const building = mBuildings.get(buildingName)
     const mFloors = building?.mFloors || []
+    const sCurrentPoints = this.sCurrentPoints_
+    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
+    const sPointsNoBuilding = this.sPointsNoBuilding_
 
     return m('.card', [
       m('.card-header.position-relative', [
         m('.d-flex.justify-content-between.align-items-center', [
-          m('h5.mb-0', buildingName),
+          m('h5.mb-0', m('strong', buildingName)),
           m('button.btn.btn-outline-dark', {
             onclick: () => {
               document.getElementById('building-menu').classList.toggle('show')
@@ -812,12 +773,18 @@ class AccessControlPlan extends BasicComponent {
         this.createBuildingContextMenu()
       ]),
       m('.card-body', [
-        [...mFloors].map(([floorName, floor]) => this.createListAccordion2(floorName, this.createPointsList2(floor.accessPoints))),
+        [...mFloors].map(([floorName]) => {
+          const list = []
+          if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
+          if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
+          if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
+          return this.createFloorAccordion(floorName, list)
+        }),
       ])
     ])
   }
 
-  createListAccordion2(name, list) {
+  createFloorAccordion(name, list) {
     const isOpened = name === this.floorName_
     const floor = this.mBuildings_.get(this.buildingName_).mFloors.get(name)
 
@@ -844,7 +811,7 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
-  createPointsList2(sPointUuids) {
+  createFloorPointsList(sPointUuids) {
     const isEditable = this.isEditable_
     const mMarkers = this.mMarkers_
     const mPoints = this.mPoints_
@@ -871,38 +838,6 @@ class AccessControlPlan extends BasicComponent {
         ])
       ])
     })
-  }
-
-  createPointsList(sPointUuids) {
-    const isEditable = this.isEditable_
-    const mMarkers = this.mMarkers_
-    const mPoints = this.mPoints_
-
-    return m('', [
-      [...sPointUuids].map(pointUuid => {
-        const point = mPoints.get(pointUuid)
-        const isDragDisabled = !this.imageModel_.image_data || mMarkers.has(point.uuid)
-
-        return m('.card.p-3.mb-3.flex-column', { key: `access-point-menu-item-${point.uuid}` }, [
-          m('.h6', point.name),
-          m('.d-flex.mx-2', [
-            isEditable && !isDragDisabled && m('.d-flex.align-items-center.mr-3', this.createDraggablePoint(point)),
-            isEditable && isDragDisabled && m('.d-flex.align-items-center.mr-3', m('i.fas.fa-map-marker-alt.text-secondary.font-size-24')),
-
-            m(SelectInput, {
-              options: this.pointStateOptions_,
-              model: point,
-              model_prop: 'state',
-              css_style: { borderRadius: '0.25rem' },
-              disabled: !mMarkers.has(point.uuid),
-              onchange: (stateOptions, newState) => {
-                this.onChangePointState(point, newState)
-              }
-            })
-          ])
-        ])
-      })
-    ])
   }
 
   createDraggablePoint(point) {
@@ -973,24 +908,6 @@ class AccessControlPlan extends BasicComponent {
       styleClass: '.position-absolute.border-0',
       cssStyle: `width: ${canvas.width}px; height: ${canvas.height}px; pointer-events: ${drag.isActive ? 'auto' : 'none'};`
     })
-  }
-
-  createHeader() {
-    return m('', [
-      m('.d-flex.justify-content-between.align-items-center.mx-4', [
-        m('.d-flex.justify-content-between.align-items-center', [
-          m('.h2.font-weight-bold', this.buildingName_),
-          m('.h2.font-weight-bold', `, ${this.floorName_}`)
-        ]),
-        m('.text-secondary.font-weight-bold', {
-          href: this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/')),
-          oncreate: m.route.link,
-          style: { cursor: 'pointer' }
-        }, 'Назад')
-      ]),
-
-      m('.dropdown-divider.mb-4'),
-    ])
   }
 
   createUploader() {
@@ -1104,7 +1021,7 @@ class AccessControlPlan extends BasicComponent {
           ]),
       ]),
 
-      m('.col-4.pl-0#menu-column', this.createMenu2())
+      m('.col-4.pl-0#menu-column', this.createMenu())
     ])
   }
 }

@@ -68,10 +68,12 @@ class Draggable {
 
   onremove() {
     const draggable = document.getElementById(this.uuid_)
-    draggable.removeEventListener('touchstart', this.handleTouchStart_)
-    draggable.removeEventListener('touchmove', this.handleTouchMove_)
-    draggable.removeEventListener('touchend', this.handleTouchEnd_)
-    draggable.removeEventListener('touchcancel', this.handleTouchCancel_)
+    if (draggable) {
+      draggable.removeEventListener('touchstart', this.handleTouchStart_)
+      draggable.removeEventListener('touchmove', this.handleTouchMove_)
+      draggable.removeEventListener('touchend', this.handleTouchEnd_)
+      draggable.removeEventListener('touchcancel', this.handleTouchCancel_)
+    }
   }
 
   onTouchStart(e) {
