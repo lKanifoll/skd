@@ -5,6 +5,9 @@ stages:
   - before_triggers
   - triggers
 
+variables:
+  CI_DEBUG_TRACE: "true"
+
 # ## ### Common anchors
 .common-always-rule: &common-always-rule
   if: '($CI_PIPELINE_SOURCE == "schedule") || ($CI_PIPELINE_SOURCE == "web")'
