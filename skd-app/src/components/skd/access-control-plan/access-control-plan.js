@@ -18,6 +18,11 @@ import Droppable from '../../common/drag-n-drop/droppable'
 class AccessControlPlan extends BasicComponent {
   constructor() {
     super()
+
+    this.componentName_ = 'access_control_plans'
+    this.componentPath_ = `/skd/access_control_plans/${this.planUuid_}`
+    this.isEditable_ = true
+
     this.setConstructor()
   }
 
@@ -31,9 +36,6 @@ class AccessControlPlan extends BasicComponent {
 
     this.floorName_ = ''
     this.buildingName_ = ''
-
-    this.componentName_ = 'access_control_plans'
-    this.componentPath_ = `/skd/access_control_plans/${this.planUuid_}`
 
     this.mBuildings_ = new Map()
     this.mPoints_ = new Map()
@@ -72,7 +74,6 @@ class AccessControlPlan extends BasicComponent {
       data: {}
     }
 
-    this.isEditable_ = true
     this.isLoading_ = false
     this.isPanning_ = false
     this.setZonesMode_ = false
