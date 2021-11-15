@@ -193,7 +193,7 @@ build snap skd-node:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "skd/firmware"
+    project: "KB-9/skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -211,7 +211,7 @@ build snap skd-dispatcher:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "skd/firmware"
+    project: "KB-9/skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -228,7 +228,7 @@ build snap skd-executor:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "skd/firmware"
+    project: "KB-9/skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -245,7 +245,7 @@ build snap skd-hal:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "skd/firmware"
+    project: "KB-9/skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
