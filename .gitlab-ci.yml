@@ -108,7 +108,7 @@ test skd-node:
   tags: [docker]
   variables:
     GIT_DEPTH: 1
-    DOCKER_AUTH_CONFIG: "{\"auths\":{\"git.rubezh.ru:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
+    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
   services:
     - redis:latest
     - name: git.rubezh.ru:9004/hm/ci/mosquitto_as_service:0.0.6
