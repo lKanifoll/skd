@@ -111,7 +111,7 @@ test skd-node:
     DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
   services:
     - redis:latest
-    - name: git.rubezh.ru:9004/hm/ci/mosquitto_as_service:0.0.6
+    - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:0.0.6
       alias: mosquitto
   rules:
     - <<: *common-never-rule
