@@ -238,22 +238,22 @@ build snap skd-executor:
       changes:
         - skd-executor/**/*
 
-build snap skd-hal:
-  stage: triggers
-  variables:
-    TARGET_JOB_NAME: "snap-skd-hal"
-    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
-    GIT_DEPTH: 1
-  trigger:
-    project: "KB-9/skd/firmware"
-    branch: $TARGET_BRANCH
-    strategy: depend
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-        - skd-hal/**/*
-        - skd-hal-r3/**/*
-        - skd-hal-bio/**/*
-#.....
+# build snap skd-hal:
+#   stage: triggers
+#   variables:
+#     TARGET_JOB_NAME: "snap-skd-hal"
+#     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+#     GIT_DEPTH: 1
+#   trigger:
+#     project: "KB-9/skd/firmware"
+#     branch: $TARGET_BRANCH
+#     strategy: depend
+#   rules:
+#     - <<: *common-never-rule
+#     - <<: *common-always-rule
+#     - <<: *change-rule
+#       changes:
+#         - skd-hal/**/*
+#         - skd-hal-r3/**/*
+#         - skd-hal-bio/**/*
+# .....
