@@ -492,6 +492,7 @@ class AccessControlPlan extends BasicComponent {
     marker.point = point
     if (this.setMarkerCoords(marker, clickEvent)) {
       planModel.save()
+        .then(() => this.updateState())
         .catch(err => { this.onError(err) })
     } else {
       planModel.deleteMarker(point.uuid)
@@ -520,6 +521,7 @@ class AccessControlPlan extends BasicComponent {
     planModel.deleteMarker(pointUuid)
     this.updatePlan()
     planModel.save()
+      .then(() => this.updateState())
       .catch(err => { this.onError(err) })
     this.closeContextMenu()
   }
@@ -549,19 +551,17 @@ class AccessControlPlan extends BasicComponent {
   setScaleCoeff() {
     const planModel = this.planModel_
     const menuColumn = document.getElementById('menu-column')
-    const canvasWrapper = document.getElementById('access-control-plan-wrapper')
+    const canvasColumn = document.getElementById('plan-column')
     const canvas = this.canvasElem_
-    const canvasWrapperRect = canvasWrapper.getBoundingClientRect()
+    const canvasColumnRect = canvasColumn.getBoundingClientRect()
     const menuColumnRect = menuColumn.getBoundingClientRect()
-
-    const viewZoneWidth = menuColumnRect.left - canvasWrapperRect.left
 
     const vh = Math.min(
       window.innerHeight,
       document.documentElement.clientHeight
     )
-
-    const viewZoneHeight = vh - canvasWrapperRect.top - 35
+    const viewZoneHeight = vh - canvasColumnRect.top - 35
+    const viewZoneWidth = menuColumnRect.left - canvasColumnRect.left
 
     if (viewZoneWidth - planModel.naturalWidth > viewZoneHeight - planModel.naturalHeight) {
       this.scaleCoeff_ = viewZoneHeight / planModel.naturalHeight
@@ -632,21 +632,19 @@ class AccessControlPlan extends BasicComponent {
 
   createPlan() {
     const isPanning = this.isPanning_
-    return m('#access-control-plan-wrapper', [
-      m('canvas#access-control-plan-canvas', {
-        oncreate: () => {
-          this.canvasElem_ = document.getElementById('access-control-plan-canvas')
-          this.setScaleCoeff()
-          this.setImage()
-        },
-        onwheel: this.onZoomCanvas.bind(this),
-        oncontextmenu: this.onContextMenu.bind(this, 'plan'),
-        onpointerdown: this.onPanStart.bind(this),
-        onpointerup: this.onPanEnd.bind(this),
-        onpointermove: this.onPan.bind(this),
-        style: { cursor: isPanning ? 'grabbing' : '' }
-      })
-    ])
+    return m('canvas#access-control-plan-canvas', {
+      oncreate: () => {
+        this.canvasElem_ = document.getElementById('access-control-plan-canvas')
+        this.setScaleCoeff()
+        this.setImage()
+      },
+      onwheel: this.onZoomCanvas.bind(this),
+      oncontextmenu: this.onContextMenu.bind(this, 'plan'),
+      onpointerdown: this.onPanStart.bind(this),
+      onpointerup: this.onPanEnd.bind(this),
+      onpointermove: this.onPan.bind(this),
+      style: { cursor: isPanning ? 'grabbing' : '' }
+    })
   }
 
   createMarkers() {
@@ -776,6 +774,43 @@ class AccessControlPlan extends BasicComponent {
           (i !== mBuildings.size - 1) && m('.dropdown-divider')
         ])
       })
+    ])
+  }
+
+  createMenu2() {
+    const mBuildings = this.mBuildings_
+    const buildingName = this.buildingName_
+    const building = mBuildings.get(buildingName)
+    const mFloors = building?.mFloors || []
+    const sCurrentPoints = this.sCurrentPoints_
+    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
+    const sPointsNoBuilding = this.sPointsNoBuilding_
+
+    return m('.card.overflow-auto-y', {
+      style: { maxHeight: '80vh' }
+    }, [
+      m('.card-header.position-relative', [
+        m('.d-flex.justify-content-between.align-items-center', [
+          m('h5.mb-0', m('strong', buildingName)),
+          m('button.btn.btn-outline-dark', {
+            onclick: () => {
+              document.getElementById('building-menu').classList.toggle('show')
+            }
+          }, [
+            m('i.far.fa-building.font-size-24')
+          ])
+        ]),
+        this.createBuildingContextMenu()
+      ]),
+      m('.card-body', [
+        [...mFloors].map(([floorName]) => {
+          const list = []
+          if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
+          if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
+          if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
+          return this.createFloorAccordion(floorName, list)
+        }),
+      ])
     ])
   }
 
@@ -948,15 +983,13 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createUploader() {
-    return m('', [
-      m('label.btn.btn-outline-success', [
-        'Выберите изображение',
-        m('input', {
-          style: { display: 'none' },
-          type: 'file',
-          onchange: event => { if (event.target.files.length) { this.onLoadImgFromFile(event.target.files) } }
-        })
-      ]),
+    return m('label.btn.btn-outline-success', [
+      'Выберите изображение',
+      m('input', {
+        style: { display: 'none' },
+        type: 'file',
+        onchange: event => { if (event.target.files.length) { this.onLoadImgFromFile(event.target.files) } }
+      })
     ])
   }
 
@@ -1041,23 +1074,21 @@ class AccessControlPlan extends BasicComponent {
     return m('.row.h-100', [
       this.createDialog(),
 
-      m('.col.pr-0#plan-column', [
-        isLoading
-          && m('.h-100.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', m('.spinner-grow.text-secondary')),
-        !isLoading && !imgModel.image_data
-          && m('.h-100.position-relative.d-flex.align-items-center.justify-content-center.flex-grow-1', [
-            isEditable && this.createUploader(),
-            !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
-          ]),
-        !isLoading && imgModel.image_data
-          && m('.h-100.position-relative.overflow-hidden', [
-            this.createContextMenu(),
-            isEditable && this.createDroppablePlanWrapper(),
-            this.createPlan(),
-            isEditable ? this.createDraggableMarkers() : this.createMarkers(),
-            this.movingExtraMarkerElem_
-          ]),
-      ]),
+      isLoading
+        && m('.col.position-relative.d-flex.justify-content-center.align-items-center.pr-0', m('.spinner-grow.text-secondary')),
+      !isLoading && !imgModel.image_data
+        && m('.col.position-relative.d-flex.justify-content-center.align-items-center.pr-0', [
+          isEditable && this.createUploader(),
+          !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
+        ]),
+      !isLoading && imgModel.image_data
+        && m('.col.position-relative.overflow-hidden.h-100.pr-0#plan-column', [
+          this.createContextMenu(),
+          isEditable && this.createDroppablePlanWrapper(),
+          this.createPlan(),
+          isEditable ? this.createDraggableMarkers() : this.createMarkers(),
+          this.movingExtraMarkerElem_
+        ]),
 
       m('.col-4.pl-0#menu-column', this.createMenu())
     ])
