@@ -152,16 +152,43 @@ class AddressMap extends BasicComponent {
   }
 
   onContextMenu(...args) {
-    const [type, data] = args
+    let type = args.length > 1 ? args[0] : null
+    let data = args.length > 2 ? args[1] : null
     const e = args[args.length - 1]
+    const contextMenu = this.contextMenu_
 
     e.preventDefault()
     e.stopPropagation()
-    const contextMenu = this.contextMenu_
+
+    if (!type) {
+      const elem = document.elementFromPoint(e.clientX, e.clientY)
+      const buildingCardElem = elem.closest('.address-map-building-card')
+      const buildingElem = elem.closest('.address-map-building')
+      const floorElem = elem.closest('.address-map-floor')
+      const mBuildings = this.mBuildings_
+
+      if (buildingCardElem) {
+        const building = mBuildings.get(buildingCardElem.dataset.name)
+        if (floorElem) {
+          type = 'floor'
+          const floor = building.mFloors.get(floorElem.dataset.name)
+          data = { pointUuids: [...floor.accessPoints] }
+        } else if (buildingElem) {
+          type = 'building'
+          data = { pointUuids: [...building.accessPoints] }
+        } else {
+          return
+        }
+      } else {
+        return
+      }
+    }
+
     contextMenu.displayType = type
     contextMenu.isShown = true
     contextMenu.data = data || {}
     contextMenu.data.event = e
+
     m.redraw()
   }
 
@@ -193,6 +220,7 @@ class AddressMap extends BasicComponent {
         cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
         on_close_cb: this.closeContextMenu.bind(this),
+        on_wrapper_context_menu: this.onContextMenu.bind(this),
         left: `${e.clientX - rect.left}px`,
         top: `${e.clientY - rect.top}px`
       })
@@ -281,8 +309,10 @@ class AddressMap extends BasicComponent {
     const priorityName = building.state.names[0]
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
 
-    return m('.col-lg-4', m(`.card.shadow.h-100#logCard${id}.border-${colorName}`, [
-      m('h5.card-header', {
+    return m('.col-lg-4', m(`.card.shadow.h-100#logCard${id}.border-${colorName}.address-map-building-card`, {
+      'data-name': buildingName,
+    }, [
+      m('h5.card-header.address-map-building', {
         oncontextmenu: this.onContextMenu.bind(this, 'building', { pointUuids: [...building.accessPoints] }),
       }, buildingName),
       m('.card-body', [
@@ -296,10 +326,11 @@ class AddressMap extends BasicComponent {
     const colorName = priorityName ? AccessPointState.getColorName(priorityName) : 'secondary'
     const tag = floor.tag || 'noBuildingNoFloor'
 
-    return m(`li.list-group-item.list-group-item-action.px-0.border-${colorName}#${tag}`, {
+    return m(`li.list-group-item.list-group-item-action.px-0.border-${colorName}.address-map-floor#${tag}`, {
       style: { cursor: 'pointer' },
       onclick: () => { m.route.set(`${this.componentPath_}/${floor.planUuid}`) },
       oncontextmenu: this.onContextMenu.bind(this, 'floor', { pointUuids: [...floor.accessPoints] }),
+      'data-name': floorName
     }, [
       m('.row.flex-nowrap', [
         m('.col-4', m('strong', floorName)),
