@@ -642,7 +642,7 @@ class AccessControlPlan extends BasicComponent {
 
   createPlan() {
     const isPanning = this.isPanning_
-    return m('canvas.position-absolute#access-control-plan-canvas', {
+    return m('canvas.position-absolute#access-control-plan-canvas.z-index-100', {
       oncreate: () => {
         this.canvasElem_ = document.getElementById('access-control-plan-canvas')
         this.setScaleCoeff()
@@ -680,7 +680,7 @@ class AccessControlPlan extends BasicComponent {
     const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
 
     return m(
-      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.marker-card-elem.bg-white`,
+      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white`,
       {
         id: `${point.uuid}`,
         oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
@@ -694,7 +694,7 @@ class AccessControlPlan extends BasicComponent {
       },
       [
         m(
-          '.card.border-dark.w-100.h-100.px-2.py-1',
+          '.card.border-dark.z-index-100.w-100.h-100.px-2.py-1',
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
           [
             m('.d-flex.align-items-center.text-truncate', [
@@ -718,7 +718,7 @@ class AccessControlPlan extends BasicComponent {
     return m(Icon, {
       name: 'donut-marker',
       color: AccessPointState.getStateColor(marker.point?.state) || '#000',
-      styleClass: '.position-absolute',
+      styleClass: '.position-absolute.z-index-100',
       cssStyle: {
         left: `${left - r / markerScale}px`,
         top: `${top - r / markerScale}px`,
@@ -751,16 +751,26 @@ class AccessControlPlan extends BasicComponent {
   createAccessPointStateBar(areaState) {
     return m('.row.justify-content-end.flex-wrap.g-1', [
       areaState.names.map((stateName, i) => m('.col-auto', [
-        m(`.badge.py-2${i === 0 ? AccessPointState.getStyleClass(stateName) : '.badge-secondary'}`,
-          { title: `${AccessPointState.getRuName(stateName)}` },
-          [
-            m('.d-flex.align-items-center', [
-              AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
-              m('.ml-1', `${areaState[stateName].size}`)
-            ])
-          ]),
+        this.createBadge(
+          stateName,
+          i === 0 && AccessPointState.getColorName(stateName),
+          areaState[stateName].size
+        )
       ]))
     ])
+  }
+
+  createBadge(stateName, colorName, num, style) {
+    return m(
+      `.badge.py-2.badge-${colorName || 'secondary'}${style || ''}`,
+      { title: `${AccessPointState.getRuName(stateName)}` },
+      [
+        m('.d-flex.align-items-center', [
+          AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
+          num && m('.ml-1', num)
+        ])
+      ]
+    )
   }
 
   createBuildingContextMenu() {
@@ -804,7 +814,7 @@ class AccessControlPlan extends BasicComponent {
     const buildingName = this.buildingName_
     const floorName = this.floorName_
 
-    return m('.card#menu-header', [
+    return m('.card.z-index-1010#menu-header', [
       m('.card-header.position-relative', [
         m('.d-flex.justify-content-between.align-items-center', [
           m('h5.text-truncate.mb-0', m('strong', `${buildingName}${this.isMenuOpened_ ? '' : `, ${floorName}`}`)),
@@ -830,11 +840,11 @@ class AccessControlPlan extends BasicComponent {
     const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
     const sPointsNoBuilding = this.sPointsNoBuilding_
 
-    return m('.card.position-absolute.overflow-auto-y.border-top-0.animate__animated.animate__faster.animate__fadeInRight#menu-body', {
+    return m('.card.position-absolute.overflow-auto-y.border-top-0.animate__animated.animate__faster.animate__fadeInRight#menu-body.z-index-1000', {
       onbeforeremove: (vnode) => {
         vnode.dom.classList.add('animate__fadeOutRight')
         return new Promise(resolve => {
-          setTimeout(resolve, 1000)
+          setTimeout(resolve, 500)
         })
       },
       style: { maxHeight: '75vh' }
@@ -853,11 +863,11 @@ class AccessControlPlan extends BasicComponent {
 
   createMenuExpandArrow() {
     const isMenuOpened = this.isMenuOpened_
-    return m('label.btn.btn-light.position-absolute', {
+    return m('label.btn.btn-light.position-absolute.z-index-1010', {
       type: 'button',
       style: { left: '-50px', top: '16px', borderColor: 'rgba(0, 0, 0, 0.125)' },
       onclick: this.onCloseOpenMenu.bind(this),
-      title: `${isMenuOpened ? 'Закрыть меню' : 'Открыть меню'}`
+      title: isMenuOpened ? 'Свернуть' : 'Развернуть'
     }, [
       m(ExpandArrow, {
         isExpanded: isMenuOpened,
@@ -912,9 +922,12 @@ class AccessControlPlan extends BasicComponent {
 
       return m('.form-row.align-items-center.mb-2', [
         m('.col-12', m('strong', point.name)),
+
         isEditable && !isDragDisabled && m('.col-auto', this.createDraggablePoint(point)),
-        isEditable && isDragDisabled && m('.col-auto', m('i.fas.fa-map-marker-alt.text-secondary.font-size-24')),
-        m('.col', [
+        isEditable && isDragDisabled && m('.col-auto', this.createBadge(point.state, null, null, '.px-2')),
+        !isEditable && m('.col-auto', this.createBadge(point.state, null, null, '.px-2')),
+
+        m('.col-10 ', [
           m(SelectInput, {
             options: this.pointStateOptions_,
             model: point,
@@ -938,7 +951,7 @@ class AccessControlPlan extends BasicComponent {
       onmouseup: () => { this.endDrag() },
       ondragend: () => { this.endDrag() },
       body: [
-        m('i.fas.fa-map-marker-alt.font-size-24')
+        m('i.fas.fa-map-marker-alt.font-size-24', { style: 'width: 32px;' })
       ]
     })
   }
@@ -965,6 +978,7 @@ class AccessControlPlan extends BasicComponent {
             left: `${left}px`,
             top: `${top - 42}px`
           },
+          styleClass: '.z-index-100',
           onmousedown: (e) => {
             if (e.button !== 0) return
             this.movingPointUuid_ = point.uuid
@@ -1000,7 +1014,7 @@ class AccessControlPlan extends BasicComponent {
 
     return m(Droppable, {
       ondrop: this.movingPointUuid_ ? this.markerMove.bind(this, this.movingPointUuid_) : this.markerAddNew.bind(this, drag.data.point),
-      styleClass: '.position-absolute.border-0',
+      styleClass: '.position-absolute.z-index-100.border-0',
       cssStyle: `width: ${canvas.width}px; height: ${canvas.height}px; pointer-events: ${drag.isActive ? 'auto' : 'none'};`
     })
   }
@@ -1107,8 +1121,8 @@ class AccessControlPlan extends BasicComponent {
       !isLoading && imgModel.image_data
         && m('.col.position-relative.h-100.pr-0#plan-column', [
           this.createContextMenu(),
-          isEditable && this.createDroppablePlanWrapper(),
           this.createPlan(),
+          isEditable && this.createDroppablePlanWrapper(),
           isEditable ? this.createDraggableMarkers() : this.createMarkers(),
           this.movingExtraMarkerElem_
         ]),
