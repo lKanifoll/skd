@@ -640,6 +640,18 @@ class AccessControlPlan extends BasicComponent {
     ctx.drawImage(img, 0, 0)
   }
 
+  isMarkerVisible(left, top) {
+    const canvas = this.canvasElem_
+
+    return !!(
+      canvas
+      && (
+        (left > 0 && left < canvas.width)
+        && (top > 0 && top < canvas.height)
+      )
+    )
+  }
+
   createPlan() {
     const isPanning = this.isPanning_
     return m('canvas.position-absolute#access-control-plan-canvas.z-index-100', {
@@ -679,6 +691,10 @@ class AccessControlPlan extends BasicComponent {
     const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff
     const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
 
+    if (!this.isMarkerVisible(left, top)) {
+      return null
+    }
+
     return m(
       `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white`,
       {
@@ -714,6 +730,10 @@ class AccessControlPlan extends BasicComponent {
     const markerScale = marker.diameter / 24
     const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff + offsetCoords.x
     const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff + offsetCoords.y
+
+    if (!this.isMarkerVisible(left, top)) {
+      return null
+    }
 
     return m(Icon, {
       name: 'donut-marker',
@@ -969,6 +989,10 @@ class AccessControlPlan extends BasicComponent {
       if (!point) { return null }
       const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff
       const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
+
+      if (!this.isMarkerVisible(left, top)) {
+        return null
+      }
 
       return m('', [
         m(Draggable, {
