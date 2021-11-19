@@ -7,6 +7,7 @@ class AccessControlPlanViewer extends AccessControlPlan {
     this.componentName_ = 'access_control_plan_viewer'
     this.pathPrefix_ = ''
     this.isEditable_ = false
+    this.isMenuOpened_ = false
 
     this.setConstructor()
   }

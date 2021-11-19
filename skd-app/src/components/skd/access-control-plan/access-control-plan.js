@@ -14,6 +14,7 @@ import CustomDialog from '../../common/custom-dialog'
 import Icon from '../../common/icon'
 import Draggable from '../../common/drag-n-drop/draggable'
 import Droppable from '../../common/drag-n-drop/droppable'
+import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -22,6 +23,7 @@ class AccessControlPlan extends BasicComponent {
     this.componentName_ = 'access_control_plans'
     this.pathPrefix_ = 'skd/'
     this.isEditable_ = true
+    this.isMenuOpened_ = true
 
     this.setConstructor()
   }
@@ -335,6 +337,11 @@ class AccessControlPlan extends BasicComponent {
     })
   }
 
+  onCloseOpenMenu() {
+    this.isMenuOpened_ = !this.isMenuOpened_
+    this.onResize()
+  }
+
   getCursorCoord(naturalPoint, translate, zoomCoeff = this.zoomCoeff_) {
     return zoomCoeff * naturalPoint + translate
   }
@@ -549,19 +556,22 @@ class AccessControlPlan extends BasicComponent {
   }
 
   setScaleCoeff() {
+    const isMenuOpened = this.isMenuOpened_
     const planModel = this.planModel_
-    const menuColumn = document.getElementById('menu-column')
+    const menuHeader = document.getElementById('menu-header')
     const canvasColumn = document.getElementById('plan-column')
     const canvas = this.canvasElem_
     const canvasColumnRect = canvasColumn.getBoundingClientRect()
-    const menuColumnRect = menuColumn.getBoundingClientRect()
+    const menuHeaderRect = menuHeader.getBoundingClientRect()
 
     const vh = Math.min(
       window.innerHeight,
       document.documentElement.clientHeight
     )
     const viewZoneHeight = vh - canvasColumnRect.top - 35
-    const viewZoneWidth = menuColumnRect.left - canvasColumnRect.left
+    const viewZoneWidth = isMenuOpened
+      ? menuHeaderRect.left - canvasColumnRect.left - 35
+      : menuHeaderRect.right - canvasColumnRect.left - 35
 
     if (viewZoneWidth - planModel.naturalWidth > viewZoneHeight - planModel.naturalHeight) {
       this.scaleCoeff_ = viewZoneHeight / planModel.naturalHeight
@@ -632,7 +642,7 @@ class AccessControlPlan extends BasicComponent {
 
   createPlan() {
     const isPanning = this.isPanning_
-    return m('canvas#access-control-plan-canvas', {
+    return m('canvas.position-absolute#access-control-plan-canvas', {
       oncreate: () => {
         this.canvasElem_ = document.getElementById('access-control-plan-canvas')
         this.setScaleCoeff()
@@ -757,7 +767,9 @@ class AccessControlPlan extends BasicComponent {
     const mBuildings = this.mBuildings_
     const buildingName = this.buildingName_
 
-    return m('.w-100#building-menu.dropdown-menu', [
+    return m('.w-100#building-menu.dropdown-menu.overflow-auto-y.shadow-sm', {
+      style: { maxHeight: '75vh' }
+    }, [
       [...mBuildings].map(([bName, b], i) => {
         if (bName === buildingName) return null
         return m('', [
@@ -777,21 +789,25 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
-  createMenu2() {
-    const mBuildings = this.mBuildings_
-    const buildingName = this.buildingName_
-    const building = mBuildings.get(buildingName)
-    const mFloors = building?.mFloors || []
-    const sCurrentPoints = this.sCurrentPoints_
-    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
-    const sPointsNoBuilding = this.sPointsNoBuilding_
+  createMenu() {
+    const isMenuOpened = this.isMenuOpened_
+    return m('.col-4.position-relative.pl-0#menu-column', [
+      this.createMenuExpandArrow(),
+      this.createMenuHeader(),
+      m('.position-relative', [
+        isMenuOpened ? this.createMenuBody() : null,
+      ]),
+    ])
+  }
 
-    return m('.card.overflow-auto-y', {
-      style: { maxHeight: '80vh' }
-    }, [
+  createMenuHeader() {
+    const buildingName = this.buildingName_
+    const floorName = this.floorName_
+
+    return m('.card#menu-header', [
       m('.card-header.position-relative', [
         m('.d-flex.justify-content-between.align-items-center', [
-          m('h5.mb-0', m('strong', buildingName)),
+          m('h5.text-truncate.mb-0', m('strong', `${buildingName}${this.isMenuOpened_ ? '' : `, ${floorName}`}`)),
           m('button.btn.btn-outline-dark', {
             onclick: () => {
               document.getElementById('building-menu').classList.toggle('show')
@@ -801,7 +817,28 @@ class AccessControlPlan extends BasicComponent {
           ])
         ]),
         this.createBuildingContextMenu()
-      ]),
+      ])
+    ])
+  }
+
+  createMenuBody() {
+    const mBuildings = this.mBuildings_
+    const buildingName = this.buildingName_
+    const building = mBuildings.get(buildingName)
+    const mFloors = building?.mFloors || []
+    const sCurrentPoints = this.sCurrentPoints_
+    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
+    const sPointsNoBuilding = this.sPointsNoBuilding_
+
+    return m('.card.position-absolute.overflow-auto-y.border-top-0.animate__animated.animate__faster.animate__fadeInRight#menu-body', {
+      onbeforeremove: (vnode) => {
+        vnode.dom.classList.add('animate__fadeOutRight')
+        return new Promise(resolve => {
+          setTimeout(resolve, 1000)
+        })
+      },
+      style: { maxHeight: '75vh' }
+    }, [
       m('.card-body', [
         [...mFloors].map(([floorName]) => {
           const list = []
@@ -814,40 +851,26 @@ class AccessControlPlan extends BasicComponent {
     ])
   }
 
-  createMenu() {
-    const mBuildings = this.mBuildings_
-    const buildingName = this.buildingName_
-    const building = mBuildings.get(buildingName)
-    const mFloors = building?.mFloors || []
-    const sCurrentPoints = this.sCurrentPoints_
-    const sCurrentPointsNoFloor = this.sCurrentPointsNoFloor_
-    const sPointsNoBuilding = this.sPointsNoBuilding_
-
-    return m('.card.overflow-auto-y', {
-      style: { maxHeight: '80vh' }
+  createMenuExpandArrow() {
+    const isMenuOpened = this.isMenuOpened_
+    return m('label.btn.btn-light.position-absolute', {
+      type: 'button',
+      style: { left: '-50px', top: '16px', borderColor: 'rgba(0, 0, 0, 0.125)' },
+      onclick: this.onCloseOpenMenu.bind(this),
+      title: `${isMenuOpened ? 'Закрыть меню' : 'Открыть меню'}`
     }, [
-      m('.card-header.position-relative', [
-        m('.d-flex.justify-content-between.align-items-center', [
-          m('h5.mb-0', m('strong', buildingName)),
-          m('button.btn.btn-outline-dark', {
-            onclick: () => {
-              document.getElementById('building-menu').classList.toggle('show')
-            }
-          }, [
-            m('i.far.fa-building.font-size-24')
-          ])
-        ]),
-        this.createBuildingContextMenu()
-      ]),
-      m('.card-body', [
-        [...mFloors].map(([floorName]) => {
-          const list = []
-          if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
-          if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
-          if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
-          return this.createFloorAccordion(floorName, list)
-        }),
-      ])
+      m(ExpandArrow, {
+        isExpanded: isMenuOpened,
+        icon: '.fas.fa-chevron-',
+        openName: 'right',
+        closeName: 'left',
+        style: {
+          width: '16px',
+          height: '16px',
+          verticalAlign: 'middle',
+          textAlign: 'center',
+        }
+      })
     ])
   }
 
@@ -1082,7 +1105,7 @@ class AccessControlPlan extends BasicComponent {
           !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
         ]),
       !isLoading && imgModel.image_data
-        && m('.col.position-relative.overflow-hidden.h-100.pr-0#plan-column', [
+        && m('.col.position-relative.h-100.pr-0#plan-column', [
           this.createContextMenu(),
           isEditable && this.createDroppablePlanWrapper(),
           this.createPlan(),
@@ -1090,7 +1113,7 @@ class AccessControlPlan extends BasicComponent {
           this.movingExtraMarkerElem_
         ]),
 
-      m('.col-4.pl-0#menu-column', this.createMenu())
+      this.createMenu()
     ])
   }
 }
