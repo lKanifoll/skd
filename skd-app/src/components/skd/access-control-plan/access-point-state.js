@@ -41,6 +41,15 @@ const STATE_COLORS = {
   BLOCKED_SIDE_B: '#BEBEBE',
   UNBLOCKED: '#BEBEBE'
 }
+const STATE_COLORS_RGB = {
+  _ERROR: [220, 53, 69],
+  NORMAL: [24, 168, 0],
+  GUARDED: [23, 162, 184],
+  BLOCKED: [190, 190, 190],
+  BLOCKED_SIDE_A: [190, 190, 190],
+  BLOCKED_SIDE_B: [190, 190, 190],
+  UNBLOCKED: [190, 190, 190]
+}
 const ACCESS_POINT_ICON_COLORS = {
   ...STATE_COLORS,
   _ERROR: '#BEBEBE'
@@ -135,6 +144,11 @@ class AccessPointState {
   static getStateColor(state) {
     this.checkState(state)
     return STATE_COLORS[state]
+  }
+
+  static getStateColorRGB(state) {
+    this.checkState(state)
+    return STATE_COLORS_RGB[state]
   }
 
   static getPriority(state) {

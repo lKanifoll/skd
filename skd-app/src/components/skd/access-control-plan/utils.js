@@ -41,12 +41,14 @@ class AccessControlPlanUtils {
     let pointsTagIterationCb = null
     let noBuildingName = NO_BUILDING_NAME
     let noFloorName = NO_FLOOR_NAME
+    let addIncompleteAreas = false
 
     if (options) {
       if (options.noBuildingName) { noBuildingName = options.noBuildingName }
       if (options.noFloorName) { noFloorName = options.noFloorName }
       if (options.pointsIterationCb) { pointsIterationCb = options.pointsIterationCb }
       if (options.pointsTagIterationCb) { pointsTagIterationCb = options.pointsTagIterationCb }
+      if (typeof options.addIncompleteAreas === 'boolean') { addIncompleteAreas = options.addIncompleteAreas }
     }
 
     points.forEach(point => {
@@ -60,10 +62,10 @@ class AccessControlPlanUtils {
 
           if (floorNum) {
             this.addArea(mBuildings.get(buildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor')
-          } else {
+          } else if (addIncompleteAreas) {
             this.addArea(mBuildings.get(buildingName).mFloors, noFloorName, point, tag, 'floor')
           }
-        } else {
+        } else if (addIncompleteAreas) {
           this.addArea(mBuildings, noBuildingName, point, tag, 'building')
 
           if (floorNum) {
@@ -114,13 +116,18 @@ class AccessControlPlanUtils {
       const point = mPoints.get(marker.pointUuid)
 
       this.addPointState(building, point)
+      this.addPoint(building, point)
       this.addPointState(floor, point)
+      this.addPoint(floor, point)
     })
   }
 
   static addPointState(area, point) {
-    area.state[point.state].add(point.uuid)
-    area.accessPoints.add(point.uuid)
+    area?.state[point.state].add(point.uuid)
+  }
+
+  static addPoint(area, point) {
+    area?.accessPoints.add(point.uuid)
   }
 }
 
