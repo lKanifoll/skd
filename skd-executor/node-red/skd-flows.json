@@ -2286,13 +2286,13 @@
         "type": "inject",
         "z": "29c6be2a.8703a2",
         "name": "Получать статистику OSDP устройств каждые 3 минуты",
-        "topic": "",
-        "payload": "{\"commands\":[{\"type\":\"GET HAL DEVICE STATISTICS\"}]}",
-        "payloadType": "json",
         "repeat": "180",
         "crontab": "",
         "once": false,
         "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"commands\":[{\"type\":\"GET HAL DEVICE STATISTICS\"}]}",
+        "payloadType": "json",
         "x": 3180,
         "y": 440,
         "wires": [
@@ -2849,7 +2849,8 @@
                 "2be6e7c7.927698",
                 "57856391.2ec6dc",
                 "af803c44.c4446",
-                "3d5cbea3.dfda82"
+                "3d5cbea3.dfda82",
+                "78bdc2c2.33c31c"
             ]
         ]
     },
