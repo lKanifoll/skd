@@ -90,18 +90,6 @@ class AccessControlPlanModel extends BasicModelImpl {
 
 	static get NUMBER_PROPS() { return ['naturalWidth', 'naturalHeight'] }
 
-	constructor(data = {}) {
-		super(data)
-		this.data_ = {
-			uuid: data.uuid,
-			building: data.building,
-			floor: data.floor,
-			naturalWidth: data.naturalWidth,
-			naturalHeight: data.naturalHeight,
-			markers: data.markers
-		}
-	}
-
 	get uuid() { return this.data_.uuid }
 
 	get building() { return this.data_.building }
