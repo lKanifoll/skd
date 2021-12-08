@@ -5,6 +5,7 @@ import AbstractAccessPointModel from '../../models/access-point/abstract-access-
 import ConfirmDialog from '../common/confirm-dialog'
 import DropdownInputSearch from '../dropdown-input-search'
 import AccessPointCloneDialog from './access-point-clone-dialog'
+import Localized from '../../models/localiztion'
 
 const supportedDevices = [
   'button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader', 'side_inner_reader',
@@ -15,18 +16,19 @@ const supportedDevices = [
 
 class AbstractAccessPoint {
   constructor() {
+    this.localized_ = new Localized()
     this.fields_ = [{
       prop: 'name',
-      prop_name: 'Имя',
-      placeholder: 'Введите имя',
+      prop_name: this.localized_.accessPointNameLabel, // Имя
+      placeholder: this.localized_.accessPointNamePlaceholder, // Введите имя
       oninput: event => {
         this.point_.name = event.target.value
         event.target.classList.remove('is-invalid')
       }
     }, {
       prop: 'privilege',
-      prop_name: 'Уровень привилегий',
-      placeholder: 'Введите минимальный уровень привилегий',
+      prop_name: this.localized_.accessPointPrivilege, // Уровень привилегий
+      placeholder: this.accessPointPrivilegePlaceholder, // Введите минимальный уровень привилегий
       oninput: event => {
         const priv = Number.parseInt(event.target.value, 10)
         if (Number.isNaN(priv) || priv < 0) {
@@ -172,7 +174,7 @@ class AbstractAccessPoint {
       .then(() => { this.onCreated_() })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось создать точку прохода: ${err.message}`
+        this.status_.error = `${this.localized_.errorCreateAccessPoint} ${err.message}` // Не удалось создать точку прохода: ...
       })
   }
 
@@ -188,7 +190,7 @@ class AbstractAccessPoint {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка сохранения данных: ${err.message}`
+        this.status_.error = `${this.localized_.errorSaveAccessPoint} ${err.message}` // Ошибка сохранения данных: ...
         m.render(document.getElementById(`ap_save_btn_${this.point_.uuid}`), m('i.far.fa-save'))
       })
   }
@@ -201,7 +203,7 @@ class AbstractAccessPoint {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при удалении ${this.point_.name}: ${err.message}`
+        this.status_.error = `${this.localized_.errorDeleteAccessPoint} ${this.point_.name}: ${err.message}` // Ошибка при удалении ...
       })
   }
 
@@ -222,7 +224,7 @@ class AbstractAccessPoint {
   createTypeInput() {
     if (this.onTypeChanged_) {
       return m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', m('strong', 'Тип'))),
+        m('.input-group-prepend', m('span.input-group-text', m('strong', this.localized_.accessPointTypeLabel))), // Тип
         m('select.custom-select', {
           value: this.point_.type,
           onchange: m.withAttr('value', value => { this.onTypeChanged_(value) })
@@ -233,7 +235,7 @@ class AbstractAccessPoint {
     }
     // Access point type
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointTypeLabel)), // Тип
       m('input.form-control.text-info', {
         type: 'text',
         value: AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).name,
@@ -258,7 +260,7 @@ class AbstractAccessPoint {
 
   createRemoteButtonSelect() {
     return m('.input-group', [
-      m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointRemoteButtonLabel)), // 'Кнопка удалённого открытия'
       m('select.custom-select', {
         id: `${this.point_.uuid}_remote_button_select`,
         class: this.point_.remote_button && this.inputs_.find(input => input.id === this.point_.remote_button) === undefined ? 'is-invalid' : '',
@@ -289,7 +291,7 @@ class AbstractAccessPoint {
           }, input.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      m('.invalid-feedback', this.localized_.accessPointRemoteButtonInvalidFeedback) // Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!
     ])
   }
 
@@ -297,7 +299,7 @@ class AbstractAccessPoint {
     return m('div', [
       // Lock
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointLockLabel)), // Реле замка
         m('select.custom-select', {
           id: `${this.point_.uuid}_lock_select`,
           class: this.point_.lock && this.locks_.find(lock => lock.id === this.point_.lock) === undefined ? 'is-invalid' : '',
@@ -319,12 +321,12 @@ class AbstractAccessPoint {
             }, lock.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointLockInvalidFeedback) // Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!
       ]),
 
       // Open sensor
       m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text', 'Датчик положения двери')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointSensorLabel)),
         m('select.custom-select', {
           id: `${this.point_.uuid}_open_sensor_select`,
           class: this.point_.open_sensor && this.inputs_.find(input => input.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
@@ -354,7 +356,7 @@ class AbstractAccessPoint {
             }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointSensorInvalidFeedback)
       ])
     ])
   }
@@ -368,24 +370,24 @@ class AbstractAccessPoint {
         type: 'button',
         onmousedown: event => event.stopPropagation(),
         onclick: this.onClone.bind(this),
-        title: 'Создать новую точку прохода на основе этой'
+        title: this.localized_.accessPointCopyButton // 'Создать новую точку прохода на основе этой'
       }, m('i.far.fa-clone')),
       m('button.btn.btn-outline-dark.mr-1', {
         type: 'submit',
         id: `ap_save_btn_${this.point_.uuid}`,
         onmousedown: event => event.stopPropagation(),
-        title: 'Сохранить изменения'
+        title: this.localized_.accessPointSaveButton // 'Сохранить изменения'
       }, m('i.far.fa-save')),
       m('button.btn.btn-outline-danger', {
         type: 'button',
-        title: 'Удалить',
+        title: this.localized_.accessPointDeleteButton, // 'Удалить'
         'data-toggle': 'modal',
         'data-target': `#delete_${this.point_.uuid}`,
         onclick: () => {
           m.mount(document.getElementById(`${this.point_.uuid}_confirm_delete_dialog`), {
             view: () => m(ConfirmDialog, {
               id: `delete_${this.point_.uuid}`,
-              question: `Вы действительно хотите удалить точку прохода "${this.point_.name}"?`,
+              question: `${this.localized_.accessPointConfirmDeleteText} "${this.point_.name}"?`,
               on_confirm_cb: () => { this.onDeleteAccessPoint() }
             })
           })
@@ -400,7 +402,7 @@ class AbstractAccessPoint {
       m('.row', [
         m('.col.d-flex.align-items-center',
           this.onCreated_
-            ? m('h5', `Новая точка прохода "${this.point_.name}"`)
+            ? m('h5', `${this.localized_.newAccessPointHeaderCard} "${this.point_.name}"`)
             : m('h5', `${this.point_.name}`)),
         m('.col-auto.text-right', this.createControlButtons()),
       ])
@@ -409,7 +411,7 @@ class AbstractAccessPoint {
 
   createControllerSelect() {
     return m('.input-group', [
-      m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointControlerLabel)),
       m('select.custom-select', {
         value: this.controller_,
         onchange: m.withAttr('value', value => { this.controller_ = value })
@@ -423,12 +425,12 @@ class AbstractAccessPoint {
   createExtParamsInputs() {
     jquery(`#${this.point_.uuid}_ext_collapse`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_ctl`), [
-        m('i.fa.fa-angle-double-up'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-up')
+        m('i.fa.fa-angle-double-up'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-up')
       ])
     })
     jquery(`#${this.point_.uuid}_ext_collapse`).on('hide.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_ctl`), [
-        m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')
+        m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down')
       ])
     })
 
@@ -445,7 +447,7 @@ class AbstractAccessPoint {
         'aria-controls': `${this.point_.uuid}_ext_collapse`,
         'aria-expanded': 'false',
         onclick: () => { jquery(`#${this.point_.uuid}_ext_collapse`).collapse('toggle') }
-      }, m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')),
+      }, m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down')),
       m(`.collapse#${this.point_.uuid}_ext_collapse`, [
         // Used ext parameters
         this.usedExtParams_.map(dsc => {
@@ -513,9 +515,9 @@ class AbstractAccessPoint {
             m('option', { value: '', selected: !this.selectedExtParam_ }, ''),
             this.unusedExtParams_.map(param => {
               let value = param.default_value
-              if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
+              if (typeof param.default_value === 'boolean') { value = value ? this.localized_.accessPointAddExtParamsDefaultYes : this.localized_.accessPointAddExtParamsDefaultNo }
               if (typeof param.default_value === 'string') { value = `"${value}"` }
-              return m('option', { value: param.name, selected: this.selectedExtParam_ === param.name }, `${param.description} (по умолчанию: ${value})`)
+              return m('option', { value: param.name, selected: this.selectedExtParam_ === param.name }, `${param.description} (${this.localized_.accessPointAddExtParamsDefaultValue}: ${value})`)
             })
           ])
         ])
@@ -526,12 +528,12 @@ class AbstractAccessPoint {
   createExtParamsInputs_cust() {
     jquery(`#${this.point_.uuid}_ext_collapse_cust`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_cust_ctl`), [
-        m('i.fa.fa-angle-double-up'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-up')
+        m('i.fa.fa-angle-double-up'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-up')
       ])
     })
     jquery(`#${this.point_.uuid}_ext_collapse_cust`).on('hide.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_cust_ctl`), [
-        m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')
+        m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down')
       ])
     })
 
@@ -548,9 +550,9 @@ class AbstractAccessPoint {
 
     if (ind > -1) {
       let v = this.unusedExtParams_[ind].default_value
-      if (typeof this.unusedExtParams_[ind].default_value === 'boolean') { v = v ? 'Да' : 'Нет' }
+      if (typeof this.unusedExtParams_[ind].default_value === 'boolean') { v = v ? this.localized_.accessPointAddExtParamsDefaultYes : this.localized_.accessPointAddExtParamsDefaultNo }
       if (typeof this.unusedExtParams_[ind].default_value === 'string') { v = `"${v}"` }
-      cur_val = [{ value: this.unusedExtParams_[ind].name, title: `${this.unusedExtParams_[ind].description} (по умолчанию: ${v})` }]
+      cur_val = [{ value: this.unusedExtParams_[ind].name, title: `${this.unusedExtParams_[ind].description} (${this.localized_.accessPointAddExtParamsDefaultValue}: ${v})` }]
     } else {
       cur_val = [{ value: '', title: '' }]
     }
@@ -565,7 +567,7 @@ class AbstractAccessPoint {
           'aria-controls': `${this.point_.uuid}_ext_collapse_cust`,
           'aria-expanded': 'false',
           onclick: () => { jquery(`#${this.point_.uuid}_ext_collapse_cust`).collapse('toggle') }
-        }, m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down'))
+        }, m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down'))
       ]),
       m('.card-body.bg-white.pt-1.add_params',
         m(`.collapse#${this.point_.uuid}_ext_collapse_cust`, [
@@ -590,8 +592,8 @@ class AbstractAccessPoint {
                   value: paramValue,
                   onchange: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
                 }, [
-                  m('option', { value: 'true', selected: paramValue }, 'Да'),
-                  m('option', { value: 'false', selected: paramValue }, 'Нет')
+                  m('option', { value: 'true', selected: paramValue }, this.localized_.accessPointExtParamsValueYes),
+                  m('option', { value: 'false', selected: paramValue }, this.localized_.accessPointExtParamsValueNo)
                 ])
                 // Or input
                 : m('input.form-control', {
@@ -638,9 +640,9 @@ class AbstractAccessPoint {
               filter_dropdown: false,
               optionsList: this.unusedExtParams_.map(param => {
                 let value = param.default_value
-                if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
+                if (typeof param.default_value === 'boolean') { value = value ? this.localized_.accessPointAddExtParamsDefaultYes : this.localized_.accessPointAddExtParamsDefaultNo }
                 if (typeof param.default_value === 'string') { value = `"${value}"` }
-                return { value: param.name, title: `${param.description} (по умолчанию: ${value})`, sectionID: param.sectionID }
+                return { value: param.name, title: `${param.description} (${this.localized_.accessPointAddExtParamsDefaultValue}: ${value})`, sectionID: param.sectionID }
               }),
               current_value: cur_val,
               on_input_cb_2: value => {
@@ -657,17 +659,23 @@ class AbstractAccessPoint {
 
   createStateInput() {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', m('strong', 'Режим работы'))),
+      m('.input-group-prepend', m('span.input-group-text', m('strong', this.localized_.accessPointStateLabel))),
       m('select.custom-select', {
         value: this.point_.state,
         onchange: m.withAttr('value', value => { this.point_.state = value })
       }, [
-        m('option', { value: 'NORMAL', selected: this.point_.state === 'NORMAL' }, 'Дежурный'),
-        m('option', { value: 'BLOCKED', selected: this.point_.state === 'BLOCKED' }, 'Заблокирована'),
-        m('option', { value: 'BLOCKED_SIDE_A', selected: this.point_.state === 'BLOCKED_SIDE_A' }, this.point_.type === 'single' ? 'Считыватель заблокирован' : 'Заблокирована со стороны A'),
-        m('option', { value: 'BLOCKED_SIDE_B', selected: this.point_.state === 'BLOCKED_SIDE_B' }, this.point_.type === 'single' ? 'Кнопка заблокирована' : 'Заблокирована со стороны B'),
-        m('option', { value: 'UNBLOCKED', selected: this.point_.state === 'UNBLOCKED' }, 'Разблокирована'),
-        m('option', { value: 'GUARDED', selected: this.point_.state === 'GUARDED' }, 'На охране'),
+        m('option', { value: 'NORMAL', selected: this.point_.state === 'NORMAL' }, this.localized_.accessPointStateNormal),
+        m('option', { value: 'BLOCKED', selected: this.point_.state === 'BLOCKED' }, this.localized_.accessPointStateBlocked),
+        m('option', { value: 'BLOCKED_SIDE_A', selected: this.point_.state === 'BLOCKED_SIDE_A' },
+          this.point_.type === 'single'
+            ? this.localized_.accessPointStateBlocked_single_a
+            : this.localized_.accessPointStateBlocked_side_a),
+        m('option', { value: 'BLOCKED_SIDE_B', selected: this.point_.state === 'BLOCKED_SIDE_B' },
+          this.point_.type === 'single'
+            ? this.localized_.accessPointStateBlocked_single_b
+            : this.localized_.accessPointStateBlocked_side_b),
+        m('option', { value: 'UNBLOCKED', selected: this.point_.state === 'UNBLOCKED' }, this.localized_.accessPointStateUnblocked),
+        m('option', { value: 'GUARDED', selected: this.point_.state === 'GUARDED' }, this.localized_.accessPointStateGuarded),
       ])
     ])
   }
