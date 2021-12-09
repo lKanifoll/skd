@@ -30,6 +30,7 @@ function getViewClass(point) {
     case 'double': return DoubleAccessPoint
     case 'turnstile': return TurnstileAccessPoint
     case 'mantrap': return MantrapAccessPoint
+    case 'mantrap_2': return MantrapAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'barrier': return BarrierAccessPoint
     default: return AbstractAccessPoint
