@@ -11,7 +11,7 @@ properties:
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   type:
     type: string
-    enum: [single, double, turnstile, turnstile_with_card_box, barrier, mantrap]
+    enum: [single, double, turnstile, turnstile_with_card_box, barrier, mantrap, mantrap_2]
   name:
     type: string
     minLength: 1
