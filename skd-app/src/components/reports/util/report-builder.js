@@ -8,13 +8,19 @@ export default class ReportBuilder {
     this.staffArray_ = staff
   }
 
-  build(start, end) {
+  build(start, end, addProps = null) {
     const report = []
 
     while (start < end) {
       const ctx = this.staffArray_[start++]
       report.push(m('.tt-report-table', [
-        m('.staff-col', ctx.employee.full_name),
+        m('.staff-col', [
+          ctx.employee.full_name,
+          addProps ? [
+            m('.w-100'),
+            m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13', ctx.employee.data_[addProps])
+          ] : null
+        ]),
         m('.calendar-grid', this.createMonths(ctx.track))
       ]))
     }
