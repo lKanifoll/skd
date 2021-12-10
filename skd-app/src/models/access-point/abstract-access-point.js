@@ -7,6 +7,7 @@
  * @see DoubleAccessPointModel
  * @see TurnstileAccessPointModel
  * @see MantrapAccessPointModel
+ * @see Mantrap2AccessPointModel
  */
 
 import m from 'mithril'

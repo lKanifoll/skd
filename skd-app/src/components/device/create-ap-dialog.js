@@ -7,6 +7,7 @@ import DoubleAccessPoint from '../access-point/double-access-point'
 import TurnstileAccessPoint from '../access-point/turnstile-access-point'
 import TurnstileWithCardBoxAccessPoint from '../access-point/turnstile-with-card-box-access-point'
 import MantrapAccessPoint from '../access-point/mantrap-access-point'
+import Mantrap2AccessPoint from '../access-point/mantrap_2-access-point'
 import BarrierAccessPoint from '../access-point/barrier-access-point'
 
 function getViewClass(point) {
@@ -16,7 +17,7 @@ function getViewClass(point) {
     case 'turnstile': return TurnstileAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'mantrap': return MantrapAccessPoint
-    case 'mantrap_2': return MantrapAccessPoint
+    case 'mantrap_2': return Mantrap2AccessPoint
     case 'barrier': return BarrierAccessPoint
     default: return SingleAccessPoint
   }
