@@ -13,7 +13,9 @@ import m from 'mithril'
 class ExpandArrow {
   /**
    * @property {boolean} [isExpanded=false]   - если true - стрелочка смотрит вниз, иначе вправо.
-   * @property {string} icon                  - название иконки. Ожидается в формате fa-caret- (окончани right или down подставляется компонентом) .
+   * @property {string} icon                  - название иконки. Ожидается в формате .fas.fa-caret- (окончани openName или closeName подставляется компонентом) .
+   * @property {string} openName              - окончание названия иконки, отображающее открытое состояние .
+   * @property {string} closeName             - окончание названия иконки, отображающее закрытое состояние .
    * @property {object|string} style          - css стили. Если есть, то стили по умолчанию отключаются.
    */
   static handleExpand(e) {
@@ -32,8 +34,11 @@ class ExpandArrow {
     }
 
     if (attrs.style) { style = attrs.style }
+    const icon = attrs.icon || '.fas.fa-caret-'
+    const openName = attrs.openName || 'down'
+    const closeName = attrs.closeName || 'right'
 
-    return m(`i.fas.${attrs.icon ? attrs.icon : 'fa-caret-'}${attrs.isExpanded ? 'down' : 'right'}`, {
+    return m(`i${icon}${attrs.isExpanded ? openName : closeName}`, {
       style
     })
   }

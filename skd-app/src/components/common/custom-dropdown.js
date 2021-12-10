@@ -28,6 +28,7 @@ class CustomDropdown {
    * @property {function} on_close_cb                   - колбэк на закрытие.
    * @property {function} on_open_cb                    - колбэк на закрытие.
    * @property {function} oncreate                      - колбэк во время митроловского oncreate.
+   * @property {function} on_wrapper_context_menu       - oncontextmenu для обертки, по клику на которую закрывается дропдаун.
    */
   constructor() {
     this.uuid_ = genUuid()
@@ -44,6 +45,7 @@ class CustomDropdown {
     this.onCloseCb_ = attrs.on_close_cb || (() => {})
     this.onOpenCb_ = attrs.on_open_cb || (() => {})
     this.oncreate_ = attrs.oncreate || (() => {})
+    this.on_wrapper_context_menu_ = attrs.on_wrapper_context_menu || (() => {})
     this.dropdownMenuId_ = attrs.id || `dropdown-menu-${this.uuid_}`
     this.isOutClickClose_ = typeof attrs.isOutClickClose === 'boolean' ? attrs.isOutClickClose : true
     this.isAutoPositioning_ = typeof attrs.isAutoPositioning === 'boolean' ? attrs.isAutoPositioning : true
@@ -145,7 +147,7 @@ class CustomDropdown {
     }
 
     if (isEnterPressed) {
-      this.arrowsFocusableContent[this.focusItemNum_].click()
+      this.arrowsFocusableContent[this.focusItemNum_]?.click()
       this.onClose()
     }
   }
@@ -205,6 +207,13 @@ class CustomDropdown {
     }
   }
 
+  onWrapperContextMenu(e) {
+    if (this.isOutClickClose_) {
+      this.onClose()
+    }
+    this.on_wrapper_context_menu_(e)
+  }
+
   view(vnode) {
     const attrs = vnode.attrs
 
@@ -216,7 +225,10 @@ class CustomDropdown {
           id: this.dropdownMenuId_,
           style: attrs.cssStyle || '',
         }, attrs.body),
-        m('.close-wrapper', { onclick: this.onWrapperClick.bind(this) })
+        m('.close-wrapper', {
+          onclick: this.onWrapperClick.bind(this),
+          oncontextmenu: this.onWrapperContextMenu.bind(this)
+        })
       ]
     )
   }
