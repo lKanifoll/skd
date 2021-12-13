@@ -1052,7 +1052,7 @@
             "39295ee3.ce5732"
         ],
         "x": 1295,
-        "y": 240,
+        "y": 320,
         "wires": []
     },
     {
@@ -1182,7 +1182,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1370,
-        "y": 80,
+        "y": 120,
         "wires": [
             [
                 "ec02bafa.905768"
@@ -1205,7 +1205,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1370,
-        "y": 120,
+        "y": 160,
         "wires": [
             [
                 "2c1cc7d9.ee3848"
@@ -1400,7 +1400,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1380,
-        "y": 200,
+        "y": 280,
         "wires": [
             [
                 "e64ab31f.534c"
@@ -2090,7 +2090,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1400,
-        "y": 40,
+        "y": 80,
         "wires": [
             [
                 "78028afb.227d54"
@@ -2113,7 +2113,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1400,
-        "y": 160,
+        "y": 200,
         "wires": [
             [
                 "85eb1688.9516d8"
@@ -2936,7 +2936,9 @@
                 "caecac48.7bcbf",
                 "40a44820.070688",
                 "2ca32efe.b72412",
-                "9a5d7a8a.1f1e08"
+                "9a5d7a8a.1f1e08",
+                "4853f941.ea7888",
+                "ebd26a0d.b653f8"
             ]
         ]
     },
@@ -7808,7 +7810,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1780,
-        "y": 200,
+        "y": 220,
         "wires": [
             [
                 "85eb1688.9516d8"
@@ -8166,7 +8168,7 @@
         "outputs": 2,
         "noerr": 0,
         "x": 1700,
-        "y": 80,
+        "y": 100,
         "wires": [
             [
                 "78028afb.227d54"
@@ -8197,7 +8199,7 @@
         "outputs": 2,
         "noerr": 0,
         "x": 1700,
-        "y": 120,
+        "y": 140,
         "wires": [
             [
                 "3d7c687c.a9b398"
@@ -11206,7 +11208,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1590,
-        "y": 220,
+        "y": 280,
         "wires": [
             [
                 "268e0738.49b798"
@@ -11235,7 +11237,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1780,
-        "y": 240,
+        "y": 260,
         "wires": [
             [
                 "85eb1688.9516d8"
@@ -11964,7 +11966,8 @@
         "y": 780,
         "wires": [
             [
-                "8e63f0da.0b211"
+                "8e63f0da.0b211",
+                "10ae257e.ee238b"
             ]
         ]
     },
@@ -12282,8 +12285,7 @@
         "y": 780,
         "wires": [
             [
-                "ed50242c.7784a8",
-                "dc3407f5.b41b58"
+                "ed50242c.7784a8"
             ]
         ]
     },
@@ -12994,8 +12996,7 @@
             "9dbb4cfd.0d336",
             "83b3233.3e5bce",
             "1cb0d480.a5ab4c",
-            "10209612.1d3aaa",
-            "e3a2e052.be326"
+            "10209612.1d3aaa"
         ],
         "x": 3535,
         "y": 800,
@@ -14136,8 +14137,7 @@
         "links": [
             "a791c141.8093",
             "d7e7a6f4.92d7e8",
-            "10209612.1d3aaa",
-            "e3a2e052.be326"
+            "10209612.1d3aaa"
         ],
         "x": 3535,
         "y": 760,
@@ -14784,6 +14784,9 @@
         "func": "const event = msg.payload\nconst point = event.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nglobal.set(`ap_ctx:${point.uuid}`, {\n    state: 'IDLE',\n    session_id: point.ctx.session_id + 1\n})\n\nif (point.ctx.user.response) {\n    msg.payload.access_execution = {\n        type: 'UNEXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now()\n    }\n    msg.payload.access_response = point.ctx.user.response\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1900,
         "y": 120,
         "wires": [
@@ -15917,9 +15920,12 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Активировать реле занятости",
-        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
+        "func": "const event = msg.payload.data\nconst point = event.access_point || msg.payload.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: true,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 4210,
         "y": 1840,
         "wires": [
@@ -15971,8 +15977,7 @@
         "z": "cd5095ee.7f39d8",
         "name": "Исполнение состояния точки без реле подтверждения",
         "links": [
-            "62239435.94420c",
-            "1c73c51a.41c76b"
+            "10ae257e.ee238b"
         ],
         "x": 3795,
         "y": 1820,
@@ -16009,9 +16014,12 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Деактивировать реле занятости",
-        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
+        "func": "const event = msg.payload.data\nconst point = event.access_point || msg.payload.access_point\nconst lock = point.busy_indication_relay\n\nmsg.payload.commands = []\nif (lock) {\n    msg.payload.commands.push({\n        type: 'OUT CONTROL',\n        device_addr: lock.device_addr,\n        subdev_addr: lock.subdev_addr,\n        data: {\n            state: false,\n            temporary: false\n        }\n    })\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 4220,
         "y": 1800,
         "wires": [
@@ -16171,21 +16179,6 @@
         "wires": []
     },
     {
-        "id": "dc3407f5.b41b58",
-        "type": "debug",
-        "z": "cd5095ee.7f39d8",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": true,
-        "complete": "topic",
-        "targetType": "msg",
-        "x": 2930,
-        "y": 920,
-        "wires": []
-    },
-    {
         "id": "3d5cbea3.dfda82",
         "type": "switch",
         "z": "21f5c6d9.a912aa",
@@ -16228,6 +16221,64 @@
         "wires": [
             [
                 "f0d0218a.7b765"
+            ]
+        ]
+    },
+    {
+        "id": "10ae257e.ee238b",
+        "type": "link out",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "links": [
+            "e3a2e052.be326"
+        ],
+        "x": 2995,
+        "y": 900,
+        "wires": []
+    },
+    {
+        "id": "4853f941.ea7888",
+        "type": "switch",
+        "z": "2f801acb.8a52d6",
+        "name": "API REQUEST FROM A",
+        "property": "payload.type = \"API REQUEST\" and payload.from_side = \"a\"",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1390,
+        "y": 40,
+        "wires": [
+            [
+                "ec02bafa.905768"
+            ]
+        ]
+    },
+    {
+        "id": "ebd26a0d.b653f8",
+        "type": "switch",
+        "z": "2f801acb.8a52d6",
+        "name": "API REQUEST FROM B",
+        "property": "payload.type = \"API REQUEST\" and payload.from_side = \"b\"",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1390,
+        "y": 240,
+        "wires": [
+            [
+                "2c1cc7d9.ee3848"
             ]
         ]
     }
