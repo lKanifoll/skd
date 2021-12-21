@@ -121,7 +121,8 @@ class BiometryModel extends BasicModelImpl {
       { model: 'BioSmart Quasar', description: 'Распознавание лиц' },
       { model: 'BioSmart PV-WTC', description: 'Идентификация по рисунку вен' },
       { model: 'BioSmart WTC2', description: 'Отпечатки пальцев или RFID' },
-      { model: 'BioSmart 4', description: 'Отпечатки пальцев или RFID' }
+      { model: 'BioSmart 4', description: 'Отпечатки пальцев или RFID' },
+      { model: 'ZKTeco 3.x', description: 'Лицо, ладони, отпечатки в зависимости от модели' },
     ]
   }
 

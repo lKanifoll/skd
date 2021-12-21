@@ -1,32 +1,113 @@
 const router = require('express').Router()
+const intel = require('intel')
+const log = intel.getLogger('REST.ZKTECO.PUSH.SERVER')
+const EventEmitter = require('events')
+const StaffModel = require('../../nosql/staff')
+const CardModel = require('../../nosql/card')
+const ImageModel = require('../../nosql/image')
+const StaffBioModel = require('../../nosql/staff-bio')
+const BiometryModel = require('../../nosql/biometry')
+const config = require('config')
+const mqtt = require('mqtt')
+const commandTransport = config.zkteco_transport_topic
 
-class ZKTecoPushServer {
-  constructor() {
-    this.devices = {}
-    this.commands = []
-  }
+class ZKTecoPushServer extends EventEmitter {
 
-  init() {
-    router.get('/cdata', this.cdataGET.bind(this))
-    router.get('/ping', this.heartbeat.bind(this))
-    router.get('/getrequest', this.getrequest.bind(this))
+	static get addUserCommandTemplate() {
+		return `C:295:DATA UPDATE user CardNo={cardno}\tPin={pin}\tPassword={password}\tGroup=1\tStartTime={starttime}\tEndTime={endtime}\tName={name}\tPrivilege=0`
+	}
 
-    router.post('/push', this.pushPOST.bind(this))
-    router.post('/cdata', this.cdataPOST.bind(this))
-    router.post('/registry', this.registry.bind(this))
-    router.post('/devicecmd', this.devicecmd.bind(this))
-    router.post('/querydata', this.querydata.bind(this))
+	static get deleteUserCommandTemplate() {
+		return `C:337:DATA DELETE user uid={uid}`
+	}
 
-    router.put('/commands', this.setCommands.bind(this))
-    return router
-  }
+	static get addBioPhotoCommandTemplate() {
+		return `C:524:DATA UPDATE biophoto PIN={pin}\tType=0\tSize={size}\tContent={content}`
+	}
 
-  // Entry point
-  async cdataGET(req, res) {
-    if (!this.devices[req.query['SN']]) {
-      return res.send('OK')
-    }
-    res.send(`
+	static get deleteBioPhotoCommandTemplate() {
+		return `C:342:DATA DELETE biophoto PIN={pin}`
+	}
+
+	static get setUserTimeZoneCommandTemplate() {
+		return `C:296:DATA UPDATE userauthorize Pin={pin}\tAuthorizeTimezoneId=1`
+	}
+
+	static get fetchAllUsersCommandTemplate() {
+		return `C:415:DATA QUERY tablename=user,fielddesc=,filter=*`
+	}
+
+	constructor() {
+		super()
+		this.devices = {}
+		this.commands = {}
+		this.mqtt = mqtt.connect(config.mqtt_server)
+		this.mqtt.on('error', err => log.error(`MQTT error: ${err.message}`))
+		this.mqtt.on('connect', () => {
+			log.info(`Successfully connected to MQTT server "${config.mqtt_server}"`)
+			this.mqtt.subscribe(commandTransport, err => {
+				if (err) {
+					log.error(`Error subscribing to zkteco commands topic: ${err.message}`)
+				}
+			})
+		})
+		this.mqtt.on('message', (topic, message) => {
+			try {
+				switch (topic) {
+					case commandTransport: {
+						const data = JSON.parse(message)
+						if (data.serial !== config.serial) {
+							this.commandQueue(data.command)
+						}
+					}
+				}
+			} catch (err) {
+				log.error(`Error handling message: ${message} from "${topic}": ${err.message}`)
+			}
+		})
+	}
+
+	async init() {
+		// GET methods
+		router.get('/cdata', this.cdataGET.bind(this))
+		router.get('/ping', this.heartbeat.bind(this))
+		router.get('/getrequest', this.getRequest.bind(this))
+		/* TODO */
+		router.get('/*', this.unreserchebleGET.bind(this))
+		// POST methods
+		router.post('/push', this.pushPOST.bind(this))
+		router.post('/cdata', this.cdataPOST.bind(this))
+		router.post('/registry', this.registry.bind(this))
+		router.post('/devicecmd', this.devicecmd.bind(this))
+		/* TODO */
+		router.post('/querydata', this.querydata.bind(this))
+		// PUT methods
+		router.put('/commands', this.setCommands.bind(this))
+		await this.initDevices()
+		return router
+	}
+
+	/**
+	 * Initialization registered devices for this ztrazh controller
+	 * */
+	async initDevices() {
+		const bioDevicesIds = await BiometryModel.readAllIds()
+		await (await BiometryModel.readList(bioDevicesIds))
+			.filter((item) => item.data_.controller_serial === config.serial)
+			.forEach((item) => {
+				this.devices[item.data_['~SerialNumber']] = { ...item.data_ }
+				this.commands[item.data_['~SerialNumber']] = []
+			})
+	}
+
+	/**
+	 * Device entry point
+	 * */
+	async cdataGET(req, res) {
+		if (!this.devices[req.query['SN']]) {
+			return res.send('OK')
+		}
+		res.send(`
         registry=ok
         RegistryCode=${this.devices[req.query['SN']].registryCode}
         ServerVersion=1.0
@@ -37,46 +118,64 @@ class ZKTecoPushServer {
         Realtime=1
         SessionID=${this.devices[req.query['SN']].sessionId} 
     `)
-  }
+	}
 
-  // Device parameters
-  async cdataPOST(req, res) {
-    console.log("Device parameters", req.url, req.body.toString("utf-8"))
-    const table = req.query["table"]
-    switch (table) {
-      case "options": {
-        console.log("OPTIONS", req.body.toString("utf8"))
-      }
-    }
-    res.send('OK')
-  }
+	/**
+	 * Device parameters
+	 * */
+	async cdataPOST(req, res) {
+		log.debug(`Device parameters ${req.body.toString("utf-8")}`)
+		res.send('OK')
+	}
 
-  // Register device
-  async registry(req, res) {
-    console.log("Register device", req.url)
-    const deviceInfo = {}
-    const registryCode = "Uy47fxftP3"
-    const sessionId = "30BFB04B2C8AECC72C01C03BFD549D15"
-    req.body.toString("utf8").split(",").forEach((item) => {
-      const [key, value] = item.split("=")
-      deviceInfo[key] = value
-    })
-    this.devices[req.query['SN']] = deviceInfo
-    this.devices[req.query['SN']].registryCode = registryCode
-    this.devices[req.query['SN']].sessionId = sessionId
-    //fs.writeFileSync(`./${req.query['SN']}.json`, JSON.stringify(devices[req.query['SN']], null, 2))
-    res.setHeader('Set-Cookie', `JSESSIONID=${sessionId}; Path=/; HttpOnly`)
-    res.setHeader('Content-type', 'text/plain;charset=UTF-8')
-    res.send(`RegistryCode=${registryCode}`)
-  }
+	/**
+	 * Register device
+	 */
+	async registry(req, res) {
+		log.debug(`Register device ${req.url}`)
+		const deviceInfo = {}
+		// Serialize body data to object
+		req.body.toString("utf8").split(",").forEach((item) => {
+			const [key, value] = item.split("=")
+			deviceInfo[key] = value
+		})
+		// Check device
+		const bioDevicesIds = await BiometryModel.readAllIds()
+		const [bioDevice] = (await BiometryModel.readList(bioDevicesIds))
+			.filter((item) => item.data_.ip === deviceInfo['IPAddress'])
+		// Bio device not attached to system
+		if (!bioDevice) {
+			res.statusCode = 403
+			return res.end()
+		}
+		// Bio device has attached but not registered on this controller
+		if (!bioDevice.data_['~SerialNumber']) {
+			deviceInfo.controller_serial = config.serial
+			bioDevice.update(Object.assign(bioDevice.data_, deviceInfo))
+			this.clearAll = 1
+		}
+		// Registration & session keys
+		const registryCode = ((Math.random() + 1).toString(36).substring(7) + (Math.random() + 1).toString(36).substring(7)).slice(0, 10)
+		const sessionId = "30BFB04B2C8AECC72C01C03BFD549D15"
+		this.devices[req.query['SN']] = Object.assign(bioDevice.data_, deviceInfo)
+		this.devices[req.query['SN']].registryCode = registryCode
+		this.devices[req.query['SN']].sessionId = sessionId
+		// Commands queue
+		this.commands[req.query['SN']] = []
+		res.setHeader('Set-Cookie', `JSESSIONID=${sessionId}; Path=/; HttpOnly`)
+		res.setHeader('Content-type', 'text/plain;charset=UTF-8')
+		res.send(`RegistryCode=${registryCode}`)
+	}
 
-  // Download configuration parameters
-  async pushPOST(req, res) {
-    console.log("Download Configuration Parameters", req.url)
-    if (!this.devices[req.query['SN']]) {
-      return res.send('')
-    }
-    res.send(`
+	/**
+	 * Download configuration parameters
+	 */
+	async pushPOST(req, res) {
+		log.debug("Download Configuration Parameters", req.url)
+		if (!this.devices[req.query['SN']]) {
+			return res.send('')
+		}
+		res.send(`
         registry=ok
         RegistryCode=${this.devices[req.query['SN']].registryCode}
         ServerVersion=1.0
@@ -87,46 +186,201 @@ class ZKTecoPushServer {
         Realtime=1
         SessionID=${this.devices[req.query['SN']].sessionId} 
     `)
-  }
+	}
 
-  async heartbeat(req, res) {
-    console.log("Heartbeat", req.url)
-    res.send("OK")
-  }
+	/**
+	 * Heartbeat
+	 */
+	async heartbeat(req, res) {
+		res.send("OK")
+	}
 
-  async getrequest(req, res) {
-    console.log("Request commands queue", req.url)
-    if (!this.devices[req.query['SN']]) {
-      res.statusCode = 401
-      return res.end()
-    }
-    res.setHeader('Content-Type', 'text/plain;charset=utf-8')
-    const result = this.commands.pop() || ""
-    res.send(result)
-  }
+	/**
+	 * Request commands queue
+	 */
+	async getRequest(req, res) {
+		log.debug(`Request commands queue ${req.url}`)
+		if (!this.devices[req.query['SN']]) {
+			res.statusCode = 401
+			return res.end()
+		}
+		if (this.clearAll) {
+			delete this.clearAll
+			this.dropAllUsersFromDevices().catch(e => e)
+		}
+		res.setHeader('Content-Type', 'text/plain;charset=utf-8')
+		const result = this.commands[req.query['SN']].splice(0, 200).join('\n') || ""
+		res.send(result)
+	}
 
-  async querydata(req, res) {
-    console.log("UNSEARCHABLE POST", req.url)
-    console.log(req.body.toString("utf8"))
-    res.send("OK")
-  }
+	/**
+	 * Returns for executed commands
+	 */
+	async devicecmd(req, res) {
+		if (!this.devices[req.query['SN']]) {
+			res.statusCode = 401
+			return res.end()
+		}
+		log.debug(`COMMAND RETURNED ${req.body.toString("utf8")}`)
+		res.send("OK")
+	}
 
-  async devicecmd(req, res) {
-    if (!this.devices[req.query['SN']]) {
-      res.statusCode = 401
-      return res.end()
-    }
-    console.log("COMMAND RETURNED", req.body.toString("utf8"))
-    res.send("OK")
-  }
+	/**
+	 * Unsupported methods
+	 */
+	async querydata(req, res) {
+		log.debug(`UNSEARCHABLE POST ${req.url} ${req.body.toString("utf8")}`)
+		const parsed = {
+			name: "",
+			data: []
+		}
 
-  /* TODO Debug */
-  async setCommands(req, res) {
-    console.log(req.body)
-    this.commands.push(req.body)
-    res.send("OK")
-  }
+		// Parse response
+		req.body.toString("utf8").split("\n").map((item, index) => {
+			item && (parsed.data[index] = {})
+			return item.replace("\r", "").split("\t").map((e) => {
+				return e.split(" ").forEach((i) => {
+					if (i.includes("=")) {
+						const r = i.split("=")
+						parsed.data[index][r[0]] = r[1]
+					} else {
+						parsed.name = i ? i : parsed.name
+					}
+				})
+			})
+		})
+		this.emit("queryData", {
+			query: req.query,
+			payload: parsed
+		})
+		res.send("OK")
+	}
+
+	/**
+	 * Unsupported methods
+	 */
+	async unreserchebleGET(req, res) {
+		log.debug(`UNSEARCHABLE GET ${req.url}`)
+		res.send("OK")
+	}
+
+	/**
+	 * @param user_uuid User uuid
+	 * @param card_code Associated card code
+	 * @returns {Promise<void>}
+	 */
+	async addUser(user_uuid, card_code) {
+		const user = await StaffModel.findById(user_uuid)
+		const card = await CardModel.findById(card_code)
+		const image = await ImageModel.findById(user_uuid)
+		// Prepare add user command template
+		const addUserCmd = ZKTecoPushServer.addUserCommandTemplate
+			.replace("{cardno}", card.code)
+			.replace("{pin}", card.code)
+			.replace("{password}", "")
+			.replace("{starttime}", "0")
+			.replace("{endtime}", "0")
+			.replace("{name}", user.data_.surname || user.name)
+		// Prepare add user bio photo command template
+		const addBioPhotoCmd = ZKTecoPushServer.addBioPhotoCommandTemplate
+			.replace("{pin}", card.code)
+			.replace("{size}", image.image_data_raw.length)
+			.replace("{content}", image.image_data_raw)
+		// Prepare set user timezone command template
+		const setUserTimeZoneCmd = ZKTecoPushServer.setUserTimeZoneCommandTemplate
+			.replace("{pin}", card.code)
+		this.commandQueue(addUserCmd)
+		this.commandQueue(addBioPhotoCmd)
+		this.commandQueue(setUserTimeZoneCmd)
+		if (!await StaffBioModel.findById(user.uuid)) {
+			await new StaffBioModel({
+				uuid: user.uuid,
+				model: "ZKTeco 3.x",
+				"ZKTeco 3.x": card.code
+			}).create()
+			await StaffBioModel.setCardCode(user.uuid, card.code)
+		}
+		return Promise.resolve()
+	}
+
+	/**
+	 * Reload all users with biometry in device
+	 */
+	async addAllUsersOnDevices() {
+		await this.dropAllUsersFromDevices()
+		const zCardsIds = await StaffBioModel.readAllIds()
+		await Promise.all((await StaffBioModel.readList(zCardsIds))
+			.filter((item) => item.data_.model.toLowerCase().includes("zkteco"))
+			.map(async (item) => {
+				await this.addUser(item.data_.uuid, item.data_.card_code)
+			}))
+	}
+
+	/**
+	 * @param {string} user_uuid user uuid
+	 * @returns {Promise<void>}
+	 */
+	async deleteUser(user_uuid) {
+		const staff_bio = await StaffBioModel.findById(user_uuid)
+		const card = staff_bio.data_['ZKTeco 3.x']
+		if (!card) {
+			return
+		}
+		const deleteBioPhotoCmd = ZKTecoPushServer.deleteBioPhotoCommandTemplate
+			.replace("{pin}", card)
+		const deleteUserCmd = ZKTecoPushServer.deleteUserCommandTemplate
+			.replace("{pin}", card)
+		await StaffBioModel.deleteById(user_uuid)
+		this.commandQueue(deleteBioPhotoCmd)
+		this.commandQueue(deleteUserCmd)
+	}
+
+	/**
+	 * Drop all users from devices
+	 */
+	async dropAllUsersFromDevices() {
+		return new Promise((resolve, /*reject*/) => {
+			const fetchCmd = ZKTecoPushServer.fetchAllUsersCommandTemplate
+			this.on("queryData", (data) => {
+				if (data.payload.name === "user") {
+					data.payload.data.forEach((user) => {
+						const deleteBioPhotoCmd = ZKTecoPushServer.deleteBioPhotoCommandTemplate
+							.replace("{pin}", user.pin)
+						const deleteUserCmd = ZKTecoPushServer.deleteUserCommandTemplate
+							.replace("{pin}", user.pin)
+						this.commandQueue(deleteBioPhotoCmd)
+						this.commandQueue(deleteUserCmd)
+					})
+				}
+				resolve(true)
+			})
+			this.commandQueue(fetchCmd)
+		})
+	}
+
+	/**
+	 * @param cmd ZKTeco formatted command
+	 * @param deviceSerial optional command for target device
+	 */
+	commandQueue(cmd, deviceSerial = null) {
+		if (!deviceSerial) {
+			for (const key in this.commands) {
+				this.commands[key].push(cmd)
+			}
+		} else this.commands[deviceSerial].push(cmd)
+		this.mqtt.publish(commandTransport, JSON.stringify({
+			command: cmd,
+			serial: config.serial
+		}), { qos: 2 })
+	}
+
+	async setCommands(req, res) {
+		for (const key in this.commands) {
+			this.commands[key].push(req.body)
+		}
+		res.send("OK")
+	}
 }
 
 
-module.exports = ZKTecoPushServer
+module.exports = new ZKTecoPushServer()
