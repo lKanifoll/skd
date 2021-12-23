@@ -295,7 +295,6 @@ class ZKTecoPushServer extends EventEmitter {
     if (!await StaffBioModel.findById(user.uuid)) {
       await new StaffBioModel({
         uuid: user.uuid,
-        model: "ZKTeco 3.x",
         "ZKTeco 3.x": card.code
       }).create()
       await StaffBioModel.setCardCode(user.uuid, card.code)
@@ -310,7 +309,7 @@ class ZKTecoPushServer extends EventEmitter {
     await this.dropAllUsersFromDevices()
     const zCardsIds = await StaffBioModel.readAllIds()
     await Promise.all((await StaffBioModel.readList(zCardsIds))
-      .filter((item) => item.data_.model.toLowerCase().includes("zkteco"))
+      .filter((item) => item.data_['ZKTeco 3.x'])
       .map(async (item) => {
         await this.addUser(item.data_.uuid, item.data_.card_code)
       }))
