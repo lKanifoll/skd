@@ -247,6 +247,15 @@ async function startServer() {
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
+  // ZKTeco server
+  const zserver = require('./util/zkteco/zkteco-push-server')
+  app.use(bodyParser.raw({
+    inflate: true,
+    limit: '100mb',
+    type: 'application/push'
+  }));
+  app.use(bodyParser.text({limit: '100mb'}));
+  app.use('/iclock', await zserver.init())
 
   log.info(`Successfully initialized API routes`)
 
