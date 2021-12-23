@@ -206,7 +206,7 @@ class ZKTecoPushServer extends EventEmitter {
     }
     if (this.clearAll) {
       delete this.clearAll
-      this.dropAllUsersFromDevices().catch(e => e)
+      await this.addAllUsersOnDevices(false)
     }
     res.setHeader('Content-Type', 'text/plain;charset=utf-8')
     const result = this.commands[req.query['SN']].splice(0, 200).join('\n') || ""
@@ -267,9 +267,10 @@ class ZKTecoPushServer extends EventEmitter {
   /**
    * @param user_uuid User uuid
    * @param card_code Associated card code
+   * @param replica send command for other devices
    * @returns {Promise<void>}
    */
-  async addUser(user_uuid, card_code) {
+  async addUser(user_uuid, card_code, replica = true) {
     const user = await StaffModel.findById(user_uuid)
     const card = await CardModel.findById(card_code)
     const image = await ImageModel.findById(user_uuid)
@@ -289,9 +290,9 @@ class ZKTecoPushServer extends EventEmitter {
     // Prepare set user timezone command template
     const setUserTimeZoneCmd = ZKTecoPushServer.setUserTimeZoneCommandTemplate
       .replace("{pin}", card.code)
-    this.commandQueue(addUserCmd)
-    this.commandQueue(addBioPhotoCmd)
-    this.commandQueue(setUserTimeZoneCmd)
+    this.commandQueue(addUserCmd, replica)
+    this.commandQueue(addBioPhotoCmd, replica)
+    this.commandQueue(setUserTimeZoneCmd, replica)
     if (!await StaffBioModel.findById(user.uuid)) {
       await new StaffBioModel({
         uuid: user.uuid,
@@ -305,21 +306,22 @@ class ZKTecoPushServer extends EventEmitter {
   /**
    * Reload all users with biometry in device
    */
-  async addAllUsersOnDevices() {
-    await this.dropAllUsersFromDevices()
+  async addAllUsersOnDevices(replica = true) {
+    await this.dropAllUsersFromDevices(replica)
     const zCardsIds = await StaffBioModel.readAllIds()
     await Promise.all((await StaffBioModel.readList(zCardsIds))
       .filter((item) => item.data_['ZKTeco 3.x'])
       .map(async (item) => {
-        await this.addUser(item.data_.uuid, item.data_.card_code)
+        await this.addUser(item.data_.uuid, item.data_.card_code, replica)
       }))
   }
 
   /**
    * @param {string} user_uuid user uuid
+   * @param replica send command for other devices
    * @returns {Promise<void>}
    */
-  async deleteUser(user_uuid) {
+  async deleteUser(user_uuid, replica = true) {
     const staff_bio = await StaffBioModel.findById(user_uuid)
     const card = staff_bio.data_['ZKTeco 3.x']
     if (!card) {
@@ -330,14 +332,14 @@ class ZKTecoPushServer extends EventEmitter {
     const deleteUserCmd = ZKTecoPushServer.deleteUserCommandTemplate
       .replace("{pin}", card)
     await StaffBioModel.deleteById(user_uuid)
-    this.commandQueue(deleteBioPhotoCmd)
-    this.commandQueue(deleteUserCmd)
+    this.commandQueue(deleteBioPhotoCmd, replica)
+    this.commandQueue(deleteUserCmd, replica)
   }
 
   /**
    * Drop all users from devices
    */
-  async dropAllUsersFromDevices() {
+  async dropAllUsersFromDevices(replica = true) {
     return new Promise((resolve, /*reject*/) => {
       const fetchCmd = ZKTecoPushServer.fetchAllUsersCommandTemplate
       this.on("queryData", (data) => {
@@ -347,27 +349,25 @@ class ZKTecoPushServer extends EventEmitter {
               .replace("{pin}", user.pin)
             const deleteUserCmd = ZKTecoPushServer.deleteUserCommandTemplate
               .replace("{pin}", user.pin)
-            this.commandQueue(deleteBioPhotoCmd)
-            this.commandQueue(deleteUserCmd)
+            this.commandQueue(deleteBioPhotoCmd, replica)
+            this.commandQueue(deleteUserCmd, replica)
           })
         }
         resolve(true)
       })
-      this.commandQueue(fetchCmd)
+      this.commandQueue(fetchCmd, replica)
     })
   }
 
   /**
    * @param cmd ZKTeco formatted command
-   * @param deviceSerial optional command for target device
+   * @param replica send command for other devices
    */
-  commandQueue(cmd, deviceSerial = null) {
-    if (!deviceSerial) {
+  commandQueue(cmd, replica = true) {
       for (const key in this.commands) {
         this.commands[key].push(cmd)
       }
-    } else this.commands[deviceSerial].push(cmd)
-    this.mqtt.publish(commandTransport, JSON.stringify({
+    replica && this.mqtt.publish(commandTransport, JSON.stringify({
       command: cmd,
       serial: config.serial
     }), { qos: 2 })
