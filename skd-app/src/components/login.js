@@ -2,9 +2,11 @@ import m from 'mithril'
 import { v1 as genUuid } from 'uuid'
 import AuthService from '../services/auth'
 import Status from './status'
+import Localized from '../models/localiztion'
 
 export default class Login {
   constructor() {
+    this.localized_ = new Localized()
     this.login_ = ''
     this.password_ = ''
     this.status_ = new Status()
@@ -38,7 +40,7 @@ export default class Login {
       })
       .catch(err => {
         if (err.status === 404) { this.captcha_ = ''; return }
-        this.status_.error_ = `Ошибка при загрузке капчи: ${err.message}`
+        this.status_.error_ = `${this.localized_.errorLoadCapcha}: ${err.message}`
       })
   }
 
@@ -73,17 +75,17 @@ export default class Login {
       .then(() => m.route.set(this.redirect_))
       .catch(err => {
         if (err.status === 401) {
-          this.status_.error = 'Неверное имя пользователя или пароль'
+          this.status_.error = this.localized_.incorrectLogin
         } else if (err.status === 406) {
           this.loadCaptcha()
           this.solve_ = ''
-          this.status_.error = 'Неверный код с картинки'
+          this.status_.error = this.localized_.incorrectCapcha
           m.redraw()
         } else {
-          this.status_.error = `Ошибка авторизации: ${err.status} ${err.message}`
+          this.status_.error = `${this.localized_.errorAuth}: ${err.status} ${err.message}`
         }
         btn.removeAttribute('disabled')
-        m.render(btn, 'Войти')
+        m.render(btn, this.localized_.globalButtonSign)
       })
   }
 
@@ -96,12 +98,12 @@ export default class Login {
           m('form#login_form', { onsubmit: event => { event.preventDefault(); this.login(); return false } }, [
             // Login
             m('.form-group', [
-              m('label', { for: 'username' }, 'Имя пользователя'),
+              m('label', { for: 'username' }, this.localized_.globalLabelLoginLabel),
               m('input.form-control#username', {
                 type: 'text',
                 name: 'username',
                 autocomlete: 'name',
-                placeholder: 'Введите имя пользователя',
+                placeholder: this.localized_.globalLabelLoginPlaceholder,
                 oninput: event => {
                   this.login_ = event.target.value
                   event.target.classList.remove('is-invalid')
@@ -111,11 +113,11 @@ export default class Login {
 
             // Password
             m('.form-group', [
-              m('label', { for: 'passowrd' }, 'Пароль'),
+              m('label', { for: 'passowrd' }, this.localized_.globalLabelPassLabel),
               m('input.form-control#password', {
                 type: 'password',
                 name: 'password',
-                placeholder: 'Введите пароль',
+                placeholder: this.localized_.globalLabelPassPlaceholder,
                 autocomlete: 'new-password',
                 oninput: event => {
                   this.password_ = event.target.value
@@ -129,7 +131,7 @@ export default class Login {
                 m('.d-flex.justify-content-center.mb-3', [
                   m.trust(this.captcha_),
                 ]),
-                m('label', { for: 'captcha' }, 'Код с картинки'),
+                m('label', { for: 'captcha' }, this.localized_.loginCapchaInput),
                 m('button.btn.btn-sm.btn-link.text-dark', { type: 'button', onclick: this.loadCaptcha.bind(this) }, m('i.fas.fa-redo')),
                 m('input.form-control#captcha', {
                   type: 'text',
@@ -140,7 +142,7 @@ export default class Login {
               ])
               : null,
 
-            m('button.btn.btn-outline-dark.btn-block#login_btn', { type: 'submit' }, 'Войти')
+            m('button.btn.btn-outline-dark.btn-block#login_btn', { type: 'submit' }, this.localized_.globalButtonSign)
           ])
         ]) // card-body
       ])

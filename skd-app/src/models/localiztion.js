@@ -48,6 +48,11 @@ const localizedString = {
     en: 'Saving error'
   },
 
+  errorAuth: {
+    ru: 'Ошибка авторизации',
+    en: ''
+  },
+
   exportFormatJSON: {
     ru: 'В формате JSON',
     en: 'In JSON format'
@@ -125,6 +130,22 @@ const localizedString = {
     ru: 'Поиск',
     en: 'Search'
   },
+  globalLabelLoginLabel: {
+    ru: 'Имя пользователя',
+    en: 'Username'
+  },
+  globalLabelLoginPlaceholder: {
+    ru: 'Введите имя пользователя',
+    en: 'Enter username'
+  },
+  globalLabelPassLabel: {
+    ru: 'Пароль',
+    en: 'Password'
+  },
+  globalLabelPassPlaceholder: {
+    ru: 'Введите пароль',
+    en: 'Enter password'
+  },
   globalButtonApply: {
     ru: 'Приметь',
     en: 'Apply'
@@ -165,6 +186,10 @@ const localizedString = {
     ru: 'Свернуть',
     en: 'Changes saved successfully'
   },
+  globalButtonSign: {
+    ru: 'Войти',
+    en: 'Sign in'
+  },
 
   progressStatusSave: {
     ru: 'Сохранение',
@@ -173,6 +198,24 @@ const localizedString = {
   progressStatusUpdate: {
     ru: 'Идет обновление',
     en: 'Update in progress'
+  },
+
+  // login
+  errorLoadCapcha: {
+    ru: 'Ошибка при загрузке капчи',
+    en: 'Capcha loading error'
+  },
+  incorrectLogin: {
+    ru: 'Неверное имя пользователя или пароль',
+    en: 'username or password is incorrect'
+  },
+  incorrectCapcha: {
+    ru: 'Неверный код с картинки',
+    en: 'username or password is incorrect'
+  },
+  loginCapchaInput: {
+    ru: 'Код с картинки',
+    en: 'Capcha'
   },
 
   // Пункты Меню
@@ -343,6 +386,14 @@ const localizedString = {
   submenuController: {
     ru: 'Настройки контроллера',
     en: 'Controller settings'
+  },
+  submenuManual: {
+    ru: 'Руководство пользователя',
+    en: 'User manual'
+  },
+  submenuExit: {
+    ru: 'Выход',
+    en: 'Exit'
   },
   topMenuStaff: {
     ru: 'Персонал',
@@ -2004,6 +2055,10 @@ const localizedString = {
     ru: 'Дата',
     en: 'Date'
   },
+  datePickerTime: {
+    ru: 'Время',
+    en: 'Time'
+  },
   datePickerHours: {
     ru: 'Часов',
     en: 'Hours'
@@ -2249,6 +2304,18 @@ const localizedString = {
     en: 'Inconsistency'
   },
   // journal
+  journalAccessTab: {
+    ru: 'Доступ',
+    en: 'Access'
+  },
+  journalAuditTab: {
+    ru: 'Аудит',
+    en: 'Audit'
+  },
+  journalNotificationTab: {
+    ru: 'Оповещения',
+    en: 'Notifications'
+  },
   journalTableThTime: {
     ru: 'Время',
     en: 'Time'
@@ -4786,7 +4853,7 @@ export default class Localized {
     return new Proxy(localizedString, {
       get(target, key) {
         if (!target[key]) console.log(key)
-        return target[key] ? target[key].ru : `__Неизвестная переменная__ (${key})`
+        return target[key] ? target[key].en : `__Неизвестная переменная__ (${key})`
       }
     })
   }

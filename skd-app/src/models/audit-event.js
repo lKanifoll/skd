@@ -6,6 +6,7 @@
 
 import m from 'mithril'
 import EventModel from './event'
+import Localized from './localiztion'
 
 /**
  * @class AuditEventModel represents audit event model
@@ -16,7 +17,7 @@ class AuditEventModel extends EventModel {
 
   static get TYPE_FILTER_PROP() { return 'reason' }
 
-  static get UI_NAME() { return 'Аудит' }
+  static get UI_NAME() { return new Localized().journalAuditTab }
 
   /**
    * @typedef AuditEventModel.EventParameters

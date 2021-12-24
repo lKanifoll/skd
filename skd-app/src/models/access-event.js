@@ -6,6 +6,7 @@
 
 import m from 'mithril'
 import EventModel from './event'
+import Localized from './localiztion'
 
 /**
  * @class AccessEventModel represents access event model
@@ -16,7 +17,7 @@ class AccessEventModel extends EventModel {
 
   static get TYPE_FILTER_PROP() { return 'type_reason' }
 
-  static get UI_NAME() { return 'Доступ' } // this.localized_.eventModelAccess
+  static get UI_NAME() { return new Localized().journalAccessTab }
 
   static transformTypeList(list) {
     list.forEach(item => { item.reason = `${item.type}:${item.reason}` })

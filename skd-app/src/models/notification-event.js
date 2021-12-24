@@ -6,6 +6,7 @@
 
 import m from 'mithril'
 import EventModel from './event'
+import Localized from './localiztion'
 
 /**
  * @class NotificationEventModel implementes notification event
@@ -18,7 +19,7 @@ class NotificationEventModel extends EventModel {
 
   static get TYPE_FILTER_PROP() { return 'notification_type' }
 
-  static get UI_NAME() { return 'Оповещения' }
+  static get UI_NAME() { return new Localized().journalNotificationTab }
 
   /**
    * Create new NotificationEventModel instance

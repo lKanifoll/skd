@@ -31,13 +31,14 @@ class AbstractAccessPointModel {
    */
 
   static get TYPES_NAMES() {
+    const localized_ = new Localized()
     return [
-      { type: 'double', name: this.localized_.apModelTypeDouble },
-      { type: 'single', name: this.localized_.apModelTypeSingle },
-      { type: 'turnstile', name: this.localized_.apModelTypeTurnstile },
-      { type: 'turnstile_with_card_box', name: this.localized_.apModelTypeTurnstileCardbox },
-      { type: 'mantrap', name: this.localized_.apModelTypeMantrap },
-      { type: 'barrier', name: this.localized_.apModelTypeBarrier }
+      { type: 'double', name: localized_.apModelTypeDouble },
+      { type: 'single', name: localized_.apModelTypeSingle },
+      { type: 'turnstile', name: localized_.apModelTypeTurnstile },
+      { type: 'turnstile_with_card_box', name: localized_.apModelTypeTurnstileCardbox },
+      { type: 'mantrap', name: localized_.apModelTypeMantrap },
+      { type: 'barrier', name: localized_.apModelTypeBarrier }
     ]
   }
 
@@ -83,7 +84,6 @@ class AbstractAccessPointModel {
    * @param {AbstractAccessPointModel.AccessPointParams} data - access point internal data
    */
   constructor(data) {
-    this.localized_ = new Localized()
     this.data_ = data || {
       uuid: genUuid(),
       name: '',

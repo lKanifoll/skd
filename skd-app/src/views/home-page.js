@@ -2,9 +2,11 @@ import m from 'mithril'
 import Navigation from '../components/navigation'
 import HomePage from '../components/home-page'
 import RoleManage from '../models/role-manage'
+import Localized from '../models/localiztion'
 
 export default class HomePageView {
   constructor() {
+    this.localized_ = new Localized()
     this.basePath_ = 'home-page'
   }
 
@@ -26,8 +28,12 @@ export default class HomePageView {
                   href: point.path,
                   oncreate: m.route.link
                 }, m(point.icon), m('span', point.name)))),
-                m('a.list-group-item.list-group-item-action', { href: '/Manual.pdf', oncreate: m.route.link, onclick: event => { event.preventDefault(); this.onDownloadManual() } }, m('i.fas.fa-book-open.mr-2'), 'Руководство пользователя'),
-                m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), 'Выход'),
+                m('a.list-group-item.list-group-item-action', {
+                  href: '/Manual.pdf',
+                  oncreate: m.route.link,
+                  onclick: event => { event.preventDefault(); this.onDownloadManual() }
+                }, m('i.fas.fa-book-open.mr-2'), this.localized_.submenuManual),
+                m('a.list-group-item.list-group-item-action', { href: '/login', oncreate: m.route.link }, m('i.fas.fa-sign-out-alt.mr-2'), this.localized_.submenuExit),
               ])
             ]),
             m('canvas.shadow#qr_canvas.mb-2')
