@@ -39,7 +39,7 @@ export default class ControllerOnvif extends BasicComponent {
       })
       .catch(err => {
         this.loading_ = false
-        this.onError(err, 'Ошибка во время загрузки конфигурации')
+        this.onError(err, this.localized_.onvifErrorLoadConfig)
       })
   }
 
@@ -55,7 +55,7 @@ export default class ControllerOnvif extends BasicComponent {
       .then(() => { this.loading_ = false })
       .catch(err => {
         this.loading_ = false
-        this.onError(err, 'Не удалось установить конфигурацию')
+        this.onError(err, this.localized_.onvifErrorSetConfig)
       })
   }
 
@@ -76,7 +76,7 @@ export default class ControllerOnvif extends BasicComponent {
   componentView() {
     return m('.row', m('.col-lg-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Настройки службы ONVIF')
+        m('span.h1.flex-grow-1', this.localized_.onvifTitle)
       ]),
 
       m('.dropdown-divider.pb-3'),
@@ -90,24 +90,24 @@ export default class ControllerOnvif extends BasicComponent {
 
           // Discoverable or not
           m('.form-group.row.ml-2', [
-            m('.col-sm-6.col-form-label', { for: 'discovery_mode' }, 'Отвечать на запросы'),
+            m('.col-sm-6.col-form-label', { for: 'discovery_mode' }, this.localized_.onvifDiscoveryModeLabel),
             m('.col-sm-6', [
               m('select.custom-select', {
                 id: 'discovery_mode',
                 value: this.config_.DISCOVERY_MODE,
                 onchange: m.withAttr('value', value => { this.config_.DISCOVERY_MODE = value })
               }, [
-                m('option', { value: 'Discoverable', selected: this.config_.DISCOVERY_MODE === 'Discoverable' }, 'Да'),
-                m('option', { value: 'NonDiscoverable', selected: this.config_.DISCOVERY_MODE === 'NonDiscoverable' }, 'Нет')
+                m('option', { value: 'Discoverable', selected: this.config_.DISCOVERY_MODE === 'Discoverable' }, this.localized_.onvifDiscoveryModeOptionYes),
+                m('option', { value: 'NonDiscoverable', selected: this.config_.DISCOVERY_MODE === 'NonDiscoverable' }, this.localized_.onvifDiscoveryModeOptionNo)
               ])
             ])
           ]),
 
-          m('h4.py-2', 'Авторизация'),
+          m('h4.py-2', this.localized_.onvifAuthGroupTitle),
 
           // User login
           m('.form-group.row.ml-2', [
-            m('.col-sm-6.col-form-label', { for: 'login' }, 'Имя пользователя'),
+            m('.col-sm-6.col-form-label', { for: 'login' }, this.localized_.onvifAuthLoginLabel),
             m('.col-sm-6', [
               m('input.form-control', {
                 id: 'login',
@@ -123,13 +123,13 @@ export default class ControllerOnvif extends BasicComponent {
                   }
                 }
               }),
-              m('.invalid-feedback', 'Имя пользователя должно быть не менее 3-х символов в длину')
+              m('.invalid-feedback', this.localized_.onvifAuthLoginInvalidFeedback)
             ])
           ]),
 
           // User password
           m('.form-group.row.ml-2', [
-            m('.col-sm-6.col-form-label', { for: 'discovery_mode' }, 'Пароль'),
+            m('.col-sm-6.col-form-label', { for: 'discovery_mode' }, this.localized_.onvifAuthPassLabel),
             m('.col-sm-6', [
               m('input.form-control', {
                 type: 'password',
@@ -143,7 +143,7 @@ export default class ControllerOnvif extends BasicComponent {
                   }
                 }
               }),
-              m('.invalid-feedback', 'Пароль должен быть не менее 8-и символов в длину')
+              m('.invalid-feedback', this.localized_.onvifAuthPassInvalidFeedback)
             ])
           ]),
         ]), // body
@@ -152,7 +152,7 @@ export default class ControllerOnvif extends BasicComponent {
 
         m('', [
           m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, [
-            this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Установить'
+            this.loading_ ? m('.spinner-grow.spinner-grow-sm') : this.localized_.onvifButtonApply
           ])
         ])
       ])

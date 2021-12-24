@@ -1,9 +1,11 @@
 import m from 'mithril'
 import ScheduleModel from '../../models/schedule'
 import Status from '../status'
+import Localized from '../../models/localiztion'
 
 export default class ScheduleList {
   constructor() {
+    this.localized_ = new Localized()
     this.schedules_ = []
     this.status_ = new Status()
   }
@@ -15,7 +17,7 @@ export default class ScheduleList {
       .then(schedules => {
         this.schedules_ = schedules
         if (!schedules.length) {
-          this.status_.success = 'Нет расписаний'
+          this.status_.success = this.localized_.scheduleNotExist
         }
       })
       .catch(err => {

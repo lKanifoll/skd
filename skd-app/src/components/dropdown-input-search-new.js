@@ -1,9 +1,11 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
+import Localized from '../models/localiztion'
 // import jquery from 'jquery'
 
 export default class DISnew {
   constructor() {
+    this.localized_ = new Localized()
     // property from parent component
     this.originalList_ = []
     this.listProperty_ = {
@@ -63,7 +65,7 @@ export default class DISnew {
     }
 
     this.labels_.component = vnode.attrs.input_label_ || ''
-    this.labels_.search = vnode.attrs.search_label_ || 'Поиск'
+    this.labels_.search = vnode.attrs.search_label_ || this.localized_.globalLabelSearch
 
     this.onInputSelect_cb_ = vnode.attrs.on_input_select_cb || (() => {})
     this.onInputSearch_cb_ = vnode.attrs.on_input_search_cb || (() => {})
@@ -155,7 +157,7 @@ export default class DISnew {
   drawSearchInputRow() {
     return m('.px-4.py-2', [
       m('.input-group', [
-        m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', 'Поиск')),
+        m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', this.localized_.globalLabelSearch)),
         m('input.form-control', {
           type: 'text',
           onclick: event => {

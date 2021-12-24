@@ -1,7 +1,9 @@
 import m from 'mithril'
+import Localized from '../../../models/localiztion'
 
 export default class Form {
   updateVars(vnode) {
+    this.localized_ = new Localized()
     const options = vnode.attrs.formOptions
     this.title = (options && options.title) ? options.title : ''
     this.submitButtonText = (options && options.submitButtonText) ? options.submitButtonText : ''

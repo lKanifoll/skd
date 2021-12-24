@@ -2,9 +2,11 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import DatePicker from './date-picker'
 import TimePicker from './time-picker'
+import Localized from '../../models/localiztion'
 
 export default class DateTimePicker {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.dt_ = vnode.attrs.date_time || DateTime.local()
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
     this.mode_ = 'date'
@@ -40,8 +42,8 @@ export default class DateTimePicker {
       m('.card.rounded-0.border-0', [
         m('.card-header.rounded-0.border-0.bg-dark.px-0.py-0', [
           m('.btn-group.d-flex.justify-content-stretch.align-items-stretch', { role: 'group' }, [
-            m('button.btn.btn-dark.btn-link.text-white.py-2', { type: 'button', onclick: () => { this.mode_ = 'date' } }, 'Дата'),
-            m('button.btn.btn-dark.btn-link.text-white.py-2', { type: 'button', onclick: () => { this.mode_ = 'time' } }, 'Время')
+            m('button.btn.btn-dark.btn-link.text-white.py-2', { type: 'button', onclick: () => { this.mode_ = 'date' } }, this.localized_.datePickerDate),
+            m('button.btn.btn-dark.btn-link.text-white.py-2', { type: 'button', onclick: () => { this.mode_ = 'time' } }, this.localized_.datePickerTime)
           ])
         ]),
         m('.card-body.py-0.px-0', [

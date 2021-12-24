@@ -39,7 +39,7 @@ export default class ControllerLicence extends BasicComponent {
       })
       .catch(err => {
         this.loading_ = false
-        this.onError(err, 'Ошибка во время получения типа лицензии')
+        this.onError(err, this.localized_.licenceErrorGetLicence)
       })
   }
 
@@ -62,14 +62,14 @@ export default class ControllerLicence extends BasicComponent {
       .then(() => this.getLicence())
       .catch(err => {
         this.loading_ = false
-        this.onError(err, 'Не удалось установить лицензию')
+        this.onError(err, this.localized_.licenceErrorSetLicence)
       })
   }
 
   componentView() {
     return m('.row', m('.col-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Лицензирование'),
+        m('span.h1.flex-grow-1', this.localized_.licenceTitle),
         m('.d-flex.align-items-center', [
           this.loading_ ? m('.spinner-border.spinner-border-sm.ml-3') : null
         ]),
@@ -84,7 +84,7 @@ export default class ControllerLicence extends BasicComponent {
         m('.pb-2', [
           // Licence type
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'licence_type' }, 'Тип лицензии'),
+            m('.col-sm-3.col-form-label', { for: 'licence_type' }, this.localized_.licenceTypeLabel),
             m('.col-sm-9', m('input.form-control', {
               id: 'licence_type',
               type: 'text',
@@ -95,7 +95,7 @@ export default class ControllerLicence extends BasicComponent {
 
           // Licence upload
           m('.form-group.row', [
-            m('.col-sm-3.col-form-label', { for: 'licence' }, 'Файл лицензии'),
+            m('.col-sm-3.col-form-label', { for: 'licence' }, this.localized_.licenceUploadFileLabel),
             m('.col-sm-9', [
               m('.input-group', [
                 m('.custom-file', [
@@ -107,7 +107,7 @@ export default class ControllerLicence extends BasicComponent {
                       this.file_ = event.target.files[0]
                     }
                   }),
-                  m('label.custom-file-label', { for: 'licence', 'data-browse': 'Выберите файл лицензии' }, this.file_ ? this.file_.name : '')
+                  m('label.custom-file-label', { for: 'licence', 'data-browse': this.localized_.licenceUploadFile }, this.file_ ? this.file_.name : '')
                 ]),
               ])
             ])
@@ -117,7 +117,7 @@ export default class ControllerLicence extends BasicComponent {
         m('.dropdown-divider.mt-0.mb-4'),
 
         m('', [
-          m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, 'Загрузить файл лицензии')
+          m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, this.localized_.licenceButtonUploadFile)
         ])
       ]) // form
     ]))

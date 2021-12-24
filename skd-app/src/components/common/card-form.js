@@ -11,7 +11,7 @@ export default class CardForm extends BasicComponent {
     this.deleting_ = false
     this.deleteDialog_ = {
       redirect: '/',
-      header: 'Точно удалить?',
+      header: this.localized_.globalConfirmDelete,
       body: null
     }
     this.operationSuccess_ = false
@@ -47,14 +47,14 @@ export default class CardForm extends BasicComponent {
           this.operationSuccess_ = true
         })
       } catch (err) {
-        this.onError(err, 'Не удалось сохранить')
+        this.onError(err, this.localized_.formErrorSave)
       }
     } else {
       try {
         await this.model_.create()
         this.onCreated_(this.model_)
       } catch (err) {
-        this.onError(err, 'Не удалось создать')
+        this.onError(err, this.localized_.formErrorCreate)
       }
     }
     this.saving_ = false
@@ -67,7 +67,7 @@ export default class CardForm extends BasicComponent {
     try {
       await this.model_.delete()
       this.onDeleted_(this.model_)
-    } catch (err) { this.onError(err, 'Не удалось удалить') }
+    } catch (err) { this.onError(err, this.localized_.formErrorDelete) }
     this.deleting_ = false
   }
 

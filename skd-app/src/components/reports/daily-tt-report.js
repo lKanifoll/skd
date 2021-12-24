@@ -10,9 +10,11 @@ import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 import DurationInput from '../date-time/duration-input'
+import Localized from '../../models/localiztion'
 
 export default class DailyTtReport {
   constructor() {
+    this.localized_ = new Localized()
     this.dt_ = DateTime.local()
     this.startDt_ = DateTime.local().set({ hour: 9, minute: 0 })
     this.endDt_ = DateTime.local().set({ hour: 18, minute: 0 })
@@ -66,7 +68,7 @@ export default class DailyTtReport {
       })
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
-      this.status_.error = `Ошибка во время составления отчёта: ${err.message}`
+      this.status_.error = `${this.localized_.reportErrorCreate}: ${err.message}`
     }
 
     this.onApplyFilter(this.nameFilter_)
@@ -126,7 +128,7 @@ export default class DailyTtReport {
             // Date
             m('.col-xl-4',
               m('.input-group.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'За')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.reportDateLabel)),
                 m(DateTimeInput, { mode: 'date', date_time: this.dt_, on_change: dt => this.onDateSelected(dt) })
               ])),
             // Events
@@ -136,15 +138,15 @@ export default class DailyTtReport {
                   value: this.allEvents_,
                   onchange: m.withAttr('value', value => { this.allEvents_ = (value === 'true') })
                 }, [
-                  m('option', { value: 'true', selected: this.allEvents_ }, 'Учитывать все события'),
-                  m('option', { value: 'false', selected: !this.allEvents_ }, 'Учитывать только совершённые проходы')
+                  m('option', { value: 'true', selected: this.allEvents_ }, this.localized_.reportSelectAllEventsValue),
+                  m('option', { value: 'false', selected: !this.allEvents_ }, this.localized_.reportSelectPassEventsValue)
                 ])
               ])),
             m('.col-xl-auto',
               m('button.btn.btn-outline-danger', {
                 type: 'submit',
                 disabled: this.loading_
-              }, this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Сформировать отчёт')))
+              }, this.loading_ ? m('.spinner-grow.spinner-grow-sm') : this.localized_.reportButtonCreate)))
         ]), // form
       ]), // nav
 
@@ -154,7 +156,7 @@ export default class DailyTtReport {
             // Name filter
             m('.col-xl-4',
               m('.input-group.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Фильтр по имени')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.reportFilterNameLabel)),
                 m('input.form-control', {
                   type: 'search',
                   value: this.nameFilter_,
@@ -165,28 +167,28 @@ export default class DailyTtReport {
             // Work day specs
             m('.col-md-4.col-xl',
               m('.input-group.with-prepend.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Начало')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.reportStartDayLabel)),
                 m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } })
               ])),
             m('.col-md-4.col-xl',
               m('.input-group.with-prepend.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.reportEndDayLabel)),
                 m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => { this.endDt_ = dt } })
               ])),
             // Day length
             m('.col-md-4.col-xl',
               m('.input-group.with-prepend.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.reportDurationWorkTime)),
                 m(DurationInput, { duration: this.dayDuration_, on_change: duration => { this.dayDuration_ = duration } }),
               ])),
-            m('.col-md-4.col-xl-auto', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить'))
+            m('.col-md-4.col-xl-auto', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, this.localized_.reportButtonApplyFilter))
           ]),
         ]) // form
       ]),
 
       // Report table
       m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
-        m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item)))),
+        m('thead', m('tr', ['#', this.localized_.reportTableThPersone, this.localized_.reportTableThFirstPass, this.localized_.reportTableThWarnFirst, this.localized_.reportTableThLastPass, this.localized_.reportTableThWarnLasr, this.localized_.reportTableThTotalTime, this.localized_.reportTableThLossTime].map(item => m('th', item)))),
         m('tbody', [
           this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
             m('td', m('strong', idx + 1)),

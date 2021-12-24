@@ -1,9 +1,11 @@
 import m from 'mithril'
+import Localized from '../../models/localiztion'
 // import NumberInput from '../common/controls/number-input'
 // import TextInput from '../common/controls/text-input'
 
 export default class R3ZonesInput {
   constructor() {
+    this.localized_ = new Localized()
     this.zonesTab_ = true
     this.zones_ = []
     this.points_ = []
@@ -31,7 +33,7 @@ export default class R3ZonesInput {
       zone.access_points.forEach(uuid => {
         const point = this.pointsMap_.get(uuid)
         if (!point) {
-          this.pointsMap_.set(uuid, { uuid, name: 'Точка прохода удалена!', in_zones: [Number.parseInt(zone.id, 10)] })
+          this.pointsMap_.set(uuid, { uuid, name: this.localized_.accessPointDeleted, in_zones: [Number.parseInt(zone.id, 10)] })
         } else {
           point.in_zones.push(zone.id)
         }
@@ -108,7 +110,7 @@ export default class R3ZonesInput {
       }, [
         m('.d-flex.flex-column.justify-content-start.w-25.pr-3.mr-1', [
           m('strong', zone.id),
-          m('.overflow-auto.font-size-13.text-break.mb-2', configZone ? configZone.description : 'Отсутствует в конфигурации'),
+          m('.overflow-auto.font-size-13.text-break.mb-2', configZone ? configZone.description : this.localized_.r3notExistInConfig),
           m('button.btn.btn-sm.btn-outline-danger.mb-2', {
             type: 'button',
             onclick: () => this.zones_.splice(idx, 1)
@@ -214,12 +216,12 @@ export default class R3ZonesInput {
           class: this.zonesTab_ ? 'active' : '',
           style: 'border-right-color: #006FE6;',
           onclick: this.onZonesTab.bind(this)
-        }, 'Распределение точек по зонам'),
+        }, this.localized_.r3AutoPointToSide),
         m('button.btn.btn-outline-primary.w-50', {
           class: !this.zonesTab_ ? 'active' : '',
           style: 'border-left-color: #006FE6;',
           onclick: this.onPointsTab.bind(this)
-        }, 'Распределение зон по точкам')
+        }, this.localized_.r3AutoSideToPount)
       ]),
 
       this.zonesTab_ ? this.createZonesTab() : this.createPointsTab()

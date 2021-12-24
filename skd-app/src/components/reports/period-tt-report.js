@@ -12,11 +12,13 @@ import ProgressBar from '../progress-bar'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
+import Localized from '../../models/localiztion'
 
 const MAX_PAGES = 7
 
 export default class PeriodTtReport {
   constructor() {
+    this.localized_ = new Localized()
     this.from_ = DateTime.local().startOf('day')
     this.to_ = DateTime.local().endOf('day')
     this.eventsCount_ = 0
@@ -97,7 +99,7 @@ export default class PeriodTtReport {
   }
 
   onError(err, dsc) {
-    dsc = dsc || 'Ошибка при загрузке данных'
+    dsc = dsc || this.localized_.globalErrorLoadData
     if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
@@ -177,17 +179,17 @@ export default class PeriodTtReport {
       this.loading_ = true
       this.staffArray_ = []
       this.staffArrayFiltered_ = []
-      this.stage_ = 'Загрузка персонала'
+      this.stage_ = this.localized_.reportStageStatusStaffLoad
       this.staff_ = await this.preloadStaff()
 
       if (Object.keys(this.staff_).length === 0) {
-        this.status_.warning = 'Нет сотрудников соответствующих критериям отбора!'
+        this.status_.warning = this.localized_.reportStatusWarningNoStaff
         this.loading_ = false
         m.redraw()
         return
       }
 
-      this.stage_ = 'Обработка журнала событий'
+      this.stage_ = this.localized_.reportStageStatusProcessingEvents
       const tracker = new TimeTracker({ config: this.config_, staff: this.staff_ })
 
       // Calculate overall events count
@@ -207,11 +209,11 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
-      this.stage_ = 'Расчёт нарушений'
+      this.stage_ = this.localized_.reportStageCalc
       await this.calculateViolations()
       this.onNewPageSize()
     } catch (err) {
-      this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
+      this.status_.error = `${this.localized_.reportErrorShaping}: ${err.message}`
     }
 
     this.loading_ = false
@@ -409,7 +411,7 @@ export default class PeriodTtReport {
                   disabled: this.loading_,
                   onchange: m.withAttr('value', value => this.onConfigSelected(value))
                 }, [
-                  m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
+                  m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? this.localized_.reportConfigSelectLabel : this.localized_.reportSelectLabel),
                   this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
                 ])
               ])
@@ -417,20 +419,20 @@ export default class PeriodTtReport {
             m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
               // From
               m('.input-group.with-prepend', [
-                m('.input-group-prepend', m('.input-group-text', 'C')),
+                m('.input-group-prepend', m('.input-group-text', this.localized_.globalSetIntervalFromLabel)),
                 m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt.startOf('day') }, mode: 'date' })
               ]),
             ]),
             m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
               // To
               m('.input-group.with-prepend', [
-                m('.input-group-prepend', m('.input-group-text', 'По')),
+                m('.input-group-prepend', m('.input-group-text', this.localized_.globalSetIntervalToLabel)),
                 m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
               ]),
             ]),
             m('.col-xl-auto.mb-2.mb-xl-0', [
               m('.input-group.with-prepend', [
-                m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
+                m('.input-group-prepend', m('.input-group-text', this.localized_.reportCountOnPage)),
                 m('select.custom-select', {
                   value: this.pageSize_,
                   onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
@@ -438,7 +440,7 @@ export default class PeriodTtReport {
               ])
             ]),
             m('.col-lg', [
-              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, this.localized_.reportButtonShaping),
               this.staffArray_.length
                 ? m('a.btn.btn-outline-dark',
                   {
@@ -458,10 +460,10 @@ export default class PeriodTtReport {
           m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
             model: this,
             model_prop: 'filterName_',
-            name: 'фильтр по фамилии и имени',
+            name: this.localized_.reportFilterNameLabelLong,
             type: 'search'
           })),
-          m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
+          m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, this.localized_.globalButtonApply))
         ]) : null
       ]),
 

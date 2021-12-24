@@ -8,6 +8,7 @@ import TurnstileAccessPoint from '../access-point/turnstile-access-point'
 import TurnstileWithCardBoxAccessPoint from '../access-point/turnstile-with-card-box-access-point'
 import MantrapAccessPoint from '../access-point/mantrap-access-point'
 import BarrierAccessPoint from '../access-point/barrier-access-point'
+import Localized from '../../models/localiztion'
 
 function getViewClass(point) {
   switch (point.type) {
@@ -23,6 +24,7 @@ function getViewClass(point) {
 
 export default class CreateApDialog {
   constructor() {
+    this.localized_ = new Localized()
     this.device_ = null
     this.point_ = null
     this.readers_ = []
@@ -134,7 +136,7 @@ export default class CreateApDialog {
       m('.modal-dialog.modal-lg', { role: 'document' }, [
         m('.modal-content', [
           m('.modal-header', [
-            m('h5.modal-title', `Точка прохода на основе устройства ${this.device_.name}`),
+            m('h5.modal-title', `${this.localized_.deviceCopyFromAccessPointTitle} ${this.device_.name}`),
             m('button.close', { type: 'button', 'data-dismiss': 'modal' }, m('span', { 'aria-hidden': 'true' }, m('i.fas.fa-times')))
           ]),
           m('.modal-body', m(getViewClass(this.point_), {

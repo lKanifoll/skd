@@ -9,9 +9,11 @@ import SelectInput from '../common/controls/select-input'
 import BooleanSelect from '../common/controls/boolean-select'
 import MultiSelect from '../common/controls/multi-select'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
 export default class SkdApAutomation {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.mPoints_ = {}
     this.listPoints = []
@@ -22,7 +24,7 @@ export default class SkdApAutomation {
     this.ctls_ = []
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить "#####"?',
+      header: `${this.localized_.deviceDeleteConfirm} "#####"?`,
       body: null
     }
   }
@@ -55,7 +57,7 @@ export default class SkdApAutomation {
         m.redraw()
       })
       .catch(err => {
-        this.onError(err, `Ошибка при загрузке данных: ${err.message}`)
+        this.onError(err, `${this.localized_.statusErrorLoadData}: ${err.message}`)
         this.loading_ = false
       })
   }
@@ -119,7 +121,7 @@ export default class SkdApAutomation {
         const points = Object.keys(this.mPoints_)
         this.newAuto_.selected_point = points.length ? points[0] : undefined
       })
-      .catch(err => this.onError(err, `Ошибка при создании новой автоматизации: ${err}`))
+      .catch(err => this.onError(err, `${this.localized_.apAutoErrorCreateNew}: ${err}`))
   }
 
   onSave(auto) {
@@ -128,7 +130,7 @@ export default class SkdApAutomation {
     auto.save()
       .then(() => { auto.saving = false })
       .catch(err => {
-        this.onError(err, `Ошибка при сохранении "${auto.name}": ${err.message}`)
+        this.onError(err, `${this.localized_.apAutoErrorSave}: "${auto.name}": ${err.message}`)
         auto.saving = false
       })
   }
@@ -136,7 +138,7 @@ export default class SkdApAutomation {
   onDelete(auto) {
     auto.delete()
       .then(() => { this.autos_ = this.autos_.filter(item => item !== auto) })
-      .catch(err => this.onError(err, `Ошибка при удалении: "${auto.name}": ${err.message}`))
+      .catch(err => this.onError(err, `${this.localized_.apAutoErrorDelete}: "${auto.name}": ${err.message}`))
   }
 
   async showDeleteDialog(auto) {
@@ -176,16 +178,16 @@ export default class SkdApAutomation {
       ]), // card-header
       m('.card-body', [
 
-        m('.mb-1', m(TextInput, { model: auto, model_prop: 'name', name: 'Имя' })),
+        m('.mb-1', m(TextInput, { model: auto, model_prop: 'name', name: this.localized_.inputNameLabel })),
 
         // Sensor
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Датчик')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.apAutoSensorLabel)),
           m('select.custom-select', {
             value: auto.ctl,
             onchange: event => { auto.ctl = event.target.value; this.getDevices(auto.ctl) }
           }, [
-            m('option', { value: '', selected: !auto.ctl }, 'Выберите контроллер'),
+            m('option', { value: '', selected: !auto.ctl }, this.localized_.apAutoChooseControllerLabel),
             this.ctls_.map(ctl => m('option', { value: ctl, selected: auto.ctl === ctl, key: ctl }, ctl))
           ]),
           auto.ctl
@@ -193,7 +195,7 @@ export default class SkdApAutomation {
               value: auto.sensor,
               onchange: event => { auto.sensor = event.target.value }
             }, [
-              m('option', { value: '', selected: !auto.sensor }, 'Выберите датчик'),
+              m('option', { value: '', selected: !auto.sensor }, this.localized_.apAutoChooseSensorLabel),
               (this.mSubs_[auto.ctl] || []).map(sub => m('option', { value: sub.id, selected: auto.sensor === sub.id, key: sub.id }, sub.description))
             ])
             : null
@@ -203,21 +205,21 @@ export default class SkdApAutomation {
         m('.mb-1', m(SelectInput, {
           model: auto,
           model_prop: 'sensor_type',
-          name: 'Тип датчика',
-          options: [{ value: 'NC', name: 'Нормально замкнутый' }, { value: 'NO', name: 'Нормально разомкнутый' }]
+          name: this.localized_.apAutoTypeSensorLabel,
+          options: [{ value: 'NC', name: this.localized_.apAutoTypeSensorNcValue }, { value: 'NO', name: this.localized_.apAutoTypeSensorNoValue }]
         })),
 
         m('.mb-1', m(BooleanSelect, {
           model: auto,
           model_prop: 'sensor_line_control',
-          name: 'Контроль линии',
-          true_name: 'Включен',
-          false_name: 'Выключен',
+          name: this.localized_.apAutoControlLineLabel,
+          true_name: this.localized_.apAutoControlLineOnValue,
+          false_name: this.localized_.apAutoControlLineOffValue,
         })),
 
         // Code
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Код активации')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.apAutoActivationCodeLabel)),
           m('input.form-control', {
             type: 'text',
             value: auto.code,
@@ -234,7 +236,7 @@ export default class SkdApAutomation {
               }
             }
           }),
-          m('.invalid-feedback', 'Введите целое число от 10 до 99 либо пустую строку')
+          m('.invalid-feedback', this.localized_.apAutoActivationCodeInvalidFeedback)
         ]),
 
         // Access point state
@@ -242,20 +244,20 @@ export default class SkdApAutomation {
           m(SelectInput, {
             model: auto,
             model_prop: 'access_points_state',
-            name: 'Сменить режим работы на',
+            name: this.localized_.apAutoWorkModeLabel,
             options: [
-              { value: 'NORMAL', name: 'Дежурный' },
-              { value: 'BLOCKED', name: 'Заблокирована' },
-              { value: 'BLOCKED_SIDE_A', name: 'Заблокирована сторона А' },
-              { value: 'BLOCKED_SIDE_B', name: 'Заблокирована сторона В' },
-              { value: 'UNBLOCKED', name: 'Разблокирована' },
-              { value: 'GUARDED', name: 'На охране' },
+              { value: 'NORMAL', name: this.localized_.accessPointStateNormal },
+              { value: 'BLOCKED', name: this.localized_.accessPointStateBlocked },
+              { value: 'BLOCKED_SIDE_A', name: this.localized_.accessPointStateBlocked_side_a },
+              { value: 'BLOCKED_SIDE_B', name: this.localized_.accessPointStateBlocked_side_b },
+              { value: 'UNBLOCKED', name: this.localized_.accessPointStateUnblocked },
+              { value: 'GUARDED', name: this.localized_.accessPointStateGuarded },
             ]
           }),
         ]),
 
         m('.input-group', [
-          m('.input-group-prepend', m('span.input-group-text', 'Возвращать в исходный режим')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.apAutoReturnOriginalMode)),
           m('select.custom-select', {
             value: this.getFallBackState(auto),
             onchange: event => {
@@ -272,16 +274,16 @@ export default class SkdApAutomation {
               }
             }
           }, [
-            m('option', { value: 'sensor', selected: auto.return_to_initial_state && auto.state_return_timout_sec === undefined }, 'По датчику'),
-            m('option', { value: 'timer', selected: auto.state_return_timout_sec !== undefined }, 'По таймеру'),
-            m('option', { value: 'no', selected: !auto.return_to_initial_state }, 'Нет')
+            m('option', { value: 'sensor', selected: auto.return_to_initial_state && auto.state_return_timout_sec === undefined }, this.localized_.apAutoReturnSensorValue),
+            m('option', { value: 'timer', selected: auto.state_return_timout_sec !== undefined }, this.localized_.apAutoReturnTimeValue),
+            m('option', { value: 'no', selected: !auto.return_to_initial_state }, this.localized_.apAutoReturnNo)
           ])
         ]),
 
         // Return timeout
         auto.state_return_timout_sec !== undefined
           ? m('.input-group.mt-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Таймаут возврата в исходный режим, сек.')),
+            m('.input-group-prepend', m('span.input-group-text', this.localized_.apAutoReturnTimerLabel)),
             m('input.form-control', {
               type: 'text',
               value: auto.state_return_timout_sec,
@@ -296,7 +298,7 @@ export default class SkdApAutomation {
                 }
               }
             }),
-            m('.invalid-feedback', 'Введите целое число не меньше 5')
+            m('.invalid-feedback', this.localized_.apAutoReturnInvalidFeedback)
           ])
           : null,
 
@@ -311,7 +313,7 @@ export default class SkdApAutomation {
       m(MultiSelect, {
         model: auto,
         model_prop: 'access_points',
-        name: 'Точки прохода',
+        name: this.localized_.apAutoAccessPoint,
         options: this.listPoints.map(point => ({ value: point.uuid, name: point.name }))
       })
     ])

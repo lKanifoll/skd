@@ -1,15 +1,17 @@
 import AccessPointState from './access-point-state'
-
-const NO_BUILDING_NAME = 'Вне здания'
-const NO_FLOOR_NAME = 'Без этажа'
+import Localized from '../../../models/localiztion'
 
 class AccessControlPlanUtils {
+  constructor() {
+    this.localized_ = new Localized()
+  }
+
   static getNoBuildingName() {
-    return NO_BUILDING_NAME
+    return this.localized_.accssControllInNoBuilding
   }
 
   static getNoFloorName() {
-    return NO_FLOOR_NAME
+    return this.localized_.accssControllOnNoFloor
   }
 
   static isPointBelongsToPlan(pointTags, planModel) {
@@ -30,7 +32,7 @@ class AccessControlPlanUtils {
     const noBName = this.getNoBuildingName()
     const noFName = this.getNoFloorName()
     const buildingName = !tagBuildingName ? noBName : tagBuildingName
-    const floorName = !floorNum ? noFName : `Этаж ${floorNum}`
+    const floorName = !floorNum ? noFName : `${this.localized_.accessPointFloorInputLabel} ${floorNum}`
 
     return [floorName, buildingName]
   }
@@ -39,8 +41,8 @@ class AccessControlPlanUtils {
     const mBuildings = new Map()
     let pointsIterationCb = null
     let pointsTagIterationCb = null
-    let noBuildingName = NO_BUILDING_NAME
-    let noFloorName = NO_FLOOR_NAME
+    let noBuildingName = this.localized_.accssControllInNoBuilding
+    let noFloorName = this.localized_.accssControllOnNoFloor
     let addIncompleteAreas = false
 
     if (options) {
@@ -61,7 +63,7 @@ class AccessControlPlanUtils {
           this.addArea(mBuildings, buildingName, point, tag, 'building')
 
           if (floorNum) {
-            this.addArea(mBuildings.get(buildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor')
+            this.addArea(mBuildings.get(buildingName).mFloors, `${this.localized_.accessPointFloorInputLabel} ${floorNum}`, point, tag, 'floor')
           } else if (addIncompleteAreas) {
             this.addArea(mBuildings.get(buildingName).mFloors, noFloorName, point, tag, 'floor')
           }
@@ -69,7 +71,7 @@ class AccessControlPlanUtils {
           this.addArea(mBuildings, noBuildingName, point, tag, 'building')
 
           if (floorNum) {
-            this.addArea(mBuildings.get(noBuildingName).mFloors, `Этаж ${floorNum}`, point, tag, 'floor')
+            this.addArea(mBuildings.get(noBuildingName).mFloors, `${this.localized_.accessPointFloorInputLabel} ${floorNum}`, point, tag, 'floor')
           } else {
             this.addArea(mBuildings.get(noBuildingName).mFloors, noFloorName, point, tag, 'floor')
           }

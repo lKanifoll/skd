@@ -9,9 +9,11 @@ import ImageModel from '../../models/image'
 import Status from '../status'
 import SelectInput from '../common/controls/select-input'
 import Util from '../../utils/util'
+import Localized from '../../models/localiztion'
 
 export default class StaffExport {
   constructor() {
+    this.localized_ = new Localized()
     this.props_ = []
     this.profiles_ = []
     this.points_ = []
@@ -68,7 +70,7 @@ export default class StaffExport {
       .then(() => m.redraw())
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/staff/export' }); return }
-        this.status_.eror = `Не удалось загрузить данные: ${err.message}`
+        this.status_.eror = `${this.localized_.statusErrorUploadData}: ${err.message}`
         m.redraw()
       })
   }
@@ -241,7 +243,7 @@ export default class StaffExport {
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff/export' }); return }
-      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+      this.status_.error = `${this.localized_.globalErrorExport}: ${err.message}`
     }
 
     this.exporting_ = false
@@ -260,14 +262,14 @@ export default class StaffExport {
           m('label.custom-control-label', {
             onclick: () => { this.areImagesOnExport_ = !this.areImagesOnExport_ },
             disabled: this.exporting_
-          }, 'Экспортировать фотографии')
+          }, this.localized_.staffExportPhotoLabel)
         ]),
         this.areImagesOnExport_
           ? [
             m('.ml-2', m(SelectInput, {
               options: [
-                { value: 'surname,name,second_name', name: 'Имя фотографий: Ф_И_О' },
-                { value: 'surname,name,second_name,uuid', name: 'Имя фотографий: Ф_И_О_uuid' }
+                { value: 'surname,name,second_name', name: this.localized_.staffExportPhotoNameValue1 },
+                { value: 'surname,name,second_name,uuid', name: this.localized_.staffExportPhotoNameValue2 }
               ],
               model: this.imageNameFormat_,
               model_prop: 'name',
@@ -277,13 +279,13 @@ export default class StaffExport {
               options: [
                 {
                   value: '',
-                  name: 'Префикс к имени фото: (без префикса)'
+                  name: `${this.localized_.staffExportPrefixPhotoNameValue} ${this.localized_.staffExportWithoutPrefix}`
                 },
                 ...this.props_.map(prop => {
                   if (prop.type === 'directory_entry') {
                     return {
                       value: prop.name,
-                      name: `Префикс к имени фото: ${prop.display_name}`
+                      name: `${this.localized_.staffExportPrefixPhotoNameValue} ${prop.display_name}`
                     }
                   }
                   return null
@@ -313,8 +315,8 @@ export default class StaffExport {
             oninput: m.withAttr('value', value => { this.format_ = value }),
             disabled: this.exporting_
           }, [
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, this.localized_.exportFormatJSON),
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, this.localized_.exportFormatCSV)
           ]),
 
           this.format_ === 'CSV'
@@ -324,9 +326,9 @@ export default class StaffExport {
                 value: this.delimeter_,
                 oninput: m.withAttr('value', value => { this.delimeter_ = value })
               }, [
-                m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-                m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+                m('option', { value: ';', selected: this.delimeter_ === ';' }, this.localized_.exportDelimeterSemicolonValue),
+                m('option', { value: ',', selected: this.delimeter_ === ',' }, this.localized_.exportDelimeterCommaValue),
+                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, this.localized_.exportDelimeterTabValue),
               ]),
 
               // Write header?
@@ -339,7 +341,7 @@ export default class StaffExport {
                 m('label.custom-control-label', {
                   onclick: () => { this.writeHeader_ = !this.writeHeader_ },
                   disabled: this.exporting_
-                }, 'Записывать заголовок')
+                }, this.localized_.staffExportCheckWriteTitleLabel)
               ])
             ]
             : null,
@@ -363,7 +365,7 @@ export default class StaffExport {
         ])
         : null,
 
-      m('h5.text-center.font-weight-bold', `Всего человек: ${this.exportCount_}`)
+      m('h5.text-center.font-weight-bold', `${this.localized_.staffExportTotalCount}: ${this.exportCount_}`)
 
     ]) // staff_export
   }

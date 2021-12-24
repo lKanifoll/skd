@@ -5,11 +5,13 @@ import StaffModel from '../../models/staff'
 import Status from '../status'
 import TableList from '../table-list'
 import ConfirmDialog from '../common/confirm-dialog'
+import Localized from '../../models/localiztion'
 
 const MAX_PAGES = 7
 
 class CardList {
   constructor() {
+    this.localized_ = new Localized()
     this.cards_ = []
     this.status_ = new Status()
 
@@ -84,7 +86,7 @@ class CardList {
           const employee = await StaffModel.load(card.user_uuid)
           card.user_name = employee.full_name
         } catch (err) {
-          this.status_.error = `Не удалось загрузить данные сотрудника: ${err.message}`
+          this.status_.error = `${this.localized_.cardErrorUploadStaffData}: ${err.message}`
         }
       }
     })
@@ -108,7 +110,7 @@ class CardList {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login'); return }
-      this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      this.status_.error = `${this.localized_.statusErrorUploadData}: ${err.message}`
       this.loading_ = false
       this.pages_[page] = []
       m.redraw()
@@ -178,7 +180,7 @@ class CardList {
 
     this.deleteDialog_ = m(ConfirmDialog, {
       id: 'del_staff_list',
-      question: `Вы действительно хотите удалить ${count} карт(ы)?`,
+      question: this.localized_.cardDeleteConfirmDialog.replace('#####', count),
       on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
       on_cancel_cb: () => { this.deleteDialog_ = null }
     })
@@ -216,7 +218,7 @@ class CardList {
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/cards' }); return }
-      this.status_.error = `Ошибка при удалении работника: ${err.message}`
+      this.status_.error = `${this.localized_.cardErrorDeleteStaff}: ${err.message}`
       m.redraw()
     }
 
@@ -228,7 +230,7 @@ class CardList {
     card.delete()
       .then(() => m.redraw())
       .catch(err => {
-        this.status_.error = `Ошибка при удалении карты: ${err.message}`
+        this.status_.error = `${this.localized_.cardErrorDeleteCard}: ${err.message}`
       })
   }
 
@@ -345,7 +347,7 @@ class CardList {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/cards' }); return }
-      this.status_.error = `Ошибка поиска: ${err.message}`
+      this.status_.error = `${this.localized_.cardErrorSearch}: ${err.message}`
       this.searching_ = false
       m.redraw()
     }
@@ -420,12 +422,12 @@ class CardList {
         ])
       },
       { name: '_idx', display_name: '#' },
-      { name: 'code', display_name: 'Код' },
-      { name: 'privilege', display_name: 'Уровень' },
-      { name: 'disposable', display_name: 'Тип' },
-      { name: 'expire', display_name: 'Время действия' },
-      { name: 'user', display_name: 'Пользователь', setAttr: { width: 400 } },
-      { name: 'comment', display_name: 'Описание' }
+      { name: 'code', display_name: this.localized_.cardTableThCode },
+      { name: 'privilege', display_name: this.localized_.cardTableThPrivilege },
+      { name: 'disposable', display_name: this.localized_.cardTableThdisposable },
+      { name: 'expire', display_name: this.localized_.cardTableThExpire },
+      { name: 'user', display_name: this.localized_.cardTableThUser, setAttr: { width: 400 } },
+      { name: 'comment', display_name: this.localized_.cardTableThComment }
     ]
   }
 
@@ -435,7 +437,7 @@ class CardList {
     if (validator.isUUID(card.user_uuid)) {
       user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
     } else {
-      user = 'не привязана'
+      user = this.localized_.cardStatusNoUser
     }
 
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
@@ -447,7 +449,7 @@ class CardList {
     obj._idx = this.startIdx_ + idx
     obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.code)
     obj.privilege = card.privilege
-    obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
+    obj.disposable = card.disposable ? this.localized_.cardDisposableTrue : this.localized_.cardDisposableFalse
     obj.expire = card.expire < Date.now() ? m('span.text-danger', card.expire_string) : card.expire_string
     obj.user = user
     obj.comment = card.comment
@@ -488,7 +490,7 @@ class CardList {
         m('form.form-inline.mt-2.mr-2', { onsubmit: event => { event.preventDefault(); this.onCardSearch() } }, [
           m('input.form-control.mr-2.mb-2', {
             type: 'search',
-            placeholder: 'Поиск',
+            placeholder: this.localized_.globalLabelSearch,
             style: 'min-width: 350px',
             value: this.searchQuery_,
             oninput: event => {
@@ -514,7 +516,7 @@ class CardList {
             ? m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
             : [
               m('button.btn.btn-outline-success.mr-4.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего карт: ${this.cardsCount_}`)
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `${this.localized_.cardTotalCount}: ${this.cardsCount_}`)
             ]
         ]), // form
       ]),
@@ -566,13 +568,13 @@ class CardList {
           data_rows: this.cards_.map((card, idx) => this.setRow4Table(card, idx)),
           loading: this.loading_,
           button_group: [{
-            class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: 'Добавить'
+            class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/cards/add'), title: this.localized_.globalButtonAdd
           }, {
-            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: this.localized_.globalButtonExport
           }, {
-            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: this.localized_.globalButtonEdit
           }, {
-            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить'
+            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: this.localized_.globalButtonDelete
           }]
         })
       ]),

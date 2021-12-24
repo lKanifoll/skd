@@ -1,8 +1,10 @@
 import m from 'mithril'
 import DirectoryModel from '../../models/directory'
+import Localized from '../../models/localiztion'
 
 export default class StaffFilter {
   constructor() {
+    this.localized_ = new Localized()
     this.props_ = []
     this.inputProps_ = this.props_
     this.filterProps_ = []
@@ -85,17 +87,17 @@ export default class StaffFilter {
             ]),
             m('button.btn.btn-sm.btn-outline-danger', {
               type: 'button',
-              title: 'Убрать',
+              title: this.localized_.globalButtonRemove,
               onclick: () => this.onRemoveProp(idx)
             }, m('i.far.fa-trash-alt'))
           ]))
-          : m('li.list-group-item', 'Весь персонал')
+          : m('li.list-group-item', this.localized_.staffSelectDefault)
       ]),
 
       m('.input-group', { style: this.props_.length ? '' : 'display: none' }, [
         m('.input-group-prepend', m('button.btn.btn-outline-success', {
           type: 'button',
-          title: 'Добавить',
+          title: this.localized_.globalButtonAdd,
           onclick: this.onAddProp.bind(this)
         }, m('i.fas.fa-plus'))),
         m('select.custom-select', {

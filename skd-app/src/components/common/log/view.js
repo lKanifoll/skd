@@ -103,7 +103,7 @@ class LogView extends BasicLogView {
         m('', vnode.attrs.children),
         m('.form-inline.mt-2', [
           // clear button
-          m('.btn.btn-outline-secondary.mr-2', { type: 'button', onclick: () => state.clear() }, 'Очистить'),
+          m('.btn.btn-outline-secondary.mr-2', { type: 'button', onclick: () => state.clear() }, this.localized_.logViewButtonClean),
 
           // checkbox
           state.pauseFunc_ && state.showExceptionCheckbox_
@@ -116,7 +116,7 @@ class LogView extends BasicLogView {
             }),
             m('label.custom-control-label', {
               for: 'logExceptionPauseCheck'
-            }, 'Останавливаться на исключениях')
+            }, this.localized_.logViewExceptionPauseCheck)
           ]),
         ])
       ])

@@ -4,9 +4,11 @@ import Util from '../../utils/util'
 import Status from '../status'
 import InfoModel from '../../models/info'
 import DeviceModel from '../../models/device'
+import Localized from '../../models/localiztion'
 
 export default class ControllerOsdpUpdate {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.info_ = null
     this.devices_ = []
@@ -34,7 +36,7 @@ export default class ControllerOsdpUpdate {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
-        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+        this.status_.error = `${this.localized_.osdpErrorLoadDevice}: ${err.message}`
       })
   }
 
@@ -50,7 +52,7 @@ export default class ControllerOsdpUpdate {
       extract: Util.extractor
     })
       .then(res => {
-        if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
+        if (this.connError_) { this.status_.success = this.localized_.osdpStatusConnectSuccess; this.connError_ = false }
 
         this.updateStatus_ = res.status
         res.devices.forEach(dev => {
@@ -65,7 +67,7 @@ export default class ControllerOsdpUpdate {
             const stat = this.devicesStats_[address]
             if (!stat.error_status) {
               stat.progress = 100
-              stat.stage = 'Обновление завершено'
+              stat.stage = this.localized_.osdpStatusUpdateSuccess
             }
           })
         }
@@ -74,7 +76,7 @@ export default class ControllerOsdpUpdate {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = !err.status
-        this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
+        this.status_.error = `${this.localized_.osdpErrorGetStatus}: ${err.message}`
       })
   }
 
@@ -99,13 +101,13 @@ export default class ControllerOsdpUpdate {
       .then(() => {
         this.updateStatus_ = 'STARTED'
         Object.keys(this.selectedDevices_).forEach(address => {
-          this.devicesStats_[address] = { progress: 0, stage: 'Обновление загружено' }
+          this.devicesStats_[address] = { progress: 0, stage: this.localized_.osdpUpdateUploadSuccess }
         })
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
-        this.status_.error = `Не удалось начать обновление: ${err.message}`
+        this.status_.error = `${this.localized_.osdpErrorStartUpdate}: ${err.message}`
         this.updateStatus_ = 'STOPPED'
       })
   }
@@ -113,7 +115,7 @@ export default class ControllerOsdpUpdate {
   view() {
     return m('.row', m('.col-lg-11', [
       m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
-        m('span.h1.flex-grow-1', 'Обновление OSDP устройств'),
+        m('span.h1.flex-grow-1', this.localized_.osdpTitle),
       ]),
 
       m('#osdp_update_status'),
@@ -139,9 +141,9 @@ export default class ControllerOsdpUpdate {
                 m('label.custom-control-label', { for: 'all_check' })
               ])
             ]),
-            m('th', { scope: 'col' }, 'Адрес'),
-            m('th', { scope: 'col' }, 'Имя'),
-            m('th', { scope: 'col' }, 'Описание'),
+            m('th', { scope: 'col' }, this.localized_.osdpTableAdress),
+            m('th', { scope: 'col' }, this.localized_.osdpTableNameShort),
+            m('th', { scope: 'col' }, this.localized_.osdpTableDescription),
             m('th', { scope: 'col' })
           ])
         ]),
@@ -208,8 +210,8 @@ export default class ControllerOsdpUpdate {
           }),
           m('label.custom-file-label#osdp_update_file_label', {
             for: 'osdp_update_file',
-            'data-browse': 'Выбрать файл обновления'
-          }, 'Файл обновления не выбран')
+            'data-browse': this.localized_.osdpUploadFileLabel
+          }, this.localized_.osdpUploadFileInvalidDeedback)
         ])
       ]),
 
@@ -222,9 +224,9 @@ export default class ControllerOsdpUpdate {
         this.updateStatus_ !== 'STOPPED'
           ? m('.d-flex.align-items-center', [
             m('.spinner-grow'),
-            m('span.ml-2', 'Обновление запущено')
+            m('span.ml-2', this.localized_.osdpStatusStart)
           ])
-          : 'Установить обновление'
+          : this.localized_.osdpButtonUpdate
       ])
     ]))
   }

@@ -6,6 +6,7 @@
  * @see LogAccordion
  */
 import m from 'mithril'
+import Localized from '../../../models/localiztion'
 
 /**
  * Базовая компонента для компонент, отображающих состояние Log
@@ -14,6 +15,7 @@ import m from 'mithril'
  * */
 class BasicLogView {
   constructor() {
+    this.localized_ = new Localized()
     this.icons = {
       warning: 'i.fas.fa-exclamation-triangle',
       error: 'i.fas.fa-exclamation-triangle',

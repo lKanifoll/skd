@@ -40,7 +40,7 @@ class TemporaryAccess extends BasicComponent {
     }
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить разовый доступ?',
+      header: this.localized_.temporaryAccessProfileConfirmDeleteText,
       body: null
     }
   }
@@ -57,17 +57,23 @@ class TemporaryAccess extends BasicComponent {
         await this.addAccessCards(models)
       })
       .catch(err => {
-        this.onError(err, 'Ошибка при загрузке')
+        this.onError(err, this.localized_.temporaryAccessProfileErrorLoad)
       })
   }
 
   onUpdateAccessCard(accessCard) {
     try {
       accessCard.model.save()
-      notification.addSuccess({ header: 'Обновление разового доступа прошло успешно!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно обновлены.` })
+      notification.addSuccess({
+        header: this.localized_.temporaryAccessProfileUpdateCardSuccessHeader,
+        body: `${this.localized_.temporaryAccessProfileUpdateCardSuccessBody_1} ${accessCard.employeeName} ${this.localized_.temporaryAccessProfileUpdateCardSuccessBody_2}.`
+      })
     } catch (err) {
-      this.onError(err, 'Ошибка при обновлении прав разового доступа')
-      notification.addError({ header: 'Ошибка при обновлении разового доступа :(', body: `Обновление прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
+      this.onError(err, this.localized_.temporaryAccessProfileUpdateCardStatusError)
+      notification.addError({
+        header: this.localized_.temporaryAccessProfileUpdateCardErrorHeader,
+        body: `${this.localized_.temporaryAccessProfileUpdateCardErrorBody_1} ${accessCard.employeeName} ${this.localized_.temporaryAccessProfileUpdateCardErrorBody_2}\n${err}`
+      })
     }
   }
 
@@ -81,10 +87,16 @@ class TemporaryAccess extends BasicComponent {
       this.accessCards_.push(cardClone)
 
       this.clearNewCard()
-      notification.addSuccess({ header: 'Разовый доступ успешно создан!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно созданы.` })
+      notification.addSuccess({
+        header: this.localized_.temporaryAccessProfileSaveCardSuccessHeader,
+        body: `${this.localized_.temporaryAccessProfileSaveCardSuccessBody_1} ${accessCard.employeeName} ${this.localized_.temporaryAccessProfileSaveCardSuccessBody_2}`
+      })
     } catch (err) {
-      this.onError(err, 'Ошибка при создании прав разового доступа')
-      notification.addError({ header: 'Ошибка при создании разового доступа :(', body: `Создание прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
+      this.onError(err, this.localized_.temporaryAccessProfileSaveCardStatusError)
+      notification.addError({
+        header: this.localized_.temporaryAccessProfileSaveCardErrorHeader,
+        body: `${this.localized_.temporaryAccessProfileSaveCardErrorBody_1} ${accessCard.employeeName} ${this.localized_.temporaryAccessProfileSaveCardErrorBody_2}\n${err}`
+      })
     }
   }
 
@@ -93,10 +105,16 @@ class TemporaryAccess extends BasicComponent {
       accessCard.model.delete()
       const index = this.accessCards_.findIndex(card => card.model.uuid === accessCard.model.uuid)
       this.accessCards_.splice(index, 1)
-      notification.addSuccess({ header: 'Разовый доступ успешно удален!', body: `Права разового доступа пользователя ${accessCard.employeeName} успешно удалены.` })
+      notification.addSuccess({
+        header: this.localized_.temporaryAccessProfileDeleteCardSuccessHeader,
+        body: `${this.localized_.temporaryAccessProfileDeleteCardSuccessBody_1} ${accessCard.employeeName} ${this.localized_.temporaryAccessProfileDeleteCardSuccessBody_2}`
+      })
     } catch (err) {
-      this.onError(err, 'Ошибка при удалении прав разового доступа')
-      notification.addError({ header: 'Ошибка при удалении разового доступа :(', body: `Удаление прав разового доступа пользователя ${accessCard.employeeName} не удалось.\n${err}` })
+      this.onError(err, this.localized_.temporaryAccessProfileDeleteCardStatusError)
+      notification.addError({
+        header: this.localized_.temporaryAccessProfileDeleteCardErrorHeader,
+        body: `${this.localized_.temporaryAccessProfileDeleteCardErrorBody_1} ${accessCard.employeeName} ${this.localized_.temporaryAccessProfileDeleteCardErrorBody_2}\n${err}`
+      })
     }
   }
 
@@ -137,7 +155,7 @@ class TemporaryAccess extends BasicComponent {
         await this.addAccessCards(models)
       })
       .catch(err => {
-        this.onError(err, 'Ошибка при загрузке')
+        this.onError(err, this.localized_.statusErrorLoadData)
       })
   }
 
@@ -204,7 +222,7 @@ class TemporaryAccess extends BasicComponent {
             model: this.filters_,
             model_prop: 'employeeUuid',
             text_model_prop: 'employeeName',
-            placeholder: 'Поиск по сотрудникам',
+            placeholder: this.localized_.temporaryAccessSearchStaff,
             optionValueProp: 'uuid',
             optionDisplayProp: 'full_name',
             onclick: () => { this.loadCardsByFilters() },
@@ -225,7 +243,7 @@ class TemporaryAccess extends BasicComponent {
         m('.mr-2', m(DateTimeInput, {
           date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
           mode: 'date',
-          placeholder: 'Поиск по дате',
+          placeholder: this.localized_.temporaryAccessSearchDate,
           on_change: dt => {
             state.date = dt.toFormat('dd.MM.yyyy')
             this.loadCardsByFilters()
@@ -234,7 +252,7 @@ class TemporaryAccess extends BasicComponent {
 
         m('button.btn.btn-outline-secondary.mr-2',
           { onclick: () => { this.clearFilters() } },
-          'Очистить поиск'),
+          this.localized_.temporaryAccessCleanSearch),
       ]),
 
       m(TableViewToggle, {
@@ -256,7 +274,7 @@ class TemporaryAccess extends BasicComponent {
         text_model_prop: 'employeeName',
         optionValueProp: 'uuid',
         optionDisplayProp: 'full_name',
-        placeholder: 'Введите ФИО сотрудника',
+        placeholder: this.localized_.temporaryAccessInputFullnamePlaceholder,
         editableTextMode: true,
         selectedStyle: 'font-weight: bold;',
         onclick: () => { this.setPhoto(accessCard) },
@@ -307,7 +325,7 @@ class TemporaryAccess extends BasicComponent {
       { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''}` },
       [
         m(DropdownInputSearch, {
-          input_label_: 'Точки прохода',
+          input_label_: this.localized_.apAutoAccessPoint,
           func_mode_: 'searchInput, multiselect',
           optionsList: this.accessPointsList_,
           val_cell: 'uuid',

@@ -35,8 +35,8 @@ export default class FileInput extends BasicControl {
         }),
         m('label.custom-file-label', {
           for: `file_input_${this.id_}`,
-          'data-browse': 'Выберите файл'
-        }, fileName || 'Файл не выбран')
+          'data-browse': this.localized_.controlUploadFileLabel
+        }, fileName || this.localized_.controlUploadFilePlaceholder)
       ])
     ]
   }

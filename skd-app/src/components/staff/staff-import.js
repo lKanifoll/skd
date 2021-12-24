@@ -19,6 +19,7 @@ import Util from '../../utils/util'
 import TextInput from '../common/controls/text-input'
 import AuthService from '../../services/auth'
 import DoubleSelectInput from '../common/controls/double-select-input'
+import Localized from '../../models/localiztion'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -50,6 +51,7 @@ function drawImageProp(ctx, image) {
 
 export default class StaffImport {
   constructor() {
+    this.localized_ = new Localized()
     /**
      * Import data format
      * @type {String}
@@ -256,7 +258,7 @@ export default class StaffImport {
     this.cardCodeFormat_ = '10'
     this.onLeave_ = event => {
       if (this.loading_ || this.importing_) {
-        const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
+        const msg = this.localized_.cardImportBreakWarning
         event.preventDefault()
         event.returnValue = msg
         return msg
@@ -294,7 +296,7 @@ export default class StaffImport {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/staff/import' }); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
       })
   }
 
@@ -395,7 +397,7 @@ export default class StaffImport {
         this.imageMapping_ = left > 0 ? this.props_.length + 3 : -1
       }
     } catch (err) {
-      this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
+      this.status_.error = `${this.localized_.globalErrorUploadFile}: ${err.message}`
     }
 
     this.loading_ = false
@@ -539,7 +541,7 @@ export default class StaffImport {
             this.createLogDialog(this.modifiedEmployee_.instance, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
             reject(err)
           } else {
-            this.log_.addError(err.message || err, `Ошибка ${err.status || null} при проверки сотрудника ${uuid} на существование`)
+            this.log_.addError(err.message || err, this.localized_.staffImportStatusErrorCheckExist.replace('#####', err.status || null).replace('@@@@@', uuid))
             logDialog.showSpinner = false
             logDialog.isActive = true
             reject(err)
@@ -551,7 +553,7 @@ export default class StaffImport {
   async importEmployee(employee) {
     try {
       await employee.create()
-      this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Новый сотрудник импортирован')
+      this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, this.localized_.staffImportLogAddSuccess)
       return true
     } catch (err) {
       if (err.status === 409) {
@@ -560,15 +562,15 @@ export default class StaffImport {
 
           if (!this.stop_) {
             ++this.importState_.replaced
-            this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, 'Сотрудник импортирован с заменой')
+            this.log_.addMessage(`${employee.full_name} (${employee.uuid})`, this.localized_.staffImportLogAddReplaceSuccess)
           }
 
           return true
         }
-        if (!this.stop_) { this.log_.addMessage(`${employee.full_name} (${employee.uuid}) уже существует`, 'Сотрудник не импортирован') }
+        if (!this.stop_) { this.log_.addMessage(`${employee.full_name} (${employee.uuid}) ${this.localized_.staffImportExist}`, this.localized_.staffImportLogSkip) }
         return false
       }
-      if (!this.stop_) { this.log_.addError(`${employee.full_name} (${employee.uuid}). ${err.message || err}`, 'Сотрудник не импортирован') }
+      if (!this.stop_) { this.log_.addError(`${employee.full_name} (${employee.uuid}). ${err.message || err}`, this.localized_.staffImportLogSkip) }
       throw err
     }
   }
@@ -633,7 +635,7 @@ export default class StaffImport {
 
         if (!this.stop_ && !this.pause_) {
           this.progress_ = 100
-          this.log_.addSuccess(`Успешно импортировано сотрудников: ${state.imported}, из них с заменой: ${state.replaced}`)
+          this.log_.addSuccess(`${this.localized_.staffImportStatusSuccess_1}: ${state.imported}, ${this.localized_.staffImportStatusSuccess_2}: ${state.replaced}`)
         }
 
         // return
@@ -641,7 +643,7 @@ export default class StaffImport {
       } else {
         // Invalid UUID configuration
         if (!this.generateUuid_ && this.uuidMapping_ === -1) {
-          this.log_.addError('Нельзя импортировать сотрудников без генерации UUID и без указания колонки UUID', 'Ошибка конфигурации')
+          this.log_.addError(this.localized_.staffImportInvalidUuidConfig, this.localized_.staffImportErrorConfig)
           return
         }
 
@@ -675,7 +677,7 @@ export default class StaffImport {
               ) {
                 if (!this.stop_) {
                   const i = state.iteration
-                  this.log_.addWarning(`Строка ${i + 1} ${employee.full_name}`, `Отсутствует обязательное поле ${prop.name}`, {
+                  this.log_.addWarning(`${this.localized_.staffImportRow} ${i + 1} ${employee.full_name}`, `${this.localized_.staffImportMissReauire} ${prop.name}`, {
                     // eslint-disable-next-line no-loop-func
                     onclick: (_e, rowNum, msgNum) => this.createLogDialog(employee, i, rowNum, msgNum)
                   })
@@ -719,7 +721,7 @@ export default class StaffImport {
           // Add warning log message
           if (parseNameResult?.warning) {
             const i = state.iteration
-            this.log_.addWarning(`Строка ${i + 1} ${params[this.fullNameMapping_]}`, 'Имя не по формату', {
+            this.log_.addWarning(`${this.localized_.staffImportRow} ${i + 1} ${params[this.fullNameMapping_]}`, this.localized_.staffImportNoFormatName, {
               // eslint-disable-next-line no-loop-func
               onclick: (_e, rowNum, msgNum) => this.createLogDialog(employee, i, rowNum, msgNum)
             })
@@ -796,12 +798,12 @@ export default class StaffImport {
       }
     } catch (err) {
       const count = state.iteration + 1
-      this.log_.addError(`Строка ${count} ${err.message || err}`, 'Ошибка импорта')
+      this.log_.addError(`${this.localized_.staffImportRow} ${count} ${err.message || err}`, this.localized_.cardErrorImport)
     }
 
     if (!this.stop_ && !this.pause_) {
       this.progress_ = 100
-      this.log_.addSuccess(`Успешно импортировано сотрудников: ${state.imported}, из них заменено: ${state.replaced}`)
+      this.log_.addSuccess(`${this.localized_.staffImportStatusSuccess_1}: ${state.imported}, ${this.localized_.staffImportStatusSuccess_2}: ${state.replaced}`)
     }
 
     if (!this.pause_) { this.importing_ = false }
@@ -865,7 +867,7 @@ export default class StaffImport {
                 code: formattedCode,
                 privilege: 1,
                 disposable: false,
-                comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
+                comment: `${this.localized_.staffImportLogCreate} ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
                 expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
               })
               await card.create()
@@ -897,7 +899,7 @@ export default class StaffImport {
     }
     if (!dup.length) { return '' }
     if (dup.length > 1) {
-      throw new Error(`Найдено больше одного дубликата для персоны "${employee.full_name}"`)
+      throw new Error(`${this.localized_.staffImportErrorDuplicate} "${employee.full_name}"`)
     }
 
     return dup[0].uuid
@@ -916,10 +918,10 @@ export default class StaffImport {
           raw = canvas.toDataURL('image/jpeg', 0.7)
           resolve(new ImageModel({ uuid, image_data: raw }))
         }
-        image.onerror = err => reject(new Error(`Ошибка при обработке фото ${file.name}: ${err.type}`))
+        image.onerror = err => reject(new Error(`${this.localized_.staffImportErrorProcessPhoto} ${file.name}: ${err.type}`))
         image.src = reader.result
       }
-      reader.onerror = err => reject(new Error(`Ошибка при загрузке фото ${file.name}: ${err.type}`))
+      reader.onerror = err => reject(new Error(`${this.localized_.staffImportErrorUploadPhoto} ${file.name}: ${err.type}`))
 
       reader.readAsDataURL(file)
     }) // promise
@@ -957,7 +959,7 @@ export default class StaffImport {
         required: prop.required,
         value: prop.import_default,
         disabled: this.importing_,
-        placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
+        placeholder: prop.required ? this.localized_.inputRequiredPlaceholder : this.localized_.inputNotRequiredPlaceholder,
         oninput: event => {
           if (event.target.value === '') {
             prop.import_default = ''
@@ -968,52 +970,52 @@ export default class StaffImport {
         }
       }),
       prop.type === 'integer'
-        ? m('.invalid-feedback', 'Введите число')
-        : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
+        ? m('.invalid-feedback', this.localized_.controlNumberInputPlaceholder)
+        : m('.invalid-feedback', `${this.localized_.staffRequiredInvalidFeedback} "${prop.display_name}"`)
     ])
   }
 
   createNewValuesConfig() {
     return m('', [
       // Handle unknown values
-      m('h5.card-title', 'Обработка новых значений'),
+      m('h5.card-title', this.localized_.staffImportProccessNewHeader),
 
       // Directories
       m('.input-group.mt-2', [
-        m('.input-group-prepend', m('span.input-group-text', 'Справочники')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportDirectoryLabel)),
         m('select.custom-select', {
           disabled: this.importing_,
           value: this.appendDicts_,
           oninput: m.withAttr('value', value => { this.appendDicts_ = value === 'true' })
         }, [
-          m('option', { value: true, selected: this.appendDicts_ }, 'Добавлять новые значения'),
-          m('option', { value: false, selected: !this.appendDicts_ }, 'Заменять значениями по-умолчанию')
+          m('option', { value: true, selected: this.appendDicts_ }, this.localized_.staffImportDirectoryAddNewValue),
+          m('option', { value: false, selected: !this.appendDicts_ }, this.localized_.staffImportDirectoryDefaultValue)
         ])
       ]),
 
       // Access profiles
       m('.input-group.mt-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Профили доступа')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportAccessProfileLabel)),
         m('select.custom-select', {
           value: this.createProfiles_,
           disabled: this.importing_,
           oninput: m.withAttr('value', value => { this.createProfiles_ = value === 'true' })
         }, [
-          m('option', { value: false, selected: !this.createProfiles_ }, 'Заменять значением по-умолчанию'),
-          m('option', { value: true, selected: this.createProfiles_ }, 'Создавать новые профили')
+          m('option', { value: false, selected: !this.createProfiles_ }, this.localized_.staffImportAccessProfileDefaultValue),
+          m('option', { value: true, selected: this.createProfiles_ }, this.localized_.staffImportAccessProfileCreateNewValue)
         ])
       ]),
 
       // Cards
       m('.input-group.mt-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Карты')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportCardLabel)),
         m('select.custom-select', {
           value: this.createCards_,
           disabled: this.importing_,
           oninput: m.withAttr('value', value => { this.createCards_ = value === 'true' })
         }, [
-          m('option', { value: false, selected: !this.createCards_ }, 'Игнорировать'),
-          m('option', { value: true, selected: this.createCards_ }, 'Добавлять новые карты в систему')
+          m('option', { value: false, selected: !this.createCards_ }, this.localized_.staffImportCardIgnoreValue),
+          m('option', { value: true, selected: this.createCards_ }, this.localized_.staffImportCardAddNewValue)
         ])
       ]),
     ])
@@ -1022,11 +1024,11 @@ export default class StaffImport {
   createDefaultValuesConfig() {
     return [
       // Default parameters values
-      m('h5.card-title', 'Параметры по-умолчанию (если значение не указано либо неверно)'),
+      m('h5.card-title', this.localized_.staffImportParametersDefaultHeader),
       this.props_.map(prop => (prop.default ? null : this.createPropInput(prop))),
       // Access profile
       m('.input-group.mb-4', [
-        m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportDefaultAccessProfile)),
         m('select.custom-select', {
           value: this.defaultProfile_ ? this.defaultProfile_.uuid : '',
           oninput: m.withAttr('value', value => { this.defaultProfile_ = this.profiles_.find(profile => profile.uuid === value) || null })
@@ -1041,7 +1043,7 @@ export default class StaffImport {
   createAccordanceConfig() {
     return m('', [
       // Parameters accordance
-      m('h5.card-title', 'Соответствие параметров'),
+      m('h5.card-title', this.localized_.staffImportCompareHeader),
 
       // UUID
       m('.input-group.mb-1', [
@@ -1059,7 +1061,7 @@ export default class StaffImport {
                   this.generateUuid_ = !this.generateUuid_
                   if (this.generateUuid_) { this.uuidMapping_ = -1 }
                 }
-              }, 'Генерировать автоматически')
+              }, this.localized_.staffImportAutoUuid)
             ])
           ])
         ]),
@@ -1088,7 +1090,7 @@ export default class StaffImport {
               m.redraw()
             }
           }),
-          m('label', { for: 'radio-manual' }, 'ФИО в раздельных полях')
+          m('label', { for: 'radio-manual' }, this.localized_.staffImportFullNameSeparateLabel)
         ]),
         m('.switch', [
           m('input', {
@@ -1103,27 +1105,27 @@ export default class StaffImport {
               m.redraw()
             }
           }),
-          m('label', { for: 'radio-auto' }, 'ФИО в одном поле')
+          m('label', { for: 'radio-auto' }, this.localized_.staffImportFullNameOnCellLabel)
         ])
       ])),
 
       // Name
       m('.input-group.mb-1', { style: this.fullNameMode !== 2 ? 'display: none' : '' }, [
         m('.input-group-prepend', m('span.input-group-text', [
-          'Шаблон ФИО',
+          this.localized_.staffImportTemplateFullNameLabel,
           m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
         ])),
         m('select.custom-select', {
           disabled: this.loading_ || this.importing_,
           oninput: m.withAttr('value', value => { this.fullNameMask = Number.parseInt(value, 10) })
         }, [
-          m('option', { value: 1 }, 'Фамилия Имя Отчество'),
-          m('option', { value: 2 }, 'Имя Отчество Фамилия')
+          m('option', { value: 1 }, this.localized_.staffImportFirstSurname),
+          m('option', { value: 2 }, this.localized_.staffImportFirstName)
         ])
       ]),
       m('.input-group.mb-1', { style: this.fullNameMode !== 2 ? 'display: none' : '' }, [
         m('.input-group-prepend', m('span.input-group-text', [
-          'ФИО',
+          this.localized_.staffImportFullNameLabel,
           m('sup', m('i.fa.fa-asterisk.ml-1.text-danger'))
         ])),
         m('select.custom-select', {
@@ -1153,7 +1155,7 @@ export default class StaffImport {
 
       // Access profile
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportAccessProfileLabel)),
         m('select.custom-select', {
           value: this.profileMapping_,
           disabled: this.loading_ || this.importing_,
@@ -1166,7 +1168,7 @@ export default class StaffImport {
 
       // Pin Code
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Пин код')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportPinCodeLabel)),
         m('select.custom-select', {
           value: this.pinMapping_,
           disabled: this.loading_ || this.importing_,
@@ -1179,7 +1181,7 @@ export default class StaffImport {
 
       // Cards
       m('.mb-1', m(DoubleSelectInput, {
-        name: 'Карты',
+        name: this.localized_.staffImportCardLabel,
         firstSelect: {
           model: this,
           model_prop: 'cardsMapping_',
@@ -1192,9 +1194,9 @@ export default class StaffImport {
           model_prop: 'cardCodeFormat_',
           hidden: this.cardsMapping_ === -1,
           options: [
-            { name: 'Десятеричный формат', value: '10' },
-            { name: 'Шестнадцатеричный формат', value: '16' },
-            { name: 'Формат Perco', value: 'perco' },
+            { name: this.localized_.staffImportCardFormatDecValue, value: '10' },
+            { name: this.localized_.staffImportCardFormatHexValue, value: '16' },
+            { name: this.localized_.staffImportCardFormatPercoValue, value: 'perco' },
           ],
           disabled: this.loading_ || this.importing_
         }
@@ -1202,7 +1204,7 @@ export default class StaffImport {
 
       // Car number
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Номер автомобиля')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffCarNumberLabel)),
         m('select.custom-select', {
           value: this.carNumberMapping_,
           disabled: this.loading_ || this.importing_,
@@ -1215,7 +1217,7 @@ export default class StaffImport {
 
       // Photo
       m('.input-group', [
-        m('.input-group-prepend', m('span.input-group-text', 'Путь к файлу с фото сотрудника')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.staffImportPathFilePhotoLabel)),
         m('select.custom-select', {
           value: this.imageMapping_,
           disabled: this.loading_ || this.importing_,
@@ -1238,22 +1240,22 @@ export default class StaffImport {
               }
             })
           }),
-          m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, `Использовать файлы для фото (${this.photoFiles_.length} шт.)`)
+          m('label.custom-file-label', { for: 'image_files_input', 'data-browse': this.localized_.staffImportSelectFilePhoto }, `${this.localized_.staffImportSetDefaultPhoto} (${this.photoFiles_.length} шт.)`)
         ])
         : null,
 
       // Duplicates
-      m('h5.card-title.mt-4', 'Анализ дубликатов'),
+      m('h5.card-title.mt-4', this.localized_.staffImportDuplicatesHeader),
       m('.form-inline', [
         // By UUID
         m('.custom-control.custom-checkbox.mb-1.mr-2', { disabled: this.importing_ }, [
           m('input.custom-control-input', { type: 'checkbox', disabled: true, checked: true }),
-          m('label.custom-control-label', 'По UUID')
+          m('label.custom-control-label', this.localized_.staffImportDuplicateUuidLabel)
         ]),
         // Surname and name
         m('.custom-control.custom-checkbox.mb-1', { disabled: this.importing_ }, [
           m('input.custom-control-input', { type: 'checkbox', checked: this.checkSn_ }),
-          m('label.custom-control-label', { onclick: () => { this.checkSn_ = !this.checkSn_ } }, 'По ФИО')
+          m('label.custom-control-label', { onclick: () => { this.checkSn_ = !this.checkSn_ } }, this.localized_.staffImportDuplicateFullNameLabel)
         ])
       ]),
       // Property
@@ -1268,7 +1270,7 @@ export default class StaffImport {
         m('option', { value: '', selected: this.dupProp_ === null }),
         this.props_.map(prop => {
           if (prop.default) { return null }
-          return m('option', { key: prop.name, selected: this.dupProp_ === prop, value: prop.name }, `По параметру "${prop.display_name}"`)
+          return m('option', { key: prop.name, selected: this.dupProp_ === prop, value: prop.name }, `${this.localized_.staffImportOtherFieldLabel} "${prop.display_name}"`)
         })
       ])
     ])
@@ -1278,7 +1280,7 @@ export default class StaffImport {
     return m(
       ProcessPanel,
       {
-        name: 'Импортировать',
+        name: this.localized_.staffImportProccessPanel,
         progress: this.progress_,
         disabled: !this.importData_.length,
         isStarted: this.importing_,
@@ -1301,7 +1303,7 @@ export default class StaffImport {
                 }),
                 m('label.custom-control-label', {
                   for: 'checkSkipHeaderCard'
-                }, 'Пропустить заголовок')
+                }, this.localized_.staffImportSkipFirstRow)
               ])
               : null,
 
@@ -1316,7 +1318,7 @@ export default class StaffImport {
               }),
               m('label.custom-control-label', {
                 for: 'checkReplaceCard'
-              }, 'Заменять существующие')
+              }, this.localized_.staffImportReplaceExist)
             ]),
 
             // checkbox exception pause
@@ -1329,7 +1331,7 @@ export default class StaffImport {
               }),
               m('label.custom-control-label', {
                 for: 'logExceptionPauseCheck'
-              }, 'Останавливаться на исключениях')
+              }, this.localized_.staffImportStopException)
             ]),
           ])
         ]
@@ -1362,10 +1364,10 @@ export default class StaffImport {
         this.log_.replaceMessage(
           rowNum,
           msgNum,
-          `строка ${count}, ${logDialog.isExist
-            ? `добавлен сотрудник ${employee.full_name} (${employee.uuid}) с заменой`
-            : `создан новый сотрудник ${employee.full_name} (${employee.uuid})`}`,
-          'Исправлено',
+          `${this.localized_.staffImportRow} ${count}, ${logDialog.isExist
+            ? this.localized_.staffImportAddPersone.replace('#####', employee.full_name).replace('@@@@@', employee.uuid)
+            : this.localized_.staffImportNewPersone.replace('#####', employee.full_name).replace('@@@@@', employee.uuid)}`,
+          this.localized_.staffImportFix,
           'success',
           '.text-success'
         )
@@ -1410,11 +1412,11 @@ export default class StaffImport {
 
     let buttonText = m('.spinner-border.spinner-border-sm.mx-4')
     if (!logDialog.showSpinner) {
-      buttonText = logDialog.isExist ? 'Заменить' : 'Добавить'
+      buttonText = logDialog.isExist ? this.localized_.staffImportActionExistTrue : this.localized_.staffImportActionExistFalse
     }
 
     logDialog.body = m(CustomDialog, {
-      header: `Строка ${count}. ${employee.full_name}`,
+      header: `${this.localized_.staffImportRow} ${count}. ${employee.full_name}`,
       showConfirmBtn: false,
       showCancelBtn: false,
       confirmCb,
@@ -1424,9 +1426,9 @@ export default class StaffImport {
       ])),
       footer: [
         (rowNum === undefined || msgNum === undefined)
-          ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, 'Пропустить всё')
+          ? m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => skipAllCb() }, this.localized_.globalButtonSkipAll)
           : null,
-        m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+        m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, this.localized_.globalButtonCancel),
         m('button.btn.btn-outline-primary.ml-2', {
           type: 'button',
           disabled: !logDialog.isActive,
@@ -1449,8 +1451,8 @@ export default class StaffImport {
             value: this.format_,
             oninput: m.withAttr('value', value => { this.format_ = value })
           }, [
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, this.localized_.exportFormatCSV),
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, this.localized_.exportFormatJSON),
           ]),
 
           this.format_ === 'CSV'
@@ -1459,9 +1461,9 @@ export default class StaffImport {
               value: this.delimiter_,
               oninput: m.withAttr('value', value => { this.delimiter_ = value })
             }, [
-              m('option', { value: ';', selected: this.delimiter_ === ';' }, 'разделитель ";"'),
-              m('option', { value: ',', selected: this.delimiter_ === ',' }, 'разделитель ","'),
-              m('option', { value: '\t', selected: this.delimiter_ === '\t' }, 'разделитель табуляция')
+              m('option', { value: ';', selected: this.delimiter_ === ';' }, this.localized_.exportDelimeterSemicolonValue),
+              m('option', { value: ',', selected: this.delimiter_ === ',' }, this.localized_.exportDelimeterCommaValue),
+              m('option', { value: '\t', selected: this.delimiter_ === '\t' }, this.localized_.exportDelimeterTabValue)
             ])
             : null,
 
@@ -1470,8 +1472,8 @@ export default class StaffImport {
             value: this.encoding_,
             oninput: m.withAttr('value', value => { this.encoding_ = value })
           }, [
-            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, 'кодировка UTF-8'),
-            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, 'кодировка CP1251')
+            m('option', { value: 'UTF-8', selected: this.encoding_ === 'UTF-8' }, this.localized_.codeUTF8),
+            m('option', { value: 'CP1251', selected: this.encoding_ === 'CP1251' }, this.localized_.codeCP1251)
           ]),
 
           // Browse file
@@ -1487,13 +1489,13 @@ export default class StaffImport {
               }),
               m('label.custom-file-label', {
                 for: 'import_file_input',
-                'data-browse': 'Выбрать файл импорта',
+                'data-browse': this.localized_.globalUploadFileLabel,
                 style: 'justify-content: left'
-              }, this.file_ ? this.file_.name : 'Файл импорта не выбран')
+              }, this.file_ ? this.file_.name : this.localized_.globalUploadNoFile)
             ])
           ]),
 
-          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, 'Проанализировать данные')
+          m('button.btn.btn-outline-dark.mb-2', { type: 'submit', disabled: !this.file_ || this.loading_ }, this.localized_.staffImportButtonAnalysData)
         ]) // form
       ]), // nav
 
@@ -1527,12 +1529,12 @@ export default class StaffImport {
 
       m(LogAccordion, {
         logState: this.log_,
-        name: 'Журнал импорта',
+        name: this.localized_.staffImportLogHeader,
         children: [
           // exporter
           this.exceptionRows_.length !== 0 && m('.card.mb-2',
             m(TableExporter, {
-              name: 'Экспорт ошибок',
+              name: this.localized_.staffImportExportError,
               rows: this.exceptionRows_,
               keys: ['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'],
               format: this.format_,
@@ -1570,12 +1572,12 @@ export default class StaffImport {
                   let string_error, string_btn
                   switch (employee.error) {
                     case 'pin':
-                      string_btn = 'прочитано'
-                      string_error = 'Некорректный пин-код'
+                      string_btn = this.localized_.staffImportPinParse
+                      string_error = this.localized_.staffImportPinInvalid
                       break
                     case 'fullname':
-                      string_btn = 'запись верна'
-                      string_error = 'Рекомендуем проверить ФИО'
+                      string_btn = this.localized_.staffImportFullNameParse
+                      string_error = this.localized_.staffImportFullNameInvalid
                       break
                     default: break
                   }
@@ -1585,7 +1587,7 @@ export default class StaffImport {
                         href: `/#!/employee/${employee.uuid}`
                       }, [
                         m('span.text-danger.mr-4', string_error),
-                        m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
+                        m('span', [`${this.localized_.staffImportFullNamePersone}: ${employee.surname} ${employee.name} ${employee.second_name}`]),
                       ]),
                       m('.col-auto.w-auto', m('button.btn-secondary.btn btn-success', {
                         style: 'cursor: pointer;',
@@ -1601,7 +1603,7 @@ export default class StaffImport {
                   onclick: () => {
                     this.clearLocalLogImport()
                   }
-                }, ['Очистить всё']))
+                }, [this.localized_.globalButtonCleanAll]))
               ]))))
         : null,
 

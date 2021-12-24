@@ -2,9 +2,11 @@ import m from 'mithril'
 import Status from '../status'
 import Util from '../../utils/util'
 import AuthService from '../../services/auth'
+import Localized from '../../models/localiztion'
 
 export default class ControllerNetwork {
   constructor() {
+    this.localized_ = new Localized()
     this.config_ = {}
     this.status_ = new Status()
   }
@@ -32,7 +34,7 @@ export default class ControllerNetwork {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось получить сетевые настройки: ${err.message}`
+        this.status_.error = `${this.localized_.networkErrorNetSetting}: ${err.message}`
       })
   }
 
@@ -49,7 +51,7 @@ export default class ControllerNetwork {
   }
 
   clearSpinner() {
-    m.render(document.getElementById('set_btn'), 'Установить')
+    m.render(document.getElementById('set_btn'), this.localized_.networkButtonApply)
   }
 
   validate() {
@@ -94,10 +96,10 @@ export default class ControllerNetwork {
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(() => { this.status_.success = 'Настройки успешно установлены'; this.clearSpinner() })
+        .then(() => { this.status_.success = this.localized_.networkSettingSucces; this.clearSpinner() })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login'); return }
-          this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
+          this.status_.error = `${this.localized_.statusError}: ${err.message}`; this.clearSpinner()
         })
       return
     }
@@ -113,11 +115,11 @@ export default class ControllerNetwork {
         extract: Util.extractor
       })
         .then(() => {
-          this.status_.success = 'Настройки успешно установлены'; this.clearSpinner()
+          this.status_.success = this.localized_.networkSettingSucces; this.clearSpinner()
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login'); return }
-          this.status_.error = `Ошибка: ${err.message}`; this.clearSpinner()
+          this.status_.error = `${this.localized_.statusError}: ${err.message}`; this.clearSpinner()
         })
     }
   }
@@ -125,7 +127,7 @@ export default class ControllerNetwork {
   view() {
     return m('.row', m('.col-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Сетевые настройки'),
+        m('span.h1.flex-grow-1', this.localized_.networkTitle),
         // m('span.h5', 'Сетевые настройки'),
         m('.d-flex.align-items-center', [
           m('button.btn.btn-outline-dark.float-right', {
@@ -147,14 +149,14 @@ export default class ControllerNetwork {
           // Link local warning
           this.config_.dhcp && this.config_.address.indexOf('169.254') === 0
             ? m('.alert.alert-warning.alert-dismissible.fade.show[role=alert]', [
-              'Динамический адрес не был получен, рекомендуется установить статический!',
+              this.localized_.networkAlertWarning,
               m('button.close', { type: 'button', 'data-dismiss': 'alert' }, m('i.fa.fa-times'))
             ])
             : null,
 
           // DHCP
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'dhcp_input' }, 'Установка IP адреса'),
+            m('.col-sm-4.col-form-label', { for: 'dhcp_input' }, this.localized_.networkDhcpLabel),
             m('.col-sm-8', [
               m('select.form-control#dhcp_input', {
                 value: this.config_.dhcp,
@@ -162,15 +164,15 @@ export default class ControllerNetwork {
                   this.config_.dhcp = value === 'true'
                 })
               }, [
-                m('option', { selected: this.config_.dhcp, value: true }, 'Динамический'),
-                m('option', { selected: !this.config_.dhcp, value: false }, 'Статический')
+                m('option', { selected: this.config_.dhcp, value: true }, this.localized_.networkOptionDhcpDinamyc),
+                m('option', { selected: !this.config_.dhcp, value: false }, this.localized_.networkOptionDhcpStatic)
               ])
             ])
           ]),
 
           // IP address
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'ip_input' }, 'IP адрес'),
+            m('.col-sm-4.col-form-label', { for: 'ip_input' }, this.localized_.networkIpAdressLabel),
             m('.col-sm-8', [
               m('input.form-control#ip_input', {
                 type: 'text',
@@ -188,7 +190,7 @@ export default class ControllerNetwork {
 
           // Netmask
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'netmask_input' }, 'Маска подсети'),
+            m('.col-sm-4.col-form-label', { for: 'netmask_input' }, this.localized_.networkNetMaskLabel),
             m('.col-sm-8', [
               m('input.form-control#netmask_input', {
                 type: 'text',
@@ -206,7 +208,7 @@ export default class ControllerNetwork {
 
           // Default gateway
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'gateway_input' }, 'Шлюз'),
+            m('.col-sm-4.col-form-label', { for: 'gateway_input' }, this.localized_.networkGatewayLabel),
             m('.col-sm-8', [
               m('input.form-control#gateway_input', {
                 type: 'text',
@@ -228,7 +230,7 @@ export default class ControllerNetwork {
 
           // MAC address
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'mac_input' }, 'MAC адрес'),
+            m('.col-sm-4.col-form-label', { for: 'mac_input' }, this.localized_.networkMacLabel),
             m('.col-sm-8', [
               m('input.form-control#mac_input', {
                 type: 'text',
@@ -240,7 +242,7 @@ export default class ControllerNetwork {
 
           // DNS server 1
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'dns1_input' }, 'DNS сервер 1'),
+            m('.col-sm-4.col-form-label', { for: 'dns1_input' }, this.localized_.networkDnsServerLabel_one),
             m('.col-sm-8', [
               m('input.form-control#dns1_input', {
                 type: 'text',
@@ -262,7 +264,7 @@ export default class ControllerNetwork {
 
           // DNS server 2
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'dns2_input' }, 'DNS сервер 2'),
+            m('.col-sm-4.col-form-label', { for: 'dns2_input' }, this.localized_.networkDnsServerLabel_two),
             m('.col-sm-8', [
               m('input.form-control#dns2_input', {
                 type: 'text',
@@ -285,7 +287,7 @@ export default class ControllerNetwork {
 
         m('.dropdown-divider.mt-0.mb-4'),
 
-        m('', m('button.btn.btn-outline-primary#set_btn', { type: 'submit' }, 'Установить'))
+        m('', m('button.btn.btn-outline-primary#set_btn', { type: 'submit' }, this.localized_.networkButtonApply))
       ])
     ]))
   }

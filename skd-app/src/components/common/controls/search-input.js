@@ -285,7 +285,7 @@ class SearchInput extends BasicControl {
     } catch (err) {
       searchState.isLoading = false
       this.onCloseDropdown()
-      notification.addError({ header: 'Ошибка поиска :(', body: err })
+      notification.addError({ header: this.localized_.controlSearchError, body: err })
     }
   }
 
@@ -416,7 +416,7 @@ class SearchInput extends BasicControl {
         m(
           `.custom-slide-button.text-secondary.pr-3#edit-slide-button-${this.uuid_}`,
           {
-            title: 'Редактировать',
+            title: this.localized_.globalButtonEdit,
             tabindex: 0,
             style: (this.editableTextMode_ && !this.isEditable_) ? '' : 'display: none;',
             onclick: this.onEdit.bind(this)

@@ -7,6 +7,7 @@ import { DateTime } from 'luxon'
 import m from 'mithril'
 import Status from '../status'
 import Util from '../../utils/util'
+import Localized from '../../models/localiztion'
 
 /**
  * Mithril компонент для формирования и экспорта json и csv файлов.
@@ -23,6 +24,7 @@ class TableExporter {
    * @property {string} [fileName = error_export] - имя файла.
    */
   constructor() {
+    this.localized_ = new Localized()
     this.writeHeader_ = true
     this.exporting_ = false
     this.status_ = new Status()
@@ -105,7 +107,7 @@ class TableExporter {
       this.util_.triggerDownloadFile(file, fileName)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff/export' }); return }
-      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+      this.status_.error = `${this.localized_.cardErrorExport}: ${err.message}`
     }
 
     this.exporting_ = false
@@ -122,8 +124,8 @@ class TableExporter {
             oninput: m.withAttr('value', value => { this.format_ = value }),
             disabled: this.exporting_
           }, [
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, this.localized_.exportFormatJSON),
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, this.localized_.exportFormatCSV)
           ]),
 
           this.format_ === 'CSV'
@@ -133,9 +135,9 @@ class TableExporter {
                 value: this.delimiter_,
                 oninput: m.withAttr('value', value => { this.delimiter_ = value })
               }, [
-                m('option', { value: ';', selected: this.delimiter_ === ';' }, 'разделитель ";"'),
-                m('option', { value: ',', selected: this.delimiter_ === ',' }, 'разделитель ","'),
-                m('option', { value: '\t', selected: this.delimiter_ === '\t' }, 'разделитель табуляция')
+                m('option', { value: ';', selected: this.delimiter_ === ';' }, this.localized_.exportDelimeterSemicolonValue),
+                m('option', { value: ',', selected: this.delimiter_ === ',' }, this.localized_.exportDelimeterCommaValue),
+                m('option', { value: '\t', selected: this.delimiter_ === '\t' }, this.localized_.exportDelimeterTabValue)
               ]),
 
               // Write header?
@@ -148,7 +150,7 @@ class TableExporter {
                 m('label.custom-control-label', {
                   onclick: () => { this.writeHeader_ = !this.writeHeader_ },
                   disabled: this.exporting_
-                }, 'Записывать заголовок')
+                }, this.localized_.cardExportCheckboxWriteTitleLabel)
               ])
             ]
             : null,

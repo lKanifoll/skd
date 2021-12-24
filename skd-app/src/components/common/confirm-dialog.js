@@ -1,8 +1,10 @@
 import m from 'mithril'
 import jquery from 'jquery'
+import Localized from '../../models/localiztion'
 
 export default class ConfirmDialog {
   constructor() {
+    this.localized_ = new Localized()
     this.question_ = ''
     this.callback_ = (() => {})
     this.cancelCb_ = (() => {})
@@ -76,8 +78,8 @@ export default class ConfirmDialog {
             'data-dismiss': 'modal',
             'data-target': this.id_,
             onclick: this.cancel.bind(this)
-          }, 'Отмена'),
-          m('button.btn.btn-outline-danger', { type: 'button', onclick: this.pass.bind(this) }, 'Да')
+          }, this.localized_.dialogButtonCancel),
+          m('button.btn.btn-outline-danger', { type: 'button', onclick: this.pass.bind(this) }, this.localized_.dialogButtonYes)
         ])
       ])))
   }

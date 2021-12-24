@@ -1,8 +1,10 @@
 import m from 'mithril'
 import DeviceModel from '../models/device'
+import Localized from '../models/localiztion'
 
 export default class FailureCard {
   constructor() {
+    this.localized_ = new Localized()
     this.failureDevs_ = []
     this.failure_max_list_ = 8
     this.failure_shift_ = 0
@@ -37,7 +39,7 @@ export default class FailureCard {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
       })
   }
 
@@ -103,7 +105,7 @@ export default class FailureCard {
 
   view() {
     return this.failureDevs_.length ? m('.col.pb-3', m('.card.shadow.home-page-widget', [
-      m('.card-header', m('h4', 'Отказы оборудования')),
+      m('.card-header', m('h4', this.localized_.failureHeader)),
       m('.card-body', [
         this.show_cntrl_btn_ ? m(`button.btn.btn-outline-dark.btn-block.mb-1${this.failure_shift_ === 0 ? '.disabled' : ''}`, {
           disable: this.failure_shift_ === 0,
@@ -135,11 +137,11 @@ export default class FailureCard {
         }, [
           m('li.list-group-item.event-item-title', m('.form-row', [
             m('.col-1', m('strong', '#')),
-            m('.col', m('strong', 'Устройство')),
+            m('.col', m('strong', this.localized_.failureDeviceLabel)),
             m('div', {
               style: 'min-width: 5rem',
               class: this.fullwidth_ ? 'col-2 col-sm-3 col-md-2 text-center' : 'col-2 col-sm-3 col-md-2 col-xl-1 text-center',
-            }, m('strong', 'Статус'))
+            }, m('strong', this.localized_.failureDeviceStatus))
           ])),
           this.failureDevs_.map((device, idx) => m('li.list-group-item.fail-item.py-1', { style: `position: relative; top: ${this.failure_shift_}px; transition-propert: top; transition-duration: .3s;` }, m('.form-row.align-items-center', [
             m('.col-1', m('strong', this.failureDevs_.length - idx)),

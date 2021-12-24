@@ -81,11 +81,11 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
       // Controller
       this.createControllerSelect(),
 
-      m('h6.card-title.mt-3', 'Сторона А'),
+      m('h6.card-title.mt-3', this.localized_.accessPointSideATitle),
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', this.localized_.accessPointSideInputLabel)),
         m(DropdownInput, {
           values: this.zonesDir_,
           current_value: this.side_a_zone_,
@@ -96,7 +96,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
           }
         }),
-        m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointFloorInputLabel)),
         m('input.form-control', {
           id: `${this.point_.uuid}_floor_a_input`,
           type: 'text',
@@ -108,7 +108,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             if (this.point_.side_a_terra === '::') { this.point_.side_a_terra = '' }
           }
         }),
-        m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointBuildingInputLabel)),
         m(DropdownInput, {
           values: this.buildingsDir_,
           current_value: this.side_a_building_,
@@ -123,7 +123,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
 
       // Reader
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointReaderInputLabel)),
         m('select.custom-select', {
           id: `${this.point_.uuid}_side_a_reader_select`,
           class: this.point_.side_a_reader && this.readers_.find(reader => reader.id === this.point_.side_a_reader) === undefined ? 'is-invalid' : '',
@@ -148,13 +148,13 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
       ]),
 
       // APB
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', [
-          'Зональный контроль',
+          this.localized_.accessPointSideControlInputLabel,
           m('span.font-weight-bold.ml-1', ` ${this.point_.side_a_terra.split(':', 1)[0]} -> ${this.point_.side_b_terra.split(':', 1)[0]}`)
         ])),
         m('select.custom-select', {
@@ -163,30 +163,30 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             this.point_.side_a_apb = (value === 'true')
           })
         }, [
-          m('option', { value: 'false', selected: !this.point_.side_a_apb }, 'Выключен'),
-          m('option', { value: 'true', selected: this.point_.side_a_apb }, 'Включен')
+          m('option', { value: 'false', selected: !this.point_.side_a_apb }, this.localized_.accessPointSideControlValueOff),
+          m('option', { value: 'true', selected: this.point_.side_a_apb }, this.localized_.accessPointSideControlValueOn)
         ])
       ]),
 
       // Identification method
       m('.input-group.mb-4', [
-        m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+        m('.input-group-prepend', m('.input-group-text', this.localized_.accessPointIdentificationMethodLabel)),
         m('select.custom-select', {
           value: this.point_.side_a_identification_method,
           onchange: m.withAttr('value', value => { this.point_.side_a_identification_method = value })
         }, [
-          m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, 'по карте'),
-          m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
-          m('option', { value: 'card_or_pin', selected: this.point_.side_a_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
-          m('option', { value: 'bio', selected: this.point_.side_a_identification_method === 'bio' }, 'по биометрии')
+          m('option', { value: 'card', selected: this.point_.side_a_identification_method === 'card' }, this.localized_.accessPointIdentificationValueCard),
+          m('option', { value: 'card_and_pin', selected: this.point_.side_a_identification_method === 'card_and_pin' }, this.localized_.accessPointIdentificationValueCardAndPin),
+          m('option', { value: 'card_or_pin', selected: this.point_.side_a_identification_method === 'card_or_pin' }, this.localized_.accessPointIdentificationValueCardorPin),
+          m('option', { value: 'bio', selected: this.point_.side_a_identification_method === 'bio' }, this.localized_.accessPointIdentificationValueBio),
         ])
       ]),
 
-      m('h6.card-title.mt-3', 'Сторона B'),
+      m('h6.card-title.mt-3', this.localized_.accessPointSideBTitle),
 
       // Terra
       m('.input-group.mb-1', [
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', this.localized_.accessPointSideInputLabel)),
         m(DropdownInput, {
           values: this.zonesDir_,
           current_value: this.side_b_zone_,
@@ -197,7 +197,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
           }
         }),
-        m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointFloorInputLabel)),
         m('input.form-control', {
           id: `${this.point_.uuid}_floor_b_input`,
           type: 'text',
@@ -209,7 +209,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             if (this.point_.side_b_terra === '::') { this.point_.side_b_terra = '' }
           }
         }),
-        m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointBuildingInputLabel)),
         m(DropdownInput, {
           values: this.buildingsDir_,
           current_value: this.side_b_building_,
@@ -224,7 +224,7 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
 
       // Reader
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointReaderInputLabel)),
         m('select.custom-select', {
           id: `${this.point_.uuid}_side_b_reader_select`,
           class: this.point_.side_b_reader && this.readers_.find(reader => reader.id === this.point_.side_b_reader) === undefined ? 'is-invalid' : '',
@@ -249,13 +249,13 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
       ]),
 
       // APB
       m('.input-group.mb-1', [
         m('.input-group-prepend', m('.input-group-text', [
-          'Зональный контроль',
+          this.localized_.accessPointSideControlInputLabel,
           m('span.font-weight-bold.ml-1', ` ${this.point_.side_b_terra.split(':', 1)[0]} -> ${this.point_.side_a_terra.split(':', 1)[0]}`)
         ])),
         m('select.custom-select', {
@@ -264,22 +264,22 @@ export default class DoubleAccessPoint extends AbstractAccessPoint {
             this.point_.side_b_apb = (value === 'true')
           })
         }, [
-          m('option', { value: 'false', selected: !this.point_.side_b_apb }, 'Выключен'),
-          m('option', { value: 'true', selected: this.point_.side_b_apb }, 'Включен')
+          m('option', { value: 'false', selected: !this.point_.side_b_apb }, this.localized_.accessPointSideControlValueOff),
+          m('option', { value: 'true', selected: this.point_.side_b_apb }, this.localized_.accessPointSideControlValueOn)
         ])
       ]),
 
       // Identification method
       m('.input-group', [
-        m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+        m('.input-group-prepend', m('.input-group-text', this.localized_.accessPointIdentificationMethodLabel)),
         m('select.custom-select', {
           value: this.point_.side_b_identification_method,
           onchange: m.withAttr('value', value => { this.point_.side_b_identification_method = value })
         }, [
-          m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, 'по карте'),
-          m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, 'по карте и пин коду'),
-          m('option', { value: 'card_or_pin', selected: this.point_.side_b_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
-          m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, 'по биометрии')
+          m('option', { value: 'card', selected: this.point_.side_b_identification_method === 'card' }, this.localized_.accessPointIdentificationValueCard),
+          m('option', { value: 'card_and_pin', selected: this.point_.side_b_identification_method === 'card_and_pin' }, this.localized_.accessPointIdentificationValueCardAndPin),
+          m('option', { value: 'card_or_pin', selected: this.point_.side_b_identification_method === 'card_or_pin' }, this.localized_.accessPointIdentificationValueCardorPin),
+          m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, this.localized_.accessPointIdentificationValueBio),
         ])
       ])
     ]) // div

@@ -4,9 +4,11 @@ import AccessProfileModel from '../../models/access-profile'
 import AccessProfilePointsEdit from './access-profile-points-edit'
 import ConfirmDialog from '../common/confirm-dialog'
 import Status from '../status'
+import Localized from '../../models/localiztion'
 
 export default class AccessProfileEdit {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.status_ = new Status()
 
     this.init(vnode)
@@ -69,7 +71,7 @@ export default class AccessProfileEdit {
         m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       }).catch(err => {
         if (err.status_ === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось сохранить изменения: ${err.message}`
+        this.status_.error = `${this.localized_.errorSaveAccessProfile} ${err.message}`
         m.render(document.getElementById(`${this.profile_.uuid}_save_btn`), m('i.far.fa-save'))
       })
   }
@@ -83,7 +85,7 @@ export default class AccessProfileEdit {
         this.onCreatedCb_()
       }).catch(err => {
         if (err.status_ === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось создать профиль: ${err.message}`
+        this.status_.error = `${this.localized_.errorCreateAccessProfile} ${err.message}`
       })
   }
 
@@ -94,7 +96,7 @@ export default class AccessProfileEdit {
       })
       .catch(err => {
         if (err.status_ === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось удалить профиль: ${err.message}`
+        this.status_.error = `${this.localized_.errorDeleteAccessProfile} ${err.message}`
       })
   }
 
@@ -150,14 +152,14 @@ export default class AccessProfileEdit {
           onclick: () => { this.profile_.editing = true }
         }, m('i.fa.fa-edit')),
       m('button.btn.btn-outline-danger', {
-        title: 'Удалить профиль доступа',
+        title: this.localized_.accessProfileDeleteButton,
         type: 'button',
         'data-toggle': 'modal',
         'data-target': `#delete_profile_${this.profile_.uuid}`,
         onclick: () => {
           m.mount(document.getElementById(`${this.profile_.uuid}_delete_dialog`), {
             view: () => m(ConfirmDialog, {
-              question: `Вы действительно хотите удалить ${this.profile_.name}?`,
+              question: `${this.localized_.accessProfileConfirmDeleteText} ${this.profile_.name}?`,
               on_confirm_cb: () => { this.deleteProfile() },
               id: `delete_profile_${this.profile_.uuid}`
             })
@@ -177,7 +179,7 @@ export default class AccessProfileEdit {
       m('.card-header', [
         m('.row.align-items-center', [
           this.onCreatedCb_
-            ? m('.col', m('h5', `Новый профиль "${this.profile_.name}"`))
+            ? m('.col', m('h5', `${this.localized_.newAccessProfileHeaderCard} "${this.profile_.name}"`))
             : m('.col', m('h5', this.profile_.name)),
           // Control buttons
           m('.col.text-right', this.createControlButtons()),
@@ -189,11 +191,11 @@ export default class AccessProfileEdit {
         // this.profile_.editing ?
         m('div', [
           m('.input-group.mb-3', [
-            m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+            m('.input-group-prepend', m('span.input-group-text', this.localized_.accessProfileNameLabel)),
             m('input.form-control', {
               id: `${this.profile_.uuid}_name_input`,
               type: 'text',
-              placeholder: 'Введите имя',
+              placeholder: this.localized_.accessProfileNamePlaceholder,
               value: this.profile_.name,
               oninput: event => {
                 this.profile_.name = event.target.value
@@ -203,7 +205,7 @@ export default class AccessProfileEdit {
               }
             })
           ]),
-          m('h6', { style: this.points_.length ? '' : 'display: none' }, 'Расписание точек прохода'),
+          m('h6', { style: this.points_.length ? '' : 'display: none' }, this.localized_.accessProfileSchedulesTitle),
           m(AccessProfilePointsEdit, {
             schedules: this.schedules_,
             access_points: this.points_,

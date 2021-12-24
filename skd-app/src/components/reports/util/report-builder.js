@@ -1,8 +1,10 @@
 import m from 'mithril'
 import { Duration } from 'luxon'
+import Localized from '../../../models/localiztion'
 
 export default class ReportBuilder {
   constructor(from, to, staff) {
+    this.localized_ = new Localized()
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
@@ -35,7 +37,7 @@ export default class ReportBuilder {
     }
 
     sum = sum.shiftTo('hours', 'minutes', 'seconds')
-    return m('span', { style: 'font-size: .8rem' }, `рабочее время ${sum.hours}:${sum.minutes}`)
+    return m('span', { style: 'font-size: .8rem' }, `${this.localized_.reportTotalWorkTime} ${sum.hours}:${sum.minutes}`)
   }
 
   createWeek(dt, month, track) {

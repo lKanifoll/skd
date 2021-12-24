@@ -4,12 +4,12 @@ import TurnstileAccessPoint from './turnstile-access-point'
 export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoint {
   constructor(vnode) {
     super(vnode)
-    this.cardHolderType_ = 'забора'
+    this.cardHolderType_ = this.localized_.accessPointMantrapCardHolderTypeTake
   }
 
   oninit(vnode) {
     super.oninit(vnode)
-    this.cardHolderType_ = this.point_.card_box_type === 'taking' ? 'забора' : 'возврата'
+    this.cardHolderType_ = this.point_.card_box_type === 'taking' ? this.localized_.accessPointMantrapCardHolderTypeTake : this.localized_.accessPointMantrapCardHolderTypeReturn
   }
 
   onReaderInput(side, event) {
@@ -86,7 +86,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       this.createTypeInput(),
       this.createTextFieldsInputs(),
       m('.mt-1', this.createControllerSelect()),
-      m('h6.card-title.mt-3', 'Сторона А'),
+      m('h6.card-title.mt-3', this.localized_.accessPointSideATitle),
 
       this.createTerra('side_a'),
       this.createApb('side_a'),
@@ -96,7 +96,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       this.createRemoteButton('side_a'),
       this.createIdentificationMethod('side_a'),
 
-      m('h6.card-title.mt-3', 'Сторона B'),
+      m('h6.card-title.mt-3', this.localized_.accessPointSideBTitle),
 
       this.createTerra('side_b'),
       this.createApb('side_b'),
@@ -107,26 +107,26 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
       this.createIdentificationMethod('side_b'),
 
       // Card box
-      m('.card-title.mt-2', m('span.text-muted', 'Картоприёмник')),
+      m('.card-title.mt-2', m('span.text-muted', this.localized_.accessPointMantrapCardHolderTitle)),
 
       // Type
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointMantrapCardHolderTypeLabel)),
         m('select.custom-select', {
           value: this.point_.card_box_type,
           onchange: m.withAttr('value', value => {
             this.point_.card_box_type = value
-            this.cardHolderType_ = value === 'taking' ? 'забора' : 'возврата'
+            this.cardHolderType_ = value === 'taking' ? this.localized_.accessPointMantrapCardHolderTypeTake : this.localized_.accessPointMantrapCardHolderTypeReturn
           })
         }, [
-          m('option', { value: 'taking', selected: this.point_.card_box_type === 'taking' }, 'с забором карты'),
-          m('option', { value: 'returning', selected: this.point_.card_box_type === 'returning' }, 'с возвратом карты')
+          m('option', { value: 'taking', selected: this.point_.card_box_type === 'taking' }, this.localized_.accessPointMantrapCardHolderValueTypeTake),
+          m('option', { value: 'returning', selected: this.point_.card_box_type === 'returning' }, this.localized_.accessPointMantrapCardHolderValueTypeReturn)
         ])
       ]),
 
       // Reader
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointReaderInputLabel)),
         m('select.custom-select', {
           id: `${this.point_.uuid}_side_b_card_box_reader`,
           class: this.point_.side_b_card_box_reader && this.readers_.find(reader => reader.id === this.point_.side_b_card_box_reader) === undefined ? 'is-invalid' : '',
@@ -163,7 +163,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
             }, lock.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
       ]),
 
       // Sensor
@@ -184,7 +184,7 @@ export default class TurnstileWithCardBoxAccessPoint extends TurnstileAccessPoin
             }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
       ]),
 
       // Card holder

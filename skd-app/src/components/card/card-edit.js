@@ -18,16 +18,19 @@ export default class CardEdit extends BasicComponent {
     this.card_ = new CardModel()
 
     this.controls_ = [
-      { class: NumberInput, attrs: { model_prop: 'privilege', name: 'Уровень привилегий' } },
+      { class: NumberInput, attrs: { model_prop: 'privilege', name: this.localized_.cardPrivilegeInputLabel } },
       {
         class: BooleanSelect,
         attrs: {
-          model_prop: 'disposable', name: 'Тип', true_name: 'Разовая', false_name: 'Многоразовая'
+          model_prop: 'disposable',
+          name: this.localized_.cardDisposableInputLabel,
+          true_name: this.localized_.cardDisposableValueTrue,
+          false_name: this.localized_.cardDisposableValueFalse
         }
       },
-      { class: ExpireInput, attrs: { model_prop: 'expire', name: 'Время действия' } },
-      { class: TextInput, attrs: { model_prop: 'comment', name: 'Описание' } },
-      { class: LinkControl, attrs: { model_prop: 'user_uuid', name: 'Пользователь', text: 'не привязана' } }
+      { class: ExpireInput, attrs: { model_prop: 'expire', name: this.localized_.cardExpireInputLabel } },
+      { class: TextInput, attrs: { model_prop: 'comment', name: this.localized_.cardCommentInputLabel } },
+      { class: LinkControl, attrs: { model_prop: 'user_uuid', name: this.localized_.cardUserUuidInputLabel, text: this.localized_.cardUserUuidInputValueEmpty } }
     ]
   }
 
@@ -40,7 +43,7 @@ export default class CardEdit extends BasicComponent {
         class: ChecklistInput,
         attrs: {
           model_prop: 'ext_privileges',
-          name: 'Дополнительные привилегии',
+          name: this.localized_.cardExtPrivilegesInputLabelLong,
           options: CardModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description }))
         }
       })

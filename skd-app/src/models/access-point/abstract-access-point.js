@@ -14,6 +14,7 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import Util from '../../utils/util'
 import AuthService from '../../services/auth'
+import Localized from '../localiztion'
 
 /**
  * @class AbstractAccessPointModel represents common for any access point type implementation
@@ -31,12 +32,12 @@ class AbstractAccessPointModel {
 
   static get TYPES_NAMES() {
     return [
-      { type: 'double', name: 'Двусторонняя' },
-      { type: 'single', name: 'Односторонняя' },
-      { type: 'turnstile', name: 'Турникет' },
-      { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
-      { type: 'mantrap', name: 'Шлюз' },
-      { type: 'barrier', name: 'Шлагбаум' }
+      { type: 'double', name: this.localized_.apModelTypeDouble },
+      { type: 'single', name: this.localized_.apModelTypeSingle },
+      { type: 'turnstile', name: this.localized_.apModelTypeTurnstile },
+      { type: 'turnstile_with_card_box', name: this.localized_.apModelTypeTurnstileCardbox },
+      { type: 'mantrap', name: this.localized_.apModelTypeMantrap },
+      { type: 'barrier', name: this.localized_.apModelTypeBarrier }
     ]
   }
 
@@ -82,6 +83,7 @@ class AbstractAccessPointModel {
    * @param {AbstractAccessPointModel.AccessPointParams} data - access point internal data
    */
   constructor(data) {
+    this.localized_ = new Localized()
     this.data_ = data || {
       uuid: genUuid(),
       name: '',

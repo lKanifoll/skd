@@ -11,9 +11,11 @@ import CreateApDialog from './create-ap-dialog'
 import ConfirmDialog from '../common/confirm-dialog'
 import BooleanSelect from '../common/controls/boolean-select'
 import SelectInput from '../common/controls/select-input'
+import Localized from '../../models/localiztion'
 
 export default class DeviceList {
   constructor() {
+    this.localized_ = new Localized()
     this.devices_ = []
     this.controllers_ = []
     this.notifications_ = []
@@ -70,7 +72,7 @@ export default class DeviceList {
       .then(devices => {
         this.devices_ = devices
         if (!this.devices_.length) {
-          this.status_.success = 'Нет подключённых устройств'
+          this.status_.success = this.localized_.deviceStatusNotexistDevice
         }
         this.makeDeviceMap(this.devices_)
 
@@ -99,7 +101,7 @@ export default class DeviceList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorUploadData} ${err.message}`
         this.loading_ = false
       })
   }
@@ -124,7 +126,7 @@ export default class DeviceList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/device_list' }); return }
-        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadControlerDevice}: ${err.message}`
         m.redraw()
       })
   }
@@ -184,7 +186,7 @@ export default class DeviceList {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/skd/device_list' }); return }
-      this.status_.error = `Ошибка при сохранении устройства "${device.name}": ${err.message}`
+      this.status_.error = `${this.localized_.statusErrorSaveControlerDevice} "${device.name}": ${err.message}`
     }
   }
 
@@ -200,15 +202,15 @@ export default class DeviceList {
       Promise.all(promises)
         .then(() => {
           devices.forEach(item => { item.modified = false })
-          this.status_.success = 'Изменения успешно сохранены'
+          this.status_.success = this.localized_.statusSuccessSave
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login'); return }
-          this.status_.error = `Не удалось сохранить изменения: ${err.message}`
+          this.status_.error = `${this.localized_.deviceErrorSaveDifference}: ${err.message}`
           m.redraw()
         })
     } else {
-      this.status_.success = 'Нет изменений'
+      this.status_.success = this.localized_.deviceErrorNoDifference
     }
   }
 
@@ -220,7 +222,7 @@ export default class DeviceList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось удалить устройство "${device.name}": ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorDeleteControlerDevice} "${device.name}": ${err.message}`
       })
 
     this.loadData()
@@ -231,7 +233,7 @@ export default class DeviceList {
       .then(() => m.redraw())
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось получить данные устройства "${device.name}": ${err.message}`
+        this.status_.error = `${this.localized_.deviceErrorGetData} "${device.name}": ${err.message}`
       })
   }
 
@@ -275,7 +277,7 @@ export default class DeviceList {
   createDeviceInput(device) {
     return m('', [
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.deviceCreateDescriptionLabel)),
         m('input.form-control', {
           type: 'text',
           id: `${device.uuid}.dev_name`,
@@ -284,7 +286,7 @@ export default class DeviceList {
         }),
       ]),
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Адрес')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.deviceCreateAdressLabel)),
         m('input.form-control', {
           type: 'text',
           value: device.address,
@@ -292,7 +294,7 @@ export default class DeviceList {
         })
       ]),
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Модель')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.deviceCreateModelLabel)),
         m('input.form-control', {
           type: 'text',
           value: device.vendor,
@@ -300,7 +302,7 @@ export default class DeviceList {
         })
       ]),
 
-      m('.card-title.my-2.font-weight-bold', 'Периферия'),
+      m('.card-title.my-2.font-weight-bold', this.localized_.deviceCreateSubdeviceLabel),
       device.subdevices.map(subdev => {
         if (subdev.type === 'enclosure') { return null }
 
@@ -338,8 +340,8 @@ export default class DeviceList {
           m('.col.col-lg-3', m(BooleanSelect, {
             model: subdev,
             model_prop: 'control',
-            true_name: 'Контроль линии включён',
-            false_name: 'Контроль линии выключен',
+            true_name: this.localized_.deviceLineControlOn,
+            false_name: this.localized_.deviceLineControlOff,
             disabled: subdev.type !== 'input',
             onchange: this.onSetSubdevControl.bind(this)
           })),
@@ -348,7 +350,7 @@ export default class DeviceList {
           m('.col.col-lg-3', m(SelectInput, {
             model: { notification: subdev.notification },
             model_prop: 'notification',
-            options: [{ value: '', name: 'Без оповещения' }].concat(
+            options: [{ value: '', name: this.localized_.deviceWithoutNotification }].concat(
               this.notifications_.map(notification => ({
                 key: notification.uuid,
                 selected: subdev.notification === notification.uuid,
@@ -374,11 +376,11 @@ export default class DeviceList {
             id: `${subdev.id}_error_status`,
             readonly: true,
             class: statusClass,
-            value: subdev.error_status || 'Работает'
+            value: subdev.error_status || this.localized_.deviceAccesPointStatusSuccess
           })),
         ])
       }), // subdevices
-      device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', 'создать точку прохода')) : null,
+      device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', this.localized_.deviceCreateAccessPoint)) : null,
       m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => { this.selectedDevice_ = null } }, m('i.far.fa-window-minimize')),
       m('button.btn.btn-outline-dark.float-right.my-2', {
         type: 'button',
@@ -445,7 +447,7 @@ export default class DeviceList {
           onclick: event => {
             event.stopPropagation()
             this.deleteDialog_ = m(ConfirmDialog, {
-              question: `Вы действительно хотите удалить ${device.name}?`,
+              question: `${this.localized_.deviceDeleteConfirm} ${device.name}?`,
               on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
               on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
               id: 'deleteDialog'
@@ -474,10 +476,10 @@ export default class DeviceList {
       m(
         'li.list-group-item.d-flex.text-center.font-weight-bold.text-nowrap.border-secondary.pt-0',
         [
-          m('.col-1', 'Адрес на линии'),
-          m('.col-5', 'Описание'),
-          m('.col-4', 'Модель'),
-          m('.col-1', 'Состояние'),
+          m('.col-1', this.localized_.deviceTableAdressLine),
+          m('.col-5', this.localized_.deviceTableDescription),
+          m('.col-4', this.localized_.deviceTableModel),
+          m('.col-1', this.localized_.deviceTableState),
           m('.col-1', ''),
         ]
       ), // header
@@ -490,10 +492,10 @@ export default class DeviceList {
         return [
           line.lineName.trim() !== '0'
             && m('li.d-flex.align-items-center.border-bottom.pb-2.pl-2.mt-3', [
-              m('.font-weight-bold.mb-0.mr-3', `Линия ${line.lineName}`),
+              m('.font-weight-bold.mb-0.mr-3', `${this.localized_.deviceLine} ${line.lineName}`),
 
               backupedCtrl && backupedLine
-                && m('.badge.badge-info.text-center.py-1.px-2', `Резервируется ${backupedLine.backupController} (линией ${backupedLine.backupLine})`),
+                && m('.badge.badge-info.text-center.py-1.px-2', `${this.localized_.deviceReserveController} ${backupedLine.backupController} (${this.localized_.deviceReserveLine} ${backupedLine.backupLine})`),
             ]),
 
           line.devices.map(device => this.createDeviceRow(device)),
@@ -504,15 +506,15 @@ export default class DeviceList {
         && m('li.list-group-item.d-flex.pl-0', [
           backupModel.line_1
             && m('li.d-flex.align-items-center.ml-2.mt-3', [
-              m('.font-weight-bold.mb-0.mr-3', 'Линия 1'),
-              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_1.controller} (линию ${backupModel.line_1.line})`),
+              m('.font-weight-bold.mb-0.mr-3', this.localized_.deviceBackModelLineOne),
+              m('.badge.badge-info.text-center.py-1.px-2', `${this.localized_.deviceReserveController} ${backupModel.line_1.controller} (${this.localized_.deviceReserveLine} ${backupModel.line_1.line})`),
             ]),
           // backupModel.line_1 && backupModel.line_2
           //   && m('', m('.pb-2',)),
           backupModel.line_2
             && m('li.d-flex.align-items-center.ml-2.mt-3', [
-              m('.font-weight-bold.mb-0.mr-3', 'Линия 2'),
-              m('.badge.badge-info.text-center.py-1.px-2', `Резервирует ${backupModel.line_2.controller} (линию ${backupModel.line_2.line})`),
+              m('.font-weight-bold.mb-0.mr-3', this.localized_.deviceBackModelLineTwo),
+              m('.badge.badge-info.text-center.py-1.px-2', `${this.localized_.deviceReserveController} ${backupModel.line_2.controller} (${this.localized_.deviceReserveLine} ${backupModel.line_2.line})`),
             ]),
         ])
     ])
@@ -532,7 +534,7 @@ export default class DeviceList {
         m('h4', [
           controller === this.info_.serial ? m('i.fa.fa-home.mr-2.text-success') : null,
           status,
-          `Сегмент контроллера ${controller}`,
+          `${this.localized_.deviceSegmentController} ${controller}`,
           m('button.btn.btn-outline-dark.float-right.btn-sm', { onclick: this.onUpdateControllerDevices.bind(this, controller) }, m('i.fas.fa-sync-alt'))
         ]),
       ]),
@@ -564,11 +566,11 @@ export default class DeviceList {
               this.selectedController_ = value
             })
           }, [
-            m('option', { value: '', selected: this.selectedController_ === '' }, 'Все контроллеры'),
+            m('option', { value: '', selected: this.selectedController_ === '' }, this.localized_.deviceAllController),
             m('option', {
               value: this.info_.serial,
               selected: this.selectedController_ === this.info_.serial
-            }, `Текущий (${this.info_.serial})`),
+            }, `${this.localized_.deviceCurrent} (${this.info_.serial})`),
             this.controllers_.map(controller => {
               if (controller !== this.info_.serial) {
                 return m('option', { key: controller, value: controller, selected: this.selectedController_ === controller }, controller)
@@ -583,7 +585,7 @@ export default class DeviceList {
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control', {
             type: 'search',
-            placeholder: 'Поиск устройств по имени',
+            placeholder: this.localized_.deviceFilterNamePlaceholder,
             oninput: m.withAttr('value', value => {
               const found = this.devices_.filter(device => (device.name.toLocaleLowerCase().indexOf(value.toLocaleLowerCase()) !== -1))
               this.makeDeviceMap(found)

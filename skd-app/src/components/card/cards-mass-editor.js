@@ -19,12 +19,12 @@ export default class CardsMassEditor extends StatusForm {
     this.extPrivileges = null
 
     this.formOptions = {
-      title: 'Редактирование',
+      title: this.localized_.cardEditorFormTitle,
       fields: [
-        new Field('privilege', 'Уровень привилегий', TextControl, { pattern: /^\d+$/, errorText: 'Введите целое число' }),
-        new Field('type', 'Тип карты', SelectControl, { values: ['Многоразовая', 'Разовая'] }),
-        new Field('expire', 'Время действия', ExpireControl),
-        new Field('comment', 'Описание', TextControl)
+        new Field('privilege', this.localized_.cardEditorPrivilegeLabel, TextControl, { pattern: /^\d+$/, errorText: this.localized_.cardEditorPrivilegeInvalidFeedback }),
+        new Field('type', this.localized_.cardEditorDisposableLabel, SelectControl, { values: [this.localized_.cardDisposableFalse, this.localized_.cardDisposableTrue] }),
+        new Field('expire', this.localized_.cardExpireInputLabel, ExpireControl),
+        new Field('comment', this.localized_.cardCommentInputLabel, TextControl)
       ],
       formData: {
         code: '1',
@@ -37,13 +37,13 @@ export default class CardsMassEditor extends StatusForm {
       loading: true,
       error: null,
       isFieldsSelectable: true,
-      submitButtonText: 'Сохранить'
+      submitButtonText: this.localized_.globalButtonSave
     }
 
     this.progressOptions = {
       progress: 0,
       info: null,
-      title: 'Сохранение'
+      title: this.localized_.progressStatusSave
     }
   }
 
@@ -81,9 +81,9 @@ export default class CardsMassEditor extends StatusForm {
         this.setCardDataByFormData(card)
         await card.save()
         this.progressOptions.progress = Math.round((++i * 100) / this.cardCodes.length)
-        this.progressOptions.info = new ProgressInfo(`Карта с кодом ${code} сохранена`, false)
+        this.progressOptions.info = new ProgressInfo(this.localized_.cardEditorProgressSave.replace('#####', code), false)
       } catch (err) {
-        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+        this.progressOptions.info = new ProgressInfo(`${this.localized_.statusErrorSave}: ${err}`, true)
       }
       m.redraw()
     }
@@ -96,7 +96,7 @@ export default class CardsMassEditor extends StatusForm {
       try {
         res = await CardModel.search(this.searchQuery, res.cursor)
       } catch (err) {
-        this.status.error = `Ошибка во время поиска карт: ${err.message}`
+        this.status.error = `${this.localized_.cardEditorErrorSearch}: ${err.message}`
         return
       }
       i = await this.updateCardsData(res.cards, i)
@@ -109,7 +109,7 @@ export default class CardsMassEditor extends StatusForm {
       try {
         cards = await CardModel.loadPage(page)
       } catch (err) {
-        this.status.error = `Ошибка при загрузке карт: ${err.message}`
+        this.status.error = `${this.localized_.cardEditorLoad}: ${err.message}`
         return
       }
       if (!cards.length) { break }
@@ -123,9 +123,9 @@ export default class CardsMassEditor extends StatusForm {
         this.setCardDataByFormData(card)
         this.progressOptions.progress = Math.round((++counter * 100) / this.cardsCount_)
         await card.save()
-        this.progressOptions.info = new ProgressInfo(`Карта с кодом ${card.code} сохранена`, false)
+        this.progressOptions.info = new ProgressInfo(this.localized_.cardEditorProgressSave.replace('#####', card.code), false)
       } catch (err) {
-        this.progressOptions.info = new ProgressInfo(`Ошибка сохранения: ${err}`, true)
+        this.progressOptions.info = new ProgressInfo(`${this.localized_.statusErrorSave}: ${err}`, true)
       }
       m.redraw()
     }
@@ -141,33 +141,33 @@ export default class CardsMassEditor extends StatusForm {
     try {
       await CardModel.loadDescriptions()
     } catch (err) {
-      this.status_.error = `Ошибка при загрузке списка доп. привилегий: ${err.message}`
+      this.status_.error = `${this.localized_.cardEditorErrorLoadExtPrivilege}: ${err.message}`
     }
 
-    this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
+    this.formOptions.fields.push(new Field('ext_privileges', this.localized_.cardEditorExtPrivilege, ChecklistControl, {
       values: CardModel.EXT_PRIVILEGES
     }))
 
     try {
       if (this.cardCodes) {
-        this.formOptions.title += ` (выбрано карт: ${this.cardCodes.length})`
+        this.formOptions.title += ` (${this.localized_.cardEditorSelectCount}: ${this.cardCodes.length})`
         this.cardsCount_ = this.cardCodes.length
         this.stopFormLoading()
       } else if (this.searchQuery) {
         let search = null
         search = await CardModel.search(this.searchQuery)
         this.cardsCount_ = search.count || 0
-        this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
+        this.formOptions.title += ` (${this.localized_.cardEditorFound}: ${this.cardsCount_})`
         this.stopFormLoading()
       } else {
         this.cardsCount_ = await CardModel.count()
         this.cardsCount_ = this.cardsCount_ || 0
-        this.formOptions.title += ` (выбрано карт: ${this.cardsCount_})`
+        this.formOptions.title += ` (${this.localized_.cardEditorSelectCount}: ${this.cardsCount_})`
         this.stopFormLoading()
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/cards/list' }); return }
-      this.status.error = `Ошибка при загрузке данных карт: ${err.message}`
+      this.status.error = `${this.localized_.cardEditorLoadData}: ${err.message}`
     }
   }
 
@@ -178,7 +178,7 @@ export default class CardsMassEditor extends StatusForm {
     this.progressOptions = {
       progress: 0,
       info: null,
-      title: 'Сохранение'
+      title: this.localized_.progressStatusSave
     }
 
     if (this.cardCodes) {

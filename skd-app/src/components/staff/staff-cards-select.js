@@ -5,11 +5,13 @@ import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
 import AccessPointFactory from '../../models/access-point/access-points-factory'
 import listener from '../../services/sse-listener'
+import Localized from '../../models/localiztion'
 
 const MAX_CARDS_IN_LIST = 8
 
 export default class StaffCardsSelect {
   constructor() {
+    this.localized_ = new Localized()
     this.cardsCount_ = 0
     this.cards_ = []
     this.onError_ = () => {}
@@ -91,8 +93,8 @@ export default class StaffCardsSelect {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
-      if (err.status === 404) { this.onError_(`Карты с кодом ${this.cardCode_} не существует`); return }
-      this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`)
+      if (err.status === 404) { this.onError_(this.localized_.staffCardErrorNotExist.replace('#####', this.cardCode_)); return }
+      this.onError_(`${this.localized_.staffCardStatusErrorAdd} ${this.cardCode_}: ${err.message}`)
     }
   }
 
@@ -111,7 +113,7 @@ export default class StaffCardsSelect {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
-      this.onError_(`Ошибка при поиске карт: ${err.message}`)
+      this.onError_(`${this.localized_.staffCardStatusErrorSearch}: ${err.message}`)
     }
     this.searching_ = false
   }
@@ -141,7 +143,7 @@ export default class StaffCardsSelect {
                 this.point_ = this.points_.find(point => point.uuid === value)
               })
             }, [
-              m('option', { value: '', selected: this.point_ === null }, 'Ожидать все точки прохода'),
+              m('option', { value: '', selected: this.point_ === null }, this.localized_.staffCardReadyControlerDefault),
               this.points_.map(point => m('option', {
                 value: point.uuid,
                 selected: this.point_ && this.point_.uuid === point.uuid,

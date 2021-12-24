@@ -8,6 +8,7 @@ import m from 'mithril'
 import { DateTime, FixedOffsetZone } from 'luxon'
 import Util from '../utils/util'
 import AuthService from '../services/auth'
+import Localized from './localiztion'
 
 const CACHE_APPEND_SIZE_LIMIT = 1000
 const DEFAULT_PAGE_SIZE = 300
@@ -155,6 +156,7 @@ class EventModel {
   }
 
   constructor(data) {
+    this.localized_ = new Localized()
     this.data_ = data
     this.dateTime_ = new Date(Number.parseInt(this.data_.timestamp, 10))
     this.dateTimeString_ = this.dateTime_.toLocaleString()
@@ -163,8 +165,8 @@ class EventModel {
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
     if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
-      this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
-      this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
+      this.dateString_ += ` (${this.localized_.eventModelDateZone}: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
+      this.timeString_ += ` (${this.localized_.eventModelTimeZone}локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
     }
     this.page_size_ = DEFAULT_PAGE_SIZE
 

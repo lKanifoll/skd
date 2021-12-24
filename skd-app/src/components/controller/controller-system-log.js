@@ -2,9 +2,11 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import listener from '../../services/sse-listener'
 import Status from '../status'
+import Localized from '../../models/localiztion'
 
 export default class ControllerSystemLog {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.logs_ = []
     this.listening_ = false
@@ -17,8 +19,8 @@ export default class ControllerSystemLog {
     this.onLeave_ = event => {
       if (this.listening_) {
         event.preventDefault()
-        event.returnValue = 'Все полученные сообщения будут утеряны, вы уверены, что хотите уйти?'
-        return 'Все полученные сообщения будут утеряны, вы уверены, что хотите уйти?'
+        event.returnValue = this.localized_.systemlogWarningMessage
+        return this.localized_.systemlogWarningMessage
       }
 
       return undefined
@@ -45,7 +47,7 @@ export default class ControllerSystemLog {
 
   onListenerConnect() {
     if (this.listening_) {
-      this.status_.success = 'Соединение установлено'
+      this.status_.success = this.localized_.systemlogStatusConnectSucces
     }
   }
 
@@ -98,15 +100,15 @@ export default class ControllerSystemLog {
                 m('select.custom-select.mr-0.mr-md-1.mb-2.mb-md-0', {
                   value: this.maxLines_,
                   oninput: m.withAttr('value', value => { this.maxLines_ = Number.parseInt(value, 10) })
-                }, [500, 1000, 2000, 5000, 10000].map(num => m('option', { value: num, selected: this.maxLines_ === num }, `Не более ${num} сообщений`))),
+                }, [500, 1000, 2000, 5000, 10000].map(num => m('option', { value: num, selected: this.maxLines_ === num }, `${this.localized_.systemlogMaxlineBegin} ${num} ${this.localized_.systemlogMaxlineEnd}`))),
                 // Log level filter
                 m('select.custom-select', {
                   value: this.level_,
                   oninput: m.withAttr('value', value => { this.level_ = Number.parseInt(value, 10) })
                 }, [
-                  m('option', { value: 0, selected: this.level_ === 0 }, 'Все сообщения'),
-                  m('option', { value: 1, selected: this.level_ === 1 }, 'Важные сообщения и ошибки'),
-                  m('option', { value: 2, selected: this.level_ === 2 }, 'Ошибки и предупреждения')
+                  m('option', { value: 0, selected: this.level_ === 0 }, this.localized_.systemlogLevelAllMessage),
+                  m('option', { value: 1, selected: this.level_ === 1 }, this.localized_.systemlogLevelImportantMessage),
+                  m('option', { value: 2, selected: this.level_ === 2 }, this.localized_.systemlogLevelErrorAndWarning),
                 ]),
               ]),
               m('.col-2.col-lg-auto', [this.listening_

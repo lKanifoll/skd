@@ -2,9 +2,11 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import jquery from 'jquery'
 import { Duration } from 'luxon'
+import Localized from '../../models/localiztion'
 
 export default class DurationInput {
   constructor() {
+    this.localized_ = new Localized()
     this.keyboardDuration_ = ''
     this.duration_ = Duration.fromObject({ hours: 1 })
     this.minDuration_ = Duration.fromObject({ minutes: 0 })
@@ -113,7 +115,7 @@ export default class DurationInput {
 
             // Hours
             m('tr.hours_tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('hours') } else { this.onDec('hours') } } }, [
-              m('td.align-middle.text-left', 'Часов'),
+              m('td.align-middle.text-left', this.localized_.datePickerHours),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
                   role: 'button',
@@ -131,7 +133,7 @@ export default class DurationInput {
 
             // Minutes
             m('tr.minutes_tr', { onwheel: event => { event.preventDefault(); if (event.deltaY < 0) { this.onInc('minutes') } else { this.onDec('minutes') } } }, [
-              m('td.align-middle.text-left', 'Минут'),
+              m('td.align-middle.text-left', this.localized_.datePickerMinuts),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
                   role: 'button',
@@ -149,7 +151,7 @@ export default class DurationInput {
 
           ]) // tbody
         ]), // table
-        this.invalid_ ? m('.invalid-feedback.text-center', m.trust(`допустимо не меньше<br> <b>${this.minDuration_.as('minutes')}</b> минут`)) : null
+        this.invalid_ ? m('.invalid-feedback.text-center', m.trust(`${this.localized_.datePickerMinValueBegin}<br> <b>${this.minDuration_.as('minutes')}</b> ${this.localized_.datePickerMinValueEnd}`)) : null
       ]) // dropdown-menu
     ]) // dropdown
   }

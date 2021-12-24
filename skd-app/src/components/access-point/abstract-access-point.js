@@ -425,12 +425,12 @@ class AbstractAccessPoint {
   createExtParamsInputs() {
     jquery(`#${this.point_.uuid}_ext_collapse`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_ctl`), [
-        m('i.fa.fa-angle-double-up'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-up')
+        m('i.fa.fa-angle-double-up'), ` ${this.localized_.accessPointAddExtParams} `, m('i.fa.fa-angle-double-up')
       ])
     })
     jquery(`#${this.point_.uuid}_ext_collapse`).on('hide.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_ctl`), [
-        m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down')
+        m('i.fa.fa-angle-double-down'), ` ${this.localized_.accessPointAddExtParams} `, m('i.fa.fa-angle-double-down')
       ])
     })
 
@@ -447,7 +447,7 @@ class AbstractAccessPoint {
         'aria-controls': `${this.point_.uuid}_ext_collapse`,
         'aria-expanded': 'false',
         onclick: () => { jquery(`#${this.point_.uuid}_ext_collapse`).collapse('toggle') }
-      }, m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down')),
+      }, m('i.fa.fa-angle-double-down'), ` ${this.localized_.accessPointAddExtParams} `, m('i.fa.fa-angle-double-down')),
       m(`.collapse#${this.point_.uuid}_ext_collapse`, [
         // Used ext parameters
         this.usedExtParams_.map(dsc => {
@@ -528,12 +528,12 @@ class AbstractAccessPoint {
   createExtParamsInputs_cust() {
     jquery(`#${this.point_.uuid}_ext_collapse_cust`).on('show.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_cust_ctl`), [
-        m('i.fa.fa-angle-double-up'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-up')
+        m('i.fa.fa-angle-double-up'), ` ${this.localized_.accessPointAddExtParams} `, m('i.fa.fa-angle-double-up')
       ])
     })
     jquery(`#${this.point_.uuid}_ext_collapse_cust`).on('hide.bs.collapse', () => {
       m.render(document.getElementById(`#${this.point_.uuid}_ext_collapse_cust_ctl`), [
-        m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down')
+        m('i.fa.fa-angle-double-down'), ` ${this.localized_.accessPointAddExtParams} `, m('i.fa.fa-angle-double-down')
       ])
     })
 
@@ -567,7 +567,7 @@ class AbstractAccessPoint {
           'aria-controls': `${this.point_.uuid}_ext_collapse_cust`,
           'aria-expanded': 'false',
           onclick: () => { jquery(`#${this.point_.uuid}_ext_collapse_cust`).collapse('toggle') }
-        }, m('i.fa.fa-angle-double-down'), this.localized_.accessPointAddExtParams, m('i.fa.fa-angle-double-down'))
+        }, m('i.fa.fa-angle-double-down'), ` ${this.localized_.accessPointAddExtParams} `, m('i.fa.fa-angle-double-down'))
       ]),
       m('.card-body.bg-white.pt-1.add_params',
         m(`.collapse#${this.point_.uuid}_ext_collapse_cust`, [

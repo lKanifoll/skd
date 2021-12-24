@@ -1,8 +1,10 @@
 import m from 'mithril'
 import { DateTime, Interval } from 'luxon'
+import Localized from '../../models/localiztion'
 
 export default class TimeIntervalPicker {
   constructor() {
+    this.localized_ = new Localized()
     this.interval_ = Interval.after(DateTime.local(), { days: 1 })
     this.years_ = 0
     this.months_ = 0
@@ -87,7 +89,7 @@ export default class TimeIntervalPicker {
         'data-toggle': 'dropdown',
         readonly: true,
         class: this.interval_.end < DateTime.local() ? 'text-danger' : '',
-        value: `До ${this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })}`,
+        value: `${this.localized_.datePickerIntervalEnd} ${this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })}`,
         disabled: this.disabled
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [
@@ -96,7 +98,7 @@ export default class TimeIntervalPicker {
 
             // Years
             m('tr', { onwheel: event => (event.deltaY < 0 ? this.onInc('years') : this.onDec('years')) }, [
-              m('td.align-middle.text-left', 'Лет'),
+              m('td.align-middle.text-left', this.localized_.datePickerYears),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
                   role: 'button',
@@ -114,7 +116,7 @@ export default class TimeIntervalPicker {
 
             // Months
             m('tr', { onwheel: event => (event.deltaY < 0 ? this.onInc('months') : this.onDec('months')) }, [
-              m('td.align-middle.text-left', 'Месяцев'),
+              m('td.align-middle.text-left', this.localized_.datePickerMonths),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
                   role: 'button',
@@ -132,7 +134,7 @@ export default class TimeIntervalPicker {
 
             // Days
             m('tr', { onwheel: event => (event.deltaY < 0 ? this.onInc('days') : this.onDec('days')) }, [
-              m('td.align-middle.text-left', 'Дней'),
+              m('td.align-middle.text-left', this.localized_.datePickerDays),
               m('td.align-middle.text-center', [
                 m('span.text-dark.mx-2', {
                   role: 'button',

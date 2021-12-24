@@ -7,15 +7,18 @@ import TtExportConfigModel from '../../models/tt-export-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
+const localized = new Localized()
 const PERIODS = [
-  { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
-  { id: 'prev_week', name: 'За прошлую неделю' }, { id: 'week', name: 'За текущую неделю' },
-  { id: 'prev_month', name: 'За прошлый месяц' }, { id: 'month', name: 'За текущий месяц' }
+  { id: 'prev_day', name: localized.globalPeriodPrevDay }, { id: 'day', name: localized.globalPeriodCurDay },
+  { id: 'prev_week', name: localized.globalPeriodPrevWeek }, { id: 'week', name: localized.globalPeriodCurWeek },
+  { id: 'prev_month', name: localized.globalPeriodPrevMounth }, { id: 'month', name: localized.globalPeriodCurMount }
 ]
 
 export default class TtExport {
   constructor() {
+    this.localized_ = new Localized()
     this.props_ = []
     this.dirs_ = []
     this.terras_ = []
@@ -25,7 +28,7 @@ export default class TtExport {
     this.status_ = new Status()
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить настройку "#####"?',
+      header: this.localized_.ttExportDeleteDialog,
       body: null
     }
   }
@@ -55,7 +58,7 @@ export default class TtExport {
   }
 
   onError(err, dsc) {
-    dsc = dsc || 'Ошибка при загрузке данных'
+    dsc = dsc || this.localized_.statusErrorLoadData
     if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
@@ -93,7 +96,7 @@ export default class TtExport {
       .catch(err => {
         const element = document.getElementById(`${config.uuid}_save_btn`)
         if (element) { m.render(element, m('i.far.fa-save')) }
-        this.onError(err, 'Ошибка при сохранении конфигурации')
+        this.onError(err, this.localized_.statusErrorSaveConfig)
       })
   }
 
@@ -105,7 +108,7 @@ export default class TtExport {
       .catch(err => {
         const element = document.getElementById(`${config.uuid}_delete_btn`)
         if (element) { m.render(element, m('i.fas.fa-trash-alt')) }
-        this.onError(err, 'Ошибка при удалении конфигурации')
+        this.onError(err, this.localized_.statusErrorDeleteConfig)
       })
   }
 
@@ -139,13 +142,13 @@ export default class TtExport {
       m('.card-body', [
         // Link
         m('.input-group.flex-grow-1.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Ссылка API')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.ttExportApiLinkLabel)),
           m('input.form-control', { value: `${window.location.protocol}//${window.location.host}/api/v1/tt_export/${config.uuid}`, readonly: true })
         ]),
 
         // Name
         m('.input-group.mb-2', [
-          m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.ttExportNameConfigLabel)),
           m('input.form-control', {
             type: 'text',
             value: config.name,
@@ -164,8 +167,8 @@ export default class TtExport {
             value: config.format,
             onchange: m.withAttr('value', value => { config.format = value })
           }, [
-            m('option', { selected: config.format === 'CSV', value: 'CSV' }, 'Формат CSV'),
-            m('option', { selected: config.format === 'JSON', value: 'JSON' }, 'Формат JSON')
+            m('option', { selected: config.format === 'CSV', value: 'CSV' }, this.localized_.exportFormatCSV),
+            m('option', { selected: config.format === 'JSON', value: 'JSON' }, this.localized_.exportFormatJSON)
           ]),
 
           config.format === 'CSV'
@@ -174,22 +177,22 @@ export default class TtExport {
               value: config.delimeter_,
               oninput: m.withAttr('value', value => { config.delimeter = value })
             }, [
-              m('option', { value: ';', selected: config.delimeter === ';' }, 'Разделитель ";"'),
-              m('option', { value: ',', selected: config.delimeter === ',' }, 'Разделитель ","'),
-              m('option', { value: '\t', selected: config.delimeter === '\t' }, 'Разделитель табуляция'),
+              m('option', { value: ';', selected: config.delimeter === ';' }, this.localized_.exportDelimeterSemicolonValue),
+              m('option', { value: ',', selected: config.delimeter === ',' }, this.localized_.exportDelimeterCommaValue),
+              m('option', { value: '\t', selected: config.delimeter === '\t' }, this.localized_.exportDelimeterTabValue),
             ])
             : null,
         ]),
 
-        m('h5.card-title', 'Определение входа/выхода'),
+        m('h5.card-title', this.localized_.ttExportTitleSetEnterExit),
 
         // Select outer zones
-        m('.mb-2', m(ZonesSelect, { items: config.unused_terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),
+        m('.mb-2', m(ZonesSelect, { items: config.unused_terras, selected_items: config.outer_zones, label: this.localized_.ttExportOutterTerra })),
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: config.unused_terras, selected_items: config.inner_zones, label: 'Внутренние зоны' })),
+        m('.mb-4', m(ZonesSelect, { items: config.unused_terras, selected_items: config.inner_zones, label: this.localized_.ttExportInnerTerra })),
 
         // Staff filter
-        m('h5.card-title', 'Фильтровать по персоналу'),
+        m('h5.card-title', this.localized_.ttExportTitleStaffFilter),
         m(StaffFilter, {
           props: this.props_,
           dirs: this.dirs_,

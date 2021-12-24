@@ -62,7 +62,7 @@ export default class SkdR3 extends BasicComponent {
 
         this.integration_.connections.forEach(conn => {
           const config = this.configsMap_.get(conn.controller)
-          if (config) { conn.config_file = { name: 'Файл загружен' }; conn.config = config }
+          if (config) { conn.config_file = { name: this.localized_.globalUploadFileSuccess }; conn.config = config }
         })
       })
       .catch(this.onError.bind(this))
@@ -78,7 +78,7 @@ export default class SkdR3 extends BasicComponent {
       await R3ConfigModel.save(configs)
       await this.integration_.save()
     } catch (err) {
-      if (err.status === 400) { this.status_.error = 'Неверный формат файла конфигурации' } else { this.onError(err) }
+      if (err.status === 400) { this.status_.error = this.localized_.statusErrorConfigFile } else { this.onError(err) }
     }
     this.saving_ = false
   }
@@ -126,7 +126,7 @@ export default class SkdR3 extends BasicComponent {
         }
       } catch (err) {
         conn.config = null
-        this.onError(err, 'Ошибка загрузки файла конфигурации: Неверный формат файла')
+        this.onError(err, this.localized_.r3ErrorConfigFile)
       }
     }
   }
@@ -208,7 +208,7 @@ export default class SkdR3 extends BasicComponent {
       const conn = dialog.conn
       const config = this.configsMap_.get(conn.controller)
 
-      if (config) { conn.config_file = { name: 'Файл загружен' } } else {
+      if (config) { conn.config_file = { name: this.localized_.globalUploadFileSuccess } } else {
         conn.config_file = {}
       }
 
@@ -219,20 +219,20 @@ export default class SkdR3 extends BasicComponent {
       showConfirmBtn: false,
       showCancelBtn: false,
       cancelCb,
-      header: 'Обнаружен конфликт',
+      header: this.localized_.r3ConflictDetect,
       body: [
         m('', [
-          m('.mb-4', 'В импортируемом файле конфигурации отсутствуют некоторые из имеющихся охранных зон. Что сделать c ними в случае сохранения изменений?'),
-          m('.font-weight-bold.mb-2', 'Отсутствующие в конфигурации зоны:'),
+          m('.mb-4', this.localized_.r3WhatToDo),
+          m('.font-weight-bold.mb-2', this.localized_.r3MissingZone),
           m('.overflow-auto-y.mx-2', { style: 'max-height: 640px' }, [
             m('ul.list-group', dialog.zonesToDelete.map(zone => {
               const configZone = dialog.conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
               return m(
                 'li.list-group-item.text-break', m('.d-flex', [
                   m('strong.mr-4', zone.id),
-                  m('.mr-4', configZone ? configZone.description : 'Отсутствует в конфигурации'),
+                  m('.mr-4', configZone ? configZone.description : this.localized_.r3MissConfig),
                   m('', zone.access_points.length
-                    ? `Точки прохода: ${zone.access_points
+                    ? `${this.localized_.r3AccessPoints}: ${zone.access_points
                       .map(zonePointUuid => this.points_.find(point => point.uuid === zonePointUuid).name)
                       .join(', ')}`
                     : '')
@@ -246,15 +246,15 @@ export default class SkdR3 extends BasicComponent {
         m('button.btn.btn-outline-secondary.ml-2', {
           type: 'button',
           onclick: () => cancelCb(),
-        }, 'Отмена'),
+        }, this.localized_.global),
         m('button.btn.btn-outline-primary.ml-2', {
           type: 'button',
           onclick: () => removeExtraZones(),
-        }, 'Убрать'),
+        }, this.localized_.globalButtonRemove),
         m('button.btn.btn-outline-primary.ml-2', {
           type: 'button',
           onclick: () => addExtraZones(),
-        }, 'Добавить')
+        }, this.localized_.globalButtonAdd)
       ]
     })
   }
@@ -275,7 +275,7 @@ export default class SkdR3 extends BasicComponent {
       m('.card-body', [
         m('', [
           m(SelectInput, {
-            name: 'Контроллер',
+            name: this.localized_.r3ControlerLabel,
             model: conn,
             model_prop: 'controller',
             options: controllerOptions,
@@ -285,7 +285,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(TextInput, {
-            name: 'Адрес модуля МС-1',
+            name: this.localized_.r3AdressMC1Label,
             model: conn,
             model_prop: 'ms1_address',
             required: true,
@@ -294,7 +294,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(SelectInput, {
-            name: 'Скорость шины МС-1',
+            name: this.localized_.r3SpeedMC1Label,
             model: conn,
             model_prop: 'ms1_baud_rate',
             options: BAUDS.map(baud => ({ name: baud, value: baud })),
@@ -307,7 +307,7 @@ export default class SkdR3 extends BasicComponent {
             disabled: !conn.controller,
             model_prop: 'config_file',
             css_class: 'mb-4',
-            name: 'Файл конфигурации МС-1',
+            name: this.localized_.r3ConfigFileMC1Label,
             on_change: this.loadConfigFile.bind(this, conn),
             uploadSameFile: true
           }),
@@ -326,14 +326,14 @@ export default class SkdR3 extends BasicComponent {
             m('.mr-2', m(SelectInput, {
               model: this.integration_,
               model_prop: 'state',
-              name: 'Состояние',
-              options: [{ value: 'ACTIVE', name: 'Включена' }, { value: 'INACTIVE', name: 'Выключена' }]
+              name: this.localized_.r3State,
+              options: [{ value: 'ACTIVE', name: this.localized_.r3Active }, { value: 'INACTIVE', name: this.localized_.r3Inactive }]
             })),
 
             m('button.btn.btn-outline-dark', {
               type: 'submit',
               disable: this.saving_
-            }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : 'Сохранить')
+            }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : this.localized_.globalButtonSave)
           ])
           : m('.d-flex.flex-grow-1.justify-content-center', m('.spinner-border'))
       ]), // navbar

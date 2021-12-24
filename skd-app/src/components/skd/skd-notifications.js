@@ -6,9 +6,11 @@ import UserNotificationModel from '../../models/user-notification'
 import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
 export default class SkdNotifications {
   constructor() {
+    this.localized_ = new Localized()
     this.notifications_ = []
     this.mCtlDevices_ = new Map()
     this.controllers_ = []
@@ -18,7 +20,7 @@ export default class SkdNotifications {
     this.loading_ = false
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить оповещение?',
+      header: this.localized_.notificationDialogDeleteConfirm,
       body: null
     }
   }
@@ -50,7 +52,7 @@ export default class SkdNotifications {
         this.loading_ = false
       })
       .catch(err => {
-        this.onError(err, 'Ошибка при загрузке данных')
+        this.onError(err, this.localized_.statusErrorLoadData)
         this.loading_ = false
       })
   }
@@ -82,7 +84,7 @@ export default class SkdNotifications {
     notification.saving = true
     notification.save()
       .then(() => { notification.saving = false })
-      .catch(err => { this.onError(err, 'Ошибка при сохранении оповещения'); notification.saving = false })
+      .catch(err => { this.onError(err, this.localized_.notificationErrorSave); notification.saving = false })
   }
 
   onCreateNotification(notification) {
@@ -98,7 +100,7 @@ export default class SkdNotifications {
         notification.saving = false
         m.redraw()
       })
-      .catch(err => { this.onError(err, 'Не удалось создать новое оповещение'); notification.saving = false })
+      .catch(err => { this.onError(err, this.localized_.notificationErrorCreate); notification.saving = false })
   }
 
   onSetErrorCode(notification, event) {
@@ -123,7 +125,7 @@ export default class SkdNotifications {
         this.notifications_ = this.notifications_.filter(item => item.uuid !== notification.uuid)
         notification.deleting = false
       })
-      .catch(err => { this.onError(err, 'Не удалось удалить оповещение'); notification.deleting = false })
+      .catch(err => { this.onError(err, this.localized_.notificationErrorDelete); notification.deleting = false })
   }
 
   async showDeleteDialog(notification) {
@@ -187,7 +189,7 @@ export default class SkdNotifications {
                 value: notification.controller,
                 onchange: m.withAttr('value', value => { notification.controller = value })
               }, [
-                notification.controller ? null : m('option', { value: '', selected: !notification.controller }, 'Выберите контроллер'),
+                notification.controller ? null : m('option', { value: '', selected: !notification.controller }, this.localized_.notificationSelectConrollerDefault),
                 this.controllers_.map(ctl => m('option', { value: ctl, key: ctl, selected: notification.controller === ctl }, ctl))
               ])),
             m('.col',
@@ -198,7 +200,7 @@ export default class SkdNotifications {
                     notification.subdevice = this.mCtlDevices_.get(notification.controller).find(sub => sub.id === value)
                   })
                 }, [
-                  notification.subdevice ? null : m('option', { value: '', selected: !notification.subdevice }, 'Выберите датчик'),
+                  notification.subdevice ? null : m('option', { value: '', selected: !notification.subdevice }, this.localized_.notificationSelectReaderDefault),
                   this.mCtlDevices_.get(notification.controller).filter(sub => !sub.notification).map(sub => m('option', {
                     value: sub.id,
                     key: sub.id,
@@ -236,43 +238,43 @@ export default class SkdNotifications {
 
         // Error code
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Код ошибки')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.notificationInputErrorCodeLabel)),
           m('input.form-control', {
             type: 'text',
-            placeholder: 'Код ошибки',
+            placeholder: this.localized_.notificationInputErrorCodePlaceholder,
             value: notification.error_code,
             oninput: this.onSetErrorCode.bind(this, notification)
           }),
-          m('.invalid-feedback', 'Код ошибки должен быть числом в пределах от 4001 до 4999'),
+          m('.invalid-feedback', this.localized_.notificationInputErrorCodeInvalidFeedback),
         ]),
 
         // Sensor type
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип датчика')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.apAutoTypeSensorLabel)),
           m('select.custom-select', {
             value: notification.sensor_type,
             onchange: m.withAttr('value', value => { notification.sensor_type = value })
           }, [
-            m('option', { value: 'NC', selected: notification.sensor_type === 'NC' }, 'Нормально замкнутый'),
-            m('option', { value: 'NO', selected: notification.sensor_type === 'NO' }, 'Нормально разомкнутый')
+            m('option', { value: 'NC', selected: notification.sensor_type === 'NC' }, this.localized_.apAutoTypeSensorNcValue),
+            m('option', { value: 'NO', selected: notification.sensor_type === 'NO' }, this.localized_.apAutoTypeSensorNoValue)
           ])
         ]),
 
         // Access point to check
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Дополнительное условие сработки')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.notificationExtConnditionsLabel)),
           m('select.custom-select', {
             value: notification.conditional,
             onchange: m.withAttr('value', value => { notification.conditional = value === 'true' })
           }, [
-            m('option', { value: 'false', selected: !notification.conditional }, 'Нет'),
-            m('option', { value: 'true', selected: notification.conditional }, 'Точка прохода на охране')
+            m('option', { value: 'false', selected: !notification.conditional }, this.localized_.notificationExtConnditionsFalse),
+            m('option', { value: 'true', selected: notification.conditional }, this.localized_.notificationExtConnditionsTrue)
           ])
         ]),
 
         notification.conditional
           ? m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', 'Точка прохода на охране')),
+            m('.input-group-prepend', m('span.input-group-text', this.localized_.notificationSecureAccesPointLabel)),
             m('select.custom-select', {
               value: notification.access_point,
               onchange: m.withAttr('value', value => { notification.access_point = value })
@@ -285,27 +287,27 @@ export default class SkdNotifications {
 
         // Notification type
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Переход в состояние')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.notificationChangeStateLabel)),
           m('select.custom-select', {
             value: notification.notification_type,
             class: notification.text_class,
             onchange: m.withAttr('value', value => { notification.notification_type = value })
           }, [
-            m('option.text-warning', { value: 'WARN', selected: notification.notification_type === 'WARN' }, 'Предупреждение'),
-            m('option.text-danger', { value: 'ALERT', selected: notification.notification_type === 'ALERT' }, 'Тревога')
+            m('option.text-warning', { value: 'WARN', selected: notification.notification_type === 'WARN' }, this.localized_.notificationStateWarningValue),
+            m('option.text-danger', { value: 'ALERT', selected: notification.notification_type === 'ALERT' }, this.localized_.notificationStateAlertValue)
           ]),
         ]),
 
         // State description
         m('.input-group.mb-3', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание состояния')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.notificationDescriptionStateLabel)),
           m('textarea.form-control', {
-            placeholder: 'Описание состояния',
+            placeholder: this.localized_.notificationDescriptionStatePlaceholder,
             required: true,
             value: notification.state_description,
             oninput: m.withAttr('value', value => { notification.state_description = value })
           }),
-          m('.invalid-feedback', 'Необходимо указать описание события')
+          m('.invalid-feedback', this.localized_.notificationDescriptionStateInvalidFeedback)
         ]),
 
         this.createDevicesList(notification),

@@ -457,7 +457,7 @@ class AccessControlPlan extends BasicComponent {
       }
 
       reader.onerror = (err) => {
-        this.onError(err, 'Ошибка  считывании изображения')
+        this.onError(err, this.localized_.statusErrorLoadImage)
       }
 
       this.isLoading_ = true
@@ -482,7 +482,7 @@ class AccessControlPlan extends BasicComponent {
     }
 
     image.onerror = (err) => {
-      this.onError(err, 'Ошибка отрисовки изображения')
+      this.onError(err, this.localized_.statusProccesShowImage)
     }
 
     image.src = this.imageModel_.image_data
@@ -753,8 +753,8 @@ class AccessControlPlan extends BasicComponent {
     switch (dialog.displayType) {
       case 'planDeleteWarning':
         return m(CustomDialog, {
-          header: 'При удалении графплана удалятся все маркеры. Продолжить?',
-          confirmBtnText: 'Удалить',
+          header: this.localized_.accessControlplanDialogDeleteConfirm,
+          confirmBtnText: this.localized_.globalButtonDelete,
           confirmBtnStyleClass: '.btn-outline-danger',
           cancelCb: this.closeDialog.bind(this),
           confirmCb: () => {
@@ -887,7 +887,7 @@ class AccessControlPlan extends BasicComponent {
       type: 'button',
       style: { left: '-50px', top: '16px', borderColor: 'rgba(0, 0, 0, 0.125)' },
       onclick: this.onCloseOpenMenu.bind(this),
-      title: isMenuOpened ? 'Свернуть' : 'Развернуть'
+      title: isMenuOpened ? this.localized_.globalButtonRollUp : this.localized_.globalButtonRollDown
     }, [
       m(ExpandArrow, {
         isExpanded: isMenuOpened,
@@ -1045,7 +1045,7 @@ class AccessControlPlan extends BasicComponent {
 
   createUploader() {
     return m('label.btn.btn-outline-success', [
-      'Выберите изображение',
+      this.localized_.accessControlplanSelectImageLabel,
       m('input', {
         style: { display: 'none' },
         type: 'file',
@@ -1081,14 +1081,19 @@ class AccessControlPlan extends BasicComponent {
     const isEditable = this.isEditable_
 
     const changeStateOptions = {
-      NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
+      NORMAL: this.localized_.stateOptionsNormal,
+      GUARDED: this.localized_.stateOptionsGuarded,
+      BLOCKED: this.localized_.stateOptionsBlocked,
+      BLOCKED_SIDE_A: this.localized_.stateOptionsBlockedSideA,
+      BLOCKED_SIDE_B: this.localized_.stateOptionsBlockedSideB,
+      UNBLOCKED: this.localized_.stateOptionsUnblocked
     }
     const optionsArr = Object.keys(changeStateOptions)
 
     switch (type) {
       case 'plan':
         options = isEditable
-          ? [m(optStyle, { onclick: () => { this.dialog_.displayType = 'planDeleteWarning' } }, 'Удалить план')]
+          ? [m(optStyle, { onclick: () => { this.dialog_.displayType = 'planDeleteWarning' } }, this.localized_.accessControlplanDeleteLabel)]
           : optionsArr.map(stateName => {
             if ([...mMarkers].every(([, marker]) => marker.point.state === stateName)) return null
             return m(
@@ -1105,7 +1110,7 @@ class AccessControlPlan extends BasicComponent {
       case 'marker':
         options = isEditable
           ? [
-            m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
+            m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, this.localized_.accessControlplanDeleteMark),
           ]
           : Object.keys(changeStateOptions).map(stateName => {
             if (point.state === stateName) return null
@@ -1140,7 +1145,7 @@ class AccessControlPlan extends BasicComponent {
       !isLoading && !imgModel.image_data
         && m('.col.position-relative.d-flex.justify-content-center.align-items-center.pr-0', [
           isEditable && this.createUploader(),
-          !isEditable && m('.h4.font-weight-bold', 'Изображение не загружено :('),
+          !isEditable && m('.h4.font-weight-bold', this.localized_.accessControlplanNoImage),
         ]),
       !isLoading && imgModel.image_data
         && m('.col.position-relative.h-100.pr-0#plan-column', [

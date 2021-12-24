@@ -44,39 +44,41 @@ import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
 import ControllerBackup from '../components/controller/controller-backup'
 import AddressMap from '../components/skd/access-control-plan/address-map'
+import Localized from './localiztion'
 
+const localized = new Localized()
 const controller_settings = {
-  path: 'controller', name: 'Настройки контроллера'
+  path: 'controller', name: localized.submenuController
 }
 
 if (process.env.PC_VERSION) {
   controller_settings.submenu = [
-    { path: 'info', name: 'О системе', component: ControllerInfo },
-    { path: 'network', name: 'Сеть', component: ControllerNetwork },
-    { path: 'date_time', name: 'Дата/Время', component: ControllerDateTime },
-    { path: 'firmware_update', name: 'Обновление', component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
-    { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
-    { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
-    { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
-    { path: 'reboot', name: 'Перезапуск/Сброс', component: ControllerReboot },
-    { path: 'licence', name: 'Лицензия', component: ControllerLicence },
-    { path: 'skd_backup', name: 'Резервирование', component: ControllerBackup },
+    { path: 'info', name: localized.submenuAbout, component: ControllerInfo },
+    { path: 'network', name: localized.submenuNetwork, component: ControllerNetwork },
+    { path: 'date_time', name: localized.submenuDateTime, component: ControllerDateTime },
+    { path: 'firmware_update', name: localized.submenuUpdate, component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
+    { path: 'onvif', name: localized.submenuONVIF, component: ControllerOnvif },
+    { path: 'certificate', name: localized.submenuSSL, component: ControllerCertificate },
+    { path: 'log', name: localized.submenuSysLog, component: ControllerSystemLog },
+    { path: 'reboot', name: localized.submenuReboot, component: ControllerReboot },
+    { path: 'licence', name: localized.submenuLicence, component: ControllerLicence },
+    { path: 'skd_backup', name: localized.submenuBackup, component: ControllerBackup },
   ]
 } else {
   controller_settings.submenu = [
-    { path: 'info', name: 'О системе', component: ControllerInfo },
-    { path: 'network', name: 'Сеть', component: ControllerNetwork },
-    { path: 'date_time', name: 'Дата/Время', component: ControllerDateTime },
-    { path: 'osdp', name: 'Настройки OSDP', component: ControllerOsdp },
-    { path: 'osdp_stats', name: 'Контроль связи OSDP', component: ControllerOsdpStats },
-    { path: 'device_search', name: 'Поиск устройств', component: DeviceSearch },
-    { path: 'firmware_update', name: 'Обновление', component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
-    { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
-    { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
-    { path: 'log', name: 'Системный журнал', component: ControllerSystemLog },
-    { path: 'reboot', name: 'Перезапуск/Сброс', component: ControllerReboot },
-    { path: 'licence', name: 'Лицензия', component: ControllerLicence },
-    { path: 'skd_backup', name: 'Резервирование', component: ControllerBackup },
+    { path: 'info', name: localized.submenuAbout, component: ControllerInfo },
+    { path: 'network', name: localized.submenuNetwork, component: ControllerNetwork },
+    { path: 'date_time', name: localized.submenuDateTime, component: ControllerDateTime },
+    { path: 'osdp', name: localized.submenuSettingOSDP, component: ControllerOsdp },
+    { path: 'osdp_stats', name: localized.submenuControlOSDP, component: ControllerOsdpStats },
+    { path: 'device_search', name: localized.submenuSearchDevice, component: DeviceSearch },
+    { path: 'firmware_update', name: localized.submenuUpdate, component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
+    { path: 'onvif', name: localized.submenuONVIF, component: ControllerOnvif },
+    { path: 'certificate', name: localized.submenuSSL, component: ControllerCertificate },
+    { path: 'log', name: localized.submenuSysLog, component: ControllerSystemLog },
+    { path: 'reboot', name: localized.submenuReboot, component: ControllerReboot },
+    { path: 'licence', name: localized.submenuLicence, component: ControllerLicence },
+    { path: 'skd_backup', name: localized.submenuBackup, component: ControllerBackup },
   ]
 }
 
@@ -87,78 +89,78 @@ const roleMenu = {
       name: '',
       hidden: true,
       submenu: [
-        { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
-        { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
-        { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
-        { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
-        { path: '/skd/auth_users', name: 'Профили входа', icon: 'i.fas.fa-sign-in-alt.mr-2' },
+        { path: '/employee/add', name: localized.submenuAddStaff, icon: 'i.fas.fa-user.mr-2' },
+        { path: '/cards/add', name: localized.submenuAddCard, icon: 'i.far.fa-id-card.mr-2' },
+        { path: '/skd/access_points', name: localized.submenuAccessPoint, icon: 'i.fas.fa-door-open.mr-2' },
+        { path: '/skd/directories', name: localized.submenuDirectories, icon: 'i.fas.fa-book.mr-2' },
+        { path: '/skd/auth_users', name: localized.submenuAuthUser, icon: 'i.fas.fa-sign-in-alt.mr-2' },
       ]
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: localized.topMenuStaff,
       submenu: [
-        { path: 'search', name: 'Поиск', component: StaffList },
-        { path: 'export', name: 'Экспорт', component: StaffExport },
-        { path: 'import', name: 'Импорт', component: StaffImport },
+        { path: 'search', name: localized.submenuSearch, component: StaffList },
+        { path: 'export', name: localized.submenuExport, component: StaffExport },
+        { path: 'import', name: localized.submenuImport, component: StaffImport },
         {
-          path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor
+          path: 'editor', name: localized.submenuEditor, hidden: true, component: StaffMassEditor
         }
       ]
     },
     {
       path: 'cards',
-      name: 'Карты',
+      name: localized.topMenuCard,
       submenu: [
-        { path: 'list', name: 'Поиск', component: CardList },
-        { path: 'add', name: 'Добавление', component: CardForm },
-        { path: 'export', name: 'Экспорт', component: CardExport },
-        { path: 'import', name: 'Импорт', component: CardImport },
+        { path: 'list', name: localized.submenuSearch, component: CardList },
+        { path: 'add', name: localized.submenuAdd, component: CardForm },
+        { path: 'export', name: localized.submenuExport, component: CardExport },
+        { path: 'import', name: localized.submenuImport, component: CardImport },
         {
-          path: 'editor', name: 'Редактор', hidden: true, component: CardsMassEditor
+          path: 'editor', name: localized.submenuEditor, hidden: true, component: CardsMassEditor
         }
       ]
     },
-    { path: 'journal', name: 'Журнал событий' },
-    { path: 'security_post', name: 'Пост охраны' },
-    { path: 'access_control_plan_viewer', name: 'План' },
+    { path: 'journal', name: localized.topMenuJournal },
+    { path: 'security_post', name: localized.topMenuSecurity },
+    { path: 'access_control_plan_viewer', name: localized.topMenuPlan },
     {
       path: 'reports',
-      name: 'Отчёты',
+      name: localized.topMenuReport,
       submenu: [
-        { path: 'tt_report_configs', name: 'Настройки отчётов УРВ', component: TtReportConfigs },
-        { path: 'period_tt_report', name: 'Отчёт УРВ за период', component: PeriodTtReport },
-        { path: 'daily_tt_report', name: 'Дневной отчёт УРВ', component: DailyTtReport },
-        { path: 'tt_export', name: 'Настройка экспорта данных УРВ', component: TimeTrackingExport },
-        { path: 'access_export', name: 'Экспорт событий доступа', component: AccessExport },
+        { path: 'tt_report_configs', name: localized.submenuReportConfig, component: TtReportConfigs },
+        { path: 'period_tt_report', name: localized.submenuReportPeriod, component: PeriodTtReport },
+        { path: 'daily_tt_report', name: localized.submenuReportDaily, component: DailyTtReport },
+        { path: 'tt_export', name: localized.submenuReportExport, component: TimeTrackingExport },
+        { path: 'access_export', name: localized.submenuAccessExport, component: AccessExport },
       ]
     },
     {
       path: 'admin',
-      name: 'Администрирование доступа',
+      name: localized.topMenuAdmin,
       submenu: [
-        { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
-        { path: 'schedules', name: 'Расписания', component: ScheduleList },
-        { path: 'tmp_access', name: 'Разовый доступ', component: TemporaryAccess }
+        { path: 'access_profiles', name: localized.submenuAccessProfiles, component: AccessProfileList },
+        { path: 'schedules', name: localized.submenuSchedules, component: ScheduleList },
+        { path: 'tmp_access', name: localized.submenuTmpAccess, component: TemporaryAccess }
       ]
     },
     {
       path: 'skd',
-      name: 'Настройки СКД',
+      name: localized.topMenuSKD,
       submenu: [
-        { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
-        { path: 'device_list', name: 'Карта устройств', component: DeviceList },
-        { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
-        { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
-        { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
-        { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
-        { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
-        { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
-        { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
-        { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition },
-        { path: 'biometry', name: 'Биометрия', component: Biometry },
-        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
+        { path: 'cluster', name: localized.submenuCluster, component: [SkdVpn, 'br', SkdControllerSearch] },
+        { path: 'device_list', name: localized.submenuDeviceList, component: DeviceList },
+        { path: 'osdp_lines_backup', name: localized.submenuOsdpBackup, component: OsdpLinesBackup },
+        { path: 'notifications', name: localized.submenuNotification, component: SkdNotifications },
+        { path: 'access_points', name: localized.submenuAccessPoint, component: AccessPointList },
+        { path: 'access_points_automations', name: localized.submenuAccessPointAuto, component: AccessPointsAutomation },
+        { path: 'directories', name: localized.submenuDirectories, component: SkdDirectories },
+        { path: 'staff_properties', name: localized.submenuStaffProperties, component: SkdStaffProps },
+        { path: 'auth_users', name: localized.submenuAuthUser, component: SkdAuthUsers },
+        { path: 'r3', name: localized.submenuR3, component: SkdR3 },
+        { path: 'license_plate_recognition', name: localized.submenuLicensePlateRecognition, component: LicensePlateRecognition },
+        { path: 'biometry', name: localized.submenuBio, component: Biometry },
+        { path: 'access_control_plans', name: localized.submenuAccessPlan, component: AddressMap },
       ]
     },
     controller_settings,
@@ -169,61 +171,61 @@ const roleMenu = {
       name: '',
       hidden: true,
       submenu: [
-        { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
-        { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
-        { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
+        { path: '/employee/add', name: localized.submenuAddStaff, icon: 'i.fas.fa-user.mr-2' },
+        { path: '/cards/add', name: localized.submenuAddCard, icon: 'i.far.fa-id-card.mr-2' },
+        { path: '/skd/directories', name: localized.submenuDirectories, icon: 'i.fas.fa-book.mr-2' },
       ]
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: localized.topMenuStaff,
       submenu: [
-        { path: 'search', name: 'Поиск', component: StaffList },
-        { path: 'export', name: 'Экспорт', component: StaffExport },
-        { path: 'import', name: 'Импорт', component: StaffImport },
-        { path: 'editor', name: 'Редактор', component: StaffMassEditor }
+        { path: 'search', name: localized.submenuSearch, component: StaffList },
+        { path: 'export', name: localized.submenuExport, component: StaffExport },
+        { path: 'import', name: localized.submenuImport, component: StaffImport },
+        { path: 'editor', name: localized.submenuEditor, component: StaffMassEditor }
       ]
     },
     {
       path: 'cards',
-      name: 'Карты',
+      name: localized.topMenuCard,
       submenu: [
-        { path: 'list', name: 'Поиск', component: CardList },
-        { path: 'add', name: 'Добавление', component: CardForm },
-        { path: 'export', name: 'Экспорт', component: CardExport },
-        { path: 'import', name: 'Импорт', component: CardImport },
+        { path: 'list', name: localized.submenuSearch, component: CardList },
+        { path: 'add', name: localized.submenuAdd, component: CardForm },
+        { path: 'export', name: localized.submenuExport, component: CardExport },
+        { path: 'import', name: localized.submenuImport, component: CardImport },
         {
-          path: 'editor', name: 'Редактор', hidden: true, component: CardsMassEditor
+          path: 'editor', name: localized.submenuEditor, hidden: true, component: CardsMassEditor
         }
       ]
     },
-    { path: 'journal', name: 'Журнал событий' },
+    { path: 'journal', name: localized.topMenuJournal },
     {
       path: 'reports',
-      name: 'Отчёты',
+      name: localized.topMenuReport,
       submenu: [
-        { path: 'tt_report_configs', name: 'Настройки отчётов УРВ', component: TtReportConfigs },
-        { path: 'period_tt_report', name: 'Отчёт УРВ за период', component: PeriodTtReport },
-        { path: 'daily_tt_report', name: 'Дневной отчёт УРВ', component: DailyTtReport },
-        { path: 'tt_export', name: 'Настройка экспорта данных УРВ', component: TimeTrackingExport },
-        { path: 'access_export', name: 'Экспорт событий доступа', component: AccessExport }
+        { path: 'tt_report_configs', name: localized.submenuReportConfig, component: TtReportConfigs },
+        { path: 'period_tt_report', name: localized.submenuReportPeriod, component: PeriodTtReport },
+        { path: 'daily_tt_report', name: localized.submenuReportDaily, component: DailyTtReport },
+        { path: 'tt_export', name: localized.submenuReportExport, component: TimeTrackingExport },
+        { path: 'access_export', name: localized.submenuAccessExport, component: AccessExport }
       ]
     },
     {
       path: 'admin',
-      name: 'Администрирование доступа',
+      name: localized.topMenuAdmin,
       submenu: [
-        { path: 'access_profiles', name: 'Профили доступа', component: AccessProfileList },
-        { path: 'schedules', name: 'Расписания', component: ScheduleList },
-        { path: 'tmp_access', name: 'Разовый доступ', component: TemporaryAccess }
+        { path: 'access_profiles', name: localized.submenuAccessProfiles, component: AccessProfileList },
+        { path: 'schedules', name: localized.submenuSchedules, component: ScheduleList },
+        { path: 'tmp_access', name: localized.submenuTmpAccess, component: TemporaryAccess }
       ]
     },
     {
       path: 'skd',
-      name: 'Настройки СКД',
+      name: localized.topMenuSKD,
       submenu: [
-        { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'directories', name: localized.submenuDirectories, component: SkdDirectories },
+        { path: 'staff_properties', name: localized.submenuStaffProperties, component: SkdStaffProps },
       ]
     },
   ],
@@ -233,17 +235,17 @@ const roleMenu = {
       name: '',
       hidden: true,
       submenu: [
-        { path: '/journal', name: 'Журнал событий', icon: 'i.fas.fa-clipboard-list.mr-2' },
+        { path: '/journal', name: localized.topMenuJournal, icon: 'i.fas.fa-clipboard-list.mr-2' },
       ]
     },
-    { path: 'security_post', name: 'Пост охраны' },
-    { path: 'access_control_plan_viewer', name: 'План' },
-    { path: 'journal', name: 'Журнал событий' },
+    { path: 'security_post', name: localized.topMenuSecurity },
+    { path: 'access_control_plan_viewer', name: localized.topMenuPlan },
+    { path: 'journal', name: localized.topMenuJournal },
     {
       path: 'skd',
-      name: 'Настройки СКД',
+      name: localized.topMenuSKD,
       submenu: [
-        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
+        { path: 'access_control_plans', name: localized.submenuAccessPlan, component: AddressMap },
       ]
     }
   ],
@@ -253,21 +255,21 @@ const roleMenu = {
       name: '',
       hidden: true,
       submenu: [
-        { path: '/controller/info', name: 'О системе', icon: 'i.fas.fa-info-circle.mr-2' },
-        { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
-        { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
+        { path: '/controller/info', name: localized.submenuAbout, icon: 'i.fas.fa-info-circle.mr-2' },
+        { path: '/skd/access_points', name: localized.submenuAccessPoint, icon: 'i.fas.fa-door-open.mr-2' },
+        { path: '/skd/directories', name: localized.submenuDirectories, icon: 'i.fas.fa-book.mr-2' },
       ]
     },
     {
       path: 'skd',
-      name: 'Настройки СКД',
+      name: localized.topMenuSKD,
       submenu: [
-        { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
-        { path: 'device_list', name: 'Карта устройств', component: DeviceList },
-        { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
-        { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
-        { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
-        { path: 'r3', name: 'Интеграция с R3', component: SkdR3 }
+        { path: 'cluster', name: localized.submenuCluster, component: [SkdVpn, 'br', SkdControllerSearch] },
+        { path: 'device_list', name: localized.submenuDeviceList, component: DeviceList },
+        { path: 'notifications', name: localized.submenuNotification, component: SkdNotifications },
+        { path: 'access_points', name: localized.submenuAccessPoint, component: AccessPointList },
+        { path: 'access_points_automations', name: localized.submenuAccessPointAuto, component: AccessPointsAutomation },
+        { path: 'r3', name: localized.submenuR3, component: SkdR3 }
       ]
     },
     controller_settings,

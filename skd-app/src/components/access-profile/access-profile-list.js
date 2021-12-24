@@ -4,9 +4,11 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import ScheduleModel from '../../models/schedule'
 import Status from '../status'
 import AccessProfileEdit from './access-profile-edit'
+import Localized from '../../models/localiztion'
 
 export default class AccessProfileList {
   constructor() {
+    this.localized_ = new Localized()
     this.profiles_ = []
     this.points_ = []
     this.schedules_ = []
@@ -61,12 +63,12 @@ export default class AccessProfileList {
     const maxIdx = counts.reduce((max, count, i, arr) => (count > arr[max] ? i : max), 0)
     const mainSchedule = keys[maxIdx]
     if (mainSchedule === '') {
-      return { name: 'Доступ круглосуточно', count: counts[maxIdx] }
+      return { name: this.localized_.accessProfileScheduleRoundClock, count: counts[maxIdx] }
     }
 
     const schedule = this.schedules_.find(item => item.uuid === mainSchedule)
     if (!schedule) {
-      return { name: 'Расписание удалено', count: counts[maxIdx] }
+      return { name: this.localized_.accessProfileDeletedSchedule, count: counts[maxIdx] }
     }
 
     return { name: schedule.name, count: counts[maxIdx] }
@@ -101,9 +103,9 @@ export default class AccessProfileList {
       m('thead', [
         m('tr', [
           m('th', '#'),
-          m('th', 'Имя'),
-          m('th', 'Точки прохода'),
-          m('th', 'Расписания'),
+          m('th', this.localized_.accessProfileTableThName),
+          m('th', this.localized_.accessProfileTableThAccessPoints),
+          m('th', this.localized_.accessProfileTableThSchedules),
         ])
       ]),
       m('tbody', { style: 'cursor: pointer' }, [
@@ -157,7 +159,7 @@ export default class AccessProfileList {
                 m.redraw()
               }
             }))
-            : m('th.text-center', { colspan: 4 }, ['Создать новый профиль'])
+            : m('th.text-center', { colspan: 4 }, [this.localized_.accessProfileCreateNew])
         ])
       ])
     ])
@@ -179,7 +181,7 @@ export default class AccessProfileList {
       .then(profiles => {
         this.profiles_ = profiles
         if (!profiles.length) {
-          this.status_.success = 'Нет профилей'
+          this.status_.success = this.localized_.accessProfileEmptyList
         }
 
         this.filterProfiles()
@@ -187,7 +189,7 @@ export default class AccessProfileList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.errorLoadAccessProfile} ${err.message}`
       })
   }
 
@@ -202,8 +204,8 @@ export default class AccessProfileList {
         m('.form-row', [
           m('.col-auto', [
             this.tableView_
-              ? m('button.btn.btn-outline-dark.mr-3', { title: 'Вид карточками', onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table'))
-              : m('button.btn.btn-outline-dark.mr-3', { title: 'Вид списком', onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fas.fa-th-list')),
+              ? m('button.btn.btn-outline-dark.mr-3', { title: this.localized_.accessProfileVeiwCards, onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fa.fa-table'))
+              : m('button.btn.btn-outline-dark.mr-3', { title: this.localized_.accessProfileVeiwTable, onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) } }, m('i.fas.fa-th-list')),
           ]),
           m('.col-auto', [
             m('select.custom-select', {
@@ -214,7 +216,7 @@ export default class AccessProfileList {
               })
             },
             [
-              m('option', { value: '__$all_points$__', selected: this.filterPoints_ === null }, 'все точки прохода'),
+              m('option', { value: '__$all_points$__', selected: this.filterPoints_ === null }, this.localized_.accessProfileFilterAllPoints),
               this.points_.map(point => m('option', { value: point.uuid, selected: point.name === this.filterPoints_ }, `${point.name}`))
             ])
           ])

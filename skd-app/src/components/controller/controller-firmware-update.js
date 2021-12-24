@@ -4,9 +4,11 @@ import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 import Status from '../status'
 import InfoModel from '../../models/info'
+import Localized from '../../models/localiztion'
 
 export default class ControllerFirmwareUpdate {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.updateStatus_ = 'STARTED'
     this.updateFile_ = null
@@ -28,7 +30,7 @@ export default class ControllerFirmwareUpdate {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.errorDataLoad}: ${err.message}`
       })
 
     this.checkStatus()
@@ -47,26 +49,26 @@ export default class ControllerFirmwareUpdate {
       extract: Util.extractor
     })
       .then(res => {
-        if (this.connError_) { this.status_.success = 'Связь восстановлена'; this.connError_ = false }
+        if (this.connError_) { this.status_.success = this.localized_.firmwareStatusSuccess; this.connError_ = false }
 
         this.updateStatus_ = res.status
         this.stage_ = res.stage || ''
         if (res.progress) { this.progress_ = res.progress }
         if (res.error_status) {
           this.updateError_ = res.error_status
-          this.status_.error = `Ошибка обновления: ${this.updateError_}`
+          this.status_.error = `${this.localized_.firmwareErrorUpdate}: ${this.updateError_}`
         } else { this.updateError_ = '' }
 
         const element = document.getElementById('firmware_update_spinner')
         if (element) {
-          if (this.stage_) { m.render(element, `  ${this.stage_}`) } else { m.render(element, '  Обновление запущено') }
+          if (this.stage_) { m.render(element, `  ${this.stage_}`) } else { m.render(element, this.localized_.firmwareStageUpdate) }
         }
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         if (!err.status) { this.connError_ = true }
-        this.status_.error = `Ошибка получения статуса обновления: ${err.message}`
+        this.status_.error = `${this.localized_.firmwareErrorUpdateStatus}: ${err.message}`
       })
   }
 
@@ -93,7 +95,7 @@ export default class ControllerFirmwareUpdate {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
-        this.status_.error = `Не удалось начать обновление: ${err.message}`
+        this.status_.error = `${this.localized_.firmwareErrorStartUpdate}: ${err.message}`
       })
   }
 
@@ -103,7 +105,7 @@ export default class ControllerFirmwareUpdate {
 
     return m('.row', m('.col-lg-11.mb-4', [
       m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
-        m('span.h1.flex-grow-1', 'Обновление прошивки контроллера'),
+        m('span.h1.flex-grow-1', this.localized_.firmwareUpdateTitle),
       ]),
 
       // m('h3.text-center', 'Обновление прошивки контроллера'),
@@ -112,7 +114,7 @@ export default class ControllerFirmwareUpdate {
       m('table.table.table-sm.table-striped.table-hover.mb-3', {
         onclick: () => { jquery('#firmware_versions_collapse').collapse('toggle') },
         style: 'cursor: pointer'
-      }, m('thead', m('tr', m('th', 'Текущая версия'), m('th', this.version_.main)))),
+      }, m('thead', m('tr', m('th', this.localized_.firmwareCurentVersion), m('th', this.version_.main)))),
 
       // Collapsable versions
       m('.collapse#firmware_versions_collapse', [
@@ -148,8 +150,8 @@ export default class ControllerFirmwareUpdate {
             }),
             m('label.custom-file-label#firmware_file_label', {
               for: 'firmware_file',
-              'data-browse': 'Выбрать файл обновления'
-            }, 'Файл обновления не выбран')
+              'data-browse': this.localized_.firmwareUploadFileLabel
+            }, this.localized_.firmwareUploadFileInvalidDeedback)
           ])
         ]),
 
@@ -160,9 +162,9 @@ export default class ControllerFirmwareUpdate {
           this.updateStatus_ !== 'STOPPED'
             ? m('.d-flex.align-items-center', [
               m('.spinner-grow'),
-              m('span.ml-2#firmware_update_spinner', 'Обновление запущено')
+              m('span.ml-2#firmware_update_spinner', this.localized_.firmwareStatusStart)
             ])
-            : 'Установить обновление'
+            : this.localized_.firmwareButtonUpdate
         ])
       ])
     ]))

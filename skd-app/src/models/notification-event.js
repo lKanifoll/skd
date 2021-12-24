@@ -35,11 +35,11 @@ class NotificationEventModel extends EventModel {
     }
 
     switch (this.source_type) {
-      case 'HARDWARE': this.author_ = 'Устройство на контроллере'; this.subsystem_ = this.author_; break
-      case 'NETWORK': this.subsystem_ = 'Сетевая служба'; this.author_ = this.source; break
-      case 'SERVICE': this.author_ = this.source; this.subsystem_ = 'Сервис СКУД'; break
-      case 'SECURITY': this.author_ = 'Точка прохода на контроллере'; break
-      default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
+      case 'HARDWARE': this.author_ = this.localized_.notificationTypeHardware; this.subsystem_ = this.author_; break
+      case 'NETWORK': this.subsystem_ = this.localized_.notificationTypeNetwork; this.author_ = this.source; break
+      case 'SERVICE': this.author_ = this.source; this.subsystem_ = this.localized_.notificationTypeService; break
+      case 'SECURITY': this.author_ = this.localized_.notificationTypeSecurity; break
+      default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `${this.localized_.notificationTypeDefault} ${this.data_.controller}`)
     }
   }
 
@@ -53,7 +53,7 @@ class NotificationEventModel extends EventModel {
   get notification_type() { return this.data_.type }
 
   /** @type {object} */
-  get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.controller}`) }
+  get href() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, `${this.localized_.notificationTypeDefault} ${this.controller}`) }
 
   /** @type {object} */
   get controller_link() { return m('a', { href: '/skd/cluster', oncreate: m.route.link }, this.controller) }

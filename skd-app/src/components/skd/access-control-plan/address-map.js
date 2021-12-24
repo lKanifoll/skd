@@ -236,34 +236,34 @@ class AddressMap extends BasicComponent {
 
     const changeStateOptions = {
       NORMAL: {
-        text: 'Поставить на дежурство',
-        bTextPostfix: 'здание',
-        fTextPostfix: 'этаж',
+        text: this.localized_.stateOptionsNormal,
+        bTextPostfix: this.localized_.accessPointBuildingInputLabel,
+        fTextPostfix: this.localized_.accessPointFloorInputLabel,
       },
       GUARDED: {
-        text: 'Поставить на охрану',
-        bTextPostfix: 'здание',
-        fTextPostfix: 'этаж',
+        text: this.localized_.stateOptionsGuarded,
+        bTextPostfix: this.localized_.accessPointBuildingInputLabel,
+        fTextPostfix: this.localized_.accessPointFloorInputLabel,
       },
       BLOCKED: {
-        text: 'Заблокировать',
-        bTextPostfix: 'здание',
-        fTextPostfix: 'этаж',
+        text: this.localized_.stateOptionsBlocked,
+        bTextPostfix: this.localized_.accessPointBuildingInputLabel,
+        fTextPostfix: this.localized_.accessPointFloorInputLabel,
       },
       BLOCKED_SIDE_A: {
-        text: 'Заблокировать сторону А',
-        bTextPostfix: 'в здании',
-        fTextPostfix: 'на этаже',
+        text: this.localized_.stateOptionsBlockedSideA,
+        bTextPostfix: this.localized_.accssControllInBuilding,
+        fTextPostfix: this.localized_.accssControllOnFloor,
       },
       BLOCKED_SIDE_B: {
-        text: 'Заблокировать сторону B',
-        bTextPostfix: 'в здании',
-        fTextPostfix: 'на этаже',
+        text: this.localized_.stateOptionsBlockedSideB,
+        bTextPostfix: this.localized_.accssControllInBuilding,
+        fTextPostfix: this.localized_.accssControllOnFloor,
       },
       UNBLOCKED: {
-        text: 'Разблокировать',
-        bTextPostfix: 'здание',
-        fTextPostfix: 'этаж',
+        text: this.localized_.stateOptionsUnblocked,
+        bTextPostfix: this.localized_.accessPointBuildingInputLabel,
+        fTextPostfix: this.localized_.accessPointFloorInputLabel,
       }
     }
     const optionsArr = Object.keys(changeStateOptions)
@@ -362,7 +362,7 @@ class AddressMap extends BasicComponent {
         : m('.col-11', [
           [...this.mBuildings_].length
             ? m('.row.gy-3', [...this.mBuildings_].map((arr) => this.createBuilding(arr)))
-            : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
+            : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, this.localized_.accssControllNoAccesPoint)
         ]),
 
       this.createContextMenu()

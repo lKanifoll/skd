@@ -9,9 +9,11 @@ import Auth from '../../services/auth'
 import ExpireTimePicker from '../date-time/expire-time-picker'
 import ChecklistControl from '../common/mass-editor/checklist-control'
 import Field from '../../models/field'
+import Localized from '../../models/localiztion'
 
 class CardAdd {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.newCards_ = []
     this.manualCard_ = new CardModel()
@@ -51,11 +53,11 @@ class CardAdd {
   async oninit() {
     try {
       await CardModel.loadDescriptions()
-      this.extPrivFieldDef = new Field('ext_privileges', 'Доп. привилегии', ChecklistControl, {
+      this.extPrivFieldDef = new Field('ext_privileges', this.localized_.cardExtPrivilegesInputLabel, ChecklistControl, {
         values: CardModel.EXT_PRIVILEGES
       })
     } catch (err) {
-      this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      this.status_.error = `${this.localized_.cardErrorDataLoad}: ${err.message}`
     }
 
     this.extPrivOptionsDef = {
@@ -78,7 +80,7 @@ class CardAdd {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login/', { redirect: '/cards/add' }); return }
-        this.status_.error = `Не удалось загрузить точки прохода: ${err.message}`
+        this.status_.error = `${this.localized_.cardErrorAccessPointLoad}: ${err.message}`
       })
   }
 
@@ -143,7 +145,7 @@ class CardAdd {
     const id = manual ? 'manual_card' : card.code
     const tag = manual ? 'form' : ''
 
-    const extPrivField = new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
+    const extPrivField = new Field('ext_privileges', this.localized_.cardExtPrivilegesInputLabel, ChecklistControl, {
       values: CardModel.EXT_PRIVILEGES
     })
 
@@ -161,7 +163,7 @@ class CardAdd {
       m('.card-body', [
         // Card code
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Код карты')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardCodeInputLabel)),
           m(`input.form-control#card_code_${id}`, {
             type: 'text',
             autocomplete: 'off',
@@ -177,12 +179,12 @@ class CardAdd {
               }
             }
           }),
-          m('.invalid-feedback', 'Введите уникальное число'),
+          m('.invalid-feedback', this.localized_.cardCodeInputInvalidFeedback),
         ]),
 
         // Card privilege
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardPrivilegeInputLabel)),
           m(`input.form-control#card_privilege_${id}`, {
             type: 'text',
             value: card.privilege,
@@ -191,24 +193,24 @@ class CardAdd {
               event.target.classList.remove('is-invalid')
             }
           }),
-          m('.invalid-feedback', 'Введите число'),
+          m('.invalid-feedback', this.localized_.cardPrivilegeInvalidFeedback),
         ]),
 
         // Disposable
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardDisposableInputLabel)),
           m(`select.custom-select#card_disposable_${id}`, {
             value: card.disposable,
             oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
           }, [
-            m('option', { value: 'false', selected: card.disposable }, 'Многоразовая'),
-            m('option', { value: 'true', selected: card.disposable }, 'Разовая')
+            m('option', { value: 'false', selected: card.disposable }, this.localized_.cardDisposableValueFalse),
+            m('option', { value: 'true', selected: card.disposable }, this.localized_.cardDisposableValueTrue)
           ])
         ]),
 
         // Expire
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardExpireInputLabel)),
           m(ExpireTimePicker, {
             expire: card.expire,
             on_input_cb: expire => { card.expire = expire }
@@ -217,7 +219,7 @@ class CardAdd {
 
         // Comment
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardCommentInputLabel)),
           m(`input.form-control#card_comment_${id}`, {
             type: 'text',
             value: card.comment,
@@ -252,12 +254,12 @@ class CardAdd {
       card.create()
         .then(() => {
           this.newCards_ = this.newCards_.filter(item => item.code !== card.code)
-          if (!this.newCards_.length) { this.status_.success = 'Все карты успешно добавлены' }
+          if (!this.newCards_.length) { this.status_.success = this.localized_.cardCreateStatusSuccess }
           m.redraw()
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login', { redirect: '/cards/add' }); return }
-          this.status_.error = `Не удалось добавить карту ${card.code}: ${err.message}`
+          this.status_.error = `${this.localized_.cardCreateStatusError} ${card.code}: ${err.message}`
           m.redraw()
         })
     })
@@ -265,15 +267,15 @@ class CardAdd {
 
   createApInteractive() {
     return m('.card.shadow', [
-      m('.card-header', m('h4', 'Автоматизация ввода')),
+      m('.card-header', m('h4', this.localized_.cardFormHeader)),
       m('form.card-body', {
         onsubmit: event => { event.preventDefault(); this.listening_ = !this.listening_ }
       }, [
-        m('.card-title', m('h6', 'Параметры по-умолчанию')),
+        m('.card-title', m('h6', this.localized_.cardFormDefaultPropTitle)),
 
         // Privilege
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Уровень привилегий')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardPrivilegeInputLabel)),
           m('input.form-control#default_privilege', {
             type: 'text',
             value: this.defaultPrivilege_,
@@ -293,7 +295,7 @@ class CardAdd {
 
         // Disposable
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип карты')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardDisposableInputLabelLong)),
           m('select.custom-select#card_disposable_default', {
             value: this.defaultDisposable_,
             oninput: m.withAttr('value', value => {
@@ -301,13 +303,13 @@ class CardAdd {
               this.manualCard_.disposable_ = this.defaultDisposable_
             })
           }, [
-            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовая'),
-            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовая')
+            m('option', { value: 'false', selected: this.defaultDisposable_ }, this.localized_.cardDisposableValueFalse),
+            m('option', { value: 'true', selected: this.defaultDisposable_ }, this.localized_.cardDisposableValueTrue)
           ])
         ]),
 
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardExpireInputLabel)),
           m(ExpireTimePicker, {
             expire: this.defaultExpire_,
             on_input_cb: expire => {
@@ -319,7 +321,7 @@ class CardAdd {
 
         // Comment
         m('.input-group.mb-2', [
-          m('.input-group-prepend', m('span.input-group-text', 'Описание')),
+          m('.input-group-prepend', m('span.input-group-text', this.localized_.cardCommentInputLabel)),
           m('input.form-control#card_comment_default', {
             type: 'text',
             value: this.defaultComment_,
@@ -333,7 +335,7 @@ class CardAdd {
         // Ext privileges
         m(ChecklistControl, this.extPrivOptionsDef),
 
-        m('.card-title', m('h6', 'Получать с точки прохода')),
+        m('.card-title', m('h6', this.localized_.cardFormSetReaderTitle)),
 
         m('.input-group', [
           m('.input-group-prepend', [
@@ -347,7 +349,7 @@ class CardAdd {
               if (!value) { this.point_ = null } else { this.point_ = this.points_.find(point => point.uuid === value) }
             })
           }, [
-            m('option', { value: '', selected: this.point_ === null }, 'Все точки прохода'),
+            m('option', { value: '', selected: this.point_ === null }, this.localized_.cardSetAllReaderValue),
             this.points_.map(point => m('option', { value: point.uuid, selectd: this.point_ && this.point_.uuid === point.uuid }, point.name))
           ]),
         ]),
@@ -356,7 +358,7 @@ class CardAdd {
           type: 'button',
           style: this.newCards_.length ? '' : 'display: none',
           onclick: () => this.onCardsCreate()
-        }, 'Сохранить добавленные карты в систему')
+        }, this.localized_.cardSaveButton)
       ]) // card-body
     ]) // card
   }

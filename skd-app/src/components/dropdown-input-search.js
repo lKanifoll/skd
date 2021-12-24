@@ -1,9 +1,11 @@
 import m from 'mithril'
 import genUuid from 'uuid/v1'
 import jquery from 'jquery'
+import Localized from '../models/localiztion'
 
 export default class DropdownInputSearch {
   constructor() {
+    this.localized_ = new Localized()
     this.originalList_ = []
     this.optionsList_ = []
     this.optPropVal_ = ''
@@ -56,7 +58,7 @@ export default class DropdownInputSearch {
     }
 
     this.inputLabel_ = vnode.attrs.input_label_ || ''
-    this.searchLabel_ = vnode.attrs.search_label_ || 'Поиск'
+    this.searchLabel_ = vnode.attrs.search_label_ || this.localized_.globalLabelSearch
 
     // this.maxShowItems_ = this.onWindowResize()
 
@@ -242,7 +244,7 @@ export default class DropdownInputSearch {
   drawSearchInputRow() {
     return m('.px-4.py-2', [
       m('.input-group', [
-        m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', 'Поиск')),
+        m('label.input-group-prepend.m-0', { for: '' }, m('span.input-group-text', this.localized_.globalLabelSearch)),
         m('input.form-control', {
           type: 'text',
           oninput: m.withAttr('value', value => this.onInput(value)),
@@ -298,7 +300,7 @@ export default class DropdownInputSearch {
                     this.onInputCb_2_(this.selectedValues_)
                     this.filterValues()
                   }
-                }, 'Выбрать всё')),
+                }, this.localized_.globalButtonSelectAll)),
                 m('.col', m('button.btn.btn-outline-primary.btn-block', {
                   disabled: this.selectedValues_.length < 1 ? 'disable' : '',
                   onclick: event => {
@@ -307,7 +309,7 @@ export default class DropdownInputSearch {
                     this.onInputCb_2_(this.selectedValues_)
                     this.filterValues()
                   }
-                }, 'Отменить всё')),
+                }, this.localized_.globalButtonCancelAll)),
               ])) : null,
           ])
         ])

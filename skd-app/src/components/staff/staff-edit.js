@@ -25,9 +25,11 @@ import CustomDialog from '../common/custom-dialog'
 import CheckListInput from '../common/controls/checklist-input'
 import PieTimer from '../common/pie-timer'
 import ProgressBar from '../progress-bar'
+import Localized from '../../models/localiztion'
 
 export default class Employee {
   constructor() {
+    this.localized_ = new Localized()
     this.employee_ = new StaffModel()
     this.myCards_ = []
     this.selectedCard_ = null
@@ -46,7 +48,7 @@ export default class Employee {
     this.biometry_ = {
       models: [],
       options: [this.emptyOption_],
-      description: 'отсутствуют',
+      description: this.localized_.staffBioNotExist,
       sseData: '',
       dialog: {
         displayType: 'none',
@@ -92,7 +94,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
       })
   }
 
@@ -114,7 +116,7 @@ export default class Employee {
         })
         .catch(err => {
           if (err.status === 404) {
-            this.status_.warning = `Сотрудник с идентификатором ${uuid} не существует`
+            this.status_.warning = this.localized_.staffStatusErrorNotExistStaff.replace('#####', uuid)
           } else { throw err }
         })
     }
@@ -136,7 +138,7 @@ export default class Employee {
           })
           .catch(err => {
             if (err.status === 401) { m.route.set('/login'); return }
-            if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}` }
+            if (err.status !== 404) { this.status_.error = `${this.localized_.staffStatusErrorLoadImage}: ${err.message}` }
             this.createImage()
           })
 
@@ -165,7 +167,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
       })
   }
 
@@ -223,13 +225,13 @@ export default class Employee {
       }
       m.redraw()
     } catch (err) {
-      this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
+      this.status_.error = `${this.localized_.staffStatusErrorDataCard}: ${err.message}`
       if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
     }
   }
 
   createImage(image) {
-    if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника' }
+    if (!image) { document.getElementById('photo_caption').innerText = this.localized_.staffCreatePhoto }
 
     // Configure photo picker
     const picker = document.getElementById('photo_picker_container')
@@ -240,12 +242,12 @@ export default class Employee {
         image_uuid: this.employee_.uuid,
         on_photo_cb: photo => {
           this.photo_ = photo
-          document.getElementById('photo_caption').innerText = 'Фото сотрудника'
+          document.getElementById('photo_caption').innerText = this.localized_.staffPhoto
         },
         on_clear_cb: () => {
           this.photo_ = null
           image.delete()
-          document.getElementById('photo_caption').innerText = 'Сделать фото сотрудника'
+          document.getElementById('photo_caption').innerText = this.localized_.staffCreatePhoto
         }
       }),
     })
@@ -325,7 +327,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
-        this.status_.error = `Ошибка при создании пользователя: ${err.message}`
+        this.status_.error = `${this.localized_.staffStatusErrorCreateNew}: ${err.message}`
         this.saving_ = false
         return undefined
       })
@@ -370,7 +372,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
-        this.status_.error = `Ошибка при сохранении данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorSaveData}: ${err.message}`
         this.saving_ = false
         return undefined
       })
@@ -393,7 +395,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при отвязывании карты ${card.code}: ${err.message}`
+        this.status_.error = `${this.localized_.staffStatusErrorDropCard} ${card.code}: ${err.message}`
       })
   }
 
@@ -447,7 +449,7 @@ export default class Employee {
     dialog.showTimer = false
     dialog.showSpinner = true
     dialog.status = dialogStatus || 'inProcess'
-    dialog.description = `Считыватель ${readerName ? `${readerName} ` : ''}используется. Пожалуйста, подождите.`
+    dialog.description = this.localized_.staffWarningReaderUsed.replace('#####', readerName ? `${readerName} ` : '')
   }
 
   setSubdevicesUpdate() {
@@ -474,7 +476,7 @@ export default class Employee {
     dialog.showTimer = false
     dialog.showSpinner = true
     dialog.status = 'inProcess'
-    dialog.description = 'Идет обновление баз данных сотрудников набиометрических считывателях. Пожалуйста, подождите.'
+    dialog.description = this.localized_.staffWarningUpdateBioData
   }
 
   setSubdevicesUpdateProgress(data) {
@@ -505,16 +507,16 @@ export default class Employee {
         dialog.status = 'finished'
       } else if (dialog.mErrors.size) {
         notification.addError({
-          header: 'Биометрические базы данных обновлены с ошибкой!',
+          header: this.localized_.staffDialogErrorUpdateBioDataHeader,
           body: m('', [
-            'Базы данных сотрудников на биометрических считывателях были обновлены с ошибками:',
+            this.localized_.staffDialogErrorUpdateBioDataBody,
             this.createBiometryUpdateErrorsList()
           ])
         })
       } else {
         notification.addSuccess({
-          header: 'Биометрические базы данных обновлены!',
-          body: 'Успешно обновлены базы данных сотрудников на биометрических считывателях.'
+          header: this.localized_.staffDialogSuccessUpdateBioDataHeader,
+          body: this.localized_.staffDialogSuccessUpdateBioDataBody
         })
       }
     }
@@ -599,11 +601,11 @@ export default class Employee {
           dialog.showSpinner = false
           dialog.showTimer = true
           dialog.status = 'ready'
-          dialog.description = 'Устройство готово к считыванию биометрии'
+          dialog.description = this.localized_.staffDialogReaderReadyDescription
         } else {
           notification.addInfo({
-            header: 'Считывание биометрии',
-            body: `Считыватель ${readerName} готов к считыванию биометрии!`
+            header: this.localized_.staffDialogReaderReadyHeader,
+            body: this.localized_.staffDialogReaderReadyBody.replace('#####', readerName)
           })
         }
         break
@@ -615,11 +617,11 @@ export default class Employee {
 
             if (dialog.displayType === 'add') {
               dialog.status = 'finished'
-              dialog.description = 'Биометрия успешно считана!'
+              dialog.description = this.localized_.staffDialogReadBioSuccessDescription
             } else {
               notification.addSuccess({
-                header: 'Биометрия успешно считана!',
-                body: `Считывателем ${readerName} успешно считана биометрия сотрудника ${this.employee_.full_name}`
+                header: this.localized_.staffDialogReadBioSuccessHeader,
+                body: `${this.localized_.staffDialogReadBioSuccessBody} ${this.employee_.full_name}`
               })
             }
           })
@@ -635,11 +637,11 @@ export default class Employee {
           dialog.status = 'error'
           dialog.description = dialog.sseData?.error
             ? dialog.sseData.error
-            : 'Биометрия не считана'
+            : this.localized_.staffDialogNotReadBioDescription
         } else {
           notification.addError({
-            header: 'Биометрия не считана',
-            body: `${dialog.sseData?.error ? `${dialog.sseData.error}\n` : ''}Считыватель ${readerName}`
+            header: this.localized_.staffDialogNotReadBioHeader,
+            body: `${dialog.sseData?.error ? `${dialog.sseData.error}\n` : ''}${this.localized_.bioReaderLabel} ${readerName}`
           })
         }
         break
@@ -649,11 +651,11 @@ export default class Employee {
 
         if (dialog.displayType === 'add') {
           dialog.status = 'error'
-          dialog.description = 'Ой, что-то пошло не так =('
+          dialog.description = this.localized_.staffDialogReadBioErrorDescription
         } else {
           notification.addError({
-            header: 'Ошибка считывания биометрии!',
-            body: `Ой, что-то пошло не так =(\nСчитыватель ${readerName}`
+            header: this.localized_.staffDialogErrorReadBioHeader,
+            body: `${this.localized_.staffDialogReadBioBody}\n${this.localized_.bioReaderLabel} ${readerName}`
           })
         }
         break
@@ -671,7 +673,7 @@ export default class Employee {
           input_id: prop.id,
           values: dir.values,
           required: prop.required,
-          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
+          placeholder: prop.required ? this.localized_.inputRequiredPlaceholder : this.localized_.inputNotRequiredPlaceholder,
           current_value: this.employee_.getProperty(prop.name),
           on_input_cb: value => {
             if (dir.value_type === 'integer' && value === '') {
@@ -690,7 +692,7 @@ export default class Employee {
         autocomplete: 'new-password',
         required: prop.required,
         value: this.employee_.getProperty(prop.name),
-        placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
+        placeholder: prop.required ? this.localized_.inputRequiredPlaceholder : this.localized_.inputNotRequiredPlaceholder,
         oninput: event => {
           event.target.classList.remove('is-invalid')
           const value = event.target.value
@@ -702,8 +704,8 @@ export default class Employee {
         }
       }),
       prop.type === 'integer'
-        ? m('.invalid-feedback', 'Введите число')
-        : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
+        ? m('.invalid-feedback', this.localized_.controlNumberInputPlaceholder)
+        : m('.invalid-feedback', `${this.localized_.staffRequiredInvalidFeedback} "${prop.display_name}"`)
     ])
   }
 
@@ -715,7 +717,7 @@ export default class Employee {
           type: 'button',
           onclick: () => {
             this.deleteDialog_ = m(ConfirmDialog, {
-              question: `Сотрудник ${this.employee_.full_name} будет удалён. Продолжить?`,
+              question: this.localized_.staffDialogDeleteConfirm.replace('#####', this.employee_.full_name),
               on_confirm_cb: () => this.onDeleteEmployee(),
               on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
               id: 'deleteDialog'
@@ -740,11 +742,11 @@ export default class Employee {
       },
       [
         m('.card-header.d-flex.align-items-center', [
-          m('h4.flex-grow-1', 'Личные данные сотрудника'),
+          m('h4.flex-grow-1', this.localized_.staffHeaderPersonalData),
           this.createControlButtons()
         ]),
         m('.card-body', [
-          this.employee_.banned ? m('.text-danger.mb-2', 'Пользователь заблокирован') : null,
+          this.employee_.banned ? m('.text-danger.mb-2', this.localized_.staffHeaderStateBlock) : null,
 
           this.props_.map(prop => this.createPropInput(prop)),
 
@@ -763,10 +765,10 @@ export default class Employee {
                 m.route.set('/login')
                 return
               }
-              this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+              this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
             },
             selected_uuid: this.employee_.access_profile,
-            label: 'Профиль доступа'
+            label: this.localized_.staffAccessProfileLabel
           })),
 
           // Access points select
@@ -784,10 +786,10 @@ export default class Employee {
                 m.route.set('/login')
                 return
               }
-              this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+              this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
             },
             selected_uuid: this.employee_.access_point,
-            label: 'Личная точка прохода'
+            label: this.localized_.staffPersonalAccessPointLabel
           })),
 
           // Authorization user
@@ -795,7 +797,7 @@ export default class Employee {
             ? [
               // Auth user
               m('.input-group.mb-2', [
-                m('.input-group-prepend', m('.input-group-text', 'Пользователь для входа в систему')),
+                m('.input-group-prepend', m('.input-group-text', this.localized_.staffAuthRoleLabel)),
                 m('select.custom-select', {
                   value: this.authUser_ ? this.authUser_.login : '',
                   oninput: m.withAttr('value', value => {
@@ -820,7 +822,7 @@ export default class Employee {
 
               // Pin code
               m('.input-group.mb-2', [
-                m('.input-group-prepend', m('.input-group-text', 'Пин код')),
+                m('.input-group-prepend', m('.input-group-text', this.localized_.staffPinCodeLabel)),
                 m('input.form-control', {
                   type: 'password',
                   value: this.employee_.pin,
@@ -839,7 +841,7 @@ export default class Employee {
                     }
                   }
                 }),
-                m('.invalid-feedback', 'Пин код должен содержать не менее 4 символов')
+                m('.invalid-feedback', this.localized_.staffPinCodeInvalidFeedback)
               ])
             ]
             : null,
@@ -847,12 +849,12 @@ export default class Employee {
           // car number
           m('.mb-4', [
             m(TextInput, {
-              name: 'Номер автомобиля',
+              name: this.localized_.staffCarNumberLabel,
               model: this.employee_,
               model_prop: 'car_number',
               validation: {
                 callback: (value) => Validations.carNumber(value),
-                text: 'Неверный формат'
+                text: this.localized_.staffCarNumberInvalidFeedback
               }
             })
           ]),
@@ -868,14 +870,14 @@ export default class Employee {
                 this.employee_.banned = false
                 this.onSubmit()
               }
-            }, 'Разблокировать')
+            }, this.localized_.globalButtonUnblock)
             : m('button.btn.btn-block.btn-outline-danger', {
               type: 'button',
               onclick: () => {
                 this.employee_.banned = true
                 this.onSubmit()
               }
-            }, 'Заблокировать')
+            }, this.localized_.globalButtonBlock)
         ]) // card-body
       ]
     )
@@ -883,7 +885,7 @@ export default class Employee {
 
   createProfileSelect() {
     return m('.input-group.mb-2', [
-      m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.staffAccessProfileLabel)),
       m('select.form-control', {
         oninput: m.withAttr('value', value => {
           this.employee_.access_profile = value
@@ -927,11 +929,11 @@ export default class Employee {
           if (isSelected) {
             employee.deleteBiometryCardCode()
               .then(() => this.updateEmployee())
-              .catch(err => { this.status_.error = `Ошибка при отвязке биометрии от карты: ${err.message}` })
+              .catch(err => { this.status_.error = `${this.localized_.staffErrorBioUnhookCard}: ${err.message}` })
           } else {
             employee.changeBiometryCardCode(card.code)
               .then(() => this.updateEmployee())
-              .catch(err => { this.status_.error = `Ошибка при изменении биометрической карты: ${err.message}` })
+              .catch(err => { this.status_.error = `${this.localized_.staffErrorUpdateBio}: ${err.message}` })
           }
         }
       }, 'bio')
@@ -946,7 +948,7 @@ export default class Employee {
     return m('.mb-4', [
       m('.d-flex.mb-2', [
         m(TextInput, {
-          name: 'Модели считывателей биометрии',
+          name: this.localized_.staffInputModelBioReaderLabel,
           model: { text: this.employee_.biometry_models.join(', ') },
           model_prop: 'text',
           disabled: true
@@ -954,7 +956,7 @@ export default class Employee {
         m('', {
           'data-toggle': 'tooltip',
           'data-placement': 'bottom',
-          title: 'Обновление баз данных сотрудников на биометрических считывателях'
+          title: this.localized_.staffStatusBioUpdate
         }, m('button.btn.btn-outline-secondary.ml-1', {
           type: 'button',
           onclick: () => {
@@ -982,7 +984,7 @@ export default class Employee {
             this.biometry_.dialog.displayType = 'add'
             m.redraw()
           }
-        }, 'Добавить биометрию'),
+        }, this.localized_.staffButtonAddBio),
         m('button.btn.btn-outline-danger.flex-fill.ml-1.mr-1', {
           type: 'button',
           onclick: () => {
@@ -990,7 +992,7 @@ export default class Employee {
             m.redraw()
           },
           disabled
-        }, 'Удалить биометрию'),
+        }, this.localized_.staffButtonDeleteBio),
         m('button.btn.btn-outline-danger.flex-fill', {
           type: 'button',
           onclick: () => {
@@ -998,7 +1000,7 @@ export default class Employee {
             m.redraw()
           },
           disabled
-        }, 'Удалить все биометрии'),
+        }, this.localized_.staffButtonDeleteAllBio),
       ])
     ])
   }
@@ -1010,7 +1012,7 @@ export default class Employee {
 
     const confirmAdd = () => {
       dialog.status = 'opened'
-      dialog.description = 'Ожидается ответ от считывателя...'
+      dialog.description = this.localized_.staffDialogCreateBioDescription
       dialog.showSpinner = true
 
       employee.createBiometry(dialog.readerUuid, dialog.cardCode)
@@ -1018,7 +1020,7 @@ export default class Employee {
         .then(() => { this.updateEmployee() })
         .catch(err => {
           notification.addError({
-            header: 'Ошибка при создании биометрии',
+            header: this.localized_.staffDialogErrorCreateBioHeader,
             body: err.message
           })
         })
@@ -1032,13 +1034,13 @@ export default class Employee {
         this.checkReadersStatus()
 
         return m(CustomDialog, {
-          header: 'Считывание биометрических данных',
+          header: this.localized_.staffDialogReadBioHeader,
           showConfirmBtn: false,
           showCancelBtn: false,
           cancelCb,
           body: this.createAddBiometryDialogBody(),
           footer: [
-            m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, dialog.status === 'finished' ? 'Ок' : 'Закрыть'),
+            m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, dialog.status === 'finished' ? this.localized_.dialogButtonOk : this.localized_.globalButtonClose),
             m(
               'button.btn.btn-outline-primary.ml-2',
               {
@@ -1046,7 +1048,7 @@ export default class Employee {
                 disabled: !dialog.readerUuid || this.isReaderInUseForCurrentEmployee() || (!this.isReaderInUseForCurrentEmployee() && this.isReaderInUse(dialog.readerUuid)),
                 onclick: () => confirmAdd(),
               },
-              'Включить режим считывания биометрии'
+              this.localized_.staffButtonOnModeReadBio
             )
           ]
         })
@@ -1055,7 +1057,7 @@ export default class Employee {
         return m(
           CustomDialog,
           {
-            header: 'Выберите модель считывателя для удаления',
+            header: this.localized_.staffDialogDeleteReaderHeader,
             showConfirmBtn: false,
             showCancelBtn: false,
             cancelCb,
@@ -1069,7 +1071,7 @@ export default class Employee {
               ])
             ],
             footer: [
-              m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, 'Отмена'),
+              m('button.btn.btn-outline-secondary.ml-2', { type: 'button', onclick: () => cancelCb() }, this.localized_.dialogButtonCancel),
               m(
                 'button.btn.btn-outline-danger.ml-2',
                 {
@@ -1082,14 +1084,14 @@ export default class Employee {
                       dialog.readerModels.map(async (model) => this.employee_.deleteBiometry(model)
                         .catch(err => {
                           this.status_.clear()
-                          this.status_.error = `Ошибка при удалении биометрии ${model}: ${err.message}`
+                          this.status_.error = `${this.localized_.staffErrorDeleteBio} ${model}: ${err.message}`
                         }))
                     )
                     this.updateEmployee()
                     this.closeBiometryDialog()
                   }
                 },
-                'Удалить'
+                this.localized_.globalButtonDelete
               )
             ]
           }
@@ -1097,7 +1099,7 @@ export default class Employee {
 
       case 'deleteAll':
         return m(CustomDialog, {
-          header: 'Удалить все модели считывателей?',
+          header: this.localized_.staffDialogDeleteAllReaderHeader,
           cancelCb,
           confirmCb: () => {
             dialog.showSpinner = true
@@ -1109,19 +1111,19 @@ export default class Employee {
               })
               .catch(err => {
                 this.status_.clear()
-                this.status_.error = `Ошибка при удалении биометрии: ${err.message}`
+                this.status_.error = `${this.localized_.staffErrorDeleteBio}: ${err.message}`
               })
           }
         })
 
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных сотрудников на биометрических считывателях',
+          header: this.localized_.staffDialogUpdateBioHeader,
           showCancelBtn: dialog.status !== 'finished',
           showCancelCross: !this.hasBiometry(),
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess' || !!biometry.readersInUse.length,
-          confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
+          confirmBtnText: dialog.status === 'finished' ? this.localized_.dialogButtonOk : this.localized_.infoButtonUpdate,
           confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
@@ -1129,7 +1131,7 @@ export default class Employee {
               BiometryModel.updateAllSubdevices()
                 .catch(err => {
                   notification.addError({
-                    header: `Ошибка ${err.status} при попытке начать обновление`,
+                    header: this.localized_.staffDialogErrorStartUpdateBioDataHeader.replace('#####', err.status),
                     body: err.message
                   })
                 })
@@ -1150,7 +1152,7 @@ export default class Employee {
     return [
       m('.mb-2', [
         m(SelectInput, {
-          name: 'Биометрический считыватель',
+          name: this.localized_.staffInputBioReaderLabel,
           model: dialog,
           model_prop: 'readerUuid',
           options: biometry.options,
@@ -1159,7 +1161,7 @@ export default class Employee {
       ]),
       m('.mb-4', [
         m(SelectInput, {
-          name: 'Карта сотрудника',
+          name: this.localized_.staffInputPassCardLabel,
           model: dialog,
           model_prop: 'cardCode',
           disabled: this.isReaderInUseForCurrentEmployee(),
@@ -1207,14 +1209,14 @@ export default class Employee {
           ])
           : m(
             '.mx-5',
-            'Обновление может занять несколько минут, в это время все считыватели биометрии не будут работать. Вы уверены что хотите продолжить?'
+            this.localized_.staffWarningStartUpdateBioData
           )
 
       case 'inProcess':
         return [
           m('.mb-4', m(ProgressBar, {
             progress: dialog.progress.toFixed(2),
-            stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
+            stage: dialog.status === 'inProcess' ? this.localized_.staffProccessUpdateBioData : null
           })),
           this.createBiometryUpdateAccordion(),
         ]
@@ -1228,7 +1230,7 @@ export default class Employee {
                 m('.text-md-center', { style: { width: '64px' } }, [
                   m('i.fas.fa-exclamation-triangle.text-danger.fa-2x'),
                 ]),
-                m('.font-weight-bold', 'Обновление завершено с ошибками:')
+                m('.font-weight-bold', this.localized_.staffErrorFinishUpdateBio)
               ],
             ),
             m(
@@ -1244,7 +1246,7 @@ export default class Employee {
             m('.text-md-center', { style: { width: '64px' } }, [
               m('i.fas.fa-check-circle.text-success.fa-2x'),
             ]),
-            m('.font-weight-bold', 'Обновление успешно завершено!')
+            m('.font-weight-bold', this.localized_.staffSuccessinishUpdateBio)
           ]
         )
 
@@ -1278,7 +1280,7 @@ export default class Employee {
                 textAlign: 'center'
               }
             }),
-            'Состояние обновления считывателей'
+            this.localized_.staffStateUpdateReader
           ]
         ),
         // body
@@ -1306,7 +1308,7 @@ export default class Employee {
 
     return Array.from(dialog.mErrors).map(([readerUuid, errStatus]) => m(
       '.alert.alert-danger.alert-dismissable.fade.show',
-      `Считыватель ${biometry.models.find(model => model.uuid === readerUuid)?.name}. ${errStatus}`
+      `${this.localized_.accessPointReaderInputLabel} ${biometry.models.find(model => model.uuid === readerUuid)?.name}. ${errStatus}`
     ))
   }
 
@@ -1322,7 +1324,7 @@ export default class Employee {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при удалении сотрудника: ${err.message}`
+        this.status_.error = `${this.localized_.staffErrorDelete}: ${err.message}`
         const e = document.getElementById('delete_employee_btn')
         if (e) { m.render(e, m('i.fa.fa-trash-alt')) }
       })
@@ -1343,7 +1345,7 @@ export default class Employee {
         m('.col-auto.col-lg-4.text-center', [
           // Photo
           m('.card.shadow.mb-4', [
-            m('.card-header', m('h4#photo_caption', 'Фото сотрудника')),
+            m('.card-header', m('h4#photo_caption', this.localized_.staffPhotoHeader)),
             m('.card-body.px-2', [
               m('#photo_picker_container'),
             ]) // card-body
@@ -1351,7 +1353,7 @@ export default class Employee {
 
           // Cards
           m('.card.shadow.mb-4', [
-            m('.card-header', m('h4', 'Управление картами')),
+            m('.card-header', m('h4', this.localized_.staffManageCardHeader)),
             m(StaffCardsSelect, {
               on_error_cb: message => { this.status_.error = message },
               on_card_add_cb: card => this.onAttachCard(card)

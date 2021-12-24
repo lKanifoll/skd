@@ -1,7 +1,9 @@
 import m from 'mithril'
+import Localized from '../../../models/localiztion'
 
 export default class BasicControl {
   constructor() {
+    this.localized_ = new Localized()
     this.opt_ = {}
   }
 

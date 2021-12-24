@@ -2,9 +2,11 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 import Status from '../status'
+import Localized from '../../models/localiztion'
 
 export default class SkdControllerSearch {
   constructor() {
+    this.localized_ = new Localized()
     this.found_ = []
     this.vpnMembers_ = []
     this.timer_ = null
@@ -48,7 +50,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        this.status_.error = `${this.localized_.controllerSearchErrorLoadControllerList}: ${err.message}`
         m.redraw()
       })
   }
@@ -66,7 +68,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
         m.redraw()
       })
   }
@@ -84,7 +86,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
         m.redraw()
       })
   }
@@ -106,7 +108,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.status_.error = `Ошибка при старте поиска: ${err.message}`
+        this.status_.error = `${this.localized_.controllerSearchErrorStart}: ${err.message}`
         this.searchStatus_ = 'STOPPED'
         m.redraw()
       })
@@ -126,7 +128,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/controller_search' }); return }
-        this.status_.error = `Ошибка при остановки поиска: ${err.message}`
+        this.status_.error = `${this.localized_.controllerSearchErrorStop}: ${err.message}`
       })
   }
 
@@ -148,7 +150,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.status_.error = `Ошибка при получение ключа VPN: ${err.message}`
+        this.status_.error = `${this.localized_.controllerSearchErrorVpnKey}: ${err.message}`
         element = document.getElementById(`${device.address}_add_btn`)
         if (element) { element.removeAttribute('disabled') }
       })
@@ -170,7 +172,7 @@ export default class SkdControllerSearch {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/controller_search' }); return }
-        this.status_.error = `Не удалось связаться с контроллером ${address}: ${err.message}`
+        this.status_.error = `${this.localized_.controllerSearchErrorLinkController} ${address}: ${err.message}`
         this.manualSearch_ = false
         m.redraw()
       })
@@ -179,7 +181,7 @@ export default class SkdControllerSearch {
   view() {
     return [
       m('.card.shadow', [
-        m('.card-header', m('h4', 'Добавление контроллеров')),
+        m('.card-header', m('h4', this.localized_.controllerSearchHeader)),
         m('.card-body.overflow-auto-x', m('div', { style: 'min-width: 720px' }, [
           m('#system_controller_search_status'),
 
@@ -189,7 +191,7 @@ export default class SkdControllerSearch {
               onsubmit: event => { event.preventDefault(); this.onManualSearch(this.manualIp_) }
             }, [
               m('.input-group', [
-                m('.input-group-prepend', m('span.input-group-text', 'Указать адрес вручную:')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.controllerSearchAdressLabel)),
                 m('input.form-control', {
                   type: 'text',
                   value: this.manualIp_,
@@ -207,10 +209,10 @@ export default class SkdControllerSearch {
           m('table.table.table-hover.table-borderless.table-sm', [
             m('thead', m('tr', [
               m('th', '#'),
-              m('th', 'Адрес'),
-              m('th', 'Серийный номер'),
-              m('th', 'Имя'),
-              m('th', 'Модель'),
+              m('th', this.localized_.controllerSearchThAddress),
+              m('th', this.localized_.controllerSearchThSerial),
+              m('th', this.localized_.controllerSearchThName),
+              m('th', this.localized_.controllerSearchThModel),
               m('th', '')
             ])),
             m('tbody', [
@@ -230,11 +232,11 @@ export default class SkdControllerSearch {
                   m('td.align-middle', dev.model),
                   m('td.align-middle', [
                     known
-                      ? m('button.btn.btn-outline-success', { disabled: true }, 'Добавлен в сеть')
+                      ? m('button.btn.btn-outline-success', { disabled: true }, this.localized_.controllerSearchAddedSuccess)
                       : m('button.btn.btn-outline-warning', {
                         id: `${dev.address}_add_btn`,
                         onclick: () => this.onAddToVpn(dev)
-                      }, 'Добавить в сеть')
+                      }, this.localized_.controllerSearchAdd)
                   ])
                 ])
               })
@@ -248,12 +250,12 @@ export default class SkdControllerSearch {
             onclick: () => { this.onStartSearch() }
           },
           this.searchStatus_ === 'STOPPED' ? m('i.fa.fa-search.mr-2') : m('.spinner-grow.spinner-grow-sm.mr-2'),
-          'Начать поиск'),
+          this.localized_.controllerSearchStartSearch),
           m('button.btn.btn-outline-danger', {
             type: 'button',
             disabled: this.searchStatus_ === 'STOPPED',
             onclick: () => { this.onStopSearch() }
-          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+          }, m('i.fa.fa-times.mr-2'), this.localized_.controllerSearchStopSearch)
         ])) // card-body
       ]) // card
     ]

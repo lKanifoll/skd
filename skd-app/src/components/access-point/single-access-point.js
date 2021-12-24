@@ -81,7 +81,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
 
       // Territory inputs
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Зона')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointSideInputLabel)),
         m(DropdownInput, {
           values: this.zonesDir_,
           current_value: this.zone_,
@@ -92,7 +92,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
           },
           accept_new_values: true
         }),
-        m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Этаж')),
+        m('.input-group-prepend.border-left-0', m('span.input-group-text', this.localized_.accessPointFloorInputLabel)),
         m('input.form-control', {
           id: `${this.point_.uuid}_floor_input`,
           type: 'text',
@@ -105,7 +105,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             event.target.classList.remove('is-invalid')
           }
         }),
-        m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointBuildingInputLabel)),
         m(DropdownInput, {
           values: this.buildingsDir_,
           current_value: this.building_,
@@ -120,26 +120,26 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
 
       // Identification method
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+        m('.input-group-prepend', m('.input-group-text', this.localized_.accessPointIdentificationMethodLabel)),
         m('select.custom-select', {
           value: this.point_.identification_method,
           onchange: m.withAttr('value', value => { this.point_.identification_method = value })
         }, [
-          m('option', { value: 'card', selected: this.point_.identification_method === 'card' }, 'по карте'),
-          m('option', { value: 'card_and_pin', selected: this.point_.identification_method === 'card_and_pin' }, 'по карте и пин коду'),
-          m('option', { value: 'card_or_pin', selected: this.point_.identification_method === 'card_or_pin' }, 'по карте или пин коду'),
-          m('option', { value: 'bio', selected: this.point_.side_a_identification_method === 'bio' }, 'по биометрии')
+          m('option', { value: 'card', selected: this.point_.identification_method === 'card' }, this.localized_.accessPointIdentificationValueCard),
+          m('option', { value: 'card_and_pin', selected: this.point_.identification_method === 'card_and_pin' }, this.localized_.accessPointIdentificationValueCardAndPin),
+          m('option', { value: 'card_or_pin', selected: this.point_.identification_method === 'card_or_pin' }, this.localized_.accessPointIdentificationValueCardorPin),
+          m('option', { value: 'bio', selected: this.point_.side_a_identification_method === 'bio' }, this.localized_.accessPointIdentificationValueBio),
         ])
       ]),
 
       // Controller
       this.createControllerSelect(),
 
-      m('h6.card-title.mt-3', 'Устройства:'),
+      m('h6.card-title.mt-3', `${this.localized_.accessPointDeviceTitle}:`),
 
       // Reader select
       m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointReaderInputLabel)),
         m('select.custom-select', {
           id: `${this.point_.uuid}_reader_select`,
           class: this.point_.reader && this.readers_.find(reader => reader.id === this.point_.reader) === undefined ? 'is-invalid' : '',
@@ -161,7 +161,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             }, reader.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
       ]),
 
       // Button select
@@ -196,7 +196,7 @@ export default class SingleAccessPoint extends AbstractAccessPoint {
             }, input.description)
           })
         ]),
-        m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+        m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
       ]),
 
       this.createLockAndSensorInputs(),

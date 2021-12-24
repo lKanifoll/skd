@@ -2,9 +2,11 @@ import m from 'mithril'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
+import Localized from '../../models/localiztion'
 
 export default class ControllerCertificate {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.loading_ = false
   }
@@ -39,7 +41,7 @@ export default class ControllerCertificate {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось загрузить сертификат: ${err.message}`
+        this.status_.error = `${this.localized_.certificateErrorStatusUpload}: ${err.message}`
         this.loading_ = false
       })
   }
@@ -47,20 +49,20 @@ export default class ControllerCertificate {
   view() {
     return m('.row', m('.col-lg-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'SSL сертификаты')
+        m('span.h1.flex-grow-1', this.localized_.certificateSSLTitle)
       ]),
 
       m('.dropdown-divider.pb-3'),
 
       m('#system_certificate_status'),
 
-      m('h6', 'Для установки сертификата в систему необходимо:'),
+      m('h6', this.localized_.certificateInstructionsTitle),
       m('ul.pb-2', [
-        m('li', 'Загрузить корневой сертификат на диск'),
-        m('li', 'Запустить загруженный файл (skd-root.crt)'),
-        m('li', 'В окне просмотра данных корневого сертификата нажать на кнопку "Установить сертификат"'),
-        m('li', 'В мастере импорта в секции "Расположение хранилища" выбираем пункт "Текущий пользователь"'),
-        m('li', 'Затем выбираем пункт "Поместить все сертификаты в следующее хранилище" и устанавливаем "Доверенные корневые центры сертификации"'),
+        m('li', this.localized_.certificateInstructionsPoint_1),
+        m('li', this.localized_.certificateInstructionsPoint_2),
+        m('li', this.localized_.certificateInstructionsPoint_3),
+        m('li', this.localized_.certificateInstructionsPoint_4),
+        m('li', this.localized_.certificateInstructionsPoint_5),
       ]),
 
       m('.dropdown-divider.mt-0.mb-4'),
@@ -73,7 +75,7 @@ export default class ControllerCertificate {
           }, [
             this.loading_
               ? m('.spinner-grow')
-              : 'Получить корневой сертификат'
+              : this.localized_.certificateRootButton
           ]),
         ]),
         m('.col-6.pl-0.mb-2', [
@@ -83,7 +85,7 @@ export default class ControllerCertificate {
           }, [
             this.loading_
               ? m('.spinner-grow')
-              : 'Получить сертификат сервера'
+              : this.localized_.certificateServerButton
           ])
         ])
       ])

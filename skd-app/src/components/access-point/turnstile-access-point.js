@@ -90,7 +90,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
   createTerra(side) {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend.border-left-0', m('span.input-group-text', 'Зона')),
+      m('.input-group-prepend.border-left-0', m('span.input-group-text', this.localized_.accessPointSideInputLabel)),
       m(DropdownInput, {
         values: this.zonesDir_,
         current_value: this[`${side}_zone_`],
@@ -101,7 +101,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           if (this.point_[`${side}_terra`] === '::') { this.point_[`${side}_terra`] = '' }
         }
       }),
-      m('.input-group-prepend', m('span.input-group-text', 'Этаж')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointFloorInputLabel)),
       m('input.form-control', {
         id: `${this.point_.uuid}_${side}_floor_input`,
         type: 'text',
@@ -113,7 +113,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           if (this.point_[`${side}_terra`] === '::') { this.point_[`${side}_terra`] = '' }
         }
       }),
-      m('.input-group-prepend', m('span.input-group-text', 'Здание')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointBuildingInputLabel)),
       m(DropdownInput, {
         values: this.buildingsDir_,
         current_value: this[`${side}_building_`],
@@ -132,7 +132,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
     return m('.input-group.mb-1', [
       m('.input-group-prepend', m('.input-group-text', [
-        'Зональный контроль', m('span.font-weight-bold.ml-1', ` ${this.point_[`${side}_terra`].split(':', 1)[0]} -> ${this.point_[`${other}_terra`].split(':', 1)[0]}`)
+        this.localized_.accessPointSideControlInputLabel, m('span.font-weight-bold.ml-1', ` ${this.point_[`${side}_terra`].split(':', 1)[0]} -> ${this.point_[`${other}_terra`].split(':', 1)[0]}`)
       ])),
       m('select.custom-select', {
         value: this.point_[`${side}_apb`],
@@ -140,8 +140,8 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           this.point_[`${side}_apb`] = value === 'true'
         })
       }, [
-        m('option', { value: 'false', selected: !this.point_[`${side}_apb`] }, 'Выключен'),
-        m('option', { value: 'true', selected: this.point_[`${side}_apb`] }, 'Включен')
+        m('option', { value: 'false', selected: !this.point_[`${side}_apb`] }, this.localized_.accessPointSideControlValueOff),
+        m('option', { value: 'true', selected: this.point_[`${side}_apb`] }, this.localized_.accessPointSideControlValueOn)
       ])
     ])
   }
@@ -161,7 +161,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
   createReader(side) {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Считыватель')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointReaderInputLabel)),
       m('select.custom-select', {
         id: `${this.point_.uuid}_${side}_reader_select`,
         class: this.point_[`${side}_reader`] && this.readers_.find(reader => reader.id === this.point_[`${side}_reader`]) === undefined ? 'is-invalid' : '',
@@ -177,7 +177,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           }, reader.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
     ])
   }
 
@@ -196,7 +196,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
   createLock(side) {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Реле замка')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointLockLabel)),
       m('select.custom-select', {
         id: `${this.point_.uuid}_${side}_lock_select`,
         class: this.point_[`${side}_lock`] && this.locks_.find(lock => lock.id === this.point_[`${side}_lock`]) === undefined ? 'is-invalid' : '',
@@ -213,7 +213,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           }, lock.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
     ])
   }
 
@@ -241,7 +241,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
   createOpenSensor(side) {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Датчик прохода')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointMantrapInternalSensor)),
       m('select.custom-select', {
         id: `${this.point_.uuid}_${side}_open_sensor_select`,
         class: this.point_[`${side}_open_sensor`] && this.inputs_.find(input => input.id === this.point_[`${side}_open_sensor`]) === undefined ? 'is-invalid' : '',
@@ -258,7 +258,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           }, input.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
     ])
   }
 
@@ -288,7 +288,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
 
   createRemoteButton(side) {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
+      m('.input-group-prepend', m('span.input-group-text', this.localized_.accessPointRemoteButtonLabel)),
       m('select.custom-select', {
         id: `${this.point_.uuid}_${side}_remote_button_select`,
         class: this.point_[`${side}_remote_button`] && !this.inputs_.find(input => input.id === this.point_[`${side}_remote_button`]) ? 'is-invalid' : '',
@@ -305,21 +305,21 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
           }, input.description)
         })
       ]),
-      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+      m('.invalid-feedback', this.localized_.accessPointUnknownDevice)
     ])
   }
 
   createIdentificationMethod(side) {
     return m('.input-group.mb-4', [
-      m('.input-group-prepend', m('.input-group-text', 'Метод идентификации')),
+      m('.input-group-prepend', m('.input-group-text', this.localized_.accessPointIdentificationMethodLabel)),
       m('select.custom-select', {
         value: this.point_[`${side}_identification_method`],
         onchange: event => { this.point_[`${side}_identification_method`] = event.target.value }
       }, [
-        m('option', { value: 'card', selected: this.point_[`${side}_identification_method`] === 'card' }, 'по карте'),
-        m('option', { value: 'card_and_pin', selected: this.point_[`${side}_identification_method`] === 'card_and_pin' }, 'по карте и пин коду'),
-        m('option', { value: 'card_or_pin', selected: this.point_[`${side}_identification_method`] === 'card_or_pin' }, 'по карте или пин коду'),
-        m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, 'по биометрии')
+        m('option', { value: 'card', selected: this.point_[`${side}_identification_method`] === 'card' }, this.localized_.accessPointIdentificationValueCard),
+        m('option', { value: 'card_and_pin', selected: this.point_[`${side}_identification_method`] === 'card_and_pin' }, this.localized_.accessPointIdentificationValueCardAndPin),
+        m('option', { value: 'card_or_pin', selected: this.point_[`${side}_identification_method`] === 'card_or_pin' }, this.localized_.accessPointIdentificationValueCardorPin),
+        m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, this.localized_.accessPointIdentificationValueBio),
       ])
     ])
   }
@@ -330,7 +330,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       this.createTextFieldsInputs(),
       m('.mt-1', this.createControllerSelect()),
 
-      m('h6.card-title.mt-3', 'Сторона А'),
+      m('h6.card-title.mt-3', this.localized_.accessPointSideATitle),
 
       this.createTerra('side_a'),
       this.createApb('side_a'),
@@ -340,7 +340,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
       this.createRemoteButton('side_a'),
       this.createIdentificationMethod('side_a'),
 
-      m('h6.card-title.mt-3', 'Сторона B'),
+      m('h6.card-title.mt-3', this.localized_.accessPointSideBTitle),
 
       this.createTerra('side_b'),
       this.createApb('side_b'),

@@ -8,6 +8,7 @@ import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
+import Localized from '../../models/localiztion'
 
 const FIELDS = [
   { id: 'uuid', name: 'UUID' }, { id: 'user_uuid', name: 'User UUID' }, { id: 'user_name', name: 'User full name' },
@@ -18,6 +19,7 @@ const FIELDS = [
 
 export default class AccessExport {
   constructor() {
+    this.localized_ = new Localized()
     this.onDaily()
     this.status_ = new Status()
 
@@ -75,7 +77,7 @@ export default class AccessExport {
 
   onError(err) {
     if (err.status === 401) { m.route.set('/login', { redirect: `/journal/export/?from=${this.from_.toMillis().toString()}&to=${this.to_.toMillis().toString()}` }); return }
-    this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+    this.status_.error = `${this.localized_.errorDataLoad}: ${err.message}`
   }
 
   onremove() {
@@ -187,7 +189,7 @@ export default class AccessExport {
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: `/journal/export/?from=${this.from_.toMillis().toString()}&to=${this.to_.toMillis().toString()}` }); return }
       this.progress_ = 0
-      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+      this.status_.error = `${this.localized_.globalErrorExport}: ${err.message}`
     }
     this.exporting_ = false
   }
@@ -226,35 +228,35 @@ export default class AccessExport {
     return m('', [
       m('#access_export_status'),
       m('.card.shadow', [
-        m('.card-header', m('h4', 'Настройки экспорта')),
+        m('.card-header', m('h4', this.localized_.reportExportHeader)),
         m('form.card-body', { disabled: this.exporting_, onsubmit: event => { event.preventDefault(); this.onExport() } }, [
 
-          m('.card-title', m('h5', `За период (всего событий: ${this.eventsCount_})`)),
+          m('.card-title', m('h5', `${this.localized_.reportExportPeriodTitle} (${this.localized_.reportExportCountEvent}: ${this.eventsCount_})`)),
 
           // Period
           m('.form-row.align-items-center', [
             m('.col-sm-6.col-xl-3.order-2.order-xl-1', [
               // From
               m('.input-group.flex-nowrap.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'с')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.globalSetIntervalFromLabel)),
                 m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt; this.countEvents() } })
               ]),
             ]),
             m('.col-sm-6.col-xl-3.order-3.order-xl-2', [
               // To
               m('.input-group.flex-nowrap.mb-1.mr-4', [
-                m('.input-group-prepend', m('span.input-group-text', 'по')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.globalSetIntervalToLabel)),
                 m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt; this.countEvents() } })
               ]),
             ]),
             m('.col-xl.mb-3.mb-xl-1.order-1.order-xl-3', [
-              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onDaily() } }, 'за день'),
-              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onWeekly() } }, 'за неделю'),
-              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onMonthly() } }, 'за месяц'),
+              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onDaily() } }, this.localized_.reportSetPeriodDaily),
+              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onWeekly() } }, this.localized_.reportSetPeriodWeekly),
+              m('a.mr-2.mb-1', { href: '#', onclick: e => { e.preventDefault(); this.onMonthly() } }, this.localized_.reportSetPeriodMonthly),
             ])
           ]),
 
-          m('.card-title.mt-2', m('h5', 'Фильтровать по точкам прохода')),
+          m('.card-title.mt-2', m('h5', this.localized_.reportExportFilterAccessPointTitle)),
 
           // Access points filter
           m('ul.list-group.list-group-flush.mb-2', [
@@ -263,7 +265,7 @@ export default class AccessExport {
                 point.name,
                 m('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: this.onRemovePoint.bind(this, point) }, m('i.far.fa-trash-alt'))
               ]))
-              : m('li.list-group-item', 'Все точки прохода')
+              : m('li.list-group-item', this.localized_.reportExportFilterAccessPointDefault)
           ]),
 
           m('.input-group.mb-1', { style: this.points_.length ? '' : 'display: none' }, [
@@ -280,7 +282,7 @@ export default class AccessExport {
           ]),
 
           // Staff filter
-          m('.card-title.mt-4', m('h5', 'Фильтровать по персоналу')),
+          m('.card-title.mt-4', m('h5', this.localized_.reportExportFilterStaffTitle)),
           m('.mb-4', m(StaffFilter, {
             props: this.props_,
             dirs: this.dirs_,
@@ -290,23 +292,23 @@ export default class AccessExport {
           })),
 
           m('.form-inline', [
-            m('select.custom-select.mr-2.mb-2', m('option', { selected: true }, 'Формат CSV')),
+            m('select.custom-select.mr-2.mb-2', m('option', { selected: true }, this.localized_.exportFormatCSV)),
             // Delimeter
             m('select.custom-select.mr-2.mb-2', {
               value: this.delimeter_,
               oninput: m.withAttr('value', value => { this.delimeter_ = value })
             }, [
-              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
+              m('option', { value: ';', selected: this.delimeter_ === ';' }, this.localized_.exportDelimeterSemicolonValue),
+              m('option', { value: ',', selected: this.delimeter_ === ',' }, this.localized_.exportDelimeterCommaValue),
+              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, this.localized_.exportDelimeterTabValue),
             ]),
 
             m('select.custom-select.mr-2.mb-2', {
               value: this.sortByName_,
               oninput: m.withAttr('value', value => { this.sortByName_ = (value === 'true') })
             }, [
-              m('option', { value: 'false', selected: !this.sortByName_ }, 'сортировать по времени'),
-              m('option', { value: 'true', selected: this.sortByName_ }, 'сортировать по ФИО')
+              m('option', { value: 'false', selected: !this.sortByName_ }, this.localized_.reportExportSortTimeValue),
+              m('option', { value: 'true', selected: this.sortByName_ }, this.localized_.reportExportSortFIOValue)
             ]),
 
             m('button.btn.btn-outline-dark.flex-grow-1.mb-2', { type: 'submit' }, m('i.fas.fa-download'))

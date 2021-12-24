@@ -4,9 +4,11 @@ import DeviceModel from '../../models/device'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
+import Localized from '../../models/localiztion'
 
 export default class OsdpStats {
   constructor() {
+    this.localized_ = new Localized()
     this.serial_ = ''
     this.status_ = new Status()
     this.devices_ = []
@@ -28,7 +30,7 @@ export default class OsdpStats {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp_stats' }); return }
-        this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
         this.loading_ = false
       })
   }
@@ -66,7 +68,7 @@ export default class OsdpStats {
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp_stats' }); return }
-          this.status_.error = `Ошибка во время загрузки данных: ${err.message}`
+          this.status_.error = `${this.localized_.osdpErrorLoadData}: ${err.message}`
           this.loading_ = false
         })
     })
@@ -85,19 +87,19 @@ export default class OsdpStats {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp_stats' }); return }
-        this.status_.error = `Ошибка сброса статистики: ${err.message}`
+        this.status_.error = `${this.localized_.osdpErrorClearStatistics}: ${err.message}`
       })
   }
 
   view() {
     return m('.row', m('.col-xl-11#osdp_stats', [
       m('.d-flex.flex-column.flex-md-row.pb-2.mb-2', [
-        m('span.h1.flex-grow-1', 'Качество OSDP связи'),
+        m('span.h1.flex-grow-1', this.localized_.osdpDeviceLinkLabel),
         m('.d-flex.align-items-center', [
           this.loading_
-            ? m('button.btn.btn-outline-dark.mr-2', { type: 'button', title: 'Обновить данные с контроллера', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
-            : m('button.btn.btn-outline-dark.mr-2', { type: 'button', title: 'Обновить данные с контроллера', onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
-          m('button.btn.btn-outline-danger', { type: 'button', title: 'Сбросить данные на контроллере', onclick: this.clearDeviceStats.bind(this) }, m('i.fas.fa-trash-alt'))
+            ? m('button.btn.btn-outline-dark.mr-2', { type: 'button', title: this.localized_.osdpDeviceLinkOptionRefresh, disabled: true }, m('.spinner-grow.spinner-grow-sm'))
+            : m('button.btn.btn-outline-dark.mr-2', { type: 'button', title: this.localized_.osdpDeviceLinkOptionRefresh, onclick: this.loadDeviceStats.bind(this) }, m('i.fas.fa-sync-alt')),
+          m('button.btn.btn-outline-danger', { type: 'button', title: this.localized_.osdpDeviceLinkOptionClean, onclick: this.clearDeviceStats.bind(this) }, m('i.fas.fa-trash-alt'))
         ]),
       ]),
 
@@ -107,10 +109,10 @@ export default class OsdpStats {
         m('table.table.table-striped.text-center', [
           m('thead', [
             m('tr', [
-              m('th', 'Адрес'),
-              m('th', 'Название'),
-              m('th', 'Отправлено/получено'),
-              m('th', 'Качество связи'),
+              m('th', this.localized_.osdpTableAdress),
+              m('th', this.localized_.osdpTableName),
+              m('th', this.localized_.osdpTableSentReceived),
+              m('th', this.localized_.osdpTableConnect),
             ])
           ]),
           m('tbody', [

@@ -1,10 +1,13 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import Localized from '../../models/localiztion'
 
-const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const loc = new Localized()
+const days = [loc.datePickerMon, loc.datePickerThu, loc.datePickerWed, loc.datePickerThu, loc.datePickerFri, loc.datePickerSat, loc.datePickerSun]
 
 export default class DateTimePicker {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.dt_ = vnode.attrs.date_time || DateTime.local()
     this.onSelected_ = vnode.attrs.on_selected_cb || (() => {})
     this.rows_ = []
@@ -109,7 +112,7 @@ export default class DateTimePicker {
       m('button.btn.btn-block.btn-outline-dark', {
         type: 'button',
         onclick: () => this.onToday()
-      }, 'Сегодня')
+      }, this.localized_.datePickerToday)
     ])
   }
 }

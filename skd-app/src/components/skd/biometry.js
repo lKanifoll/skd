@@ -22,7 +22,7 @@ class Biometry extends BasicComponent {
     this.componentName_ = 'biometry'
     this.componentPath_ = '/skd/biometry'
     this.emptyOption_ = { name: '', value: '' }
-    this.controllerOptions_ = [{ name: 'выберите контроллер', value: '' }]
+    this.controllerOptions_ = [{ name: this.localized_.bioSelectControllerLabel, value: '' }]
     this.cardsOrder_ = []
     this.cardsState_ = {}
     this.selectedDevices_ = null
@@ -59,7 +59,7 @@ class Biometry extends BasicComponent {
       .then(res => {
         if (res?.members.length) {
           this.controllerOptions_ = [
-            { name: 'выберите контроллер', value: '' },
+            { name: this.localized_.bioSelectControllerLabel, value: '' },
             ...res.members.map(model => ({ name: model.serial, value: model.serial }))
           ]
         }
@@ -95,13 +95,13 @@ class Biometry extends BasicComponent {
                     })
                   // check controller existance
                   if (!this.controllerOptions_.some(option => option.value === model.controller)) {
-                    cardState.errorText = `Возможно контроллер ${model.controller} был удален, выберите другой`
+                    cardState.errorText = this.localized_.bioControllerError.replace('#####', model.controller)
                   }
                 })
                 .catch(err => {
                   cardState.showSpinner = false
                   notification.addError({
-                    header: err.status === 404 ? `Не найден считыватель для ${model.name}` : `Проблема со считывателем для ${model.name}`,
+                    header: err.status === 404 ? `${this.localized_.bioErrorNotFoundReader} ${model.name}` : `${this.localized_.bioErrorReader} ${model.name}`,
                     body: err.message
                   })
                 })
@@ -112,7 +112,7 @@ class Biometry extends BasicComponent {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.connError_ = false
-        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadDevice}: ${err.message}`
       })
   }
 
@@ -181,20 +181,20 @@ class Biometry extends BasicComponent {
 
     if (dialog.displayType !== 'subdevicesUpdate' && privState.subdevicesUpdateStatus === 'STOPPED' && subdevicesUpdate.status === 'STARTED') {
       notification.addInfo({
-        header: 'Обновление биометрических считывателей',
+        header: this.localized_.bioUpdateReader,
         body: m('', {
           onclick: () => { this.onUpdateButtonClick() },
           style: { cursor: 'pointer' }
         }, [
-          'Идёт обновление баз данных сотрудников на биометрических считывателях, пожалуйста, подождите.'
+          this.localized_.bioUpdateReaderLabel
         ])
       })
     }
 
     if (dialog.displayType !== 'subdevicesUpdate' && privState.readersInUseLength === 0 && readersInUse.length > 0) {
       notification.addInfo({
-        header: 'Считывание биометрии',
-        body: 'Один или несколько считывателей ожидают считывание биометрии.'
+        header: this.localized_.bioDialogReadyHeader,
+        body: this.localized_.bioDialogReadyBody
       })
     }
   }
@@ -215,7 +215,7 @@ class Biometry extends BasicComponent {
     const dialog = this.dialog_
 
     dialog.status = dialogStatus || 'inProcess'
-    dialog.description = `Считыватель ${readerName ? `${readerName} ` : ''}используется. Пожалуйста, подождите.`
+    dialog.description = this.localized_.bioReaderBusy.replace('#####', readerName ? `${readerName} ` : '')
   }
 
   setSubdevicesUpdate() {
@@ -262,16 +262,16 @@ class Biometry extends BasicComponent {
         dialog.status = 'finished'
       } else if (dialog.mErrors.size) {
         notification.addError({
-          header: 'Биометрические базы данных обновлены с ошибкой!',
+          header: this.localized_.bioErrorDataUpdateHerader,
           body: m('', [
-            'Базы данных сотрудников на биометрических считывателях были обновлены с ошибками:',
+            this.localized_.bioErrorDataUpdateMessage,
             this.createBiometryUpdateErrorsList()
           ])
         })
       } else {
         notification.addSuccess({
-          header: 'Биометрические базы данных обновлены!',
-          body: 'Успешно обновлены базы данных сотрудников на биометрических считывателях.'
+          header: this.localized_.bioSuccessDataUpdateHerader,
+          body: this.localized_.bioSuccessDataUpdateMessage
         })
       }
     }
@@ -288,7 +288,7 @@ class Biometry extends BasicComponent {
             options.push(...device.subdevices
               .filter(subdevice => subdevice.type === 'reader')
               .map(subdevice => ({
-                name: `Устройство ${device.name}: Считыватель ${subdevice.name} (${subdevice.address})`,
+                name: `${this.localized_.deviceTitle} ${device.name}: ${this.localized_.accessPointReaderInputLabel} ${subdevice.name} (${subdevice.address})`,
                 value: `${device.uuid}: ${subdevice.address}`
               })))
           })
@@ -301,7 +301,7 @@ class Biometry extends BasicComponent {
     return {
       class: DoubleSelectInput,
       attrs: {
-        name: 'Считыватель',
+        name: this.localized_.bioReaderLabel,
         show_spinner: cardState.showSpinner,
         firstSelect: {
           model: cardState.model,
@@ -386,11 +386,11 @@ class Biometry extends BasicComponent {
     switch (dialog.displayType) {
       case 'subdevicesUpdate':
         return m(CustomDialog, {
-          header: 'Обновление баз данных сотрудников на биометрических считывателях',
+          header: this.localized_.bioStaffDataUpdate,
           showCancelBtn: dialog.status !== 'finished',
           cancelBtnDisabled: dialog.status === 'inProcess',
           confirmBtnDisabled: dialog.status === 'inProcess' || !!readersInUse.length,
-          confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
+          confirmBtnText: dialog.status === 'finished' ? this.localized_.bioStaffDataUpdateFinish : this.localized_.bioStaffDataUpdateButton,
           confirmCb: dialog.status === 'finished'
             ? () => { this.closeBiometryDialog() }
             : () => {
@@ -398,7 +398,7 @@ class Biometry extends BasicComponent {
               BiometryModel.updateAllSubdevices()
                 .catch(err => {
                   notification.addError({
-                    header: `Ошибка ${err.status} при попытке начать обновление`,
+                    header: this.localized_.bioErrorStaffDataUpdate.replace('#####', err.status),
                     body: err.message
                   })
                 })
@@ -431,14 +431,14 @@ class Biometry extends BasicComponent {
           ])
           : m(
             '.mx-5',
-            'Обновление может занять несколько минут, в это время все считыватели биометрии не будут работать. Вы уверены что хотите продолжить?'
+            this.localized_.bioSubDeviceUpdateDialog
           )
 
       case 'inProcess':
         return [
           m('.mb-4', m(ProgressBar, {
             progress: dialog.progress.toFixed(2),
-            stage: dialog.status === 'inProcess' ? 'Идет обновление' : null
+            stage: dialog.status === 'inProcess' ? this.localized_.progressStatusUpdate : null
           })),
           this.createBiometryUpdateAccordion(),
         ]
@@ -452,7 +452,7 @@ class Biometry extends BasicComponent {
                 m('.text-md-center', { style: { width: '64px' } }, [
                   m('i.fas.fa-exclamation-triangle.text-danger.fa-2x'),
                 ]),
-                m('.font-weight-bold', 'Обновление завершено с ошибками:')
+                m('.font-weight-bold', this.localized_.bioErrorDialogUpdateSubdevice)
               ],
             ),
             m(
@@ -468,7 +468,7 @@ class Biometry extends BasicComponent {
             m('.text-md-center', { style: { width: '64px' } }, [
               m('i.fas.fa-check-circle.text-success.fa-2x'),
             ]),
-            m('.font-weight-bold', 'Обновление успешно завершено!')
+            m('.font-weight-bold', this.localized_.bioSuccessUpdateSubdevice)
           ]
         )
       default:
@@ -501,7 +501,7 @@ class Biometry extends BasicComponent {
                 textAlign: 'center'
               }
             }),
-            'Состояние обновления считывателей'
+            this.localized_.bioStateUpdateTitle
           ]
         )
       ]),
@@ -529,7 +529,7 @@ class Biometry extends BasicComponent {
 
     return Array.from(dialog.mErrors).map(([readerUuid, errStatus]) => m(
       '.alert.alert-danger.alert-dismissable.fade.show',
-      `Считыватель ${this.getReaderName(readerUuid)}. ${errStatus}`
+      `${this.localized_.bioReaderError} ${this.getReaderName(readerUuid)}. ${errStatus}`
     ))
   }
 
@@ -545,7 +545,7 @@ class Biometry extends BasicComponent {
           },
           [
             m('i.fas.fa-upload.mr-2'),
-            'Обновление баз данных сотрудников на биометрических считывателях'
+            this.localized_.bioStaffDataUpdate
           ]
         )
       ])
@@ -568,7 +568,7 @@ class Biometry extends BasicComponent {
           this.getDoubleSelect(cardState, disabled)
         ],
         deleteDialog: isNew ? undefined : {
-          header: 'Удалить биометрию?',
+          header: this.localized_.bioDeleteConfirmDialog,
           redirect: this.componentPath_
         },
         on_deleted: isNew ? undefined : this.onDeleted.bind(this, cardState),
@@ -584,7 +584,7 @@ class Biometry extends BasicComponent {
         class: TextInput,
         attrs: {
           model_prop: 'name',
-          name: 'Имя',
+          name: this.localized_.bioNameLabel,
           required: true,
           disabled: !!disabled
         }
@@ -602,11 +602,11 @@ class Biometry extends BasicComponent {
         class: TextInput,
         attrs: {
           model_prop: 'ip',
-          name: 'IP адрес',
-          placeholder: 'формат 255.255.255.255',
+          name: this.localized_.networkIpAdressLabel,
+          placeholder: this.localized_.networkIpAdressPlaceholder,
           required: true,
           validation: {
-            text: 'Не соответствует формату 255.255.255.255',
+            text: this.localized_.networkIpAdressInvalidFeedback,
             callback: (value) => Validations.ip(value)
           },
           disabled: !!disabled
@@ -616,7 +616,7 @@ class Biometry extends BasicComponent {
         class: SelectInput,
         attrs: {
           model_prop: 'model',
-          name: 'Модель',
+          name: this.localized_.deviceCreateModelLabel,
           options: BiometryModel.availableReaderModels.map(model => ({ name: model, value: model })),
           required: true,
           disabled: !!disabled

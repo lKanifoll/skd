@@ -6,11 +6,13 @@ import Status from '../status'
 import TimePicker from '../date-time/time-picker'
 import DateTimeInput from '../date-time/date-time-input'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
 const templates = ['5/2', '5/2 + сокращённая пятница', '2/2', '1/3', '']
 
 export default class ScheduleCreate {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.editForm_ = vnode.attrs.edit_form || false
     this.schedule_ = new ScheduleModel()
     this.init()
@@ -60,7 +62,7 @@ export default class ScheduleCreate {
 
     this.deleteDialog_ = {
       redirect: '/admin/schedules',
-      header: 'Вы действительно хотите удалить расписание "#####"?',
+      header: this.localized_.scheduleConfirmDelete,
       body: null
     }
   }
@@ -190,13 +192,13 @@ export default class ScheduleCreate {
               view: () => {
                 const currentType = this.calendar_[`${savedDate.day}.${savedDate.month}`]
                 const ddTypeDay = [
-                  { type: '1', name: 'рабочий' },
-                  { type: '2', name: 'сокращённый' },
-                  { type: '0', name: 'выходной' },
-                  { type: '3', name: 'специальный' }
+                  { type: '1', name: this.localized_.scheduleDayWork },
+                  { type: '2', name: this.localized_.scheduleDayShort },
+                  { type: '0', name: this.localized_.scheduleWeekend },
+                  { type: '3', name: this.localized_.scheduleSpecial }
                 ]
 
-                if (userDayType) ddTypeDay.push({ type: dayType, name: 'самоопределенный' })
+                if (userDayType) ddTypeDay.push({ type: dayType, name: this.localized_.staffUserTypeDay })
                 return m(`.dropdown#dd_${id}`, [
                   m(`a#dt_${id}`, { 'data-toggle': 'dropdown', 'aria-expanded': 'false' }, savedDate.day),
                   m('.dropdown-menu.shadow-sm', [
@@ -260,7 +262,7 @@ export default class ScheduleCreate {
       m('.row.align-items-end', [
         m('.col-lg-5 col-xl-4', [
           m('.form-row', [
-            m('label.label-xxl.col-form-label', ['Установка рабочих/выходных дней']),
+            m('label.label-xxl.col-form-label', [this.localized_.scheduleSetTypeDay]),
             m('.col-xl.mb-2.mb-xl-0',
               m('select#schedule-template.custom-select', {
                 value: this.template_,
@@ -270,17 +272,17 @@ export default class ScheduleCreate {
                   key: `template_${template}`,
                   value: template,
                   selected: template === this.template_,
-                }, template ? `шаблон ${template}` : 'сброс'))
+                }, template ? `${this.localized_.scheduleTemplate} ${template}` : this.localized_.scheduleCleanTemplate))
               ]))
           ]),
         ]),
         m('.col-lg-7.col-xl', [
           m('.form-row', [
-            m('label.label-xxl.col-form-label', ['Выделить']),
+            m('label.label-xxl.col-form-label', [this.localized_.scheduleSelectButton]),
             m('.col-md.mb-2.mb-xl-0', [
               // Date from
               m('#date-from.input-group.with-prepend', [
-                m('.input-group-prepend', m('span.input-group-text', 'с')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.globalSetIntervalFromLabel)),
                 m(DateTimeInput, {
                   date_time: this.start_,
                   mode: 'date',
@@ -294,7 +296,7 @@ export default class ScheduleCreate {
             m('.col-md.mb-2.mb-xl-0', [
               // Date to
               m('#date-to.input-group.with-prepend', [
-                m('.input-group-prepend', m('span.input-group-text', 'по')),
+                m('.input-group-prepend', m('span.input-group-text', this.localized_.globalSetIntervalToLabel)),
                 m(DateTimeInput, {
                   date_time: this.stop_,
                   mode: 'date',
@@ -319,7 +321,7 @@ export default class ScheduleCreate {
                     this.haveSelection_ = true
                   }
                 }
-              }, 'Выделить'),
+              }, this.localized_.scheduleSelectButton),
             ])
           ])
         ]),
@@ -330,7 +332,7 @@ export default class ScheduleCreate {
             onclick: () => {
               if (this.start_.year >= this.dateNow_.year) { this.applyTemplate() }
             }
-          }, 'Применить'),
+          }, this.localized_.globalButtonApply),
         ])
       ])
     ])
@@ -350,7 +352,7 @@ export default class ScheduleCreate {
           date = date.plus({ days: 1 })
         }
         break
-      case '5/2':
+      case this.localized_.schedulePresetTemplate5_2:
         while (date <= this.stop_) {
           if (date.weekday === 6 || date.weekday === 7) {
             this.calendar_[`${date.day}.${date.month}`] = '0'
@@ -360,7 +362,7 @@ export default class ScheduleCreate {
           date = date.plus({ days: 1 })
         }
         break
-      case '5/2 + сокращённая пятница':
+      case this.localized_.schedulePresetTemplate5_2s:
         while (date <= this.stop_) {
           if (date.weekday === 6 || date.weekday === 7) {
             this.calendar_[`${date.day}.${date.month}`] = '0'
@@ -372,7 +374,7 @@ export default class ScheduleCreate {
           date = date.plus({ days: 1 })
         }
         break
-      case '2/2':
+      case this.localized_.schedulePresetTemplate2_2:
         while (date <= this.stop_) {
           if (work) {
             this.calendar_[`${date.day}.${date.month}`] = '1'
@@ -388,7 +390,7 @@ export default class ScheduleCreate {
           date = date.plus({ days: 1 })
         }
         break
-      case '1/3':
+      case this.localized_.schedulePresetTemplate1_3:
         while (date <= this.stop_) {
           if (work) {
             this.calendar_[`${date.day}.${date.month}`] = '1'
@@ -462,7 +464,7 @@ export default class ScheduleCreate {
       if (trueInterval) {
         this.schedule_.create()
           .then(() => {
-            this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+            this.status_.success = this.localized_.scheduleCreateSuccess.replace('#####', this.schedule_.name)
             // this.init()
             this.schedule_ = new ScheduleModel()
             this.calendar_ = this.schedule_.getCalendar(this.selectedYear_)
@@ -470,13 +472,13 @@ export default class ScheduleCreate {
           })
           .catch(err => {
             if (err.status === 401) { m.route.set('/login'); return }
-            this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+            this.status_.error = `${this.localized_.scheduleSaveError}: ${err.message}`
           })
       } else {
-        this.status_.error = 'Интервал задан не верно'
+        this.status_.error = this.localized_.scheduleIntervalInvalidFeedBack
       }
     } else {
-      this.status_.error = 'Вы не заполнили имя расписания'
+      this.status_.error = this.localized_.scheduleNameInvalidFeedBack
     }
   }
 
@@ -494,17 +496,17 @@ export default class ScheduleCreate {
       if (trueInterval) {
         this.schedule_.save()
           .then(() => {
-            this.status_.success = `Расписание "${this.schedule_.name}" успешно сохранено`
+            this.status_.success = this.localized_.scheduleCreateSuccess.replace('#####', this.schedule_.name)
           })
           .catch(err => {
             if (err.status === 401) { m.route.set('/login'); return }
-            this.status_.error = `Не удалось сохранить расписание: ${err.message}`
+            this.status_.error = `${this.localized_.scheduleSaveError}: ${err.message}`
           })
       } else {
-        this.status_.error = 'Интервал задан не верно'
+        this.status_.error = this.localized_.scheduleIntervalInvalidFeedBack
       }
     } else {
-      this.status_.error = 'Вы не заполнили имя расписания'
+      this.status_.error = this.localized_.scheduleNameInvalidFeedBack
     }
   }
 
@@ -540,7 +542,7 @@ export default class ScheduleCreate {
         m('button.btn.btn-outline-dark.mr-2.mt-2', {
           type: 'button',
           onclick: () => { this.saveSchedule() }
-        }, [`Сохранить расписание ${this.schedule_.years.slice(-3)[0]}-${this.schedule_.years[this.schedule_.years.length - 1]} `, m('i.far.fa-save')]),
+        }, [`${this.localized_.scheduleButtonSave} ${this.schedule_.years.slice(-3)[0]}-${this.schedule_.years[this.schedule_.years.length - 1]} `, m('i.far.fa-save')]),
         m('button.btn.btn-outline-danger.mt-2', {
           type: 'button',
           onclick: () => { this.showDeleteDialog() }
@@ -550,12 +552,12 @@ export default class ScheduleCreate {
       buttons = m('button.btn.btn-outline-success', {
         type: 'button',
         onclick: () => { this.createSchedule() }
-      }, 'Создать расписание')
+      }, this.localized_.scheduleCreateButton)
     }
 
     return m('div', [
       m('.input-group.mb-2', [
-        m('.input-group-prepend', m('span.input-group-text', 'Имя')),
+        m('.input-group-prepend', m('span.input-group-text', this.localized_.scheduleNameLabel)),
         m('input.form-control', {
           type: 'text',
           value: this.schedule_.name,
@@ -685,7 +687,7 @@ export default class ScheduleCreate {
           ]),
           m('button.btn.btn-outline-danger.btn.ml-1', {
             style: DateTime.fromFormat(interval.to, 'H:mm').diff(DateTime.fromFormat(interval.from, 'H:mm')).milliseconds > 0 ? 'display: none' : 'display: inline-block',
-            title: 'сбросить по умолчанию',
+            title: this.localized_.scheduleButtonDefaultValue,
             type: 'button',
             onclick: () => {
               this.schedule_.access_intervals[dayType][idx].from = '9:00'
@@ -702,7 +704,7 @@ export default class ScheduleCreate {
         ]) // input-group
       }),
       m(`button.btn.btn-outline-${color}.btn-block`, {
-        title: 'Добавить интервал',
+        title: this.localized_.scheduleAddInterval,
         type: 'button',
         onclick: () => {
           const intervals = this.schedule_.access_intervals[dayType]
@@ -716,12 +718,12 @@ export default class ScheduleCreate {
   view() {
     jquery('#schedule_side').on('show.bs.collapse', () => {
       m.render(document.getElementById('#schedule_side_ctl'), [
-        m('i.fa.fa-angle-double-up'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-up')
+        m('i.fa.fa-angle-double-up'), ` ${this.localized_.scheduleExtProps} `, m('i.fa.fa-angle-double-up')
       ])
     })
     jquery('#schedule_side').on('hide.bs.collapse', () => {
       m.render(document.getElementById('#schedule_side_ctl'), [
-        m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down')
+        m('i.fa.fa-angle-double-down'), ` ${this.localized_.scheduleExtProps} `, m('i.fa.fa-angle-double-down')
       ])
     })
 
@@ -733,24 +735,24 @@ export default class ScheduleCreate {
           m('.card.mb-2', { schedule_calendar: true }, m('.card-body', this.createSubmitControls())),
           // Work days
           m('.card.border-dark.mb-2', { schedule_calendar: true }, [
-            m('.card-header', 'Доступ в полный рабочий день'),
+            m('.card-header', this.localized_.scheduleAccessFullTime),
             m('.card-body#schedule_intervals_1_card', this.createIntervals('1', 'dark'))
           ]),
           // Short days
           m('.card.border-success.mb-2.text-success', { schedule_calendar: true }, [
-            m('.card-header', 'Доступ в сокращённый рабочий день'),
+            m('.card-header', this.localized_.scheduleAccessShortTime),
             m('.card-body#schedule_intervals_2_card', this.createIntervals('2', 'success'))
           ]),
           m('#schedule_side.collapse', {
           }, [
             // Holydays
             m('.card.border-danger.mb-2.text-danger', { schedule_calendar: true }, [
-              m('.card-header', 'Доступ в выходной день'),
+              m('.card-header', this.localized_.scheduleAccessWeekend),
               m('.card-body#schedule_intervals_0_card', this.createIntervals('0', 'danger'))
             ]),
             // Custom
             m('.card.border-primary.mb-2.text-primary', { schedule_calendar: true }, [
-              m('.card-header', 'Доступ в специальный день'),
+              m('.card-header', this.localized_.scheduleAccessSpecialDay),
               m('.card-body#schedule_intervals_3_card', this.createIntervals('3', 'primary'))
             ])
           ]),
@@ -763,7 +765,7 @@ export default class ScheduleCreate {
             'aria-expanded': 'false',
             onclick: () => { jquery('#schedule_side').collapse('toggle') }
           },
-          m('i.fa.fa-angle-double-down'), ' Дополнительные параметры ', m('i.fa.fa-angle-double-down'))
+          m('i.fa.fa-angle-double-down'), ` ${this.localized_.scheduleExtProps} `, m('i.fa.fa-angle-double-down'))
         ]),
         m('.col-md-8', [
           this.createYearsPagination(),

@@ -16,7 +16,7 @@ export default class LicensePlateRecognition extends BasicComponent {
       class: TextInput,
       attrs: {
         model_prop: 'name',
-        name: 'Имя',
+        name: this.localized_.inputNameLabel,
         required: true
       }
     }, {
@@ -31,7 +31,7 @@ export default class LicensePlateRecognition extends BasicComponent {
       class: SelectInput,
       attrs: {
         model_prop: 'type',
-        name: 'Тип',
+        name: this.localized_.inputTypeLabel,
         options: [
           { value: 'RVI', name: 'RVI' },
           { value: 'ONVIF', name: 'ONVIF' }
@@ -54,7 +54,7 @@ export default class LicensePlateRecognition extends BasicComponent {
         this.mPoints_.clear()
         points.forEach(point => this.mPoints_.set(point.uuid, point.name))
       })
-      .catch(this.onError('Не удалось сохранить'))
+      .catch(this.onError(this.localized_.statusErrorSave))
   }
 
   onCreated(model) {
@@ -77,14 +77,14 @@ export default class LicensePlateRecognition extends BasicComponent {
                 attrs: {
                   model: { link_to_access_point_uuid: this.mPoints_.get(config.link_to_access_point_uuid) || '' },
                   model_prop: 'link_to_access_point_uuid',
-                  name: 'Точка прохода',
+                  name: this.localized_.securityAccessPoint,
                   disabled: true
                 }
               }
             ]
             : this.controls_,
           deleteDialog: {
-            header: 'Удалить устройство?',
+            header: this.localized_.globalConfirmDeleteDevice,
             redirect: this.componentPath_
           },
           on_deleted: () => { this.models_ = this.models_.filter(item => item.data_.uuid !== config.data_.uuid) }

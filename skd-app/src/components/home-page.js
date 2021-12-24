@@ -11,11 +11,13 @@ import EventCard from './event-card'
 import listener from '../services/sse-listener'
 import FailureCard from './failure-card'
 import NotificationCard from './notifications-card'
+import Localized from '../models/localiztion'
 
 const MAX_ALERTS = 10
 
 export default class HomePage {
   constructor() {
+    this.localized_ = new Localized()
     this.status_ = new Status()
     this.weekChart_ = null
     this.dayChart_ = null
@@ -66,7 +68,7 @@ export default class HomePage {
       this.alerts_.unshift(event)
       if (this.alerts_.length > MAX_ALERTS) { this.alerts_.length = MAX_ALERTS }
     } catch (err) {
-      this.status_.error = `Ошибка при обработке нового события тревоги: ${err.message}`
+      this.status_.error = `${this.localized_.errorProcessNewWarning}: ${err.message}`
     }
     m.redraw()
   }
@@ -101,7 +103,7 @@ export default class HomePage {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
       })
   }
 
@@ -136,7 +138,7 @@ export default class HomePage {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
+        this.status_.error = `${this.localized_.errorLoadPassWeek} ${err.message}`
         const element = document.getElementById('week_access_btn')
         m.render(element, m('i.fas.fa-sync-alt'))
       })
@@ -151,7 +153,7 @@ export default class HomePage {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке проходов за неделю ${err.message}`
+        this.status_.error = `${this.localized_.errorLoadPassWeek} ${err.message}`
         const element = document.getElementById('day_access_btn')
         if (element) { m.render(element, m('i.fas.fa-sync-alt')) }
       })
@@ -176,13 +178,13 @@ export default class HomePage {
 
   createNotificationsCard() {
     return m('.card.shadow.mb-3', [
-      m('.card-header', m('h4', 'Активные оповещения')),
+      m('.card-header', m('h4', this.localized_.homeActiveNotificationHeader)),
       m('.card-body', [
         m('ul#notifications_card.list-group.list-group-flush', [
           m('li.list-group-item.py-1', { style: 'z-index: 100' }, m('.form-row', [
             m('.col-1', m('strong', '#')),
-            m('.col-6', m('strong', 'Оповещение')),
-            m('.col', m('strong', 'Устройства'))
+            m('.col-6', m('strong', this.localized_.homeNotificationLabel)),
+            m('.col', m('strong', this.localized_.homeDeviceLabel))
           ])),
           this.activeNotifications_.map((notification, idx) => m('li.list-group-item.py-1', [
             m('.form-row', [
@@ -198,10 +200,10 @@ export default class HomePage {
 
   createNotificationsAlerts() {
     return m('.card.shadow.mb-3', [
-      m('.card-header', m('h4', 'Недавние тревоги')),
+      m('.card-header', m('h4', this.localized_.homeNotificationsAlertsHeader)),
       m('.card-body', [
         m('.overflow-auto-x', m('table.table.table-sm.table-hover', { events_table: true }, [
-          m('thead', m('tr', ['Дата/Время', 'Событие', 'Источник', 'Контроллер'].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
+          m('thead', m('tr', [this.localized_.homeTableThDateTime, this.localized_.homeTableThEvent, this.localized_.homeTableThLink, this.localized_.homeTableThController].map((item, idx) => m('td', { key: idx }, m('strong', item))))),
           m('tbody', { events_table: true }, this.alerts_.map((event, idx) => {
             if (event.uuid === this.selectedAlert_) {
               return m('tr', { key: idx }, m('td', { colspan: 4 }, m(EventCard, { event, on_close_cb: () => { this.selectedAlert_ = null } })))
@@ -227,7 +229,7 @@ export default class HomePage {
     ])
   }
 
-  drawAccessChart(element, labels, data, colors, eventsCount, varName, legend = 'Всего проходов') {
+  drawAccessChart(element, labels, data, colors, eventsCount, varName, legend = this.localized_.homeChartPassLegend) {
     if (this[varName]) { this[varName].destroy() }
 
     m.render(element, null)
@@ -240,7 +242,7 @@ export default class HomePage {
             labels,
             datasets: [{
               data,
-              label: 'Проходы',
+              label: this.localized_.homeChartPass,
               backgroundColor: colors,
               fill: false,
               lineTension: 0.2
@@ -281,7 +283,7 @@ export default class HomePage {
 
     const element = document.getElementById('week_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_', 'Проходов за текущую неделю')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'weekChart_', this.localized_.homeChartPassWeek)
   }
 
   async createDayAccessChart() {
@@ -304,7 +306,7 @@ export default class HomePage {
 
     const element = document.getElementById('day_access_chart')
     if (!element) { return }
-    this.drawAccessChart(element, labels, data, colors, allCount, 'dayChart_', 'Проходов за сегодня')
+    this.drawAccessChart(element, labels, data, colors, allCount, 'dayChart_', this.localized_.homePassWeek)
   }
 
   view() {
@@ -321,7 +323,7 @@ export default class HomePage {
           m('.row', [
             m('.col-lg-6.mb-2', m('.card.shadow', [
               m('.card-header', [
-                m('span.h4', 'Статистика проходов за неделю'),
+                m('span.h4', this.localized_.homeHeaderPassWeek),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'week_access_btn',
                   type: 'button',
@@ -332,7 +334,7 @@ export default class HomePage {
             ])),
             m('.col-lg-6', m('.card.shadow', [
               m('.card-header', [
-                m('span.h4', 'Статистика проходов за сутки'),
+                m('span.h4', this.localized_.homeHeaderPassDay),
                 m('span.float-right', m('button.btn.btn-outline-dark', {
                   id: 'day_access_btn',
                   type: 'button',

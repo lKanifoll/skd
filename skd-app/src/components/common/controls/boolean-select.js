@@ -22,8 +22,8 @@ class BooleanSelect extends BasicControl {
 
   oninit(vnode) {
     super.oninit(vnode)
-    this.opt_.true_name = this.opt_.true_name || 'Да'
-    this.opt_.false_name = this.opt_.false_name || 'Нет'
+    this.opt_.true_name = this.opt_.true_name || this.localized_.globalYes
+    this.opt_.false_name = this.opt_.false_name || this.localized_.globalNo
   }
 
   onChange() {

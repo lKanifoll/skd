@@ -121,7 +121,7 @@ class OsdpLinesBackup extends BasicComponent {
       })
       .catch(err => {
         this.onError(err)
-        notification.addError({ header: 'Ошибка при загрузке страницы :(', body: err })
+        notification.addError({ header: this.localized_.statusErrorLoadPage, body: err })
       })
   }
 
@@ -147,10 +147,10 @@ class OsdpLinesBackup extends BasicComponent {
     return OsdpLineBackupModel.saveAll(this.backupModels_)
       .then(() => {
         this.oninit()
-        notification.addSuccess({ header: 'Успешное обновление!', body: 'Конфигурация резервирования успешно обновлена.' })
+        notification.addSuccess({ header: this.localized_.osdpBackupSuccessUpdateHeader, body: this.localized_.osdpBackupSuccessUpdateBody })
       })
       .catch(err => {
-        notification.addError({ header: 'Ошибка при сохранении :(', body: `Ошибка при удалении всех конфигураций. ${err}` })
+        notification.addError({ header: this.localized_.osdpBackupErrorUpdateHeader, body: `${this.localized_.osdpBackupErrorUpdateBody}. ${err}` })
       })
   }
 
@@ -158,10 +158,10 @@ class OsdpLinesBackup extends BasicComponent {
     return OsdpLineBackupModel.deleteAll()
       .then(() => {
         this.oninit()
-        notification.addSuccess({ header: 'Успешное удаление!', body: 'Конфигурация резервирования успешно удалена.' })
+        notification.addSuccess({ header: this.localized_.osdpBackupSuccessDeleteHeader, body: this.localized_.osdpBackupSuccessDeleteBody })
       })
       .catch(err => {
-        notification.addError({ header: 'Ошибка при удалении :(', body: `Ошибка при удалении всех конфигураций. ${err}` })
+        notification.addError({ header: this.localized_.osdpBackupErrorDeleteHeader, body: `${this.localized_.osdpBackupErrorDeleteBody} ${err}` })
       })
   }
 
@@ -177,10 +177,10 @@ class OsdpLinesBackup extends BasicComponent {
     return this.onSave()
       .then(() => {
         this.oninit()
-        notification.addSuccess({ header: 'Успешное удаление!', body: `Конфигурация резервирования ${backupModel.controller} успешно удалена.` })
+        notification.addSuccess({ header: this.localized_.osdpBackupSuccessDeleteHeader, body: this.localized_.osdpBackupSuccessDeleteControllerBody.replace('#####', backupModel.controller) })
       })
       .catch(err => {
-        notification.addError({ header: 'Ошибка при удалении :(', body: `Ошибка при удалении конфигурации ${backupModel.controller}. ${err}` })
+        notification.addError({ header: this.localized_.osdpBackupSuccessDeleteHeader, body: `${this.localized_.osdpBackuposdpBackupErrorDeleteBody} ${backupModel.controller}. ${err}` })
       })
   }
 
@@ -332,22 +332,22 @@ class OsdpLinesBackup extends BasicComponent {
           onclick: () => {
             const dialog = this.dialog_
             dialog.isShown = true
-            dialog.header = 'Перезаписать настройки?'
-            dialog.body = 'Внимание, старая конфигурация будет перезаписана!\nПродолжить?'
+            dialog.header = this.localized_.osdpBackupDialogSaveConfirmHeader
+            dialog.body = this.localized_.osdpBackupDialogSaveConfirmBody
             dialog.confirmCb = () => this.onSave()
           },
           disabled: !this.backupModels_.length
-        }, 'Сохранить'),
+        }, this.localized_.globalButtonSave),
         m('button.btn.btn-outline-danger.mr-2', {
           onclick: () => {
             const dialog = this.dialog_
             dialog.isShown = true
-            dialog.header = 'Точно удалить?'
-            dialog.body = 'Будут удалены все настройки резервирования.'
+            dialog.header = this.localized_.osdpBackupDialogDeleteConfirmHeader
+            dialog.body = this.localized_.osdpBackupDialogDeleteConfirmBody
             dialog.confirmCb = () => this.onDeleteAll()
           },
           disabled: !this.backupModels_.length
-        }, 'Удалить')
+        }, this.localized_.globalButtonDelete)
       ]),
 
       m(TableViewToggle, {
@@ -368,7 +368,7 @@ class OsdpLinesBackup extends BasicComponent {
       optionDisplayProp: 'display',
       optionValueProp: 'value',
       isDropdownOpenByClick: true,
-      placeholder: 'Серийный номер',
+      placeholder: this.localized_.osdpBackupSerialNumberPlaceholder,
       customSearchFunc: searchState => { this.onControllerSearch(searchState, backupModel, controllerState) },
       onInputClick: (e, searchState) => { this.onControllerSearch(searchState, backupModel, controllerState) },
       onclick: () => { this.syncBackupController(backupModel, controllerState) },
@@ -424,14 +424,14 @@ class OsdpLinesBackup extends BasicComponent {
 
     return m('.card.mb-4.shadow-sm', { style: 'min-width: 1000px;', key: `card-${backupModel.uuid}-key` }, [
       m('.card-header.d-flex.justify-content-between.align-items-baseline', [
-        backupModel.isNew ? m('.h4', 'Новое резервирование') : m('.h4', `Резервирование контроллером ${backupModel.controller}`),
+        backupModel.isNew ? m('.h4', this.localized_.osdpBackupNewReserveTitle) : m('.h4', `${this.localized_.osdpBackupReserveTitle} ${backupModel.controller}`),
         this.createButtonBlock(backupModel)
       ]),
       m('.card-body.d-flex', [
         m('.flex-grow-1', [
           m('.d-flex', [
             m(`.card.d-flex.flex-grow-1.w-25.flex-column.p-3${isLeftBackuped ? '.border-dark' : ''}`, [
-              m('.mb-2', 'Резервируемый контроллер'),
+              m('.mb-2', this.localized_.osdpBackupReserveFrom),
               m('.mb-3', this.createSearchInput(backupModel, leftState)),
               m('.d-flex.mb-2', [
                 m('.col-6.pl-0.pr-2', m('.card.pl-2.py-2', 'OSDP Line 1')),
@@ -454,7 +454,7 @@ class OsdpLinesBackup extends BasicComponent {
             ]),
 
             m('.card.border-info.flex-grow-1.w-25.d-flex.flex-column.p-3', [
-              m('.mb-2', 'Резервный контроллер'),
+              m('.mb-2', this.localized_.osdpBackupReserveTo),
               m('.mb-3', this.createSearchInput(backupModel, backupState)),
               m('.d-flex.mb-2', [
                 m('.col-6.pl-0.pr-2', backupState.disabled1
@@ -487,7 +487,7 @@ class OsdpLinesBackup extends BasicComponent {
             ]),
 
             m(`.card.flex-grow-1.w-25.d-flex.flex-column.p-3${isRightBackuped ? '.border-dark' : ''}`, [
-              m('.mb-2', 'Резервируемый контроллер'),
+              m('.mb-2', this.localized_.osdpBackupReserveFrom),
               m('.mb-3', this.createSearchInput(backupModel, rightState)),
               m('.d-flex.mb-2', [
                 m('.col-6.pl-0.pr-2', m('.card.pl-2.py-2', 'OSDP Line 1')),
@@ -524,8 +524,8 @@ class OsdpLinesBackup extends BasicComponent {
           onclick: () => {
             const dialog = this.dialog_
             dialog.isShown = true
-            dialog.header = 'Точно удалить?'
-            dialog.body = `Резервирование контроллером ${backupModel.controller} будет удалено. Внимание! Остальная конфигурация будет обновлена в соответсвии с выставленными настройками! Продолжить?`
+            dialog.header = this.localized_.osdpBackupDialogDeleteConfirmHeader
+            dialog.body = this.localized_.osdpBackupDialogDeleteReserveConfirmBody.replace('#####', backupModel.controller)
             dialog.confirmCb = () => this.onDelete(backupModel)
           }
         }, m('i.fa.fa-trash-alt')),
@@ -565,9 +565,9 @@ class OsdpLinesBackup extends BasicComponent {
         m('table.table.table-striped.text-center', [
           m('thead', [
             m('tr', [
-              m('th', 'Резервный контроллер'),
-              m('th', 'Резервируемый контроллер на первой OSDP линии'),
-              m('th', 'Резервируемый контроллер на второй OSDP линии'),
+              m('th', this.localized_.osdpBackupReserveTo),
+              m('th', this.localized_.osdpBackupReserveFirstFrom),
+              m('th', this.localized_.osdpBackupReserveSecondFrom),
             ])
           ]),
           m('tbody', [
@@ -577,8 +577,8 @@ class OsdpLinesBackup extends BasicComponent {
 
               return m('tr', [
                 m('td', backupModel.controller),
-                m('td', (line1.controller && line1.line) ? `${line1.controller} (${line1.line} OSDP линия)` : '-'),
-                m('td', (line2.controller && line2.line) ? `${line2.controller} (${line2.line} OSDP линия)` : '-'),
+                m('td', (line1.controller && line1.line) ? `${line1.controller} (${line1.line} OSDP ${this.localized_.osdpBackupLine})` : '-'),
+                m('td', (line2.controller && line2.line) ? `${line2.controller} (${line2.line} OSDP ${this.localized_.osdpBackupLine})` : '-'),
               ])
             }),
           ])

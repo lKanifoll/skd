@@ -63,7 +63,7 @@ export default class SkdBackup extends BasicComponent {
 
       const dataLength = Object.keys(importOpt).length
       if (dataLength === 0 || (dataLength === 1 && importOpt.replace)) {
-        this.status_.warning = 'Ничего не выбрано'
+        this.status_.warning = this.localized_.backupStatusWarningEmpty
         this.progress_ = 100
         this.waiting_ = false
         return
@@ -153,24 +153,24 @@ export default class SkdBackup extends BasicComponent {
         await BackupModel.postPack(postPack, importOpt)
       }
 
-      BackupModel.notify(3).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
+      BackupModel.notify(3).catch(err => this.onError(err, this.localized_.backupErrorNotification))
 
-      this.status_.success = 'Импорт завершён'
+      this.status_.success = this.localized_.backupStatusImportSuccess
       this.progress_ = 100
       this.waiting_ = false
     } catch (err) {
       this.progress_ = 100
       this.waiting_ = false
-      this.onError(err, `Ошибка импорта резервной копии: ${err.message}`)
+      this.onError(err, `${this.localized_.backupErrorImportReserve}: ${err.message}`)
     }
   }
 
   onImport() {
-    this.stage_ = 'Восстановление резервной копии'
+    this.stage_ = this.localized_.backupStage
     this.status_.clear()
     this.progress_ = 0
 
-    BackupModel.notify(2).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
+    BackupModel.notify(2).catch(err => this.onError(err, this.localized_.backupErrorNotification))
     this.readImportFile()
   }
 
@@ -195,7 +195,7 @@ export default class SkdBackup extends BasicComponent {
         })
       }
     } catch (err) {
-      this.onError(err, 'Ошибка во время экспорта')
+      this.onError(err, this.localized_.backupErroreExport)
       this.progress_ = 100
       this.waiting_ = false
     }
@@ -215,7 +215,7 @@ export default class SkdBackup extends BasicComponent {
   }
 
   async onExport() {
-    this.stage_ = 'Загрузка резервной копии'
+    this.stage_ = this.localized_.backupStageLoad
     this.status_.clear()
     this.waiting_ = true
     this.progress_ = 0
@@ -223,7 +223,7 @@ export default class SkdBackup extends BasicComponent {
     try {
       await BackupModel.notify(0)
     } catch (err) {
-      this.onError(err, 'Ошибка отправки уведомления')
+      this.onError(err, this.localized_.backupErrorNotification)
     }
 
     const backupOpt = {}
@@ -234,7 +234,7 @@ export default class SkdBackup extends BasicComponent {
 
     const dataLength = Object.keys(backupOpt).length
     if (dataLength === 0) {
-      this.status_.warning = 'Ничего не выбрано'
+      this.status_.warning = this.localized_.backupStatusWarningEmpty
       this.progress_ = 100
       this.waiting_ = false
       return
@@ -283,25 +283,25 @@ export default class SkdBackup extends BasicComponent {
       this.saveFile(JSON.stringify(backupData))
       this.progress_ = 100
       this.waiting_ = false
-      BackupModel.notify(1).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
+      BackupModel.notify(1).catch(err => this.onError(err, this.localized_.backupErrorNotification))
     } catch (err) {
       this.progress_ = 100
       this.waiting_ = false
-      this.onError(err, 'Не удалось загрузить данные')
+      this.onError(err, this.localized_.backupErrorLoadData)
     }
   }
 
   view() {
     return m('.row', m('.col-lg-11.col-xl-6#skd_backup', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Резервирование'),
+        m('span.h1.flex-grow-1', this.localized_.backupReserveTitle),
       ]),
 
       m('.dropdown-divider.pb-3'),
 
       m('#skd_backup_status'),
 
-      m('h6.pb-2', 'Выберите разделы для импорта или экспорта:'),
+      m('h6.pb-2', this.localized_.backupSelectReserveTitle),
       m('.mb-3', [
         m('.row.ml-2', [
           m('.col-md-4.col-6', [
@@ -314,7 +314,7 @@ export default class SkdBackup extends BasicComponent {
               m('label.custom-control-label', {
                 onclick: () => { this.events_ = !this.events_ },
                 disabled: this.waiting_
-              }, 'События')
+              }, this.localized_.backupReserveOptionEventLabel)
             ]),
             m('.custom-control.custom-checkbox.py-2.py-md-0', [
               m('input.custom-control-input', {
@@ -325,7 +325,7 @@ export default class SkdBackup extends BasicComponent {
               m('label.custom-control-label', {
                 onclick: () => { this.staff_ = !this.staff_ },
                 disabled: this.waiting_
-              }, 'Персонал')
+              }, this.localized_.backupReserveOptionEmployeeLabel)
             ])
           ]),
           m('.col-md-4.col-6', [
@@ -338,7 +338,7 @@ export default class SkdBackup extends BasicComponent {
               m('label.custom-control-label', {
                 onclick: () => { this.devices_ = !this.devices_ },
                 disabled: this.waiting_
-              }, 'Оборудование')
+              }, this.localized_.backupReserveOptionDeviceLabel)
             ]),
             m('.custom-control.custom-checkbox.py-2.py-md-0', [
               m('input.custom-control-input', {
@@ -349,7 +349,7 @@ export default class SkdBackup extends BasicComponent {
               m('label.custom-control-label', {
                 onclick: () => { this.skd_config_ = !this.skd_config_ },
                 disabled: this.waiting_
-              }, 'Настройки СКД')
+              }, this.localized_.backupReserveOptionSettingLabel)
             ]),
           ]),
         ]),
@@ -371,7 +371,7 @@ export default class SkdBackup extends BasicComponent {
               type: 'button',
               onclick: this.onImport.bind(this),
               disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-            }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])),
+            }, [m('i.fas.fa-file-import.mr-3'), this.localized_.backupImportField])),
           m('.custom-control.custom-checkbox', [
             m('input.custom-control-input', {
               type: 'checkbox',
@@ -381,7 +381,7 @@ export default class SkdBackup extends BasicComponent {
             m('label.custom-control-label', {
               onclick: () => { this.replace_ = !this.replace_ },
               disabled: this.waiting_
-            }, 'Замещение при совпадении')
+            }, this.localized_.backupImportReplaceCheck)
           ]),
         ]),
         m('.col-6.pl-0',
@@ -389,7 +389,7 @@ export default class SkdBackup extends BasicComponent {
             type: 'button',
             onclick: this.onExport.bind(this),
             disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-          }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
+          }, [m('i.fas.fa-file-export.mr-3'), this.localized_.backupButton]))
       ])
     ]))
   }

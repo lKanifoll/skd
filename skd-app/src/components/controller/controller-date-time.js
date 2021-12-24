@@ -4,9 +4,11 @@ import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 import Status from '../status'
 import VpnMember from '../../models/vpn-members'
+import Localized from '../../models/localiztion'
 
 export default class ControllerDateTime {
   constructor() {
+    this.localized_ = new Localized()
     this.members_ = []
     this.syncQueue_ = []
     this.self_ = ''
@@ -58,7 +60,7 @@ export default class ControllerDateTime {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }); return }
-        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        this.status_.error = `${this.localized_.DateTimeErrorLoadControlers}: ${err.message}`
         this.loadingVpnMembers_ = false
       })
   }
@@ -147,7 +149,7 @@ export default class ControllerDateTime {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.status_.error = `${this.localized_.DateTimeErrorDataLoad}: ${err.message}`
       })
   }
 
@@ -201,14 +203,14 @@ export default class ControllerDateTime {
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = 'Настройки даты/времени успешно установлены'
+        this.status_.success = this.localized_.DateTimeConfigStatusSucces
         this.config_.timestamp = dt.toMillis()
         this.clearSpinner(btnId)
         this.setupClock()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось установить настройки даты/времени: ${err.message}`
+        this.status_.error = `${this.localized_.DateTimeConfigStatusError}: ${err.message}`
         this.clearSpinner(btnId)
       })
   }
@@ -218,7 +220,7 @@ export default class ControllerDateTime {
   }
 
   clearSpinner(btnId) {
-    const name = btnId === 'set_btn' ? 'Установить' : 'Синхронизировать с ПК'
+    const name = btnId === 'set_btn' ? this.localized_.DateTimeButtonApply : this.localized_.DateTimeButtonSyncPC
     m.render(document.getElementById(btnId), name)
   }
 
@@ -243,7 +245,7 @@ export default class ControllerDateTime {
   view() {
     return m('.row', m('.col-11.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Настройки даты и времени'),
+        m('span.h1.flex-grow-1', this.localized_.DateTimeSettingTitle),
         m('.d-flex.align-items-center', [
           m('button.btn.btn-outline-dark.float-right', {
             onclick: () => { this.modeTimeSet_ = 'manual'; this.loadConfig() }
@@ -261,7 +263,7 @@ export default class ControllerDateTime {
         m('.pb-2', [
           // Setup
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'setup_select' }, 'Установка'),
+            m('.col-sm-4.col-form-label', { for: 'setup_select' }, this.localized_.DateTimeModeTimeSetLabel),
             m('.col-sm-8', [
               m('select.custom-select', {
                 value: this.modeTimeSet_,
@@ -283,16 +285,16 @@ export default class ControllerDateTime {
                   }
                 })
               }, [
-                m('option', { selected: this.modeTimeSet_ === 'manual', value: 'manual' }, 'Задать дату/время вручную'),
-                m('option', { selected: this.modeTimeSet_ === 'ntp_server', value: 'ntp_server' }, 'Задать NTP сервер'),
-                m('option', { selected: this.modeTimeSet_ === 'ntp_controller', value: 'ntp_controller' }, 'Задать контроллер из кластера в качестве NTP сервера'),
+                m('option', { selected: this.modeTimeSet_ === 'manual', value: 'manual' }, this.localized_.DateTimeModeTimeSetManual),
+                m('option', { selected: this.modeTimeSet_ === 'ntp_server', value: 'ntp_server' }, this.localized_.DateTimeModeTimeSetServer),
+                m('option', { selected: this.modeTimeSet_ === 'ntp_controller', value: 'ntp_controller' }, this.localized_.DateTimeModeTimeSetController),
               ])
             ])
           ]),
 
           // Time
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'time_input' }, 'Время'),
+            m('.col-sm-4.col-form-label', { for: 'time_input' }, this.localized_.DateTimeSetTimeLabel),
             m('.col-sm-8', [
               m('input.form-control#time_input', {
                 type: 'text',
@@ -309,13 +311,13 @@ export default class ControllerDateTime {
                 },
                 onfocus: () => this.clearClock()
               }),
-              m('.invalid-feedback', 'Формат ввода: чч:мм:сс')
+              m('.invalid-feedback', this.localized_.DateTimeSetTimeInvalidFeedback)
             ])
           ]),
 
           // Date
           m('.form-group.row', { style: this.dtStyle_ }, [
-            m('.col-sm-4.col-form-label', { for: 'date_input' }, 'Дата'),
+            m('.col-sm-4.col-form-label', { for: 'date_input' }, this.localized_.DateTimeSetDateLabel),
             m('.col-sm-8', [
               m('input.form-control#date_input', {
                 type: 'text',
@@ -331,13 +333,13 @@ export default class ControllerDateTime {
                   }
                 }
               }),
-              m('.invalid-feedback', 'Формат ввода: дд.мм.гггг')
+              m('.invalid-feedback', this.localized_.DateTimeSetDateInvalidFeedback)
             ])
           ]),
 
           // Timezone
           m('.form-group.row', [
-            m('.col-sm-4.col-form-label', { for: 'timezone_input' }, 'Часовой пояс'),
+            m('.col-sm-4.col-form-label', { for: 'timezone_input' }, this.localized_.DateTimeTimeZoneLabel),
             m('.col-sm-8', [
               m('select.custom-select', {
                 value: this.config_.timezone,
@@ -356,7 +358,7 @@ export default class ControllerDateTime {
 
           // NTP server
           m('.form-group.row', { style: this.ntpStyle_ }, [
-            m('.col-sm-4.col-form-label', { for: 'ntp_server_input' }, 'NTP сервер'),
+            m('.col-sm-4.col-form-label', { for: 'ntp_server_input' }, this.localized_.DateTimeNtpServerLabel),
             m('.col-sm-8', [
               m('input.form-control#ntp_server_input', {
                 type: 'text',
@@ -371,7 +373,7 @@ export default class ControllerDateTime {
 
           // Controller as NTP server
           m('.form-group.row', { style: this.controllerStyle_ }, [
-            m('.col-sm-4.col-form-label', { for: 'controller_ntp_server_select' }, 'Контроллеры в кластере'),
+            m('.col-sm-4.col-form-label', { for: 'controller_ntp_server_select' }, this.localized_.DateTimeControllerClusterLabel),
             m('.col-sm-8', [
               !this.loadingVpnMembers_
                 ? [m('select.custom-select#controller_ntp_server_select', {
@@ -387,14 +389,14 @@ export default class ControllerDateTime {
                   this.members_.length > 0 ? m('option', {
                     selected: true,
                     disabled: true
-                  }, 'Выберете контролер из кластера') : null,
+                  }, this.localized_.DateTimeControllerClusterPlaceholder) : null,
                   this.members_.map(item => m('option', {
                     selected: item.ipv6_ === this.config_.ntp_server,
                     disabled: !item.online_,
                     value: item.ipv6_,
                   }, item.serial_))
                 ]),
-                !this.validController ? m('.invalid-feedback', this.members_.length > 0 ? 'Выберете контролер из кластера' : 'Нет других контроллеров в кластере') : null]
+                !this.validController ? m('.invalid-feedback', this.members_.length > 0 ? this.localized_.DateTimeControllerClusterPlaceholder : this.localized_.DateTimeControllerClusterInvalidFeedback) : null]
                 : m('.spinner-border.spinner-border-lg')
             ])
           ])
@@ -403,8 +405,8 @@ export default class ControllerDateTime {
         m('.dropdown-divider.mt-0.mb-4'),
 
         m('', [
-          m('button.btn.btn-outline-primary.mr-2#set_btn', { type: 'submit' }, 'Установить'),
-          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, type: 'button', onclick: this.pcSync.bind(this) }, 'Синхронизировать с ПК')
+          m('button.btn.btn-outline-primary.mr-2#set_btn', { type: 'submit' }, this.localized_.DateTimeButtonApply),
+          m('button.btn.btn-outline-dark#pc_btn', { style: this.dtStyle_, type: 'button', onclick: this.pcSync.bind(this) }, this.localized_.DateTimeButtonSyncPC)
         ])
       ])
     ]))

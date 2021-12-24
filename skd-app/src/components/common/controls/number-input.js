@@ -20,7 +20,7 @@ class NumberInput extends TextInput {
 
   oninit(vnode) {
     super.oninit(vnode)
-    this.opt_.invalid_feedback = this.opt_.invalid_feedback || 'Введите число'
+    this.opt_.invalid_feedback = this.opt_.invalid_feedback || this.localized_.controlNumberInputPlaceholder
   }
 
   onInput(event) {

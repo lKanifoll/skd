@@ -9,9 +9,11 @@ import AuthService from '../../services/auth'
 import NoPhotoImage from '../../../images/no-photo.jpg'
 import DurationInput from '../date-time/duration-input'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
 export default class SkdAuthUsers {
   constructor() {
+    this.localized_ = new Localized()
     this.users_ = []
     this.status_ = new Status()
     this.newUser_ = new AuthUserModel()
@@ -21,7 +23,7 @@ export default class SkdAuthUsers {
     this.delUser_ = null
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить профиль "#####"?',
+      header: `${this.localized_.apAuthUserDialogDeleteConfirm} "#####"?`,
       body: null
     }
   }
@@ -73,7 +75,7 @@ export default class SkdAuthUsers {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorLoadData}: ${err.message}`
       })
   }
 
@@ -144,7 +146,7 @@ export default class SkdAuthUsers {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.addingUser_ = false
-        this.status_.error = `Не удалось создать нового пользователя "${this.newUser_.login}": ${err.message}`
+        this.status_.error = `${this.localized_.apAuthUserErrorCreateNew} "${this.newUser_.login}": ${err.message}`
       })
   }
 
@@ -161,7 +163,7 @@ export default class SkdAuthUsers {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.delUser_ = null
-        this.status_.error = `Не удалось удалить пользователя "${user.login}": ${err.message}`
+        this.status_.error = `${this.localized_.apAuthUserErrorDelete} "${user.login}": ${err.message}`
       })
   }
 
@@ -191,7 +193,7 @@ export default class SkdAuthUsers {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.savingUser_ = false
-        this.status_.error = `Не удалось сохранить данные пользователя "${user.login}": ${err.message}`
+        this.status_.error = `${this.localized_.apAuthUserErrorDeleteData} "${user.login}": ${err.message}`
       })
   }
 
@@ -219,63 +221,63 @@ export default class SkdAuthUsers {
     return m('.form', [
       // Login
       m('.form-group', [
-        m('label', { for: `${prefix}_login_input` }, 'Имя пользователя ', m('sup', m('i.fa.fa-asterisk.text-danger'))),
+        m('label', { for: `${prefix}_login_input` }, `${this.localized_.apAuthUserNameLabel} `, m('sup', m('i.fa.fa-asterisk.text-danger'))),
         m('input.form-control', {
           id: `${prefix}_login_input`,
           type: 'text',
           value: user.login,
           autocomplete: 'off',
           readonly: this.newUser_ !== user,
-          placeholder: 'Введите имя пользователя',
+          placeholder: this.localized_.apAuthUserNamePlaceholder,
           oninput: event => {
             user.login = event.target.value
             user.modified = true
             event.target.classList.remove('is-invalid')
           }
         }),
-        m('.invalid-feedback', 'должно быть уникальным'),
-        m('.invalid-feedback', 'допустимы только латинские буквы и цифры')
+        m('.invalid-feedback', this.localized_.apAuthUserNameInvalidFeedback1),
+        m('.invalid-feedback', this.localized_.apAuthUserNameInvalidFeedback2)
       ]),
 
       // Password
       m('.form-group', [
-        m('label', { for: `${prefix}_password_input` }, 'Пароль ', m('sup', m('i.fa.fa-asterisk.text-danger'))),
+        m('label', { for: `${prefix}_password_input` }, `${this.localized_.apAuthUserPasswordLabel} `, m('sup', m('i.fa.fa-asterisk.text-danger'))),
         m('input.form-control', {
           id: `${prefix}_password_input`,
           type: 'password',
           value: user.password,
           autocomplete: 'off',
-          placeholder: 'Введите пароль',
+          placeholder: this.localized_.apAuthUserPasswordPlaceholder,
           oninput: event => {
             user.password = event.target.value
             user.modified = true
             event.target.classList.remove('is-invalid')
           }
         }),
-        m('.invalid-feedback', 'длина не менее 8 символов'),
-        m('.invalid-feedback', 'допустимы только латинские буквы и цифры')
+        m('.invalid-feedback', this.localized_.apAuthUserPasswordInvalidFeedback1),
+        m('.invalid-feedback', this.localized_.apAuthUserPasswordInvalidFeedback2)
       ]),
 
       // Confirm password
       m('.form-group', [
-        m('label', { for: `${prefix}_password_confirm` }, 'Подтверждение пароля ', m('sup', m('i.fa.fa-asterisk.text-danger'))),
+        m('label', { for: `${prefix}_password_confirm` }, `${this.localized_.apAuthUserPasswordConfirmLabel} `, m('sup', m('i.fa.fa-asterisk.text-danger'))),
         m('input.form-control', {
           id: `${prefix}_password_confirm`,
           type: 'password',
           value: user.confirm,
-          placeholder: 'Подтвердите пароль',
+          placeholder: this.localized_.apAuthUserPasswordConfirmPlaceholder,
           oninput: event => {
             user.confirm = event.target.value
             user.modified = true
             event.target.classList.remove('is-invalid')
           }
         }),
-        m('.invalid-feedback', 'подтверждение должно совпадать с паролем')
+        m('.invalid-feedback', this.localized_.apAuthUserPasswordConfirmInvalidFeedback)
       ]),
 
       // Role select
       m('.form-group', [
-        m('label', { for: `${prefix}_role_input` }, 'Права'),
+        m('label', { for: `${prefix}_role_input` }, this.localized_.apAuthRoleLabel),
         m('select.custom-select', {
           id: `${prefix}_role_input`,
           value: user.role,
@@ -284,16 +286,16 @@ export default class SkdAuthUsers {
             user.modified = true
           }
         }, [
-          m('option', { value: 'admin', selected: user.role === 'admin' }, 'Администратор'),
-          m('option', { value: 'manager', selected: user.role === 'manager' }, 'Менеджер'),
-          m('option', { value: 'user', selected: user.role === 'user' }, 'Оператор'),
-          m('option', { value: 'installer', selected: user.role === 'installer' }, 'Инсталлятор')
+          m('option', { value: 'admin', selected: user.role === 'admin' }, this.localized_.apAuthRoleAdminValue),
+          m('option', { value: 'manager', selected: user.role === 'manager' }, this.localized_.apAuthRoleManagerValue),
+          m('option', { value: 'user', selected: user.role === 'user' }, this.localized_.apAuthRoleOperatorValue),
+          m('option', { value: 'installer', selected: user.role === 'installer' }, this.localized_.apAuthRoleInstallerValue)
         ])
       ]),
 
       // Token life time input
       m('.form-group', [
-        m('label', { for: `${prefix}_exp_input` }, 'Время сессии'),
+        m('label', { for: `${prefix}_exp_input` }, this.localized_.apAuthLongSessionLabel),
         m('span', { id: `${prefix}_exp_input`, class: user.exp < 5 ? 'is-invalid' : '' },
           m(DurationInput, {
             duration: Duration.fromObject({ minutes: user.exp }),
@@ -303,7 +305,7 @@ export default class SkdAuthUsers {
               user.modified = true
             }
           })),
-        m('.invalid-feedback', 'допустимо не меньше 5 минут')
+        m('.invalid-feedback', this.localized_.apAuthLongSessionInvalidFeedback)
       ]),
 
       m('.form-group', button)
@@ -319,7 +321,7 @@ export default class SkdAuthUsers {
             m(`canvas#${user.login}_canvas`, { style: 'display: none', width: 320, height: 240 }),
             m(`img.card-img-top#${user.login}_photo`, { src: NoPhotoImage }),
             m('.card-body', [
-              m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', 'Неизвестный сотрудник')),
+              m(`#${user.login}_staff_link.mb-4`, m('p.mb-4', this.localized_.apAuthUnknown)),
               this.createUserForm(user)
             ]),
           ])
@@ -330,7 +332,7 @@ export default class SkdAuthUsers {
           m('.card.shadow', [
             m('img.card-img-top', { src: NoPhotoImage }),
             m('.card-body', [
-              m('p.mb-4', 'Новый пользователь'),
+              m('p.mb-4', this.localized_.apAuthNewUser),
               this.createUserForm(this.newUser_)
             ])
           ])

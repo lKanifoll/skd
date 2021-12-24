@@ -5,9 +5,11 @@ import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
 export default class SkdStaffProps {
   constructor() {
+    this.localized_ = new Localized()
     this.props_ = []
     this.newProps_ = []
     this.newProp_ = new StaffPropertyModel()
@@ -22,15 +24,15 @@ export default class SkdStaffProps {
     this.waitingForServer_ = false
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить поле "#####"?',
+      header: this.localized_.staffpropsDialogDeleteConfirm,
       body: null
     }
 
     this.onLeave_ = event => {
       if (this.waitingForServer_) {
         event.preventDefault()
-        event.returnValue = 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
-        return 'Процесс установки конфигурации ещё не закончен, вы уверены, что хотите уйти?'
+        event.returnValue = this.localized_.staffpropsLeavWarning
+        return this.localized_.staffpropsLeavWarning
       }
 
       return undefined
@@ -49,7 +51,7 @@ export default class SkdStaffProps {
       .then(dirs => { this.dirs_ = dirs })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/staff_properties' }); return }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorUploadData}: ${err.message}`
       })
   }
 
@@ -147,7 +149,7 @@ export default class SkdStaffProps {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { throw err }
-      throw new Error(`Не удалось сохранить изменения: ${err.message}`)
+      throw new Error(`${this.localized_.statusErrorSaveChange}: ${err.message}`)
     }
   }
 
@@ -168,7 +170,7 @@ export default class SkdStaffProps {
         // Params
         m('.form-group.mr-2.my-1', m('input.form-control', {
           type: 'text',
-          placeholder: 'Имя для отображения',
+          placeholder: this.localized_.staffpropsAliasLabel,
           class: (isNew && this.invalidAdd_ && !prop.display_name_valid) || (!isNew && !prop.display_name_valid) ? 'is-invalid' : '',
           value: prop.display_name,
           oninput: m.withAttr('value', value => {
@@ -179,7 +181,7 @@ export default class SkdStaffProps {
         prop.show_api_name || prop.default
           ? m('.form-group.mr-2.my-1', m('input.form-control', {
             type: 'text',
-            placeholder: 'Имя для REST API',
+            placeholder: this.localized_.staffpropsAliasRestApiLabel,
             id: `${prop.id}_name`,
             class: (isNew && this.invalidAdd_ && !prop.name_valid) || (!isNew && !prop.name_valid) ? 'is-invalid' : '',
             value: prop.name,
@@ -226,7 +228,7 @@ export default class SkdStaffProps {
           m('label.custom-control-label.my-1', {
             for: 'required_check',
             onclick: () => { if (!prop.default) { prop.required = !prop.required } }
-          }, 'Обязательное поле')
+          }, this.localized_.staffpropsCheckRequiredLabel)
         ]),
         m('.custom-control.custom-checkbox.my-1', [
           m('input.custom-control-input#show_in_search_check', {
@@ -236,7 +238,7 @@ export default class SkdStaffProps {
           m('label.custom-control-label.my-1', {
             for: 'show_in_search_check',
             onclick: () => { if (!prop.default) { prop.show_in_search = !prop.show_in_search } }
-          }, 'Показывать в результатах поиска')
+          }, this.localized_.staffpropsCheckSearchLabel)
         ])
       ]) // .form-inline
     ])
@@ -245,10 +247,10 @@ export default class SkdStaffProps {
   onApplyChanges() {
     this.status_.clear()
     this.onSaveChanges()
-      .then(() => { this.status_.success = 'Конфигурация успешно сохранена' })
+      .then(() => { this.status_.success = this.localized_.staffpropsStatusSaveSuccess })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/staff_properties' }); return }
-        this.status_.error = `Не удалось применить конфигурацию: ${err.message}`
+        this.status_.error = `${this.localized_.staffpropsErrorApplyConfig}: ${err.message}`
       })
   }
 
@@ -284,7 +286,7 @@ export default class SkdStaffProps {
       m('button.btn.btn-outline-success.mb-4#save_btn', {
         'data-placement': 'top',
         type: 'button',
-        title: 'Нажмите на плюс для создания нового поля',
+        title: this.localized_.staffpropsTooltipAddField,
         onclick: () => {
           if (this.newProp_.name || this.newProp_.display_name) {
             document.getElementById('new_prop_item').classList.add('bg-warning')
@@ -295,7 +297,7 @@ export default class SkdStaffProps {
           document.getElementById('new_prop_item').classList.remove('bg-warning')
           this.onApplyChanges()
         }
-      }, 'Применить конфигурацию'),
+      }, this.localized_.staffpropsButtonApply),
 
       this.waitingForServer_ ? m('#confirm_leave', { style: 'display: none' }) : m(''),
 

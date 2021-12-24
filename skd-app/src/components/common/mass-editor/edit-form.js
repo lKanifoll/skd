@@ -15,7 +15,7 @@ export default class EditForm extends Form {
     const options = vnode.attrs.formOptions
     this.onsave = options.saveOptions.onsave || (() => {})
     this.ondelete = options.deleteOptions.ondelete || (() => {})
-    this.deleteQuestion = options.deleteOptions.question || 'Действительно хотите удалить?'
+    this.deleteQuestion = options.deleteOptions.question || this.localized_.formConfirmDelete
   }
 
   view(vnode) {

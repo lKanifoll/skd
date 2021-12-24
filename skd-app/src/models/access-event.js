@@ -16,7 +16,7 @@ class AccessEventModel extends EventModel {
 
   static get TYPE_FILTER_PROP() { return 'type_reason' }
 
-  static get UI_NAME() { return 'Доступ' }
+  static get UI_NAME() { return 'Доступ' } // this.localized_.eventModelAccess
 
   static transformTypeList(list) {
     list.forEach(item => { item.reason = `${item.type}:${item.reason}` })
@@ -50,43 +50,49 @@ class AccessEventModel extends EventModel {
     }
 
     switch (this.data_.reason) {
-      case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
+      case 'ACCESS REQUEST': this.humanType_ = this.localized_.accessReasonRequest; break
 
-      case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
-      case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
-      case 'PIN CODE': this.humanType_ = 'доступ разрешён по пин коду точки прохода'; break
-      case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка' : 'доступ разрешён по нажатию кнопки'; break
-      case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка удалённого открытия' : 'доступ разрешён по нажатию кнопки удалённого открытия'; break
-      case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'доступ разрешён: точка прохода разблокирована'; break
+      case 'ACCESS POINT': this.humanType_ = this.localized_.accessReasonPoint; break
+      case 'ACCESS PROFILE': this.humanType_ = this.localized_.accessReasonProfile; break
+      case 'PIN CODE': this.humanType_ = this.localized_.accessReasonPinCode; break
+      case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? this.localized_.accessReasonButtonPressedTrue : this.localized_.accessReasonButtonPressedFalse; break
+      case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? this.localized_.accessReasonRemoteButtonTrue : this.localized_.accessReasonRemoteButtonFalse; break
+      case 'ACCESS POINT UNBLOCKED': this.humanType_ = this.localized_.accessReasonPointUnblocked; break
 
-      case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
-      case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
-      case 'APB': this.humanType_ = 'доступ запрещён: нарушение правил зонального контроля'; break
-      case 'NOT IN PROFILE': this.humanType_ = 'доступ запрещён: недостаточно прав'; break
-      case 'NO SCHEDULE': this.humanType_ = 'доступ запрещён: нет расписания'; break
-      case 'NOT IN SCHEDULE': this.humanType_ = 'доступ запрещён: вне расписания'; break
-      case 'NO CARD USER': this.humanType_ = 'доступ запрещён: карта не привязана к пользователю'; break
-      case 'UNKNOWN CARD': this.humanType_ = 'доступ запрещён: неизвестная карта'; break
-      case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
-      case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
-      case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
-      case 'ERROR': this.humanType_ = 'Ошибка системы!'; break
-      case 'ACCESS POINT BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода заблокирована'; break
-      case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
-      case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
-      case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = 'доступ по разовым картам запрещён'; break
-      case 'EXTERNAL RESOLUTION': this.humanType_ = 'доступ разрешен: подтвержден оператором'; break
-      case 'EXTERNAL RESOLUTION TIMEOUT': this.humanType_ = 'доступ запрещён: истекло время ожидания'; break
+      case 'REQUEST TIMEOUT': this.humanType_ = this.localized_.accessReasonRequestTimeout; break
+      case 'NO PROFILE': this.humanType_ = this.localized_.accessReasonNoProfile; break
+      case 'APB': this.humanType_ = this.localized_.accessReasonApb; break
+      case 'NOT IN PROFILE': this.humanType_ = this.localized_.accessReasonNotInProfile; break
+      case 'NO SCHEDULE': this.humanType_ = this.localized_.accessReasonNoSchedule; break
+      case 'NOT IN SCHEDULE': this.humanType_ = this.localized_.accessReasonNotInSchedule; break
+      case 'NO CARD USER': this.humanType_ = this.localized_.accessReasonNoCardUser; break
+      case 'UNKNOWN CARD': this.humanType_ = this.localized_.accessReasonUnknownCard; break
+      case 'LOW CARD PRIVILEGE': this.humanType_ = this.localized_.accessReasonLowCardPrivilege; break
+      case 'CARD EXPIRED': this.humanType_ = this.localized_.accessReasonCardExpired; break
+      case 'WRONG PIN CODE': this.humanType_ = this.localized_.accessReasonWrongPinCode; break
+      case 'ERROR': this.humanType_ = this.localized_.accessReasonError; break
+      case 'ACCESS POINT BLOCKED': this.humanType_ = this.localized_.accessReasonPointBlocked; break
+      case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = this.localized_.accessReasonPointSideBlocked; break
+      case 'ACCESS POINT GUARDED': this.humanType_ = this.localized_.accessReasonPointGuarded; break
+      case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = this.localized_.accessReasonDisposableCardsForbidden; break
+      case 'EXTERNAL RESOLUTION': this.humanType_ = this.localized_.accessReasonExternalResolution; break
+      case 'EXTERNAL RESOLUTION TIMEOUT': this.humanType_ = this.localized_.accessReasonExternalResolutionTimeout; break
       case 'DURESS PIN CODE':
-        this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'доступ по пин коду под принуждением запрещён' : 'доступ разрешён по пин коду под принуждением'
+        this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.localized_.accessReasonPinCodeTrue : this.localized_.accessReasonPinCodeFalse
         this.rowClass_ = 'table-danger'
         this.textClass_ = 'text-danger'
         break
       default: this.humanType_ = this.data_.reason
     }
 
-    if (this.data_.type === 'EXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'совершён').replace('доступ', 'проход') }
-    if (this.data_.type === 'UNEXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'не совершён').replace('доступ', 'проход') }
+    if (this.data_.type === 'EXECUTED') {
+      this.humanType_ = this.humanType_
+        .replace(this.localized_.accessReasonReplace, this.localized_.accessReasonUtterly).replace(this.localized_.accessReasonAccess, this.localized_.accessReasonPassage)
+    }
+    if (this.data_.type === 'UNEXECUTED') {
+      this.humanType_ = this.humanType_
+        .replace(this.localized_.accessReasonReplace, this.localized_.accessReasonNoUtterly).replace(this.localized_.accessReasonAccess, this.localized_.accessReasonPassage)
+    }
   }
 
   setupHumanType() {
@@ -148,22 +154,22 @@ class AccessEventModel extends EventModel {
       return m('span', [
         m(`a.show-text-xxl-nowrap[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
         this.data_.card_code
-          ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`)
+          ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(${this.localized_.eventModelCard} #${this.data_.card_code})`)
           : null
       ])
     }
 
     if (this.data_.reason === 'UNKNOWN CARD') {
       return m('span', [
-        m('span.d-inline-block.mr-xl-1', 'неизвестно'),
-        m('span', ` (карта #${this.data_.card_code})`)
+        m('span.d-inline-block.mr-xl-1', this.localized_.eventModelUnknown),
+        m('span', ` (${this.localized_.eventModelCard} #${this.data_.card_code})`)
       ])
     }
 
     return m('span', [
-      m('span.d-inline-block.mr-xl-1', 'неизвестно'),
+      m('span.d-inline-block.mr-xl-1', this.localized_.eventModelUnknown),
       this.data_.card_code
-        ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`)
+        ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(${this.localized_.eventModelCard} #${this.data_.card_code})`)
         : null
     ])
   }
@@ -195,15 +201,15 @@ class AccessEventModel extends EventModel {
   /** @type {object} */
   get description_map() {
     const ret = {
-      time_string: 'Время',
-      date_string: 'Дата',
-      href: 'Куда',
-      staff_link: 'Сотрудник'
+      time_string: this.localized_.DateTimeSetTimeLabel,
+      date_string: this.localized_.DateTimeSetDateLabel,
+      href: this.localized_.eventModelWhere,
+      staff_link: this.localized_.eventModelStaff
     }
 
-    if (this.data_.card_code) { ret.card_link = 'По карте' }
-    if (this.data_.pin) { ret.pin_code = 'По пин коду' }
-    if (this.data_.car_number) { ret.car_number = 'По номеру авто' }
+    if (this.data_.card_code) { ret.card_link = this.localized_.accessPointIdentificationValueCard }
+    if (this.data_.pin) { ret.pin_code = this.localized_.eventModelPin }
+    if (this.data_.car_number) { ret.car_number = this.localized_.eventModelCarNumber }
 
     return ret
   }
@@ -211,11 +217,11 @@ class AccessEventModel extends EventModel {
   /** @type {object} */
   get export_map() {
     return {
-      type: 'Событие',
-      access_point_name_export: 'Точка прохода',
-      direction_travel_export: 'Направление прохода',
-      user_name: 'ФИО сотрудника',
-      card_export: 'Карта',
+      type: this.localized_.eventModelEvent,
+      access_point_name_export: this.localized_.eventModelAccessPoint,
+      direction_travel_export: this.localized_.eventModelDirection,
+      user_name: this.localized_.eventModelFullName,
+      card_export: this.localized_.eventModelCard,
     }
   }
 

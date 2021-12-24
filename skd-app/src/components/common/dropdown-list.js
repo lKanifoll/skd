@@ -2,10 +2,12 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import SearchInput from './controls/search-input'
 import DateTimeInput from '../date-time/date-time-input'
+import Localized from '../../models/localiztion'
 
 /** Это заготовка для контрола */
 class DropdownList {
   constructor() {
+    this.localized_ = new Localized()
     this.filters_ = {
       employeeName: '',
       employeeUuid: '',
@@ -42,12 +44,12 @@ class DropdownList {
         onclick: () => { filtersDropdown.classList.add('show') }
       }, [
         m('.mr-2', m('i.fas.fa-filter')),
-        'Фильтры'
+        this.localized_.formFilterLabel
       ]),
       m('.custom-list-dropdown-menu.dropdown-menu.shadow#filters-dropdown', [
         m('.col.my-2', { style: 'min-width: 450px;' }, [
           m('.d-flex.align-items-center.justify-content-start', [
-            m('.font-weight-bolder.col-sm-4', 'Сотрудник'),
+            m('.font-weight-bolder.col-sm-4', this.localized_.formFilterSelectEmployeeLabel),
             m(
               '.col-sm-8',
               m(SearchInput, {
@@ -75,7 +77,7 @@ class DropdownList {
           m('.dropdown-divider'),
 
           m('.d-flex.align-items-center.justify-content-start', [
-            m('.font-weight-bolder.col-sm-4', 'Дата'),
+            m('.font-weight-bolder.col-sm-4', this.localized_.formFilterDateLabel),
             m('.col-sm-8', m(DateTimeInput, {
               date_time: state.date ? DateTime.fromFormat(state.date, 'dd.MM.yyyy') : undefined,
               mode: 'date',
@@ -94,17 +96,17 @@ class DropdownList {
                 this.loadCardsByFilters()
                 filtersDropdown.classList.remove('show')
               }
-            }, 'Очистить фильтры')),
+            }, this.localized_.formFilterButtonClean)),
             m('.d-flex.align-items-center.justify-content-end', [
               m('button.btn.btn-outline-secondary.mr-2', {
                 onclick: () => { filtersDropdown.classList.remove('show') }
-              }, 'Отмена'),
+              }, this.localized_.formFilterButtonCancel),
               m('button.btn.btn-outline-primary', {
                 onclick: () => {
                   this.loadCardsByFilters()
                   filtersDropdown.classList.remove('show')
                 }
-              }, 'Принять'),
+              }, this.localized_.formButtonFilterAcept),
             ]),
           ])
         ])

@@ -28,8 +28,8 @@ export default class SecurityPost extends BasicComponent {
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
     }
-    this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
-    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено'; this.status_.autoClear() }
+    this.onListenerError_ = err => { this.status_.error = `${this.localized_.journalErrorLoadEvents}: ${err.message}` }
+    this.onListenerConnect_ = () => { this.status_.success = this.localized_.journalStatusConnectSucces; this.status_.autoClear() }
     this.onListenerAccessConfirmation = () => {}
 
     this.accessPointsList_ = []
@@ -107,7 +107,7 @@ export default class SecurityPost extends BasicComponent {
         this.onStart()
       })
       .catch(err => {
-        this.onError(err, 'Ошибка при обработке события')
+        this.onError(err, this.localized_.journalErrorHandingEvents)
       })
   }
 
@@ -204,7 +204,7 @@ export default class SecurityPost extends BasicComponent {
       listener.subscribe('connect', this.onListenerConnect_)
       this.start_post_ = true
     } catch (err) {
-      this.onError(err, 'Ошибка при обработке события')
+      this.onError(err, this.localized_.journalErrorHandingEvents)
     }
   }
 
@@ -299,7 +299,7 @@ export default class SecurityPost extends BasicComponent {
       last_passes.shift()
       this.last_passes_ = last_passes
     } catch (err) {
-      this.onError(err, 'Ошибка при обработке события')
+      this.onError(err, this.localized_.journalErrorHandingEvents)
     }
   }
 
@@ -370,7 +370,7 @@ export default class SecurityPost extends BasicComponent {
     try {
       event = new AccessEventModel(JSON.parse(message))
     } catch (err) {
-      this.onError(err, 'Ошибка при обработке события')
+      this.onError(err, this.localized_.journalErrorHandingEvents)
       return
     }
     this.unshiftEmployeeEvents(event)
@@ -424,7 +424,7 @@ export default class SecurityPost extends BasicComponent {
         m('.col-12', [
           m('.form-group.form-row', [
             m('.col-12', this.createDISnew({
-              label: 'Точка прохода',
+              label: this.localized_.securityAccessPoint,
               func_mode: 'searchInput, multiselect',
               options_list: this.accessPointsList_,
               val_cell: 'uuid',
@@ -439,7 +439,7 @@ export default class SecurityPost extends BasicComponent {
         m('.col', [
           m('.form-group.form-row', [
             m('.col-12', m(TextInput, {
-              name: 'Движение из А в В',
+              name: this.localized_.securityMoveAtoB,
               model: this,
               model_prop: 'inputFromA_',
               required: false,
@@ -449,7 +449,7 @@ export default class SecurityPost extends BasicComponent {
         this.propSelectAccessPoint_.type !== 'single' ? m('.col-6', [
           m('.form-group.form-row', [
             m('.col-12', m(TextInput, {
-              name: 'Движение из В в А',
+              name: this.localized_.securityMoveBtoA,
               model: this,
               model_prop: 'inputFromB_',
               required: false,
@@ -459,7 +459,7 @@ export default class SecurityPost extends BasicComponent {
       ]),
       m('.form-group.form-row', [
         m('.col-12', this.createNewDropdownFilter({
-          label: 'Дополнительные поля',
+          label: this.localized_.securityExtField,
           func_mode: 'searchInput, multiselect',
           optionsList: this.employeePropsFilter_,
           val_cell: 'id',
@@ -492,12 +492,12 @@ export default class SecurityPost extends BasicComponent {
     if (pass.from) {
       return m('.dropdown-item.d-flex.justify-content-between.px-2',
         { style: 'background: #f0f0f0' }, [
-          m('span.text-muted.ml-2', this.pageSettings.fromB || ' из А'),
+          m('span.text-muted.ml-2', this.pageSettings.fromB || this.localized_.securityMoveFromA),
           m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm'))
         ])
     }
     return m('.dropdown-item.d-flex.justify-content-between.px-2', [
-      m('span.text-muted.ml-2', this.pageSettings.fromA || 'из Б '),
+      m('span.text-muted.ml-2', this.pageSettings.fromA || this.from.securityMoveFromB),
       m('span', DateTime.fromMillis(pass.timestamp).toFormat('HH:mm'))
     ])
   }
@@ -506,9 +506,9 @@ export default class SecurityPost extends BasicComponent {
     const cssClass_footerStatus = employee_event.event && employee_event.event.text_class ? `.${employee_event.event.text_class}` : '.card-footer-default'
     let photoText = ''
     if (this.accessPointFilter_.length === 0) {
-      photoText = 'Не выбрана точка прохода'
+      photoText = this.localized_.securityNoAccessPoint
     } else {
-      photoText = employee_event.employee && !employee_event.image_data ? 'Фото не загружено в систему' : 'Система успешно запущена'
+      photoText = employee_event.employee && !employee_event.image_data ? this.localized_.securityStaffNoPhoto : this.localized_.securityStartSuccess
     }
 
     return m('.card.card-security-big.shadow', {
@@ -537,7 +537,7 @@ export default class SecurityPost extends BasicComponent {
                   }
                 }
               }
-            }, m('i.fas.fa-history.mr-1'), 'Проходы за сегодня'),
+            }, m('i.fas.fa-history.mr-1'), this.localized_.securityPassToday),
             m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(pass => this.lastPassesItem(pass)))) : m('span', m.trust('&nbsp;')),
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
@@ -570,9 +570,9 @@ export default class SecurityPost extends BasicComponent {
                     extract: Util.extractor
                   })
                 }
-              }, 'Пропустить'))) : null
+              }, this.localized_.securityButtonPassSuccess))) : null
       ]),
-      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : 'Ожидаем событие'),
+      m(`.card-footer.card-footer-status${cssClass_footerStatus}`, employee_event.event && employee_event.event.type ? employee_event.event.type : this.localized_.securityNoEvent),
     ])
   }
 
@@ -589,8 +589,8 @@ export default class SecurityPost extends BasicComponent {
                 m('.row.align-items-center.justify-content-center', [
                   this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
                   m('.col-auto', [
-                    m('h6.mb-1', this.accessPointFilter_.length === 0 ? 'Точка прохода' : null),
-                    m('h5.mb-0', this.accessPointFilter_.length === 0 ? 'не выбрана' : null)
+                    m('h6.mb-1', this.accessPointFilter_.length === 0 ? this.localized_.securityAccessPoint : null),
+                    m('h5.mb-0', this.accessPointFilter_.length === 0 ? this.localized_.securityNoAccessPointShort : null)
                   ]),
                   this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
                 ])

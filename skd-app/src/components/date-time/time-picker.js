@@ -1,9 +1,11 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import genUuid from 'uuid/v1'
+import Localized from '../../models/localiztion'
 
 export default class TimePicker {
   constructor(vnode) {
+    this.localized_ = new Localized()
     const localDay = DateTime.local().day
 
     this.dt_ = (vnode.attrs.date_time.set({ day: localDay }) || DateTime.local()).set({ second: 0, millisecond: 0 })
@@ -90,7 +92,7 @@ export default class TimePicker {
                 this.setHoursMode()
                 this.warningString_ = ''
               } else {
-                this.warningString_ = 'временной интервал указан с ошибкой'
+                this.warningString_ = this.localized_.datePickerIntervalInvalidFeedback
               }
             }
           }, minute))
@@ -177,7 +179,7 @@ export default class TimePicker {
                 this.setMinutesMode()
                 this.warningString_ = ''
               } else {
-                this.warningString_ = 'временной интервал указан с ошибкой'
+                this.warningString_ = this.localized_.datePickerIntervalInvalidFeedback
               }
             }
           }, hour))
@@ -205,7 +207,7 @@ export default class TimePicker {
                 this.setMinutesMode()
                 this.warningString_ = ''
               } else {
-                this.warningString_ = 'временной интервал указан с ошибкой'
+                this.warningString_ = this.localized_.datePickerIntervalInvalidFeedback
               }
             }
           }, hour))
@@ -286,7 +288,7 @@ export default class TimePicker {
           m('button.btn.btn-block.btn-outline-dark', {
             type: 'button',
             onclick: () => this.onNow()
-          }, 'Сейчас')
+          }, this.localized_.datePickerButtonNow)
         ]),
       ])
     ])

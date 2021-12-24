@@ -1,9 +1,11 @@
 import m from 'mithril'
 import SelectByName from '../select-by-name'
 import ScheduleModel from '../../models/schedule'
+import Localized from '../../models/localiztion'
 
 export default class AccessProfilePointsEdit {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.points_ = []
     this.addedPoints_ = []
     this.notAddedPoints_ = []
@@ -78,7 +80,7 @@ export default class AccessProfilePointsEdit {
             m(SelectByName, {
               Model: ScheduleModel,
               models: this.schedules_,
-              empty_option: 'Доступ круглосуточно',
+              empty_option: this.localized_.accessProfileScheduleRoundClock,
               on_select_cb: schedule => {
                 if (schedule) {
                   this.mPointsSchedules_[point.uuid] = schedule.uuid
@@ -89,7 +91,7 @@ export default class AccessProfilePointsEdit {
               },
               on_error_cb: err => { this.error = err.message },
               selected_uuid: this.mPointsSchedules_[point.uuid] ? this.mPointsSchedules_[point.uuid] : '',
-              invalid_feedback: 'Установлено несуществующее расписание',
+              invalid_feedback: this.localized_.accessProfileNotExistSchedule,
               label: `${point.name}`
             })
           ]),

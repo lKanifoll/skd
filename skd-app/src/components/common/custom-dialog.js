@@ -6,6 +6,7 @@
 
 import m from 'mithril'
 import genUuid from 'uuid/v1'
+import Localized from '../../models/localiztion'
 
 /**
  * Модальное диалоговое окно без jquery и bootstrap modal. По умолчанию присутствуют кнопки "Принять", "Отмена" и крестик в заголовке выполняющий то же что и "Отмена". По клику вне окна не закроется. Tab работает по кругу в обе стороны. Можно кастомизировать header, body, footer своими компонентами. Есть переадресация.
@@ -34,6 +35,7 @@ class CustomDialog {
    * @property {string} cancelBtnStyleClass          - классы (через точку) кнопки отмены.
    */
   constructor() {
+    this.localized_ = new Localized()
     this.id_ = genUuid()
     this.focusableElements_ = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
   }
@@ -144,7 +146,7 @@ class CustomDialog {
                 type: 'button',
                 onclick: () => this.handleCancel(vnode),
                 disabled: typeof vnode.attrs.cancelBtnDisabled === 'boolean' ? vnode.attrs.cancelBtnDisabled : false
-              }, vnode.attrs.cancelBtnText || 'Отмена')
+              }, vnode.attrs.cancelBtnText || this.localized_.dialogButtonCancel)
               : null,
 
             showConfirmBtn
@@ -152,7 +154,7 @@ class CustomDialog {
                 type: 'button',
                 onclick: () => this.handleConfirm(vnode),
                 disabled: typeof vnode.attrs.confirmBtnDisabled === 'boolean' ? vnode.attrs.confirmBtnDisabled : false
-              }, vnode.attrs.confirmBtnText || 'Ок')
+              }, vnode.attrs.confirmBtnText || this.localized_.dialogButtonOk)
               : null,
           ])
           : null,

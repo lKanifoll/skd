@@ -1,8 +1,10 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import Localized from '../../models/localiztion'
 
 export default class PointLog {
   constructor() {
+    this.localized_ = new Localized()
     this.activSign = false
     this.lastEventType = null
     this.lastEventBlink = ''
@@ -140,7 +142,7 @@ export default class PointLog {
               this.propsAccessPoint.state = 'NORMAL'
               this.propsAccessPoint.save()
             }
-          }, 'Дежурный')
+          }, this.localized_.securityAccessPointState)
       ]),
       m('.w-100'),
       m('.col-auto.shadow.pulling-loop', m('i.fas.fa-caret-down'), m('.line-striped')),

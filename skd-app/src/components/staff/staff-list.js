@@ -8,11 +8,13 @@ import Status from '../status'
 import TableList from '../table-list'
 import ConfirmDialog from '../common/confirm-dialog'
 import StaffFloatingImage from './staff-floating-image'
+import Localized from '../../models/localiztion'
 
 const MAX_PAGES = 7
 
 class StaffList {
   constructor() {
+    this.localized_ = new Localized()
     this.profiles_ = []
     this.search_ = ''
     this.allChecked_ = false
@@ -82,7 +84,7 @@ class StaffList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.statusErrorUploadData}: ${err.message}`
       })
     this.maxShowItems_ = this.onWindowResize()
   }
@@ -133,7 +135,7 @@ class StaffList {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
-      this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      this.status_.error = `${this.localized_.statusErrorUploadData}: ${err.message}`
       this.loading_ = false
       this.pages_[page] = []
       m.redraw()
@@ -250,7 +252,7 @@ class StaffList {
       await this.loadStaff(this.page_ + 1)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
-      this.status_.error = `Ошибка поиска: ${err.message}`
+      this.status_.error = `${this.localized_.controlSearchError}: ${err.message}`
     }
 
     this.loading_ = false
@@ -348,10 +350,10 @@ class StaffList {
   }
 
   getProfileName(profileUuid) {
-    if (!profileUuid) { return m('span', 'не назначен') }
+    if (!profileUuid) { return m('span', this.localized_.staffListProfileNotAssignеd) }
     const found = this.profiles_.find(profile => profile.uuid === profileUuid)
     if (found) { return m('span.text-success', found.name) }
-    return m('span.text-danger', 'не существует')
+    return m('span.text-danger', this.localized_.staffListProfileNotExist)
   }
 
   onDeleteSelected() {
@@ -368,7 +370,7 @@ class StaffList {
 
     this.deleteDialog_ = m(ConfirmDialog, {
       id: 'del_staff_list',
-      question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
+      question: this.localized_.staffListDialogDeleteConfirm.replace('#####', count),
       on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
       on_cancel_cb: () => { this.deleteDialog_ = null }
     })
@@ -409,7 +411,7 @@ class StaffList {
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
-      this.status_.error = `Ошибка при удалении работника: ${err.message}`
+      this.status_.error = `${this.localized_.staffListStatusErrorDelete}: ${err.message}`
       m.redraw()
     }
 
@@ -560,8 +562,8 @@ class StaffList {
           }), m('label.custom-control-label', { for: 'staff_all_check' }))
       },
       { name: '_idx', display_name: '#' },
-      { name: 'full_name', display_name: 'ФИО' },
-      { name: 'access_profile', display_name: 'Профиль доступа' }
+      { name: 'full_name', display_name: this.localized_.staffListFullNameLabel },
+      { name: 'access_profile', display_name: this.localized_.staffListAccessList }
     ].concat(this.tableProps_.map(prop => ({ name: prop.name, display_name: prop.display_name })))
 
     this._tableProps_[0].setAttr = { width: '30' }
@@ -616,16 +618,16 @@ class StaffList {
         loading: this.loading_,
         button_group: [
           {
-            class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: 'Добавить'
+            class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/employee/add'), title: this.localized_.globalButtonAdd
           },
           {
-            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: this.localized_.globalButtonExport
           },
           {
-            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: this.localized_.globalButtonEdit
           },
           {
-            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
+            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: this.localized_.globalButtonDelete
           }
         ]
       }),
@@ -642,7 +644,7 @@ class StaffList {
           m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
             type: 'search',
             value: this.search_,
-            placeholder: 'Поиск по фамилии и/или имени',
+            placeholder: this.localized_.staffListSearchPlaceholder,
             oninput: m.withAttr('value', value => {
               this.search_ = value.split(' ').map(word => Util.capFirst(word)).join(' ')
               if (!this.loading_) { this.onStartSearch() } else { this.needSearch_ = true }
@@ -663,7 +665,7 @@ class StaffList {
               if (!this.loading_) { this.onStartSearch() }
             })
           }, [
-            m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
+            m('option', { value: '', selected: !!this.filterProp_ }, this.localized_.staffListSearchNoFilter),
             this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name)),
           ]),
 
@@ -694,7 +696,7 @@ class StaffList {
                 type: 'submit',
                 id: 'search_button',
               }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего человек: ${this.staffCount_}`)
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `${this.localized_.staffExportTotalCount}: ${this.staffCount_}`)
             ]
         ]),
       ]) // form

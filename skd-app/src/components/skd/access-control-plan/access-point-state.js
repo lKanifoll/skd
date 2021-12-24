@@ -1,15 +1,17 @@
 import m from 'mithril'
 import Icon from '../../common/icon'
 import AbstractAccessPointModel from '../../../models/access-point/abstract-access-point'
+import Localized from '../../../models/localiztion'
 
+const localized = new Localized()
 const STATE_RU_NAMES = {
-  _ERROR: 'Ошибка',
-  NORMAL: 'На дежурстве',
-  GUARDED: 'На охране',
-  BLOCKED: 'Заблокировано',
-  BLOCKED_SIDE_A: 'Заблокирована сторона A',
-  BLOCKED_SIDE_B: 'Заблокирована сторона B',
-  UNBLOCKED: 'Разблокирована'
+  _ERROR: localized.statusError,
+  NORMAL: localized.stateNormal,
+  GUARDED: localized.stateGuarded,
+  BLOCKED: localized.stateBlocked,
+  BLOCKED_SIDE_A: localized.stateBlockedSideA,
+  BLOCKED_SIDE_B: localized.stateBlockedSideB,
+  UNBLOCKED: localized.stateUnblocked,
 }
 
 const STATE_STYLES = {

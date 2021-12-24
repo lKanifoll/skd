@@ -15,21 +15,24 @@ import AuthService from '../../services/auth'
 import listener from '../../services/sse-listener'
 import DateTimeInput from '../date-time/date-time-input'
 import AlertSound from './alert-sound'
+import Localized from '../../models/localiztion'
 
-const HEADERS = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
+const outLocalized = new Localized()
+const HEADERS = ['#', outLocalized.journalTableThTime, outLocalized.journalTableThEvent, outLocalized.journalTableThObjAction, outLocalized.journalTableThWho]
 const ROW = ['date_time_string', 'type', 'href', 'author_link']
 
 const MAX_AUTO_UPDATE_EVENTS = 300
 
 export default class Journal {
   constructor() {
+    this.localized_ = new Localized()
     this.autoUpdate_ = false
     this.buttonsDisabled_ = false
     this.searchDisabled_ = false
     this.searchStoped_ = false
 
-    this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
-    this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено' }
+    this.onListenerError_ = err => { this.status_.error = `${this.localized_.journalErrorLoadEvents}: ${err.message}` }
+    this.onListenerConnect_ = () => { this.status_.success = this.localized_.journalStatusConnectSucces }
 
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
@@ -133,7 +136,7 @@ export default class Journal {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
-        this.status_.error = `Ошибка во время загрузки точек доступа: ${err.message}`
+        this.status_.error = `${this.localized_.journalErrorLoadAccessPoint}: ${err.message}`
       })
   }
 
@@ -176,7 +179,7 @@ export default class Journal {
     try {
       event = new AccessEventModel(JSON.parse(message))
     } catch (err) {
-      this.status_.error = `Ошибка при обработке события: ${err.message}`
+      this.status_.error = `${this.localized_.journalErrorHandingEvents}: ${err.message}`
       return
     }
 
@@ -205,7 +208,7 @@ export default class Journal {
     try {
       event = new Model(JSON.parse(message))
     } catch (err) {
-      this.status_.error = `Ошибка при обработке события: ${err.message}`
+      this.status_.error = `${this.localized_.journalErrorHandingEvents}: ${err.message}`
       return
     }
 
@@ -262,7 +265,7 @@ export default class Journal {
       this.staff_ = res.staff.slice(0).map(staff => `${staff.surname} ${staff.name} ${staff.second_name}`)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
-      this.status_.error = `Ошибка поиска: ${err.message}`
+      this.status_.error = `${this.localized_.journalErrorSearch}: ${err.message}`
     }
   }
 
@@ -297,7 +300,7 @@ export default class Journal {
         this.autoEventsCount_ = this.events_.length
       } catch (err) {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
-        this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
+        this.status_.error = `${this.localized_.journalErrorLoadEvents2}: ${err.message}`
         this.autoUpdate_ = false
       }
       m.redraw()
@@ -349,7 +352,7 @@ export default class Journal {
       await this.searchForEvents()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
-      this.status_.error = `Ошибка во время поиска событий: ${err.message}`
+      this.status_.error = `${this.localized_.journalErrorSearchEvents}: ${err.message}`
     }
 
     m.redraw()
@@ -374,7 +377,7 @@ export default class Journal {
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
-      this.status_.error = `Ошибка во время загрузки событий: ${err.message}`
+      this.status_.error = `${this.localized_.journalErrorLoadEvents2}: ${err.message}`
       this.searchCursor_ = ''
     }
     if (!this.export_) { m.render(element, m('i.fa.fa-search')) }
@@ -402,7 +405,7 @@ export default class Journal {
     const rows = ['\uFEFF']
     const exportMap = this.events_.length ? this.events_[0].export_map : {}
     // Header
-    const header = ['Дата/время', ...Object.values(exportMap)]
+    const header = [this.localized_.journalHeaderDateTime, ...Object.values(exportMap)]
     rows.push(`${header.join(';')}\n`)
     // Events
     const fields = [...Object.keys(exportMap)]
@@ -601,11 +604,11 @@ export default class Journal {
                       checked: this.autoUpdate_,
                       onclick: () => { this.toggleAutoUpdate() }
                     }),
-                    m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
+                    m('label.custom-control-label', { for: 'auto_update_check' }, this.localized_.journalAutoUpdateLabel),
                   ]),
                 ]),
                 m('.col-xl-4.mb-2', { style: this.autoUpdate_ ? '' : 'display: none' }, this.createNewDropdownFilter({
-                  label: 'Точка прохода',
+                  label: this.localized_.journalAccessPointsLabel,
                   func_mode: 'searchInput, multiselect',
                   optionsList: this.accessPointsList_,
                   val_cell: 'uuid',
@@ -633,7 +636,7 @@ export default class Journal {
                 m('.col-md-6.col-xl-3.mb-2.mb-md-0', [
                   // Date from
                   m('.input-group.with-prepend', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                    m('.input-group-prepend', m('span.input-group-text', 'с')),
+                    m('.input-group-prepend', m('span.input-group-text', this.localized_.journalFilterDateFromLabel)),
                     m(DateTimeInput, {
                       date_time: this.from_,
                       on_change: dt => {
@@ -646,7 +649,7 @@ export default class Journal {
                 m('.col-md-6.col-xl-3', [
                   // Date to
                   m('.input-group.with-prepend', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                    m('.input-group-prepend', m('span.input-group-text', 'по')),
+                    m('.input-group-prepend', m('span.input-group-text', this.localized_.journalFilterDateToLabel)),
                     m(DateTimeInput, {
                       date_time: this.to_,
                       on_change: dt => {
@@ -664,7 +667,7 @@ export default class Journal {
               m('#subFilterRow.collapse',
                 m('.form-row.mt-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
                   m('#event_filter.col-xl-4.mb-2.mb-xl-0', this.createNewDropdownFilter({
-                    label: 'Событие',
+                    label: this.localized_.journalFormFilterEventLabel,
                     func_mode: 'multiselect',
                     optionsList: this.eventTypeList_,
                     filterName: 'eventFilter',
@@ -673,7 +676,7 @@ export default class Journal {
                     search_value: 'search_accessPoint_value_'
                   })),
                   m('#access_point_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
-                    label: 'Точка прохода',
+                    label: this.localized_.journalFormFilterAccessPointLabel,
                     func_mode: 'searchInput, multiselect',
                     optionsList: this.accessPointsList_,
                     val_cell: 'uuid',
@@ -682,23 +685,23 @@ export default class Journal {
                     search_value: 'search_accessPoint_value_'
                   })),
                   m('#action_user_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'audit' ? 'display: none' : '' }, this.createFilter({
-                    label: 'Кто совершил',
+                    label: this.localized_.journalFormFilterWhoLabel,
                     filterName: 'actionUserFilter',
-                    defaultText: 'все пользователи',
+                    defaultText: this.localized_.journalFormFilterWhoDefault,
                     optionsList: this.usersList_,
                     optValue: 'login',
                     optTitle: 'fullname'
                   })),
                   m('#controllers_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'notification' ? 'display: none' : '' }, this.createFilter({
-                    label: 'Объект',
+                    label: this.localized_.journalFormFilterObjectLabel,
                     filterName: 'controllersFilter',
-                    defaultText: 'все объекты',
+                    defaultText: this.localized_.journalFormFilterObjectDefault,
                     optionsList: this.controllersList_,
                     optValue: 'serial_',
                     optTitle: 'serial_'
                   })),
                   m('#staff_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
-                    label: 'Персонал',
+                    label: this.localized_.journalFormFilterStaff,
                     func_mode: 'searchInput, multiselect',
                     optionsList: this.staff_,
                     filterName: 'staffFilter',
@@ -715,7 +718,7 @@ export default class Journal {
             m('.col-sm-auto', { style: this.autoUpdate_ ? 'display: none' : '' }, [
               m('button#subfilter_btn.btn.btn-outline-secondary.mr-3', {
                 type: 'button',
-                title: 'Фильтры результатов поиска',
+                title: this.localized_.journalButtonShowFilter,
                 'data-toggle': 'collapse',
                 'data-target': '#subFilterRow',
                 'aria-expanded': 'false',
@@ -725,12 +728,12 @@ export default class Journal {
               }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')),
               m('button#search_btn.btn.btn-outline-success.mr-1', {
                 type: 'submit',
-                title: 'Начать поиск',
+                title: this.localized_.journalButtonApplyFilter,
                 disabled: this.buttonsDisabled_ || this.searchDisabled_ || this.export_,
               }, m('i.fa.fa-search')),
               m('button#export_btn.btn.btn-outline-dark', {
                 type: 'button',
-                title: 'Экспорт событий',
+                title: this.localized_.journalButtonExport,
                 disabled: this.buttonsDisabled_ || this.searchDisabled_ || this.export_,
                 onclick: () => { this.export_ = true; this.onExport() }
               }, m('i.fas.fa-download'))

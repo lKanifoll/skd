@@ -48,7 +48,7 @@ export default class ControllerReboot extends BasicComponent {
       })
       .catch(err => {
         this.waiting_ = false
-        this.onError(err, 'Не удалось стереть конфигурацию')
+        this.onError(err, this.localized_.rebootErrorCleanConfig)
       })
   }
 
@@ -61,7 +61,7 @@ export default class ControllerReboot extends BasicComponent {
       })
       .catch(err => {
         this.waiting_ = false
-        this.onError(err, 'Не удалось перезапустить REST сервер')
+        this.onError(err, this.localized_.rebootErrorRestartServer)
       })
   }
 
@@ -74,7 +74,7 @@ export default class ControllerReboot extends BasicComponent {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/reboot' }); return }
-        this.status_.error = `Не удалось перезагрузить контроллер: ${err.message}`
+        this.status_.error = `${this.localized_.rebootErrorRestartController}: ${err.message}`
         this.waiting_ = false
       })
   }
@@ -82,7 +82,7 @@ export default class ControllerReboot extends BasicComponent {
   componentView() {
     return m('.row', m('.col-xl-6', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Перезапуск и сброс'),
+        m('span.h1.flex-grow-1', this.localized_.rebootPageTitle),
       ]),
 
       m('.dropdown-divider.pb-3'),
@@ -103,40 +103,40 @@ export default class ControllerReboot extends BasicComponent {
             type: 'button',
             onclick: () => {
               this.confirmDialog_ = m(ConfirmDialog, {
-                question: 'Контроллер будет перезапущен. Вы уверены?',
+                question: this.localized_.rebootConfirmDialog,
                 on_confirm_cb: () => { this.onReboot() },
                 on_cancel_cb: () => { this.confirmDialog_ = null },
                 id: 'reboteController'
               })
             },
             disabled: this.waiting_
-          }, 'Перезагрузить контроллер'),
+          }, this.localized_.rebootButtonRestart),
 
           m('button.btn.btn-outline-primary.btn-block', {
             type: 'button',
             onclick: () => {
               this.confirmDialog_ = m(ConfirmDialog, {
-                question: 'REST сервер будет перезапущен. Вы уверены?',
+                question: this.localized_.rebootRestRestartConfirmDialog,
                 on_confirm_cb: () => this.onRestartRest(),
                 on_cancel_cb: () => { this.confirmDialog_ = null },
                 id: 'reboteServer'
               })
             },
             disabled: this.waiting_
-          }, 'Перезапустить REST сервер'),
+          }, this.localized_.rebootRestRestartButton),
 
           m('button.btn.btn-outline-danger.btn-block', {
             type: 'button',
             onclick: () => {
               this.confirmDialog_ = m(ConfirmDialog, {
-                question: 'Конфигурация будет удалена, без возможности отменить это действие. Вы уверены?',
+                question: this.localized_.rebootCleanConfigConfirmDialog,
                 on_confirm_cb: () => this.onClearConfig(),
                 on_cancel_cb: () => { this.confirmDialog_ = null },
                 id: 'clearConfig'
               })
             },
             disabled: this.waiting_
-          }, 'Стереть конфигурацию'))),
+          }, this.localized_.rebootCleanConfigButton))),
 
         this.confirmDialog_
       ])

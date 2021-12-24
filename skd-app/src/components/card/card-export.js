@@ -2,9 +2,11 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import CardModel from '../../models/card'
 import Status from '../status'
+import Localized from '../../models/localiztion'
 
 export default class CardExport {
   constructor() {
+    this.localized_ = new Localized()
     this.format_ = 'JSON'
     this.delimeter_ = ';'
     this.writeHeader_ = true
@@ -43,7 +45,7 @@ export default class CardExport {
         })
         .catch(err => {
           if (err.status === 401) { m.route.set('/login', { redirect: '/cards/export' }); return }
-          this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+          this.status_.error = `${this.localized_.cardErrorDataLoad}: ${err.message}`
         })
     }
   }
@@ -138,7 +140,7 @@ export default class CardExport {
       })
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff/export' }); return }
-      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+      this.status_.error = `${this.localized_.cardErrorExport}: ${err.message}`
     }
 
     this.exporting_ = false
@@ -154,8 +156,8 @@ export default class CardExport {
             oninput: m.withAttr('value', value => { this.format_ = value }),
             disabled: this.exporting_
           }, [
-            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+            m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, this.localized_.exportFormatJSON),
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, this.localized_.exportFormatCSV)
           ]),
 
           this.format_ === 'CSV'
@@ -165,9 +167,9 @@ export default class CardExport {
                 value: this.delimeter_,
                 oninput: m.withAttr('value', value => { this.delimeter_ = value })
               }, [
-                m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
-                m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
-                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция')
+                m('option', { value: ';', selected: this.delimeter_ === ';' }, this.localized_.exportDelimeterSemicolonValue),
+                m('option', { value: ',', selected: this.delimeter_ === ',' }, this.localized_.exportDelimeterCommaValue),
+                m('option', { value: '\t', selected: this.delimeter_ === '\t' }, this.localized_.exportDelimeterTabValue)
               ]),
 
               // Write header?
@@ -180,7 +182,7 @@ export default class CardExport {
                 m('label.custom-control-label', {
                   onclick: () => { this.writeHeader_ = !this.writeHeader_ },
                   disabled: this.exporting_
-                }, 'Записывать заголовок')
+                }, this.localized_.cardExportCheckboxWriteTitleLabel)
               ])
             ]
             : null,
@@ -200,7 +202,7 @@ export default class CardExport {
         ])
         : null,
 
-      m('h5.text-center.font-weight-bold', `Всего карт: ${this.cardsCount_}`)
+      m('h5.text-center.font-weight-bold', `${this.localized_.cardExporTotalCount}: ${this.cardsCount_}`)
     ])
   }
 }

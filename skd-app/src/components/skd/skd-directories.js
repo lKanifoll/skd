@@ -4,16 +4,18 @@ import DirectoryEdit from '../directory-edit'
 import LongList from '../long-list'
 import Status from '../status'
 import CustomDialog from '../common/custom-dialog'
+import Localized from '../../models/localiztion'
 
 export default class SkdDirectories {
   constructor() {
+    this.localized_ = new Localized()
     this.loadedDirs_ = []
     this.dirs_ = []
     this.newDir_ = new DirectoryModel()
     this.status_ = new Status()
 
     this.deleteDialog_ = {
-      header: 'Вы действительно хотите удалить справочник "#####"?',
+      header: this.localized_.directoryDialogDeleteConfirm,
       body: null
     }
   }
@@ -29,7 +31,7 @@ export default class SkdDirectories {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
-        this.status_.error = `Не удалось загрузить справочники: ${err.message}`
+        this.status_.error = `${this.localized_.directoryErrorLoad}: ${err.message}`
       })
   }
 
@@ -44,7 +46,7 @@ export default class SkdDirectories {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
 
-        this.status_.error = `Не удалось создать справочник: ${err.message}`
+        this.status_.error = `${this.localized_.directoryErrorCreate}: ${err.message}`
         this.newDir_ = new DirectoryModel(this.newDir_.data_)
       })
   }
@@ -89,7 +91,7 @@ export default class SkdDirectories {
             .then(() => { this.setDirView(idx) })
             .catch(err => {
               if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
-              this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
+              this.status_.error = `${this.localized_.directoryErrorSave} "${dir.name}": ${err.message}`
             })
         }
       })
@@ -155,7 +157,7 @@ export default class SkdDirectories {
           m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
           m('input.form-control#directory_search_input', {
             type: 'search',
-            placeholder: 'Поиск справочников',
+            placeholder: this.localized_.directorySearchPlaceholder,
             oninput: m.withAttr('value', value => {
               if (value) {
                 this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)

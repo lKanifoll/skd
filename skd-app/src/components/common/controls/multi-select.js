@@ -63,7 +63,7 @@ export default class MultiSelect extends BasicControl {
                 type: 'button',
                 onclick: this.removeFromSelection.bind(this, optionLi)
               }, m('i.far.fa-trash-alt')),
-              m('span', { class: optionLi.name === undefined ? 'text-danger' : '' }, optionLi.name === undefined ? 'Ранее удалённая' : optionLi.name)
+              m('span', { class: optionLi.name === undefined ? 'text-danger' : '' }, optionLi.name === undefined ? this.localized_.globalDeletedValue : optionLi.name)
             ])
           })
 

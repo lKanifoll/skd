@@ -2,11 +2,13 @@ import m from 'mithril'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 import Status from '../status'
+import Localized from '../../models/localiztion'
 
 const bods = [9600, 19200, 38400, 57600, 115200]
 
 export default class SystemOsdp {
   constructor() {
+    this.localized_ = new Localized()
     this.config_ = {}
     this.status_ = new Status()
     this.loading_ = false
@@ -34,7 +36,7 @@ export default class SystemOsdp {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp' }); return }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.status_.error = `${this.localized_.osdpErrorLoadDataV2}: ${err.message}`
         this.loading_ = false
         m.redraw()
       })
@@ -79,13 +81,13 @@ export default class SystemOsdp {
       extract: Util.extractor
     })
       .then(() => {
-        this.status_.success = 'Конфигурация успешно установлена'
+        this.status_.success = this.localized_.osdpStatusUpdateConfigSuccess
         this.loading_ = false
         m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/osdp' }); return }
-        this.status_.error = `Не удалось установить конфигурацию: ${err.message}`
+        this.status_.error = `${this.localized_.osdpErrorUpdateConfig}: ${err.message}`
         this.loading_ = false
         m.redraw()
       })
@@ -94,7 +96,7 @@ export default class SystemOsdp {
   view() {
     return m('.row', m('.col-11.col-xl-6#system_osdp_config', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Конфигурация OSDP'),
+        m('span.h1.flex-grow-1', this.localized_.osdpPageTitle),
         m('.d-flex.align-items-center', [
           m('button.btn.btn-outline-dark.float-right', { type: 'button', onclick: () => this.loadConfig() }, m('i.fa.fa-sync-alt'))
         ]),
@@ -109,11 +111,11 @@ export default class SystemOsdp {
         onsubmit: event => { event.preventDefault(); this.setConfig() }
       }, [
         m('.pb-2', [
-          m('h4.pb-2', 'Линия 1'),
+          m('h4.pb-2', this.localized_.osdpGroupTitle1),
 
           // Boudrate 1
           m('.form-group.row.ml-2', [
-            m('label.col-sm-4.col-form-label', 'Скорость'),
+            m('label.col-sm-4.col-form-label', this.localized_.osdpSpeedLabel),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line1_input', {
                 value: this.config_['baudrate-line1'],
@@ -126,7 +128,7 @@ export default class SystemOsdp {
 
           // Interval 1
           m('.form-group.row.ml-2', [
-            m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, 'Интервал опроса'),
+            m('label.col-sm-4.col-form-label', { for: 'interval-line1_input' }, this.localized_.osdpIntervalLabel),
             m('.col-sm-8', [
               m('input.form-control#interval-line1_input', {
                 type: 'text',
@@ -136,13 +138,13 @@ export default class SystemOsdp {
                   event.target.classList.remove('is-invalid')
                 }
               }),
-              m('.invalid-feedback', 'Введите неотрицательное число')
+              m('.invalid-feedback', this.localized_.osdpIntervalInvalidFeedback)
             ])
           ]),
 
           // Error 1
           m('.form-group.row.ml-2', [
-            m('label.col-sm-4.col-form-label', { for: 'err-time-line1_input' }, 'Таймаут ответа'),
+            m('label.col-sm-4.col-form-label', { for: 'err-time-line1_input' }, this.localized_.osdpTimeLineLabel),
             m('.col-sm-8', [
               m('input.form-control#err-time-line1_input', {
                 type: 'text',
@@ -152,15 +154,15 @@ export default class SystemOsdp {
                   event.target.classList.remove('is-invalid')
                 }
               }),
-              m('.invalid-feedback', 'Введите число не меньше 10')
+              m('.invalid-feedback', this.localized_.osdpTimeLineInvalidFeedback)
             ])
           ]),
 
-          m('h4.py-2', 'Линия 2'),
+          m('h4.py-2', this.localized_.osdpGroupTitle2),
 
           // Boudrate 2
           m('.form-group.row.ml-2', [
-            m('label.col-sm-4.col-form-label', 'Скорость'),
+            m('label.col-sm-4.col-form-label', this.localized_.osdpSpeedLabel),
             m('.col-sm-8', [
               m('select.custom-select#baudrate-line2_input', {
                 value: this.config_['baudrate-line2'],
@@ -173,7 +175,7 @@ export default class SystemOsdp {
 
           // Interval 2
           m('.form-group.row.ml-2', [
-            m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, 'Интервал опроса'),
+            m('label.col-sm-4.col-form-label', { for: 'interval-line2_input' }, this.localized_.osdpIntervalLabel),
             m('.col-sm-8', [
               m('input.form-control#interval-line2_input', {
                 type: 'text',
@@ -183,13 +185,13 @@ export default class SystemOsdp {
                   event.target.classList.remove('is-invalid')
                 }
               }),
-              m('.invalid-feedback', 'Введите неотрицательное число')
+              m('.invalid-feedback', this.localized_.osdpIntervalInvalidFeedback)
             ])
           ]),
 
           // Error 2
           m('.form-group.row.ml-2', [
-            m('label.col-sm-4.col-form-label', { for: 'err-time-line2_input' }, 'Таймаут ответа'),
+            m('label.col-sm-4.col-form-label', { for: 'err-time-line2_input' }, this.localized_.osdpTimeLineLabel),
             m('.col-sm-8', [
               m('input.form-control#err-time-line2_input', {
                 type: 'text',
@@ -199,7 +201,7 @@ export default class SystemOsdp {
                   event.target.classList.remove('is-invalid')
                 }
               }),
-              m('.invalid-feedback', 'Введите число не меньше 10')
+              m('.invalid-feedback', this.localized_.osdpTimeLineInvalidFeedback)
             ])
           ]),
         ]), // card-body
@@ -208,7 +210,7 @@ export default class SystemOsdp {
 
         m('', [
           m('button.btn.btn-outline-primary', { type: 'submit', disabled: this.loading_ }, [
-            this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Установить'
+            this.loading_ ? m('.spinner-grow.spinner-grow-sm') : this.localized_.osdpButtonApply
           ])
         ])
       ]) // card

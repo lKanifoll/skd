@@ -1,9 +1,11 @@
 import m from 'mithril'
 import { v1 as genUuid } from 'uuid'
 import DirectoryModel from '../models/directory'
+import Localized from '../models/localiztion'
 
 export default class DirectoryEdit {
   constructor() {
+    this.localized_ = new Localized()
     this.dir_ = new DirectoryModel()
     this.dirs_ = []
     this.onSave_ = () => {}
@@ -68,23 +70,23 @@ export default class DirectoryEdit {
           }
         }
       }),
-      m('label.custom-file-label', { for: `${this.id_}_dir_load_from_file`, 'data-browse': 'Выбрать файл словаря' }, 'Загрузить из файла'),
+      m('label.custom-file-label', { for: `${this.id_}_dir_load_from_file`, 'data-browse': this.localized_.directorySelectDirectoryFile }, this.localized_.directoryUploadFromFile),
     ])
   }
 
   createValuesInput() {
     return m('.form-group', [
-      m('label', { for: `${this.id_}_dir_values` }, 'Значения'),
+      m('label', { for: `${this.id_}_dir_values` }, this.localized_.directoryValueLabel),
       m(`textarea.form-control#${this.id_}_dir_values`, {
         rows: 8,
-        placeholder: 'Введите значения: каждое значение с новой строки',
+        placeholder: this.localized_.directoryTooltipInput,
         value: this.dir_.values.join('\n'),
         oninput: event => {
           this.dir_.values = event.target.value.split('\n')
           event.target.classList.remove('is-invalid')
         }
       }),
-      m('.invalid-feedback', 'Значения могут быть только числовыми')
+      m('.invalid-feedback', this.localized_.directoryInvalidFeedbackInput)
     ])
   }
 
@@ -121,13 +123,13 @@ export default class DirectoryEdit {
       style: this.editForm_ ? '' : 'max-width: 540px',
       onsubmit: event => { event.preventDefault(); if (this.validate()) { this.onSave_() } }
     }, [
-      m('.card-header', m('.directory-title.info-oversize.slide', m('span', this.editForm_ ? this.dir_.name : 'Создать новый справочник'))),
+      m('.card-header', m('.directory-title.info-oversize.slide', m('span', this.editForm_ ? this.dir_.name : this.localized_.directoryTitleCreateNew))),
       m('.card-body', [
         // Name
         m('.form-group', [
-          m('label', { for: `${this.id_}_dir_name` }, 'Название'),
+          m('label', { for: `${this.id_}_dir_name` }, this.localized_.directoryNameLabel),
           m(`input.form-control#${this.id_}_dir_name`, {
-            placeholder: 'Введите название',
+            placeholder: this.localized_.directoryNamePlaceholder,
             value: this.dir_.name,
             oninput: event => {
               this.dir_.name = event.target.value
@@ -140,24 +142,24 @@ export default class DirectoryEdit {
               }
             }
           }),
-          m('.invalid-feedback', 'Должно быть указано уникальное имя'),
+          m('.invalid-feedback', this.localized_.directoryNameInvalidFeedBack),
         ]),
 
         // Values type
         m('.form-group', [
-          m('label', { for: `${this.id_}_dir_value_type` }, 'Тип значений'),
+          m('label', { for: `${this.id_}_dir_value_type` }, this.localized_.directoryTypeLabel),
           m(`select.custom-select#${this.id_}_dir_value_type`, {
             value: this.dir_.value_type,
             oninput: event => { this.dir_.value_type = event.target.value }
           }, [
-            m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, 'Строка'),
-            m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, 'Целое число')
+            m('option', { value: 'string', selected: this.dir_.value_type === 'string' }, this.localized_.directoryTypeStringValue),
+            m('option', { value: 'integer', selected: this.dir_.value_type === 'integer' }, this.localized_.directoryTypeNumberValue)
           ])
         ]),
 
         // File encoding
         m('.form-group', [
-          m('label', { for: `${this.id_}_file_encoding` }, 'Кодировка файла'),
+          m('label', { for: `${this.id_}_file_encoding` }, this.localized_.directoryFileCodeLabel),
           m(`select.custom-select#${this.id_}_file_encoding`, {
             value: this.encoding_,
             oninput: event => { this.encoding_ = event.target.value }

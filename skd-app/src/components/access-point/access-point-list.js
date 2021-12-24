@@ -13,6 +13,7 @@ import MantrapAccessPoint from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
+import Localized from '../../models/localiztion'
 
 const PAGE_SIZE = 11
 
@@ -38,6 +39,8 @@ function getViewClass(point) {
 
 export default class AccessPointList {
   constructor() {
+    this.localized_ = new Localized()
+
     this.points_ = []
     this.zonesDir_ = []
     this.buildingsDir_ = []
@@ -74,13 +77,13 @@ export default class AccessPointList {
   onAccessPointDelete(point) {
     this.points_ = this.points_.filter(value => value.uuid !== point.uuid)
     this.filteredPoints_ = this.filteredPoints_.filter(value => value.uuid !== point.uuid)
-    this.status_.success = `Точка прохода ${point.name} успешно удалена`
+    this.status_.success = `${this.localized_.accessPointDeleteSuccess_1} ${point.name} ${this.localized_.accessPointDeleteSuccess_2}`
 
     this.loadDevices()
       .then(() => this.countInvalidPoints())
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
-        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+        this.status_.error = `${this.localized_.accessPointErroreLoadDevaice}: ${err.message}`
       })
 
     if (point.type === 'barrier') { this.updateLicensePlateRecognitionDevices() }
@@ -96,7 +99,7 @@ export default class AccessPointList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
-        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+        this.status_.error = `${this.localized_.accessPointErroreLoadDevaice}: ${err.message}`
       })
 
     if (savedPoint.type === 'barrier') { this.updateLicensePlateRecognitionDevices() }
@@ -142,7 +145,7 @@ export default class AccessPointList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
-        this.status_.error = `Ошибка при загрузке списка контроллеров: ${err.message}`
+        this.status_.error = `${this.localized_.accessPointErroreLoadControler}: ${err.message}`
         m.redraw()
       })
   }
@@ -180,7 +183,7 @@ export default class AccessPointList {
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
-        this.status_.error = `Ошибка при загрузке устройств распознавания номеров: ${err.message}`
+        this.status_.error = `${this.localized_.accessPointErroreLoadRecognitionDevices}: ${err.message}`
       })
   }
 
@@ -202,7 +205,7 @@ export default class AccessPointList {
         this.updateZonesAndBuildingsDirs()
 
         if (!points.length) {
-          this.status_.success = 'Нет точек прохода'
+          this.status_.success = this.localized_.accessPointListEmpty
         }
         this.getFloorsAndBuildings()
         this.filterPoints()
@@ -226,7 +229,7 @@ export default class AccessPointList {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
         this.loading_ = false
-        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+        this.status_.error = `${this.localized_.accessPointErrorLoadData}: ${err.message}`
         m.redraw()
       })
   }
@@ -285,7 +288,7 @@ export default class AccessPointList {
     this.loadDevices()
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/access_points' }); return }
-        this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
+        this.status_.error = `${this.localized_.accessPointErroreLoadDevaice}: ${err.message}`
       })
   }
 
@@ -295,14 +298,14 @@ export default class AccessPointList {
         m('thead', [
           m('tr', [
             m('th', '#'),
-            m('th', 'Имя'),
-            m('th', 'Тип'),
-            m('th', 'Уровень привилегий'),
-            m('th', 'Здание'),
-            m('th', 'Этаж'),
-            m('th', 'Территория А'),
-            m('th', 'ЗК'),
-            m('th', 'Территория В')
+            m('th', this.localized_.accessPointNameLabel),
+            m('th', this.localized_.accessPointTypeLabel),
+            m('th', this.localized_.accessPointPrivilege),
+            m('th', this.localized_.accessPointBuildingInputLabel),
+            m('th', this.localized_.accessPointFloorInputLabel),
+            m('th', this.localized_.accessPointSideATh),
+            m('th', this.localized_.accessPointSideControllTh),
+            m('th', this.localized_.accessPointSideBTh)
           ])
         ]),
         m('tbody', { style: 'cursor: pointer' }, [
@@ -347,7 +350,7 @@ export default class AccessPointList {
                 this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
                   'data-toggle': 'tooltip',
                   'data-placement': 'top',
-                  title: 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
+                  title: this.localized_.accessPointUnknownDevice
                 }) : null) : null,
                 point.name
               ]),
@@ -390,7 +393,7 @@ export default class AccessPointList {
                   this.selectedPoint_ = this.newPoint_.uuid
                   event.stopPropagation()
                 }
-              }, 'Создать новую'))
+              }, this.localized_.accessPointButtonCreateNew))
           ])
         ]) // tbody
       ]) // table
@@ -479,8 +482,8 @@ export default class AccessPointList {
       m('#ap_list_status_container'),
       m('nav.navbar.navbar-light.bg-light.navbar-expand-lg.mb-4.shadow', [
         this.tableView_
-          ? m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в режим просмотра карточек' }, m('i.fa.fa-table'))
-          : m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: 'Перейти в табличный режим' }, m('i.fas.fa-th-list')),
+          ? m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = false; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: this.localized_.accessPointToggleVeiwCard }, m('i.fa.fa-table'))
+          : m('button.btn.btn-outline-dark.mr-3', { onclick: () => { this.tableView_ = true; sessionStorage.setItem('access_point_list_table_view', this.tableView_.toString()) }, title: this.localized_.accessPointToggleVeiwTable }, m('i.fas.fa-th-list')),
 
         // Filters
         m('.form-inline', [
@@ -489,7 +492,7 @@ export default class AccessPointList {
             m('.input-group-prepend', m('.input-group-text', m('i.fa.fa-search'))),
             m('input.form-control#search_by_name_input', {
               type: 'search',
-              placeholder: 'Поиск по имени',
+              placeholder: this.localized_.accessPointFilterPlaceholder,
               oninput: m.withAttr('value', value => { this.filter_ = value; this.filterPoints() })
             })
           ]),
@@ -502,7 +505,7 @@ export default class AccessPointList {
               this.filterPoints()
             })
           }, [
-            m('option', { value: '__$all_buildings$__', selected: this.filterBuilding_ === null }, 'все здания'),
+            m('option', { value: '__$all_buildings$__', selected: this.filterBuilding_ === null }, this.localized_.accessPointFilterBuildings),
             this.buildings_.map(building => m('option', { value: building, selected: building === this.filterBuilding_ }, `${building}`))
           ]),
 
@@ -514,9 +517,9 @@ export default class AccessPointList {
               this.filterPoints()
             })
           }, [
-            m('option', { value: '__$all_floors$__', selected: this.filterFloor_ === null }, 'все этажи'),
-            m('option', { value: '', selected: this.filterFloor_ === '' }, 'без этажа'),
-            this.floors_.map(floor => m('option', { value: floor, selected: floor === this.filterFloor_ }, `${floor} этаж`))
+            m('option', { value: '__$all_floors$__', selected: this.filterFloor_ === null }, this.localized_.accessPointFilterAllFloor),
+            m('option', { value: '', selected: this.filterFloor_ === '' }, this.localized_.accessPointFilterNoFloor),
+            this.floors_.map(floor => m('option', { value: floor, selected: floor === this.filterFloor_ }, `${floor} ${this.localized_.accessPointFilterFloor}`))
           ])
 
         ]), // form-inline
