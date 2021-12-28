@@ -3,13 +3,14 @@ const request = require('request')
 const fs = require('fs')
 
 const count = 100000
-const host = '172.16.30.15'
-let token = ''
+const host = '127.0.0.1'
+const port = '5000'
+let token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJsb2dpbiI6ImFkbWluIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNjQwNjQxOTQ5LjYyMiwiaWF0IjoxNjQwNjA1OTQ5fQ.YIcOpc6lSTktjL05NDehFaQI6u7rTTvysc8qDpII-mM'
 
 function auth() {
   return new Promise(resolve => {
     const login = request.post({
-      url: 'https://' + host + '/api/v1/login',
+      url: 'https://' + host + ':' + port + '/api/v1/login',
       json: { login: 'admin', password: 'abc12345' }
     })
     login.on('error', err => console.error(err.message))
@@ -41,7 +42,7 @@ async function createStaff() {
     console.log(`Sending employee ${staff[i].uuid} #${i + 1}`)
     await new Promise(resolve => {
       const post = request.post({
-        url: 'https://' + host + '/api/v1/staff',
+        url: 'https://' + host + ':' + port + '/api/v1/staff',
         json: staff[i],
         headers: { 'Authorization': `Bearer ${token}` }
       })
@@ -61,4 +62,8 @@ async function createStaff() {
   } // for
 }
 
-auth().then(() => createStaff().then(() => process.exit()))
+if (!token) {
+  auth().then(() => createStaff().then(() => process.exit()))
+} else {
+  createStaff().then(() => process.exit())
+}

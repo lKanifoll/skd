@@ -41,7 +41,7 @@ async function runGenerator() {
 
   process.on('SIGINT', async () => {
     log.warn(`Caught SIGINT signal, cleaning up...`)
-    const status = 0
+    let status = 0
     try {
       demo.stopGeneratingEvents()
       await demo.removeGeneratedData()
