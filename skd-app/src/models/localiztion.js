@@ -1303,6 +1303,26 @@ const localizedString = {
     ru: 'Получать с точки прохода',
     en: 'Receive from access point'
   },
+  cardFormPrivilegeSetModePoint: {
+    ru: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)',
+    en: 'Setting the access points mode (except for arming / disarming)'
+  },
+  cardFormPrivilegeSecurityOn: {
+    ru: 'Постановка точки прохода на охрану',
+    en: 'Access point arming'
+  },
+  cardFormPrivilegeSecurityOff: {
+    ru: 'Снятие точки прохода с охраны',
+    en: 'Access point disarmin'
+  },
+  cardFormPrivilegeAuto: {
+    ru: 'Запуск автоматизации',
+    en: 'Start automation'
+  },
+  cardFormPrivilege: {
+    ru: 'Подтверждение прохода',
+    en: ''
+  },
   cardSetAllReaderValue: {
     ru: 'Все точки прохода',
     en: 'All access points'
