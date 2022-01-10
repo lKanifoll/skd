@@ -49,7 +49,7 @@ class Droppable {
 
   onremove() {
     const droppable = document.getElementById(this.uuid_)
-    droppable.removeEventListener(this.uuid_, this.handleTouchDrop_)
+    if (droppable) droppable.removeEventListener(this.uuid_, this.handleTouchDrop_)
   }
 
   onTouchDrop(e) {
