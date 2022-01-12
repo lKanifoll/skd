@@ -436,7 +436,7 @@ export default class PeriodTtReport {
               ]),
               m('.col-xl', [
                 m(SelectInput, {
-                  name: 'Доп. поле',
+                  name: this.localized_.globalAddFieldLabelShort,
                   model: this.props_,
                   model_prop: 'selectedProps_',
                   options: [{ value: null, name: 'Без доп. поля' }].concat(

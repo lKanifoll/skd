@@ -146,6 +146,10 @@ const localizedString = {
     ru: 'Введите пароль',
     en: 'Enter password'
   },
+  globalAddFieldLabelShort: {
+    ru: 'Доп. поле',
+    en: 'Additional field'
+  },
   globalButtonApply: {
     ru: 'Приметь',
     en: 'Apply'
