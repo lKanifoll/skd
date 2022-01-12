@@ -94,10 +94,15 @@ class AddressMap extends BasicComponent {
           let shouldPlanUpdate = false
           planModel.mMarkers.forEach(marker => {
             const point = mPoints.get(marker.pointUuid)
-            const tags = point.tags
-            const shouldDelete = !AccessControlPlanUtils.isPointBelongsToPlan(tags, planModel)
+            let shouldDelete
+            if (!point) {
+              shouldDelete = true
+            } else {
+              const tags = point.tags
+              shouldDelete = !AccessControlPlanUtils.isPointBelongsToPlan(tags, planModel)
+            }
             if (shouldDelete) {
-              planModel.deleteMarker(point.uuid)
+              planModel.deleteMarker(marker.pointUuid)
               shouldPlanUpdate = true
             }
           })

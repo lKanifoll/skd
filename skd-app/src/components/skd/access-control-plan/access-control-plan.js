@@ -798,7 +798,7 @@ class AccessControlPlan extends BasicComponent {
     const buildingName = this.buildingName_
 
     return m('.w-100#building-menu.dropdown-menu.overflow-auto-y.shadow-sm', {
-      style: { maxHeight: '75vh' }
+      style: { maxHeight: '75vh', minWidth: '100%' }
     }, [
       [...mBuildings].map(([bName, b], i) => {
         if (bName === buildingName) return null

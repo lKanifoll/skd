@@ -6,6 +6,9 @@ import {
   LocalZone
 } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
+import SelectInput from '../common/controls/select-input'
+import StaffPropertyModel from '../../models/staff-property'
+import DirectoryModel from '../../models/directory'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'
@@ -26,6 +29,11 @@ export default class DailyTtReport {
     this.filtered_ = []
     this.nameFilter_ = ''
     this.allEvents_ = true
+
+    this.props_ = []
+    this.addProps_name_ = undefined
+    this.addProps_displayName_ = undefined
+    this.dirs_ = []
   }
 
   async onCreateReport() {
@@ -87,8 +95,29 @@ export default class DailyTtReport {
     if (!info.last) { info.last = dt } else if (info.first > dt) { info.first = dt }
   }
 
+  oninit() {
+    StaffPropertyModel.loadAll()
+      .then(props => {
+        this.props_ = props.filter(prop => prop.type === 'directory_entry')
+        return DirectoryModel.loadAll()
+      })
+      .then(dirs => {
+        this.dirs_ = dirs.sort()
+      })
+      .catch(() => {})
+  }
+
   oncreate() {
     m.mount(document.getElementById('daily_apb_status'), this.status_)
+  }
+
+  onupdate() {
+    if (this.props_.selectedProps_ !== this.addProps_name_) {
+      const selectedProp = this.props_.find(prop => prop.name === this.props_.selectedProps_)
+      this.addProps_name_ = selectedProp ? selectedProp.name : undefined
+      this.addProps_displayName_ = selectedProp ? selectedProp.display_name : undefined
+      m.redraw()
+    }
   }
 
   onApplyFilter(value = '') {
@@ -154,7 +183,7 @@ export default class DailyTtReport {
         m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
           m('.form-row', [
             // Name filter
-            m('.col-xl-4',
+            m('.col-xl-3',
               m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', this.localized_.reportFilterNameLabel)),
                 m('input.form-control', {
@@ -164,6 +193,20 @@ export default class DailyTtReport {
                   oninput: m.withAttr('value', value => this.onApplyFilter(value))
                 })
               ])),
+            // sub filter
+            m('.col-xl-3', [
+              m(SelectInput, {
+                name: 'Доп. поле',
+                model: this.props_,
+                model_prop: 'selectedProps_',
+                options: [{ value: null, name: 'Без доп. поля' }].concat(
+                  this.props_.map(prop_item => ({
+                    value: prop_item.name,
+                    name: prop_item.display_name
+                  }))
+                ),
+              }),
+            ]),
             // Work day specs
             m('.col-md-4.col-xl',
               m('.input-group.with-prepend.mb-1', [
@@ -188,11 +231,14 @@ export default class DailyTtReport {
 
       // Report table
       m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
-        m('thead', m('tr', ['#', this.localized_.reportTableThPersone, this.localized_.reportTableThFirstPass, this.localized_.reportTableThWarnFirst, this.localized_.reportTableThLastPass, this.localized_.reportTableThWarnLasr, this.localized_.reportTableThTotalTime, this.localized_.reportTableThLossTime].map(item => m('th', item)))),
+        this.addProps_name_
+          ? m('thead', m('tr', ['#', this.localized_.reportTableThPersone, this.addProps_displayName_, this.localized_.reportTableThFirstPass, this.localized_.reportTableThWarnFirst, this.localized_.reportTableThLastPass, this.localized_.reportTableThWarnLasr, this.localized_.reportTableThTotalTime, this.localized_.reportTableThLossTime].map(item => m('th', item))))
+          : m('thead', m('tr', ['#', this.localized_.reportTableThPersone, this.localized_.reportTableThFirstPass, this.localized_.reportTableThWarnFirst, this.localized_.reportTableThLastPass, this.localized_.reportTableThWarnLasr, this.localized_.reportTableThTotalTime, this.localized_.reportTableThLossTime].map(item => m('th', item)))),
         m('tbody', [
           this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
             m('td', m('strong', idx + 1)),
             m('td', m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
+            this.addProps_name_ ? m('td', m('strong', this.addProps_displayName_)) : null,
             m('td', { class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
             m('td.text-danger', info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
             m('td', { class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),

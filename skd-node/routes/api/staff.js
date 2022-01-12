@@ -13,7 +13,7 @@ const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
-
+const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
 const router = express.Router()
 const blockMap = {}
 const userBiometryMap = {}
@@ -37,7 +37,11 @@ router.get('/', (req, res) => {
 
   StaffModel.readPage(req.query.page, req.query.page_size, req.query.filter)
     .then(staff => {
-      res.status(200).json(staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data }))
+      res.status(200).json(staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      }))
     })
     .catch(err => {
       log.error(err.message)
@@ -53,7 +57,11 @@ router.get('/banned/', (req, res) => {
 
   StaffModel.readAllBanned()
     .then(staff => {
-      res.status(200).json(staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data }))
+      res.status(200).json(staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      }))
     })
     .catch(err => {
       log.error(err.message)
@@ -69,19 +77,26 @@ router.get('/search', (req, res) => {
 
   if (!req.query.surname && !req.query.name && !req.query.filter) {
     log.error(`No search parameters in request query: ${JSON.stringify(req.query)}`)
-    res.status(400).json({ success: false, message: 'At least one of search parameters (surname, name or filter) should be in request' })
+    res.status(400).json({
+      success: false,
+      message: 'At least one of search parameters (surname, name or filter) should be in request'
+    })
     return
   }
 
   StaffModel.search(req.query)
     .then(search => {
       log.debug(`Found ${search.staff.length} employees`)
-      search.staff = search.staff.map(employee => { const data = employee.json(); data.pin = data.pin ? '********' : ''; return data })
+      search.staff = search.staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      })
       res.status(200).json(search)
     }).catch(err => {
-      log.error(`Error searching for staff: ${err.message}`)
-      res.status(500).json({ success: false, message: err.message })
-    })
+    log.error(`Error searching for staff: ${err.message}`)
+    res.status(500).json({ success: false, message: err.message })
+  })
 })
 
 
@@ -111,7 +126,7 @@ router.get('/:uuid', (req, res) => {
   // Validate uuid
   if (!validator.isUUID(req.params.uuid)) {
     log.error(`"${req.params.uuid}" is not valid UUID!`)
-    res.status(400).json({ success: false, message: 'Invalid UUID'})
+    res.status(400).json({ success: false, message: 'Invalid UUID' })
     return
   }
 
@@ -125,13 +140,13 @@ router.get('/:uuid', (req, res) => {
         throw new RequestError(404, `Employee with UUID ${req.params.uuid} was not found`)
       }
     }).catch(err => {
-      log.error(`Error getting employee: ${err.message}`)
-      res.status(500)
-      if (err.status) {
-        res.status(err.status)
-      }
-      res.json({ success: false, message: err.message })
-    })
+    log.error(`Error getting employee: ${err.message}`)
+    res.status(500)
+    if (err.status) {
+      res.status(err.status)
+    }
+    res.json({ success: false, message: err.message })
+  })
 })
 
 /**
@@ -184,7 +199,9 @@ router.post('/', (req, res) => {
     sendAuditEvent(EventSender.EVENT_TYPE_CREATE, employee, req.user)
     res.status(201).json({ success: true })
   }).catch(err => {
-    if (!err.status) { err.status = 500 }
+    if (!err.status) {
+      err.status = 500
+    }
     log.error(`Error adding new employee to staff: ${err.message}`)
     res.status(err.status).json({ success: false, message: err.message })
   })
@@ -216,18 +233,21 @@ router.post('/biometry/', async (req, res) => {
 
     const bioDev = await BiometryModel.findById(biometryId)
     if (!bioDev) {
-      res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist`})
+      res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist` })
       return
     }
 
     const controller = await bioDev.getController()
     if (!controller) {
       log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
-      res.status(400).json({ success: false, message: `Biometry device ${bioDev.name} (${biometryId}) is not connected to any contorller`})
+      res.status(400).json({
+        success: false,
+        message: `Biometry device ${bioDev.name} (${biometryId}) is not connected to any contorller`
+      })
       return
     }
 
-    if (cardCode && ! (await AccessTokenModel.checkHasCard(userId, cardCode))) {
+    if (cardCode && !(await AccessTokenModel.checkHasCard(userId, cardCode))) {
       res.status(404).json({ success: false, message: 'Bad card code' })
       return
     }
@@ -250,8 +270,26 @@ router.post('/biometry/', async (req, res) => {
     }
     let jobId = null
 
+    // ZKTeco specify
+    if (options.biometry_model.toLowerCase().includes("zkteco")) {
+      const addUserStatus = await ZKTecoPushServer.addUser(options.user_uuid, options.card_code)
+      if (addUserStatus instanceof Error) {
+        return res.status(addUserStatus.status || 500).json({ success: false, message: addUserStatus.message })
+      }
+      sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+        user_uuid: userId,
+        biometry_uuid: biometryId,
+        status: 'ZKTECO APPLY'
+      }))
+      delete blockMap[userBiometryMap[req_id]]
+      delete userBiometryMap[req_id]
+      return res.status(200).json({ success: true })
+    }
+
     const onStatus = (id, _completeStatus, progress) => {
-      if (id !== jobId) { return }
+      if (id !== jobId) {
+        return
+      }
 
       if (progress === 50) {
         log.info(`Biometry device ${bioDev.model} (${biometryId}) ready to generate convolution`)
@@ -264,7 +302,9 @@ router.post('/biometry/', async (req, res) => {
     }
 
     const onFinished = (id, completeStatus) => {
-      if (id !== jobId) { return }
+      if (id !== jobId) {
+        return
+      }
 
       remoteJobsCtl.off('jobStatusChanged', onStatus)
       remoteJobsCtl.off('jobFinished', onFinished)
@@ -436,19 +476,23 @@ router.delete('/:uuid', (req, res) => {
   const uuid = req.params.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
     log.error(`Error deleting employee: "${req.params.uuid}" is not valid UUID!`)
-    res.status(400).send({ success: false, message: `"${req.params.uuid}" is not valid UUID`})
+    res.status(400).send({ success: false, message: `"${req.params.uuid}" is not valid UUID` })
     return
   }
 
   let employee = null
   StaffModel.findById(uuid)
     .then(found => {
-      if (!found) { throw new RequestError(404, `Employee ${req.params.uuid} does not exists`) }
+      if (!found) {
+        throw new RequestError(404, `Employee ${req.params.uuid} does not exists`)
+      }
       employee = found
 
       // eslint-disable-next-line promise/no-nesting
       return ImageModel.deleteById(uuid).catch(err => {
-        if (err.status !== 404) { throw err }
+        if (err.status !== 404) {
+          throw err
+        }
       })
     })
     .then(() => employee.delete())
@@ -466,9 +510,9 @@ router.delete('/:uuid', (req, res) => {
       })
       res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {
-      log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
-      res.status(500 || err.status).json({ success: false, message: err.message })
-    })
+    log.error(`Error deleting employee ${req.params.uuid}: ${err.message}`)
+    res.status(500 || err.status).json({ success: false, message: err.message })
+  })
 })
 
 /**
@@ -485,24 +529,33 @@ router.delete('/:user_uuid/biometry_card', (req, res) => {
 /**
  * Delete all biometry data from staff
  */
-router.delete('/:user_uuid/biometry', (req, res) => {
+router.delete('/:user_uuid/biometry', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
+  // TODO: Это всё запихнуть в StaffBioModel.deleteById
+  const zDeleteStatus = await ZKTecoPushServer.deleteUser(user_uuid).catch(e => e)
+  if (zDeleteStatus instanceof Error) {
+    return res.status(zDeleteStatus.status || 500).json({ success: false, message: zDeleteStatus.message })
+  }
 
   StaffBioModel.deleteById(user_uuid)
     .then(() => {
       res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {
-      res.status(err.status || 500).json({ success: false, message: err.message })
-    })
+    res.status(err.status || 500).json({ success: false, message: err.message })
+  })
 })
 
 /**
  * Delete specified biometry from staff
  */
-router.delete('/:user_uuid/biometry/:biometry_model', (req, res) => {
+router.delete('/:user_uuid/biometry/:biometry_model', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
-  const biometry_model  = req.params.biometry_model
-
+  const biometry_model = req.params.biometry_model
+  // TODO: Это всё запихнуть в StaffBioModel.deleteBioDataByModel
+  if (biometry_model.toLowerCase().includes("zkteco")) {
+    await ZKTecoPushServer.deleteUser(user_uuid)
+    return res.status(200).json({ success: true, message: 'OK' })
+  }
   StaffBioModel.deleteBioDataByModel(user_uuid, biometry_model).then(() => {
     res.status(200).json({ success: true, message: 'OK' })
   }).catch(err => {

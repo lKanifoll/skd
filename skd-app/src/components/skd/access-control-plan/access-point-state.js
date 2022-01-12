@@ -16,46 +16,85 @@ const STATE_RU_NAMES = {
 
 const STATE_STYLES = {
   _ERROR: '.badge-danger',
-  NORMAL: '.badge-success',
+  NORMAL: '.badge-secondary',
   GUARDED: '.badge-info',
-  BLOCKED: '.badge-secondary',
-  BLOCKED_SIDE_A: '.badge-secondary',
-  BLOCKED_SIDE_B: '.badge-secondary',
-  UNBLOCKED: '.badge-secondary'
+  BLOCKED: '.badge-danger',
+  BLOCKED_SIDE_A: '.badge-danger',
+  BLOCKED_SIDE_B: '.badge-danger',
+  UNBLOCKED: '.badge-success'
 }
-
 const STATE_COLORS_NAMES = {
   _ERROR: 'danger',
-  NORMAL: 'success',
+  NORMAL: 'secondary',
   GUARDED: 'info',
-  BLOCKED: 'secondary',
-  BLOCKED_SIDE_A: 'secondary',
-  BLOCKED_SIDE_B: 'secondary',
-  UNBLOCKED: 'secondary'
+  BLOCKED: 'danger',
+  BLOCKED_SIDE_A: 'danger',
+  BLOCKED_SIDE_B: 'danger',
+  UNBLOCKED: 'success'
 }
-
 const STATE_COLORS = {
   _ERROR: '#DC3545',
-  NORMAL: '#18A800',
+  NORMAL: '#BEBEBE',
   GUARDED: '#17A2B8',
-  BLOCKED: '#BEBEBE',
-  BLOCKED_SIDE_A: '#BEBEBE',
-  BLOCKED_SIDE_B: '#BEBEBE',
-  UNBLOCKED: '#BEBEBE'
+  BLOCKED: '#DC3545',
+  BLOCKED_SIDE_A: '#DC3545',
+  BLOCKED_SIDE_B: '#DC3545',
+  UNBLOCKED: '#18A800'
 }
 const STATE_COLORS_RGB = {
   _ERROR: [220, 53, 69],
-  NORMAL: [24, 168, 0],
+  NORMAL: [190, 190, 190],
   GUARDED: [23, 162, 184],
-  BLOCKED: [190, 190, 190],
-  BLOCKED_SIDE_A: [190, 190, 190],
-  BLOCKED_SIDE_B: [190, 190, 190],
-  UNBLOCKED: [190, 190, 190]
+  BLOCKED: [220, 53, 69],
+  BLOCKED_SIDE_A: [220, 53, 69],
+  BLOCKED_SIDE_B: [220, 53, 69],
+  UNBLOCKED: [24, 168, 0]
 }
 const ACCESS_POINT_ICON_COLORS = {
   ...STATE_COLORS,
   _ERROR: '#BEBEBE'
 }
+
+// const STATE_STYLES = {
+//   _ERROR: '.badge-danger',
+//   NORMAL: '.badge-success',
+//   GUARDED: '.badge-info',
+//   BLOCKED: '.badge-secondary',
+//   BLOCKED_SIDE_A: '.badge-secondary',
+//   BLOCKED_SIDE_B: '.badge-secondary',
+//   UNBLOCKED: '.badge-secondary'
+// }
+// const STATE_COLORS_NAMES = {
+//   _ERROR: 'danger',
+//   NORMAL: 'success',
+//   GUARDED: 'info',
+//   BLOCKED: 'secondary',
+//   BLOCKED_SIDE_A: 'secondary',
+//   BLOCKED_SIDE_B: 'secondary',
+//   UNBLOCKED: 'secondary'
+// }
+// const STATE_COLORS = {
+//   _ERROR: '#DC3545',
+//   NORMAL: '#18A800',
+//   GUARDED: '#17A2B8',
+//   BLOCKED: '#BEBEBE',
+//   BLOCKED_SIDE_A: '#BEBEBE',
+//   BLOCKED_SIDE_B: '#BEBEBE',
+//   UNBLOCKED: '#BEBEBE'
+// }
+// const STATE_COLORS_RGB = {
+//   _ERROR: [220, 53, 69],
+//   NORMAL: [24, 168, 0],
+//   GUARDED: [23, 162, 184],
+//   BLOCKED: [190, 190, 190],
+//   BLOCKED_SIDE_A: [190, 190, 190],
+//   BLOCKED_SIDE_B: [190, 190, 190],
+//   UNBLOCKED: [190, 190, 190]
+// }
+// const ACCESS_POINT_ICON_COLORS = {
+//   ...STATE_COLORS,
+//   _ERROR: '#BEBEBE'
+// }
 
 const STATE_PRIORITY = {
   _ERROR: 1,
