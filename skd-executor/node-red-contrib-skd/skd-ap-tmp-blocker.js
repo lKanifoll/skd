@@ -1,5 +1,6 @@
 const mqtt = require('mqtt')
 const redis = require('redis')
+const localized = require('../util/localization')
 
 function getApState(db, uuid) {
   return new Promise((resolve, reject) => {
@@ -51,7 +52,7 @@ module.exports = function(RED) {
           node.send({
             payload: {
               type: 'ALERT',
-              reason: `Попытка подбора идентификатора доступа на заблокированной точке прохода "${point.name}"`,
+              reason: `${localized.accessPointBlockBrutforceId} "${point.name}"`,
               source_type: 'SECURITY',
               source: point.uuid,
               error_code: 5003
@@ -67,14 +68,14 @@ module.exports = function(RED) {
           access_point: point.uuid,
           state: blockState,
           author_id: point.uuid,
-          author_name: `ТП "${point.name}"`,
+          author_name: `${localized.accessPointShort} "${point.name}"`,
           author_type: 'access_points'
         }), { qos: 2 })
 
         node.send({
           payload: {
             type: 'ALERT',
-            reason: `Попытка подбора идентификатора доступа на точке прохода "${point.name}"`,
+            reason: `{localized.accessPointBrutforceId} "${point.name}"`,
             source_type: 'SECURITY',
             source: point.uuid,
             error_code: 5003
@@ -91,13 +92,13 @@ module.exports = function(RED) {
                   access_point: point.uuid,
                   state: savedState,
                   author_id: point.uuid,
-                  author_name: `ТП "${point.name}"`,
+                  author_name: `${localized.accessPointShort} "${point.name}"`,
                   author_type: 'access_points'
                 }), { qos: 2 })
                 node.send({
                   payload: {
                     type: 'INFO',
-                    reason: `Работа точки прохода "${point.name}" восстановлена после попытки подбора идентификатора`,
+                    reason: localized.accessPointRestoredBruteforce.replace('#####', point.name),
                     source_type: 'SECURITY',
                     source: point.uuid,
                     error_code: 5003

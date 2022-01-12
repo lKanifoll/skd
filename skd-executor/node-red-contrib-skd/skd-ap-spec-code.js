@@ -1,5 +1,6 @@
 const mqtt = require('mqtt')
 const redis = require('redis')
+const localized = require('../util/localization')
 
 function readCardData(db, code) {
   return new Promise((resolve, reject) => {
@@ -79,15 +80,15 @@ module.exports = function(RED) {
         const canGuard = isPersonalPoint || card.ext_privileges.find(priv => priv === 'SET_ON_GUARD')
 
         let state = 'NORMAL'
-        let description = 'дежурный'
+        let description = localized.accessPointStateNormal
         let allowed = false
         switch (event.spec_code) {
-          case '1': state = 'NORMAL'; description = 'дежурный'; allowed = (canSetState && currentState !== 'GUARDED') || (currentState === 'GUARDED' && canUnGuard); break
-          case '2': state = 'BLOCKED'; description = 'заблокирована'; allowed = canSetState; break
-          case '3': state = 'BLOCKED_SIDE_A'; description = 'заблокирована сторона А'; allowed = canSetState; break
-          case '4': state = 'BLOCKED_SIDE_B'; description = 'заблокирована сторона B'; allowed = canSetState; break
-          case '5': state = 'UNBLOCKED'; description = 'разблокирована'; allowed = canSetState; break
-          case '6': state = 'GUARDED'; description = 'на охране'; allowed = canGuard; break
+          case '1': state = 'NORMAL'; description = localized.accessPointStateNormal; allowed = (canSetState && currentState !== 'GUARDED') || (currentState === 'GUARDED' && canUnGuard); break
+          case '2': state = 'BLOCKED'; description = localized.accessPointStateBlocked; allowed = canSetState; break
+          case '3': state = 'BLOCKED_SIDE_A'; description = localized.accessPointStateBlocked_side_a; allowed = canSetState; break
+          case '4': state = 'BLOCKED_SIDE_B'; description = localized.accessPointStateBlocked_side_b; allowed = canSetState; break
+          case '5': state = 'UNBLOCKED'; description = localized.accessPointStateUnblocked; allowed = canSetState; break
+          case '6': state = 'GUARDED'; description = localized.accessPointStateGuarded; allowed = canGuard; break
           default: log.warn(`Unknown access point command ${event.spec_code}`)
           return
         }
@@ -137,7 +138,7 @@ module.exports = function(RED) {
           node.send([null, {
             payload: {
               type: 'ALERT',
-              reason: `Несанкционированная попытка перевода в режим "${description}" картой ${event.card_code}`,
+              reason: `${localized.accessPointSwitchMode.replace('#####', description)} ${event.card_code}`,
               source: card.user_uuid,
               source_type: 'STAFF',
               error_code: 5005

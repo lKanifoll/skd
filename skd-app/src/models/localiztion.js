@@ -1624,6 +1624,10 @@ const localizedString = {
     ru: 'Обновление прошивки контроллера',
     en: 'Updating controller firmware'
   },
+  firmwareCurentVersion: {
+    ru: 'Текущая версия',
+    en: 'Current version'
+  },
   firmwareUploadFileLabel: {
     ru: 'Выбрать файл обновления',
     en: 'Select update file'

@@ -1,5 +1,6 @@
 const redis = require('redis')
 const mqtt = require('mqtt')
+const localized = require('../util/localization')
 
 async function getAutomations(db, deviceUuid, subdevAddr) {
   const list = subdevAddr ?
@@ -160,7 +161,7 @@ async function checkAutomationsTimeout(db, client, autoTopic, node, log) {
         node.send({
           payload: {
             type: 'INFO',
-            reason: `Отмена автоматизации точек прохода "${auto.name}"`,
+            reason: `${localized.alertAutomationDeactivated} "${auto.name}"`,
             source: auto.uuid,
             source_type: 'SERVICE',
             error_code: 3003
@@ -175,7 +176,7 @@ async function checkAutomationsTimeout(db, client, autoTopic, node, log) {
             access_point: state.uuid,
             state: state.state,
             author_id: auto.uuid,
-            author_name: `Автоматизация "${auto.name}"`,
+            author_name: `${localized.automation} "${auto.name}"`,
             author_type: 'access_points_automations'
           }), { qos: 2 })
         })
@@ -257,7 +258,7 @@ module.exports = function(RED) {
           node.send({
             payload: {
               type: 'ALERT',
-              reason: `Несанкционированная попытка активации автоматизации картой ${event.card_code}`,
+              reason: `${localized.alertActivateAutomation} ${event.card_code}`,
               source: card.user_uuid,
               source_type: 'STAFF',
               error_code: 5006
@@ -289,7 +290,7 @@ module.exports = function(RED) {
             node.send({
               payload: {
                 type: 'WARN',
-                reason: `Сработала автоматизация точек прохода "${auto.name}"`,
+                reason: `${localized.alertAutomationTrgger} "${auto.name}"`,
                 source: auto.uuid,
                 source_type: 'SERVICE',
                 error_code: 3003
@@ -316,7 +317,7 @@ module.exports = function(RED) {
                 access_point: point,
                 state: auto.access_points_state,
                 author_id: auto.uuid,
-                author_name: `Автоматизация "${auto.name}"`,
+                author_name: `${localized.automation} "${auto.name}"`,
                 author_type: 'access_points_automations'
               }))
             })
@@ -325,7 +326,7 @@ module.exports = function(RED) {
             node.send({
               payload: {
                 type: 'INFO',
-                reason: `Отмена автоматизации точек прохода "${auto.name}"`,
+                reason: `${localized.alertAutomationDeactivated} "${auto.name}"`,
                 source: auto.uuid,
                 source_type: 'SERVICE',
                 error_code: 3003
@@ -339,7 +340,7 @@ module.exports = function(RED) {
                 access_point: state.uuid,
                 state: state.state,
                 author_id: auto.uuid,
-                author_name: `Автоматизация "${auto.name}"`,
+                author_name: `${localized.automation} "${auto.name}"`,
                 author_type: 'access_points_automations'
               }))
             })

@@ -13,6 +13,7 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const localized = require(path.join(__dirname, '../util/localization' ))
 
 const log = intel.getLogger('REST.MODEL.CARD')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -81,11 +82,13 @@ class CardModel {
    * Supported extender privieges desctiption
    * @type {object[]}
    */
-  static get EXT_PRIVILEGES() { return [
-    { name: 'SET_AP_STATE', description: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)' },
-    { name: 'SET_ON_GUARD', description: 'Постановка точки прохода на охрану' },
-    { name: 'UNSET_ON_GUARD', description: 'Снятие точки прохода с охраны' },
-    { name: 'START_AUTOMATION', description: 'Запуск автоматизации' },
+  static get EXT_PRIVILEGES() {
+    return [
+    // { name: 'SET_AP_STATE', description: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)' },
+    { name: 'SET_AP_STATE', description: localized.cardFormPrivilegeSetModePoint },
+    { name: 'SET_ON_GUARD', description: localized.cardFormPrivilegeSecurityOn },
+    { name: 'UNSET_ON_GUARD', description: localized.cardFormPrivilegeSecurityOff },
+    { name: 'START_AUTOMATION', description: localized.cardFormPrivilegeAuto },
     { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' }
   ] }
 
