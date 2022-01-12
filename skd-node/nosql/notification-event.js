@@ -1,5 +1,4 @@
 const path = require('path')
-const localized = require('../util/localization')
 const EventModel = require(path.join(__dirname, './event'))
 const localized = require(path.join(__dirname, '../util/localization' ))
 

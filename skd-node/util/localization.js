@@ -462,110 +462,111 @@ const localizedString = {
 // ru: Оповещение о событиях
 // en: 'Event notification
 
-notificationEventAnnouncement: {
-  ru: 'Информационное сообщение',
-  en: 'Announcement'
-},
-notificationEventWarning: {
-  ru: 'Предупреждение',
-  en: 'Warning'
-},
-notificationEventAlert: {
-  ru:'Тревога',
-  en: 'Alert'
-},
+  notificationEventAnnouncement: {
+    ru: 'Информационное сообщение',
+    en: 'Announcement'
+  },
+  notificationEventWarning: {
+    ru: 'Предупреждение',
+    en: 'Warning'
+  },
+  notificationEventAlert: {
+    ru:'Тревога',
+    en: 'Alert'
+  },
 
-// // HARDWARE
+  // // HARDWARE
 
-notificationEventBrokenDevice: {
-  ru: 'Поломка OSDP устройства',
-  en: 'Broken OSDP device'
-},
-notificationEventOpeningController: {
-  ru: 'Вскрытие корпуса контроллера',
-  en: 'Opening the controller case'
-},
-notificationEventOpeningModule: {
-  ru: 'Вскрытие корпуса модуля доступа',
-  en: 'Opening the access module case'
-},
-notificationEventLostModule: {
-  ru: 'Потеря связи с модулем доступа',
-  en: 'Lost Communication With Access Module'
-},
+  notificationEventBrokenDevice: {
+    ru: 'Поломка OSDP устройства',
+    en: 'Broken OSDP device'
+  },
+  notificationEventOpeningController: {
+    ru: 'Вскрытие корпуса контроллера',
+    en: 'Opening the controller case'
+  },
+  notificationEventOpeningModule: {
+    ru: 'Вскрытие корпуса модуля доступа',
+    en: 'Opening the access module case'
+  },
+  notificationEventLostModule: {
+    ru: 'Потеря связи с модулем доступа',
+    en: 'Lost Communication With Access Module'
+  },
 
-// // NETWORK
+  // // NETWORK
 
-notificationEventLostController: {
-  ru: 'Потеря связи с другим контроллером в кластере',
-  en: 'Lost communication with another controller in the cluster'
-},
-notificationEventMasterSyncError: {
-  ru: 'Ошибка ведущего синхронизации',
-  en: 'Master sync error'
-},
-notificationEventSlaveSyncError: {
-  ru: 'Ошибка ведомого синхронизации',
-  en: 'Slave sync error'
-},
-notificationEventMasterSyncStopped: {
-  ru: 'Синхронизация на стороне ведущего остановлена пользователем',
-  en: 'Master side sync is stopped by user'
-},
-notificationEventSlaveSyncStopped: {
-  ru: 'Синхронизация на стороне ведомого остановлена пользователем',
-  en: 'Slave side sync is stopped by user'
-},
+  notificationEventLostController: {
+    ru: 'Потеря связи с другим контроллером в кластере',
+    en: 'Lost communication with another controller in the cluster'
+  },
+  notificationEventMasterSyncError: {
+    ru: 'Ошибка ведущего синхронизации',
+    en: 'Master sync error'
+  },
+  notificationEventSlaveSyncError: {
+    ru: 'Ошибка ведомого синхронизации',
+    en: 'Slave sync error'
+  },
+  notificationEventMasterSyncStopped: {
+    ru: 'Синхронизация на стороне ведущего остановлена пользователем',
+    en: 'Master side sync is stopped by user'
+  },
+  notificationEventSlaveSyncStopped: {
+    ru: 'Синхронизация на стороне ведомого остановлена пользователем',
+    en: 'Slave side sync is stopped by user'
+  },
 
-// // SERVICE
+  // // SERVICE
 
-notificationEventControllerUpdateError: {
-  ru: 'Ошибка обновления прошивки контроллера',
-  en: 'Controller firmware update error'
-},
-notificationEventOsdpUpdateError: {
-  ru: 'Ошибка обновления прошивки OSDP устройства',
-  en: 'OSDP device firmware update error'
-},
-notificationEventAutoTrigered: {
-  ru: 'Сработала автоматизация точек прохода',
-  en: 'Automation of access points triggered'
-},
-notificationEventPowerLossEmergency: {
-  ru: 'Аварийное выключение при потере питания',
-  en: 'Power loss emergency shutdown'
-},
+  notificationEventControllerUpdateError: {
+    ru: 'Ошибка обновления прошивки контроллера',
+    en: 'Controller firmware update error'
+  },
+  notificationEventOsdpUpdateError: {
+    ru: 'Ошибка обновления прошивки OSDP устройства',
+    en: 'OSDP device firmware update error'
+  },
+  notificationEventAutoTrigered: {
+    ru: 'Сработала автоматизация точек прохода',
+    en: 'Automation of access points triggered'
+  },
+  notificationEventPowerLossEmergency: {
+    ru: 'Аварийное выключение при потере питания',
+    en: 'Power loss emergency shutdown'
+  },
 
-// // SECURITY VIOLATION
+  // // SECURITY VIOLATION
 
-notificationEventDoorHolding: {
-  ru: 'Удержание двери',
-  en: 'Door holding'
-},
-notificationEventDoorBreacking: {
-  ru: 'Взлом двери',
-  en: 'Door breacking'
-},
-notificationEventAttemptSelectToken: {
-  ru: 'Попытка подбора токена доступа на точке прохода',
-  en: 'An attempt to select an access token at the access point'
-},
-notificationEventDuressAttempt: {
-  ru: 'Попытка доступа под принуждением',
-  en: 'Duress access attempt'
-},
-notificationEventUnauthorizedChangeMode: {
-  ru: 'Несанкционированная попытка смены режима точки прохода',
-  en: 'Unauthorized attempt to change the access point mode'
-},
-notificationEventUnauthorizedActivateAuto: {
-  ru: 'Несанкционированная попытка активации автоматизации',
-  en: 'Unauthorized attempt to activate automation'
-},
-notificationEventUserBlockedGatway: {
-  ru: 'Пользователь заблокирован в шлюзе',
-  en: 'User is blocked in the gateway'
-}},
+  notificationEventDoorHolding: {
+    ru: 'Удержание двери',
+    en: 'Door holding'
+  },
+  notificationEventDoorBreacking: {
+    ru: 'Взлом двери',
+    en: 'Door breacking'
+  },
+  notificationEventAttemptSelectToken: {
+    ru: 'Попытка подбора токена доступа на точке прохода',
+    en: 'An attempt to select an access token at the access point'
+  },
+  notificationEventDuressAttempt: {
+    ru: 'Попытка доступа под принуждением',
+    en: 'Duress access attempt'
+  },
+  notificationEventUnauthorizedChangeMode: {
+    ru: 'Несанкционированная попытка смены режима точки прохода',
+    en: 'Unauthorized attempt to change the access point mode'
+  },
+  notificationEventUnauthorizedActivateAuto: {
+    ru: 'Несанкционированная попытка активации автоматизации',
+    en: 'Unauthorized attempt to activate automation'
+  },
+  notificationEventUserBlockedGatway: {
+    ru: 'Пользователь заблокирован в шлюзе',
+    en: 'User is blocked in the gateway'
+  }
+}
 
 class Localized {
   constructor() {
