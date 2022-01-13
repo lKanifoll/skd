@@ -56,7 +56,7 @@ export default class DateTimeInput {
     return m(`dropdown.flex-grow-1#${this.id_}`, [
       m(`input.form-control${alert_class}`, {
         type: 'text',
-        value: this.dt_ ? this.dt_.toFormat(this.format_) : undefined,
+        value: this.dt_ ? this.dt_.setLocale('en').toFormat(this.format_) : undefined,
         oninput: event => event.stopPropagation(),
         placeholder: this.placeholder_,
         'data-toggle': 'dropdown',

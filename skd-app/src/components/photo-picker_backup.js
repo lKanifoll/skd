@@ -2,6 +2,7 @@ import m from 'mithril'
 import { v1 as genUuid } from 'uuid'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
+import Localized from '../models/localiztion'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -28,6 +29,7 @@ function drawImageProp(ctx, image) {
 
 export default class PhotoPicker {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.photo_ = vnode.attrs.photo || null
     this.uuid = vnode.attrs.image_uuid
     this.onPhoto_ = vnode.attrs.on_photo_cb || (() => {})
@@ -199,7 +201,7 @@ export default class PhotoPicker {
           accept: 'image/*',
           onchange: m.withAttr('files', files => { this.onLoadFromFile(files) })
         }),
-        m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
+        m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, this.localized_.directoryUploadFromFile)
       ]),
       m('canvas', { width: 320, height: 240, style: 'display: none' }),
     ])

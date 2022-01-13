@@ -1,4 +1,22 @@
 const localizedString = {
+  globalAddedComment: {
+    ru: 'Добавлена',
+    en: 'Added by'
+  },
+
+  defaultFieldSurnameLabel: {
+    ru: 'Фамилия',
+    en: 'Surname',
+  },
+  defaultFieldNameLabel: {
+    ru: 'Имя',
+    en: 'First name',
+  },
+  defaultFieldPatronymicLabel: {
+    ru: 'Отчество',
+    en: 'Patronymic',
+  },
+
   cardFormPrivilegeSetModePoint: {
     ru: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)',
     en: 'Setting the access points mode (except for arming / disarming)'
@@ -565,7 +583,65 @@ const localizedString = {
   notificationEventUserBlockedGatway: {
     ru: 'Пользователь заблокирован в шлюзе',
     en: 'User is blocked in the gateway'
-  }
+  },
+
+  auditEventObjectCreated: {
+    ru: 'Объект создан',
+    en: 'Object created'
+  },
+  auditEventObjectDeleted: {
+    ru: 'Объект удалён',
+    en: 'Object deleted'
+  },
+  auditEventObjectChangedUser: {
+    ru: 'Данные объекта изменены пользователем',
+    en: 'Object data changed by user'
+  },
+  auditEventObjectPermissionsChangedUser: {
+    ru: 'Права доступа объекта изменены пользователем',
+    en: 'Object permissions changed by user'
+  },
+  auditEventChangedSystem: {
+    ru: 'Данные объекта изменены системой',
+    en: 'Object data changed by system'
+  },
+  auditEventPermissionsChangedSystem: {
+    ru: 'Права доступа объекта изменены системой',
+    en: 'Object permissions changed by system'
+  },
+  auditEventLoginSucces: {
+    ru: 'Пользователь успешно вошёл в систему',
+    en: 'User successfully logged in'
+  },
+  auditEventLoginunsuccess: {
+    ru: 'Неудачная попытка входа в систему',
+    en: 'Unsuccessful login attempt'
+  },
+
+  firmwareUpdateStarted: {
+    ru: 'Запуск обновления ПО контроллера',
+    en: 'Starting a controller software update'
+  },
+  firmwareUpdateApiService: {
+    ru: 'REST API сервис',
+    en: 'REST API Service'
+  },
+  firmwareUpdateProgressDownload: {
+    ru: 'Загружено #####% файла обновления',
+    en: '#####% update file downloaded'
+  },
+  firmwareUpdateSuccesfully: {
+    ru: 'ПО контроллера успешно обновлено',
+    en: 'Controller software updated successfully'
+  },
+  firmwareUpdateDownload: {
+    ru: 'Загрузка файла обновления',
+    en: 'Downloading the update file'
+  },
+  firmwareUpdateFailed: {
+    ru: 'Не удалось загрузить файл обновления',
+    en: 'Failed to download update file'
+  },
 }
 
 class Localized {

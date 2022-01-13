@@ -165,7 +165,7 @@ export default class SkdNotifications {
         'aria-controls': `${notification.uuid}`,
         'aria-expanded': false,
         onclick: () => jquery(`#${notification.uuid}`).collapse('toggle')
-      }, [m('i.fas.fa-angle-double-down'), m('strong', ` Список датчиков (${notification.subdevices.length}) `), m('i.fas.fa-angle-double-down')]),
+      }, [m('i.fas.fa-angle-double-down'), m('strong', ` ${this.localized_.notificationListSensor} (${notification.subdevices.length}) `), m('i.fas.fa-angle-double-down')]),
 
       m(`ul.list-group.collapse#${notification.uuid}`, [
       // Added

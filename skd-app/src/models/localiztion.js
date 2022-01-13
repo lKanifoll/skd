@@ -194,6 +194,10 @@ const localizedString = {
     ru: 'Войти',
     en: 'Sign in'
   },
+  globalAddedComment: {
+    ru: 'Добавлена',
+    en: 'Added by'
+  },
 
   progressStatusSave: {
     ru: 'Сохранение',
@@ -1325,7 +1329,7 @@ const localizedString = {
   },
   cardFormPrivilege: {
     ru: 'Подтверждение прохода',
-    en: ''
+    en: 'Confirm of pass'
   },
   cardSetAllReaderValue: {
     ru: 'Все точки прохода',
@@ -4874,6 +4878,11 @@ const localizedString = {
     ru: 'линия',
     en: 'line'
   },
+
+  notificationListSensor: {
+    ru: 'Список датчиков',
+    en: 'List of sensors'
+  }
 }
 
 export default class Localized {

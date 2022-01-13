@@ -14,6 +14,7 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const localized = require('../util/localization')
 
 const log = intel.getLogger('REST.MODEL.STAFF-PROPERTIES')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -22,21 +23,21 @@ const defaultProperties = [
   {
     name: 'surname',
     type: 'string',
-    display_name: 'Фамилия',
+    display_name: localized.defaultFieldSurnameLabel,
     required: true,
     default: true,
     show_in_search: true
   }, {
     name: 'name',
     type: 'string',
-    display_name: 'Имя',
+    display_name: localized.defaultFieldNameLabel,
     required: true,
     default: true,
     show_in_search: true
   }, {
     name: 'second_name',
     type: 'string',
-    display_name: 'Отчество',
+    display_name: localized.defaultFieldPatronymicLabel,
     required: false,
     default: true,
     show_in_search: true

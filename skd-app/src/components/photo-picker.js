@@ -3,9 +3,11 @@ import WebcamComponent from './component-webcam'
 import ImageModel from '../models/image'
 import NoPhotoImage from '../../images/no-photo.jpg'
 import PhotoCanvas from './canvas-photo'
+import Localized from '../models/localiztion'
 
 export default class ComponentPhotoPicker {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.cameraStatus_ = false
 
     this.photo_ = vnode.attrs.photo || null
@@ -86,7 +88,7 @@ export default class ComponentPhotoPicker {
           accept: 'image/*',
           onchange: m.withAttr('files', files => { this.onLoadFromFile(files) })
         }),
-        m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, 'Загрузить из файла')
+        m('label.custom-file-label#photo_input_label', { for: 'photo_from_file' }, this.localized_.directoryUploadFromFile)
       ]),
       m('#canvasBlock.d-none')
     ]

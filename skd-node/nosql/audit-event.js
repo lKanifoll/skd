@@ -5,6 +5,7 @@
  */
 
 const path = require('path')
+const localized = require('../util/localization')
 const EventModel = require(path.join(__dirname, './event'))
 
 /**
@@ -29,14 +30,14 @@ class AuditEventModel extends EventModel
 
   static get EVENTS_DESCRIPTION() {
     return [
-      { reason: 'CREATE', type: 'DATA', description: 'Объект создан' },
-      { reason: 'DELETE', type: 'DATA', description: 'Объект удалён' },
-      { reason: 'MODIFY_DATA', type: 'DATA', description: 'Данные объекта изменены пользователем' },
-      { reason: 'MODIFY_TOKEN', type: 'ACCESS', description: 'Права доступа объекта изменены пользователем' },
-      { reason: 'INTERNAL_MODDIFY_DATA', type: 'DATA', description: 'Данные объекта изменены системой' },
-      { reason: 'INTERNAL_MODIFY_TOKEN', type: 'ACCESS', description: 'Права доступа объекта изменены системой' },
-      { reason: 'EXECUTE_TOKEN_ACCEPTED', type: 'EXECUTE_TOKEN', description: 'Пользователь успешно вошёл в систему' },
-      { reason: 'EXECUTE_TOKEN_REJECTED', type: 'EXECUTE_TOKEN', description: 'Неудачная попытка входа в систему' },
+      { reason: 'CREATE', type: 'DATA', description: localized.auditEventObjectCreated },
+      { reason: 'DELETE', type: 'DATA', description: localized.auditEventObjectDeleted },
+      { reason: 'MODIFY_DATA', type: 'DATA', description: localized.auditEventObjectChangedUser },
+      { reason: 'MODIFY_TOKEN', type: 'ACCESS', description: localized.auditEventObjectPermissionsChangedUser },
+      { reason: 'INTERNAL_MODDIFY_DATA', type: 'DATA', description: localized.auditEventChangedSystem },
+      { reason: 'INTERNAL_MODIFY_TOKEN', type: 'ACCESS', description: localized.auditEventPermissionsChangedSystem },
+      { reason: 'EXECUTE_TOKEN_ACCEPTED', type: 'EXECUTE_TOKEN', description: localized.auditEventLoginSucces },
+      { reason: 'EXECUTE_TOKEN_REJECTED', type: 'EXECUTE_TOKEN', description: localized.auditEventLoginunsuccess },
     ]
   }
 

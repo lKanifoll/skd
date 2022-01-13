@@ -6,6 +6,7 @@ const mqtt = require('mqtt')
 const config = require('config')
 const Busboy = require('busboy')
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
+const localized = require(path.join(__dirname, '../../util/localization' ))
 
 const FILE_DOWNLOAD_TIMEOUT = 60000
 
@@ -32,7 +33,7 @@ client.on('message', (_topic, message) => {
     const event = JSON.parse(message)
     if (event.type === 'STATUS') {
       if (status !== event.status && event.status === 'STOPPED' && !info.error_status) {
-        Notifier.notify(Notifier.INFO, 'ПО контроллера успешно обновлено', Notifier.SERVICE, 'REST API сервис')
+        Notifier.notify(Notifier.INFO, localized.firmwareUpdateSuccesfully, Notifier.SERVICE, localized.firmwareUpdateApiService)
       }
 
       status = event.status
@@ -52,8 +53,8 @@ function onDownloadError(res, message, status = 500) {
   res.status(status).json({ success: false, message: message })
   status = 'STOPPED'
   downloadingFile = false
-  info.stage = 'Загрузка файла обновления'
-  info.error_status = 'Не удалось загрузить файл обновления'
+  info.stage = localized.firmwareUpdateDownload
+  info.error_status = localized.firmwareUpdateFailed
   Notifier.notify(Notifier.ALERT, info.error_status, Notifier.SERVICE, 'REST API сервис', Notifier.ERR_FIRMWARE_UPDATE)
 }
 
@@ -80,7 +81,7 @@ router.post('/', (req, res) => {
     res.status(409).json({ success: false, message: 'Firmware update already started' })
     return
   } else {
-    Notifier.notify(Notifier.INFO, 'Запуск обновления ПО контроллера', Notifier.SERVICE, 'REST API сервис')
+    Notifier.notify(Notifier.INFO, localized.firmwareUpdateSuccesfully, Notifier.SERVICE, localized.firmwareUpdateApiService)
     status = 'STARTED'
     info.progress = 0; info.stage = 0; delete info.error_status
     downloadingFile = true
@@ -116,7 +117,7 @@ router.post('/', (req, res) => {
       foundUpdateFile = true
       log.debug(`Loading update file "${fieldname}"`)
       info.progress = 1
-      info.stage = 'Загружено 0% файла обновления'
+      info.stage = localized.firmwareUpdateProgressDownload.replace('#####', 0)
 
       // Disk file stream
       const diskStream = fs.createWriteStream(updateFilePath)
@@ -141,7 +142,7 @@ router.post('/', (req, res) => {
       file.on('data', data => {
         loaded += data.length
         if (fileSize) {
-          info.stage = `Загружено ${Math.floor(100*loaded/fileSize)}% файла обновления`
+          info.stage = localized.firmwareUpdateProgressDownload.replace('#####', Math.floor(100*loaded/fileSize))
         }
         clearTimeout(fileTimer)
         fileTimer = setTimeout(onTimeout, FILE_DOWNLOAD_TIMEOUT)
