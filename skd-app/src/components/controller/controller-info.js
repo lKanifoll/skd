@@ -133,7 +133,7 @@ export default class ControllerInfo {
             ]),
             m('tr', [
               m('th', this.localized_.infoTableUptime),
-              m('td', Duration.fromMillis(this.info_.uptime * 1000).toFormat('d days h hours m minutes s seconds'))
+              m('td', Duration.fromMillis(this.info_.uptime * 1000).toFormat("d 'days' h 'hours' m 'minutes' s 'seconds'"))
             ]),
             m('tr', [
               m('th', this.localized_.infoTableRam),
