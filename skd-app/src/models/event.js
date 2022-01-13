@@ -162,10 +162,10 @@ class EventModel {
     this.dateTimeString_ = this.dateTime_.toLocaleString()
 
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
-    this.dateString_ = dt.toFormat('dd.MM.yyyy')
+    this.dateString_ = dt.toFormat(this.localized_.luxonDateFormat)
     this.timeString_ = dt.toFormat('HH:mm:ss')
     if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
-      this.dateString_ += ` (${this.localized_.eventModelDateZone}: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
+      this.dateString_ += ` (${this.localized_.eventModelDateZone}: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat(this.localized_.luxonDateFormat)})`
       this.timeString_ += ` (${this.localized_.eventModelTimeZone}локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
     }
     this.page_size_ = DEFAULT_PAGE_SIZE

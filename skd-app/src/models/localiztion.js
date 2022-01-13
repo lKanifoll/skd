@@ -1,4 +1,16 @@
 const localizedString = {
+  luxonDateFormat: {
+    ru: 'dd.MM.yyyy',
+    en: 'MM.dd.yyyy'
+  },
+  luxonDateTimeFormatCSV: {
+    ru: 'dd.MM.yyyy__HH:mm',
+    en: 'MM.dd.yyyy__HH:mm'
+  },
+  luxonDateTimeFormat: {
+    ru: 'dd.MM.yyyy HH:mm:ss',
+    en: 'MM.dd.yyyy HH:mm:ss'
+  },
   statusError: {
     ru: 'Ошибка',
     en: 'Error'

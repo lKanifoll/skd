@@ -410,7 +410,7 @@ export default class Journal {
     // Events
     const fields = [...Object.keys(exportMap)]
     this.events_.forEach(event => {
-      const ts = DateTime.fromMillis(event.timestamp).toFormat('dd.MM.yyyy HH:mm:ss;')
+      const ts = DateTime.fromMillis(event.timestamp).toFormat(`${this.localized_.luxonDateTimeFormat};`)
       event.humanType_ = event.humanType_.replace(/[\n\t]/, ' ')
       rows.push(`${ts + fields.map(col => {
         if (col === 'reason') { return event[col].replace(/[\n\t]/, ' ') }
@@ -423,7 +423,7 @@ export default class Journal {
     const url = window.URL.createObjectURL(file)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${this.eventsType_}_events_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.csv`
+    link.download = `${this.eventsType_}_events_export_${DateTime.local().toFormat(this.localized_.luxonDateTimeFormatCSV)}.csv`
     document.body.append(link)
     link.click()
     window.setImmediate(() => {
