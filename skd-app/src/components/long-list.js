@@ -1,7 +1,9 @@
 import m from 'mithril'
+import Localized from '../models/localiztion'
 
 export default class LongList {
   constructor(vnode) {
+    this.localized_ = new Localized()
     this.start_ = 0
     this.values_ = vnode.attrs.values
     this.filtered_ = this.values_
@@ -61,7 +63,7 @@ export default class LongList {
         m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
         m('input.form-control', {
           type: 'search',
-          placeholder: 'Поиск',
+          placeholder: this.localized_.globalLabelSearch,
           value: this.searchValue_,
           oninput: m.withAttr('value', value => {
             this.searchValue_ = value

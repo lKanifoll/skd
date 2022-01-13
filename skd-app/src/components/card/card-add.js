@@ -23,7 +23,7 @@ class CardAdd {
     this.defaultPrivilege_ = 1
     this.defaultDisposable_ = false
     this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
-    this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
+    this.defaultComment_ = `${this.localized_.globalAddedComment} ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
 
     this.extPrivFieldDef = null
     this.extPrivDataDef = {

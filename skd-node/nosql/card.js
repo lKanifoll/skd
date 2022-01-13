@@ -89,7 +89,7 @@ class CardModel {
     { name: 'SET_ON_GUARD', description: localized.cardFormPrivilegeSecurityOn },
     { name: 'UNSET_ON_GUARD', description: localized.cardFormPrivilegeSecurityOff },
     { name: 'START_AUTOMATION', description: localized.cardFormPrivilegeAuto },
-    { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' }
+    { name: 'CONFIRM_ACCESS', description: localized.cardFormPrivilege }
   ] }
 
   /**

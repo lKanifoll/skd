@@ -1024,7 +1024,7 @@ export default class StaffImport {
   createDefaultValuesConfig() {
     return [
       // Default parameters values
-      m('h5.card-title', this.localized_.staffImportParametersDefaultHeader),
+      m('h5.card-title', this.localized_.cardImportDefaultValueTitle),
       this.props_.map(prop => (prop.default ? null : this.createPropInput(prop))),
       // Access profile
       m('.input-group.mb-4', [

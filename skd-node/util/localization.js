@@ -1,4 +1,9 @@
 const localizedString = {
+  globalAddedComment: {
+    ru: 'Добавлена',
+    en: 'Added by'
+  },
+
   cardFormPrivilegeSetModePoint: {
     ru: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)',
     en: 'Setting the access points mode (except for arming / disarming)'
@@ -565,7 +570,65 @@ const localizedString = {
   notificationEventUserBlockedGatway: {
     ru: 'Пользователь заблокирован в шлюзе',
     en: 'User is blocked in the gateway'
-  }
+  },
+
+  auditEventObjectCreated: {
+    ru: 'Объект создан',
+    en: 'Object created'
+  },
+  auditEventObjectDeleted: {
+    ru: 'Объект удалён',
+    en: 'Object deleted'
+  },
+  auditEventObjectChangedUser: {
+    ru: 'Данные объекта изменены пользователем',
+    en: 'Object data changed by user'
+  },
+  auditEventObjectPermissionsChangedUser: {
+    ru: 'Права доступа объекта изменены пользователем',
+    en: 'Object permissions changed by user'
+  },
+  auditEventChangedSystem: {
+    ru: 'Данные объекта изменены системой',
+    en: 'Object data changed by system'
+  },
+  auditEventPermissionsChangedSystem: {
+    ru: 'Права доступа объекта изменены системой',
+    en: 'Object permissions changed by system'
+  },
+  auditEventLoginSucces: {
+    ru: 'Пользователь успешно вошёл в систему',
+    en: 'User successfully logged in'
+  },
+  auditEventLoginunsuccess: {
+    ru: 'Неудачная попытка входа в систему',
+    en: 'Unsuccessful login attempt'
+  },
+
+  firmwareUpdate: {
+    ru: 'Запуск обновления ПО контроллера',
+    en: 'Starting a controller software update'
+  },
+  firmwareUpdate: {
+    ru: 'REST API сервис',
+    en: 'REST API Service'
+  },
+  firmwareUpdate: {
+    ru: 'Загружено #####% файла обновления',
+    en: '#####% update file downloaded'
+  },
+  firmwareUpdate: {
+    ru: 'ПО контроллера успешно обновлено',
+    en: 'Controller software updated successfully'
+  },
+  firmwareUpdate: {
+    ru: 'Загрузка файла обновления',
+    en: 'Downloading the update file'
+  },
+  firmwareUpdate: {
+    ru: 'Не удалось загрузить файл обновления',
+    en: 'Failed to download update file'
+  },
 }
 
 class Localized {
