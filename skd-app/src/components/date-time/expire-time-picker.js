@@ -89,7 +89,7 @@ export default class TimeIntervalPicker {
         'data-toggle': 'dropdown',
         readonly: true,
         class: this.interval_.end < DateTime.local() ? 'text-danger' : '',
-        value: `${this.localized_.datePickerIntervalEnd} ${this.interval_.end.setLocale('ru').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })}`,
+        value: `${this.localized_.datePickerIntervalEnd} ${this.interval_.end.setLocale('en').toLocaleString({ day: 'numeric', month: 'long', year: 'numeric' })}`,
         disabled: this.disabled
       }),
       m('.dropdown-menu.p-2', { onclick: event => event.stopPropagation() }, [

@@ -92,7 +92,7 @@ export default class DateTimePicker {
               this.onNewDate()
             }
           }, m('i.fa.fa-caret-left')),
-          m('h5', this.dt_.toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
+          m('h5', this.dt_.setLocale('en').toLocaleString({ month: 'long' }), ` ${this.dt_.year}`),
           m('button.btn.btn-dark', {
             type: 'button',
             onclick: () => {
