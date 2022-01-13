@@ -133,15 +133,15 @@ export default class ControllerInfo {
             ]),
             m('tr', [
               m('th', this.localized_.infoTableUptime),
-              m('td', Duration.fromMillis(this.info_.uptime * 1000).toFormat('d дней h часов m минут s секунд'))
+              m('td', Duration.fromMillis(this.info_.uptime * 1000).toFormat('d days h hours m minutes s seconds'))
             ]),
             m('tr', [
               m('th', this.localized_.infoTableRam),
-              m('td', `${Math.floor(this.info_.memory_total / 1024 / 1024)} Мб`)
+              m('td', `${Math.floor(this.info_.memory_total / 1024 / 1024)} Mbyte`)
             ]),
             m('tr', [
               m('th', this.localized_.infoTableDisk),
-              m('td', `${Math.floor(this.info_.disk_total / 1024 / 1024)} Мб`)
+              m('td', `${Math.floor(this.info_.disk_total / 1024 / 1024)} Mbyte`)
             ]),
             m('tr', [
               m('th', this.localized_.infoTableApiLink),
