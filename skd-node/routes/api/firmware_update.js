@@ -55,7 +55,7 @@ function onDownloadError(res, message, status = 500) {
   downloadingFile = false
   info.stage = localized.firmwareUpdateDownload
   info.error_status = localized.firmwareUpdateFailed
-  Notifier.notify(Notifier.ALERT, info.error_status, Notifier.SERVICE, 'REST API сервис', Notifier.ERR_FIRMWARE_UPDATE)
+  Notifier.notify(Notifier.ALERT, info.error_status, Notifier.SERVICE, localized.firmwareUpdateApiService, Notifier.ERR_FIRMWARE_UPDATE)
 }
 
 /**
