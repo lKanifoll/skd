@@ -4,6 +4,19 @@ const localizedString = {
     en: 'Added by'
   },
 
+  defaultFieldSurnameLabel: {
+    ru: 'Фамилия',
+    en: 'Surname',
+  },
+  defaultFieldNameLabel: {
+    ru: 'Имя',
+    en: 'First name',
+  },
+  defaultFieldPatronymicLabel: {
+    ru: 'Отчество',
+    en: 'Patronymic',
+  },
+
   cardFormPrivilegeSetModePoint: {
     ru: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)',
     en: 'Setting the access points mode (except for arming / disarming)'
@@ -605,27 +618,27 @@ const localizedString = {
     en: 'Unsuccessful login attempt'
   },
 
-  firmwareUpdate: {
+  firmwareUpdateStarted: {
     ru: 'Запуск обновления ПО контроллера',
     en: 'Starting a controller software update'
   },
-  firmwareUpdate: {
+  firmwareUpdateApiService: {
     ru: 'REST API сервис',
     en: 'REST API Service'
   },
-  firmwareUpdate: {
+  firmwareUpdateProgressDownload: {
     ru: 'Загружено #####% файла обновления',
     en: '#####% update file downloaded'
   },
-  firmwareUpdate: {
+  firmwareUpdateSuccesfully: {
     ru: 'ПО контроллера успешно обновлено',
     en: 'Controller software updated successfully'
   },
-  firmwareUpdate: {
+  firmwareUpdateDownload: {
     ru: 'Загрузка файла обновления',
     en: 'Downloading the update file'
   },
-  firmwareUpdate: {
+  firmwareUpdateFailed: {
     ru: 'Не удалось загрузить файл обновления',
     en: 'Failed to download update file'
   },
