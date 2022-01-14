@@ -1,3 +1,7 @@
+import Localized from '../models/localiztion'
+
+const localized_ = new Localized()
+
 class Util {
   /**
    * Request extractor for mithril request method
@@ -5,18 +9,18 @@ class Util {
    */
   static get extractor() {
     return xhr => {
-      if (!xhr.responseText) { return { message: 'Ошибка сети' } }
+      if (!xhr.responseText) { return { message: localized_.firmwareNetError } }
 
       const res = JSON.parse(xhr.responseText)
       if (xhr.status < 200 || xhr.status >= 300) {
-        if (xhr.status === 403) { res.message = 'Недостаточно прав доступа' }
+        if (xhr.status === 403) { res.message = localized_.firmwareNotRights }
         const err = new Error(res.message)
         err.status = xhr.status
         throw err
       }
 
       if (res === undefined) {
-        throw new Error('Ошибка сети')
+        throw new Error(localized_.firmwareNetError)
       }
 
       return res

@@ -1664,6 +1664,15 @@ const localizedString = {
     ru: 'Установить обновление',
     en: 'Install update'
   },
+  firmwareNetError: {
+    ru: 'Ошибка сети',
+    en: 'Network error'
+  },
+  firmwareNotRights: {
+    ru: 'недостаточно прав',
+    en: 'Not enough rights'
+  },
+
   infoUseResource: {
     ru: 'Используется, %',
     en: 'Used,%'
