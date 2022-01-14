@@ -96,7 +96,7 @@ export default class DailyTtReport {
   oninit() {
     StaffPropertyModel.loadAll()
       .then(props => {
-        this.props_ = props.filter(prop => prop.type === 'directory_entry')
+        this.props_ = props.filter(prop => prop.default !== true)
         return DirectoryModel.loadAll()
       })
       .then(dirs => {
@@ -115,7 +115,6 @@ export default class DailyTtReport {
       this.addProps_name_ = selectedProp ? selectedProp.name : undefined
       this.addProps_displayName_ = selectedProp ? selectedProp.display_name : undefined
       m.redraw()
-      console.log('cnock')
     }
   }
 
