@@ -1669,7 +1669,7 @@ const localizedString = {
     en: 'Network error'
   },
   firmwareNotRights: {
-    ru: 'недостаточно прав',
+    ru: 'Недостаточно прав',
     en: 'Not enough rights'
   },
 
