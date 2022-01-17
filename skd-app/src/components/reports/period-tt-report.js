@@ -68,7 +68,7 @@ export default class PeriodTtReport {
 
     StaffPropertyModel.loadAll()
       .then(props => {
-        this.props_ = props.filter(prop => prop.type === 'directory_entry')
+        this.props_ = props.filter(prop => prop.default !== true)
         return DirectoryModel.loadAll()
       })
       .then(dirs => {
