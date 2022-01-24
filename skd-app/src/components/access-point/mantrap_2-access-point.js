@@ -190,7 +190,7 @@ export default class Mantrap2AccessPoint extends TurnstileAccessPoint {
         onchange: (_model, value) => { this.onBusyRelayInput(value) },
         css_class: 'mb-1'
       }),
-
+      this.createRemoteButton('inside'),
       this.createIdentificationMethod('side_inner'),
 
       m('h6.card-title.mt-3', 'Сторона B'),

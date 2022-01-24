@@ -47,6 +47,9 @@ class Mantrap2AccessPoint extends TurnstileAccessPointModel {
   /** @type {string} */
   get side_inner_identification_method() { return this.data_.side_inner_identification_method }
 
+  /** @type {string} */
+  get inside_remote_button() { return this.data_.inside_remote_button }
+
   // Setters
 
   /** @type {string} */
@@ -69,6 +72,9 @@ class Mantrap2AccessPoint extends TurnstileAccessPointModel {
 
   /** @type {string} */
   set side_b_card_box_sensor(value) { this.data_.side_b_card_box_sensor = value }
+
+  /** @type {string} */
+  set inside_remote_button(value) { this.data_.inside_remote_button = value }
 
   /** @type {string} */
   set card_box_type(value) {
