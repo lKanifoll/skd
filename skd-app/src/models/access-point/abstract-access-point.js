@@ -37,7 +37,7 @@ class AbstractAccessPointModel {
       { type: 'turnstile', name: 'Турникет' },
       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
       { type: 'mantrap', name: 'Шлюз' },
-      { type: 'mantrap_2', name: 'Шлюз (алгоритм 2)' },
+      { type: 'mantrap_2', name: 'Шлюз (3 кнопки)' },
       { type: 'barrier', name: 'Шлагбаум' }
     ]
   }

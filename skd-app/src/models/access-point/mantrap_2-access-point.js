@@ -5,7 +5,7 @@ class Mantrap2AccessPoint extends TurnstileAccessPointModel {
     super(data)
     if (!data) {
       this.data_.type = 'mantrap_2'
-      this.human_type_ = 'Шлюз (алгоритм 2)'
+      this.human_type_ = 'Шлюз (3 кнопки)'
       this.data_.side_inner_reader = ''
       this.data_.side_inner_open_sensor = ''
       this.data_.side_inner_identification_method = this.data_.side_inner_identification_method || 'card'
