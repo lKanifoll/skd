@@ -842,9 +842,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleUnExecution(event) {
-    const allowed = event.access_response
+    const allowed = event.access_response || {}
     delete event.access_response
-    event.response_ts = allowed.timestamp
+    event.response_ts = allowed.timestamp || event.timestamp
     delete allowed.timestamp
     delete allowed.type
 
