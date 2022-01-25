@@ -18331,7 +18331,7 @@
         "id": "e9a0e4bd.8e1638",
         "type": "switch",
         "z": "f7453705.eee4c8",
-        "name": "Кнопка внутри кабинки",
+        "name": "Кнопка подтверждения",
         "property": "payload.access_point.inside_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.inside_remote_button.subdev_addr = payload.subdev_addr",
         "propertyType": "jsonata",
         "rules": [
