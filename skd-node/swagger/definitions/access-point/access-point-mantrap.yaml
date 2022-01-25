@@ -32,7 +32,7 @@ properties:
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
   type:
     type: string
-    enum: [mantrap]
+    enum: [mantrap, mantrap_2]
   name:
     type: string
     minLength: 1
@@ -82,6 +82,8 @@ properties:
   side_a_remote_button:
     $ref: './subdevice.yaml'
   side_b_remote_button:
+    $ref: './subdevice.yaml'
+  inside_remote_button:
     $ref: './subdevice.yaml'
   busy_indication_relay:
     $ref: './subdevice.yaml'

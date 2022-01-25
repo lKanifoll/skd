@@ -369,7 +369,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
 
       // Take from user on card box
-      event.detach_card = disposableCard && event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap')
+      event.detach_card = disposableCard && event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap' || accessPoint.type === 'mantrap_2')
     }
 
     // Check pin code
@@ -842,9 +842,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleUnExecution(event) {
-    const allowed = event.access_response
+    const allowed = event.access_response || {}
     delete event.access_response
-    event.response_ts = allowed.timestamp
+    event.response_ts = allowed.timestamp || event.timestamp
     delete allowed.timestamp
     delete allowed.type
 

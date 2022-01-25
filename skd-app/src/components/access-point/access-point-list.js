@@ -10,6 +10,7 @@ import SingleAccessPoint from './single-access-point'
 import DoubleAccessPoint from './double-access-point'
 import TurnstileAccessPoint from './turnstile-access-point'
 import MantrapAccessPoint from './mantrap-access-point'
+import Mantrap2AccessPoint from './mantrap_2-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
@@ -30,6 +31,7 @@ function getViewClass(point) {
     case 'double': return DoubleAccessPoint
     case 'turnstile': return TurnstileAccessPoint
     case 'mantrap': return MantrapAccessPoint
+    case 'mantrap_2': return Mantrap2AccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'barrier': return BarrierAccessPoint
     default: return AbstractAccessPoint
