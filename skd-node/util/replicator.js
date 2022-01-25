@@ -32,6 +32,7 @@ const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''
 let ImageModel = null
+let PlanImageModel = null
 
 function createVpnMembersHash() {
   const hash = crypto.createHash('sha256')
@@ -99,9 +100,11 @@ class Replicator extends EventEmitter {
   /**
    * Initialize replicator instance
    * @param  {ImageModel} imageModel - image model constructor
+   * @param  {PlanImageModel} planImageModel - access control plan image model constructor
    */
-  init(imageModel) {
+  init(imageModel, planImageModel) {
     ImageModel = imageModel
+    PlanImageModel = planImageModel
 
     this.add_ = LuaLoader.getScriptSha('replication-queue/add.lua')
     this.remove_ = LuaLoader.getScriptSha('replication-queue/remove.lua')
@@ -375,6 +378,17 @@ class Replicator extends EventEmitter {
       cmd.args[0] = ImageModel.generateImagePath(cmd.keys[0])
     }
 
+    // Handle access control plan image replication
+    let planImageReplica = false
+    let planImageData = ''
+    if (cmd.script === 'access-control-plan-image/create.lua' || cmd.script === 'access-control-plan-image/update.lua') {
+      planImageReplica = true
+      planImageData = cmd.args[2]
+      cmd.args.length = 2
+      // Change image path to satisfy our config
+      cmd.args[0] = PlanImageModel.generateImagePath(cmd.keys[0])
+    }
+
     // Handle vpn members replication
     const vpnAdd = cmd.script === 'vpn/add.lua'
     const vpnRemove = cmd.script === 'vpn/remove.lua'
@@ -432,6 +446,15 @@ class Replicator extends EventEmitter {
           ImageModel.removeImageFile(res).catch(err => log.error(`Error deleting image ${res} on disk: ${err.message}`))
         } else if (cmd.script === 'staff/delete.lua') {
           ImageModel.deleteById(cmd.keys[0], true).catch(err => {
+            if (err.status !== 404) { log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`) }
+          })
+        } else if (planImageReplica && res !== null) {
+          const image = new PlanImageModel({ uuid: cmd.keys[0], path: cmd.args[0], image_data: planImageData })
+          image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
+        } else if (cmd.script === 'access-control-plan-image/delete.lua' && res) {
+          PlanImageModel.removeImageFile(res).catch(err => log.error(`Error deleting image ${res} on disk: ${err.message}`))
+        } else if (cmd.script === 'access-control-plan/delete.lua') {
+          PlanImageModel.deleteById(cmd.keys[0], true).catch(err => {
             if (err.status !== 404) { log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`) }
           })
         } else if (vpnAdd) {
