@@ -23,7 +23,6 @@ required:
   - card_box_type
   - side_a_remote_button
   - side_b_remote_button
-  - inside_remote_button
   - side_a_identification_method
   - side_inner_identification_method
   - side_b_identification_method
@@ -83,6 +82,8 @@ properties:
   side_a_remote_button:
     $ref: './subdevice.yaml'
   side_b_remote_button:
+    $ref: './subdevice.yaml'
+  inside_remote_button:
     $ref: './subdevice.yaml'
   busy_indication_relay:
     $ref: './subdevice.yaml'
