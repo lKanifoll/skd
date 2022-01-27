@@ -40,6 +40,7 @@ class AbstractAccessPoint {
     }]
 
     this.status_ = new Status()
+    this.mode_ = 'default'
     this.selectedExtParam_ = ''
 
     this.controllers_ = []
@@ -49,6 +50,7 @@ class AbstractAccessPoint {
 
   oninit(vnode) {
     this.onTypeChanged_ = vnode.attrs.on_type_changed
+    this.onModeChanged_ = vnode.attrs.on_mode_changed || (() => {})
     this.point_ = vnode.attrs.access_point
     this.onCreated_ = vnode.attrs.on_created_cb
     this.onDeleted_ = vnode.attrs.on_delete_callback || (() => {})
@@ -221,25 +223,49 @@ class AbstractAccessPoint {
 
   createTypeInput() {
     if (this.onTypeChanged_) {
-      return m('.input-group.mb-1', [
-        m('.input-group-prepend', m('span.input-group-text', m('strong', 'Тип'))),
-        m('select.custom-select', {
-          value: this.point_.type,
-          onchange: m.withAttr('value', value => { this.onTypeChanged_(value) })
-        }, [
-          AbstractAccessPointModel.TYPES_NAMES.map(tn => m('option', { value: tn.type, selected: this.point_.type === tn.type }, tn.name))
-        ])
-      ])
+      return [
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', m('strong', 'Тип'))),
+          m('select.custom-select', {
+            value: this.point_.type,
+            onchange: m.withAttr('value', value => { this.onTypeChanged_(value) })
+          }, [
+            AbstractAccessPointModel.TYPES_NAMES.map(tn => m('option', { value: tn.type, selected: this.point_.type === tn.type }, tn.name))
+          ])
+        ]),
+        AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).mode_list.length > 1
+          ? m('.input-group.mb-1', [
+            m('.input-group-prepend', m('span.input-group-text', m('strong', 'Подтип'))),
+            m('select.custom-select', {
+              value: this.point_.mode,
+              onchange: m.withAttr('value', value => { this.point_.mode = value })
+            },
+            AbstractAccessPointModel.TYPES_NAMES
+              .find(dsc => dsc.type === this.point_.type).mode_list
+              .map(mn => m('option', { value: mn.mode, selected: this.mode_ === mn.mode }, mn.name)))])
+          : null]
     }
     // Access point type
-    return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Тип')),
-      m('input.form-control.text-info', {
-        type: 'text',
-        value: AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).name,
-        disabled: true
-      })
-    ])
+    return [
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Тип')),
+        m('input.form-control.text-info', {
+          type: 'text',
+          value: AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).name,
+          disabled: true
+        })
+      ]),
+      AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).mode_list.length > 1
+        ? m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', m('strong', 'Подтип'))),
+          m('select.custom-select', {
+            value: this.point_.mode,
+            onchange: m.withAttr('value', value => { this.point_.mode = value })
+          },
+          AbstractAccessPointModel.TYPES_NAMES
+            .find(dsc => dsc.type === this.point_.type).mode_list
+            .map(mn => m('option', { value: mn.mode, selected: this.mode_ === mn.mode }, mn.name)))])
+        : null]
   }
 
   createTextFieldsInputs() {
