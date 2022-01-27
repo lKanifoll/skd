@@ -47,6 +47,9 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
   /** @type {string} */
   get side_inner_identification_method() { return this.data_.side_inner_identification_method }
 
+  /** @type {string} */
+  get inside_remote_button() { return this.data_.inside_remote_button }
+
   // Setters
 
   /** @type {string} */

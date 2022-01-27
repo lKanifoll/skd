@@ -124,7 +124,6 @@ export default class CreateApDialog {
       case 'turnstile':
       case 'turnstile_with_card_box': this.setupTurnstile(); break
       case 'mantrap': this.setupMantrap(); break
-      case 'mantrap_2': this.setupMantrap(); break
       case 'barrier': this.setupBarrier(); break
       default: break
     }

@@ -369,7 +369,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
 
       // Take from user on card box
-      event.detach_card = disposableCard && event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap' || accessPoint.type === 'mantrap_2')
+      event.detach_card = disposableCard && event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap')
     }
 
     // Check pin code
@@ -772,15 +772,28 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleExecution(event) {
-    const allowed = event.access_response
-    delete event.access_response
-    event.response_ts = allowed.timestamp
-    delete allowed.timestamp
-    delete allowed.type
+    if (event.access_response) {
+      const allowed = event.access_response
+      delete event.access_response
+      event.response_ts = allowed.timestamp
+      delete allowed.timestamp
+      delete allowed.type
+      delete event.point
 
-    Object.keys(allowed).forEach(param => {
-      event[param] = allowed[param]
-    })
+      Object.keys(allowed).forEach(param => {
+        event[param] = allowed[param]
+      })
+    } else {
+      // Anonymous
+      // TODO: нужно 2 события - частично исполнено и исполнено
+      event = Object.assign(event, {
+        reason: 'REMOTE BUTTON PRESSED',
+        type: event.type,
+        from: event.point.side_a_terra,
+        to: event.point.side_b_terra,
+        access_point_name: event.point.name
+      })
+    }
 
     if (event.detach_card) {
       const sha = LuaLoader.getScriptSha('detach-card.lua')

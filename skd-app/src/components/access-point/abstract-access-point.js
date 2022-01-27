@@ -235,7 +235,7 @@ class AbstractAccessPoint {
         ]),
         AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).mode_list.length > 1
           ? m('.input-group.mb-1', [
-            m('.input-group-prepend', m('span.input-group-text', m('strong', 'Подтип'))),
+            m('.input-group-prepend', m('span.input-group-text', m('strong', 'Режим'))),
             m('select.custom-select', {
               value: this.point_.mode,
               onchange: m.withAttr('value', value => { this.point_.mode = value })
@@ -257,7 +257,7 @@ class AbstractAccessPoint {
       ]),
       AbstractAccessPointModel.TYPES_NAMES.find(dsc => dsc.type === this.point_.type).mode_list.length > 1
         ? m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', m('strong', 'Подтип'))),
+          m('.input-group-prepend', m('span.input-group-text', m('strong', 'Режим'))),
           m('select.custom-select', {
             value: this.point_.mode,
             onchange: m.withAttr('value', value => { this.point_.mode = value })
