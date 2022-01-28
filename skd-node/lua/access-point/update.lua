@@ -90,24 +90,6 @@ local function getDevicesList()
       redis.call('hget', key, 'side_b_card_box_lock'),
       redis.call('hget', key, 'side_b_card_box_sensor'),
       redis.call('hget', key, 'side_a_remote_button'),
-      redis.call('hget', key, 'side_b_remote_button')
-    }
-  elseif type == 'mantrap_2' then
-    devices = {
-      redis.call('hget', key, 'side_a_reader'),
-      redis.call('hget', key, 'side_b_reader'),
-      redis.call('hget', key, 'side_inner_reader'),
-      redis.call('hget', key, 'access_confirmed_relay'),
-      redis.call('hget', key, 'busy_indication_relay'),
-      redis.call('hget', key, 'side_a_lock'),
-      redis.call('hget', key, 'side_b_lock'),
-      redis.call('hget', key, 'side_a_open_sensor'),
-      redis.call('hget', key, 'side_b_open_sensor'),
-      redis.call('hget', key, 'side_inner_open_sensor'),
-      redis.call('hget', key, 'side_b_card_box_reader'),
-      redis.call('hget', key, 'side_b_card_box_lock'),
-      redis.call('hget', key, 'side_b_card_box_sensor'),
-      redis.call('hget', key, 'side_a_remote_button'),
       redis.call('hget', key, 'side_b_remote_button'),
       redis.call('hget', key, 'inside_remote_button')
     }
