@@ -778,23 +778,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
       event.response_ts = allowed.timestamp
       delete allowed.timestamp
       delete allowed.type
-      delete event.point
 
       Object.keys(allowed).forEach(param => {
         event[param] = allowed[param]
       })
     } else {
-      // Anonymous
-      // TODO: нужно 2 события - частично исполнено и исполнено
+      // Anonymous by remote button pressed
       event = Object.assign(event, {
         reason: 'REMOTE BUTTON PRESSED',
         type: event.type,
-        from: event.point.side_a_terra,
-        to: event.point.side_b_terra,
-        access_point_name: event.point.name
+        from: event.from || event.point.side_a_terra,
+        to: event.to || event.point.side_b_terra,
+        access_point_name: event.access_point_name || event.point.name
       })
     }
-
+    delete event.point
     if (event.detach_card) {
       const sha = LuaLoader.getScriptSha('detach-card.lua')
       if (sha) {
