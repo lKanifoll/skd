@@ -18367,7 +18367,7 @@
         "type": "switch",
         "z": "f7453705.eee4c8",
         "name": "Кнопка А",
-        "property": "payload.access_point.side_a_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_a_remote_button.subdev_addr = payload.subdev_addr",
+        "property": "payload.access_point.side_a_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_a_remote_button.subdev_addr = payload.subdev_addr\tand\tpayload.type = \"REMOTE BUTTON PRESSED\"",
         "propertyType": "jsonata",
         "rules": [
             {
@@ -18454,7 +18454,7 @@
         "type": "switch",
         "z": "f7453705.eee4c8",
         "name": "Кнопка B",
-        "property": "payload.access_point.side_b_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_b_remote_button.subdev_addr = payload.subdev_addr",
+        "property": "payload.access_point.side_b_remote_button.device_addr = payload.device_addr\tand\tpayload.access_point.side_b_remote_button.subdev_addr = payload.subdev_addr\tand\tpayload.type = \"REMOTE BUTTON PRESSED\"",
         "propertyType": "jsonata",
         "rules": [
             {
