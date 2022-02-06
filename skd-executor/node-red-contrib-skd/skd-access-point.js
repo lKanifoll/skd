@@ -160,7 +160,7 @@ class AccessPointReader {
                                     'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'busy_indication_relay',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
-                                    'side_b_remote_button']; break
+                                    'side_b_remote_button', 'inside_remote_button']; break
       case 'barrier': subdevices = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor',
                                     'side_b_sensor', 'remote_button']
         break

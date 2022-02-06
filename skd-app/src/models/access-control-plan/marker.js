@@ -8,7 +8,7 @@ class MarkerModel {
       uuid: data.uuid || genUuid(),
       x: data.x || 0,
       y: data.y || 0,
-      diameter: data.diameter || 10,
+      diameter: data.diameter || 14,
       pointUuid: data.pointUuid || ''
     }
   }

@@ -9,7 +9,7 @@ const client = mqtt.connect(config.mqtt_server)
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
 const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
-
+const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
 let status = 'STOPPED'
 let devicesStats = {}
 let jobId = ''
@@ -20,7 +20,9 @@ function stopUpdate(errorStatus) {
     status,
     devices: Object.keys(devicesStats).map(uuid => {
       const stat = devicesStats[uuid]
-      if (errorStatus) { stat.error_status = errorStatus }
+      if (errorStatus) {
+        stat.error_status = errorStatus
+      }
       const ret = { ...stat, device_uuid: uuid }
       return ret
     })
@@ -42,7 +44,9 @@ router.get('/', (_req, res) => {
 })
 
 function onUpdateJobStatusChanged(id, completeStatus) {
-  if (jobId !== id) { return }
+  if (jobId !== id) {
+    return
+  }
 
   Object.keys(completeStatus).forEach(ctl => {
     const stat = completeStatus[ctl].details
@@ -58,7 +62,9 @@ function onUpdateJobStatusChanged(id, completeStatus) {
 }
 
 function onUpdateJobFinished(id, completeStatus, progress) {
-  if (jobId !== id) { return }
+  if (jobId !== id) {
+    return
+  }
 
   log.info(`Remote job finished with progress ${progress}`)
 
@@ -104,9 +110,16 @@ router.post('/', async (_req, res) => {
 
     const readers = await BiometryModel.readAllIds()
     const unserved = await BiometryModel.filterUnServed(readers)
-
-    log.info('Starting biometry devices data base update')
+    const devices = await BiometryModel.readList(readers)
+    const zDevices = devices.filter((item) => item.data_.model.toLowerCase().includes("zkteco"))
     status = 'STARTED'
+    if (zDevices.length) {
+      await ZKTecoPushServer.addAllUsersOnDevices()
+      if (zDevices.length === devices.length) {
+        status = 'STOPPED'
+        return res.status(200).json({ success: true, message: 'OK' })
+      }
+    }
     devicesStats = {}
     readers.forEach(reader => devicesStats[reader] = { status: 'STARTED', progress: 0 })
     unserved.forEach(reader => devicesStats[reader] = { status: 'STOPPED', progress: 100 })
@@ -117,7 +130,7 @@ router.post('/', async (_req, res) => {
     remoteJobsCtl.on('jobStatusChanged', onUpdateJobStatusChanged)
 
     res.status(200).json({ success: true, message: 'OK' })
-  } catch (err)  {
+  } catch (err) {
     log.error(`Error updating biometry devices list: ${err.message}`)
     res.status(err.status || 500).json({ success: false, message: err.message })
   }

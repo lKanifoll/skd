@@ -22,13 +22,15 @@ const LicensePlateRecognition = require(path.join(__dirname, './license_plate_re
 const Biometry = require(path.join(__dirname, './biometry'))
 const R3IntegrationModel = require(path.join(__dirname, './r3-integration'))
 const OsdpLinesBackup = require(path.join(__dirname, './osdp-lines-backup'))
+const AccessControlPlanModel = require(path.join(__dirname, './access-control-plan'))
+const PlanImageModel = require(path.join(__dirname, './access-control-plan-image'))
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
-  Biometry, R3IntegrationModel, OsdpLinesBackup
+  Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent]
@@ -37,7 +39,7 @@ const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationMode
 const skdConfigModels = [
   ScheduleModel, AccessProfileModel,
   TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition, Biometry,
-  R3IntegrationModel, OsdpLinesBackup, AuthUserModel
+  R3IntegrationModel, OsdpLinesBackup, AuthUserModel, AccessControlPlanModel, PlanImageModel
 ]
 
 const STAFF_MODEL_MAP = Object.fromEntries(staffModels.map(model => [model.TYPE, model]))

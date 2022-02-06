@@ -77,7 +77,7 @@ const STATE_DSC = {
 
 const PARAMS_ARE_DEVICES = [
   'reader', 'button', 'remote_button', 'open_sensor', 'lock', 'side_a_reader', 'side_b_reader', 'side_a_open_sensor', 'side_b_open_sensor',
-  'side_inner_open_sensor', 'side_inner_reader', 'side_a_lock', 'side_b_lock', 'side_b_card_box_reader', 'side_a_remote_button', 'side_b_remote_button',
+  'side_inner_open_sensor', 'side_inner_reader', 'side_a_lock', 'side_b_lock', 'side_b_card_box_reader', 'side_a_remote_button', 'side_b_remote_button', 'inside_remote_button',
   'side_a_sensor', 'side_b_sensor', 'up_lock', 'down_lock', 'side_b_card_box_lock', 'access_confirmed_relay', 'busy_indication_relay'
 ]
 
@@ -316,7 +316,7 @@ class AccessPointModel {
       case 'mantrap':
         devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.access_confirmed_relay, data.side_inner_open_sensor, data.side_a_lock, data.side_b_lock,
                      data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor, data.busy_indication_relay,
-                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
+                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
         break
       case 'barrier':
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,

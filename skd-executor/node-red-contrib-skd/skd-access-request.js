@@ -43,8 +43,12 @@ class AccessRequestCreator {
     this.mainDb_ = redis.createClient(config.redis_main)
     this.configDb_ = redis.createClient(config.redis_config)
 
-    this.mainDb_.on('error', err => { this.log_.error(`Main db error: ${err}`) })
-    this.configDb_.on('error', err => { this.log_.error(`Config db error: ${err}`) })
+    this.mainDb_.on('error', err => {
+      this.log_.error(`Main db error: ${err}`)
+    })
+    this.configDb_.on('error', err => {
+      this.log_.error(`Config db error: ${err}`)
+    })
   }
 
   getAccessDirection(event) {
@@ -55,13 +59,23 @@ class AccessRequestCreator {
       fromSide = event.from_side
       if (event.from_side === 'a') {
         switch (point.type) {
-          case 'single': from = to = point.terra; break
-          default: from = point.side_a_terra; to = point.side_b_terra; break;
+          case 'single':
+            from = to = point.terra
+            break
+          default:
+            from = point.side_a_terra
+            to = point.side_b_terra
+            break
         }
       } else {
         switch (point.type) {
-          case 'single': from = to = point.terra; break
-          default: from = point.side_b_terra; to = point.side_a_terra; break;
+          case 'single':
+            from = to = point.terra
+            break
+          default:
+            from = point.side_b_terra
+            to = point.side_a_terra
+            break
         }
       }
 
@@ -101,12 +115,12 @@ class AccessRequestCreator {
         break
       case 'turnstile':
         if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
-            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
+          `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
           fromSide = 'a'
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
-                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
           fromSide = 'b'
@@ -116,13 +130,13 @@ class AccessRequestCreator {
         break
       case 'turnstile_with_card_box':
         if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
-            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
+          `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active) {
           from = point.side_a_terra
           to = point.side_b_terra
           fromSide = 'a'
         } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||
-                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
-                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
+          `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ||
+          `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === active) {
           from = point.side_b_terra
           to = point.side_a_terra
           fromSide = 'b'
@@ -132,10 +146,22 @@ class AccessRequestCreator {
         } else {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
-        break;
-        // TODO: Здесь устанавливается некорректное направление прохода с подтверждением по нажатию кнопки
+        break
+      // TODO: Здесь устанавливается некорректное направление прохода с подтверждением по нажатию кнопки
       case 'mantrap':
-        if (
+        // TODO: Решить проблему с направлением прохода, чтобы не приходилось модифицировать исходники, - только flow
+        if (point.inside_remote_button && `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === active) {
+          if(event.from_side === 'a') {
+            from = point.side_a_terra
+            to = point.side_b_terra
+            fromSide = 'a'
+          }
+          if(event.from_side === 'b') {
+            from = point.side_b_terra
+            to = point.side_a_terra
+            fromSide = 'b'
+          }
+        } else if (
           `${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active ||
           `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === active ||
           `${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active
@@ -155,8 +181,9 @@ class AccessRequestCreator {
         } else {
           throw new Error(`Reader and terra mismatch for access point`)
         }
-        break;
-      default: throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
+        break
+      default:
+        throw new Error(`Unsupported access point ${point.uuid} type ${point.type}!`)
     }
 
     return [from, to, fromSide]
@@ -263,9 +290,16 @@ class AccessRequestCreator {
       accessRequest.user_notify = 'USER MISMATCH'
     }
 
-    if (apPinAccepted) { accessRequest.pin = duressPin ? 'DURESS' : 'ACCEPTED'; return accessRequest }
-    else if (badApPin) { accessRequest.pin = 'REJECTED'; return accessRequest }
-    if (buttonEvent) { return accessRequest }
+    if (apPinAccepted) {
+      accessRequest.pin = duressPin ? 'DURESS' : 'ACCEPTED'
+      return accessRequest
+    } else if (badApPin) {
+      accessRequest.pin = 'REJECTED'
+      return accessRequest
+    }
+    if (buttonEvent) {
+      return accessRequest
+    }
 
     switch (event.identification_method) {
       case 'card_and_pin':
@@ -312,7 +346,10 @@ class AccessRequestCreator {
   findDeviceByAddr(controller, devAddr) {
     return new Promise((resolve, reject) => {
       this.configDb_.get(`device_search:${this.config_.serial}:${devAddr}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`)); return }
+        if (err) {
+          reject(new Error(`Error getting device ${controller}:${devAddr}: ${err}`))
+          return
+        }
 
         if (res) {
           resolve(res)
@@ -333,17 +370,28 @@ class AccessRequestCreator {
   async getAccessPoint(devUuid, subdevAddr) {
     const uuid = await new Promise((resolve, reject) => {
       this.configDb_.hget(`device_subdev:${devUuid}:${subdevAddr}`, 'access_point', (err, res) => {
-        if (err) { reject(new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`)); return }
+        if (err) {
+          reject(new Error(`Error getting access point for subdevice ${subdevAddr} of device ${devUuid}: ${err}`))
+          return
+        }
         resolve(res)
       })
     })
 
-    if (!uuid) { return null }
+    if (!uuid) {
+      return null
+    }
 
     return await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
-        if (err) { reject(new Error(`Error getting access point ${uuid} name: ${err}`)); return }
-        if (res === null) { reject(new Error(`Access point ${uuid} does not exist`)); return }
+        if (err) {
+          reject(new Error(`Error getting access point ${uuid} name: ${err}`))
+          return
+        }
+        if (res === null) {
+          reject(new Error(`Access point ${uuid} does not exist`))
+          return
+        }
         resolve(res)
       })
     })
@@ -358,7 +406,9 @@ class AccessRequestCreator {
    */
   async getDeviceAndAccessPoint(controller, devAddr, subdevAddr) {
     const uuid = await this.findDeviceByAddr(controller, devAddr)
-    if (uuid === null) { return [null, null] }
+    if (uuid === null) {
+      return [null, null]
+    }
 
     const ap = await this.getAccessPoint(uuid, subdevAddr)
     return [uuid, ap]
@@ -374,8 +424,9 @@ class AccessRequestCreator {
     let ret = { uuid: '', name: '', privilege: 0 }
     await new Promise((resolve, reject) => {
       this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
-        if (err) { reject(new Error(`Error getting card data from redis: ${err}`)) }
-        else {
+        if (err) {
+          reject(new Error(`Error getting card data from redis: ${err}`))
+        } else {
           ret.uuid = res[0] || ''
           ret.privilege = res[1] || 0
           ret.privilege = Number.parseInt(ret.privilege, 10)
@@ -392,7 +443,9 @@ class AccessRequestCreator {
   async getPinUsers(pin) {
     const ids = await new Promise((resolve, reject) => {
       this.mainDb_.lrange(`pin:${pin}`, 0, -1, (err, res) => {
-        if (err) { return reject(new Error(`Error getting pin users list: ${err}`)) }
+        if (err) {
+          return reject(new Error(`Error getting pin users list: ${err}`))
+        }
         resolve(res)
       })
     })
@@ -407,27 +460,38 @@ class AccessRequestCreator {
 
   calculateDuressPin(pin) {
     const last = Number.parseInt(pin.charAt(pin.length - 1), 10)
-    if (Number.isNaN(last)) { return [] }
+    if (Number.isNaN(last)) {
+      return []
+    }
     let duressPin = pin.slice(0, pin.length - 1)
-    if (last === 9) { duressPin += '0' }
-    else { duressPin += (last + 1).toString() }
+    if (last === 9) {
+      duressPin += '0'
+    } else {
+      duressPin += (last + 1).toString()
+    }
 
     return duressPin
   }
 
   async getUsersUnderDuress(pin) {
-    if (!pin) { return [] }
+    if (!pin) {
+      return []
+    }
 
     const duressPin = this.calculateDuressPin(pin)
 
     const ids = await new Promise((resolve, reject) => {
       this.mainDb_.lrange(`pin:${duressPin}`, 0, -1, (err, res) => {
-        if (err) { return reject(new Error(`Error getting pin users list: ${err}`)) }
+        if (err) {
+          return reject(new Error(`Error getting pin users list: ${err}`))
+        }
         resolve(res)
       })
     })
 
-    if (!ids.length) { return [] }
+    if (!ids.length) {
+      return []
+    }
 
     const ret = []
     for (const id of ids) {
@@ -440,25 +504,36 @@ class AccessRequestCreator {
   readUserData(uuid) {
     const ret = { name: '', terra: '' }
 
-    if (!uuid) { return ret }
+    if (!uuid) {
+      return ret
+    }
 
     // Get user full name
     this.log_.verbose(`Getting user ${uuid} full name and terra`)
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name',(err, res) => {
-        if (err) { this.log_.error(`Error getting user ${uuid} full name: ${err}`) }
-        else { ret.name = `${res[0]} ${res[1]} ${res[2]}` }
+      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+        if (err) {
+          this.log_.error(`Error getting user ${uuid} full name: ${err}`)
+        } else {
+          ret.name = `${res[0]} ${res[1]} ${res[2]}`
+        }
       })
       multi.hget(`token:${uuid}:apb`, 'terra', (err, res) => {
-        if (err) { this.log_.error(`Error getting user terra: ${err}`) }
-        else { ret.terra = res || '' }
+        if (err) {
+          this.log_.error(`Error getting user terra: ${err}`)
+        } else {
+          ret.terra = res || ''
+        }
       })
 
       multi.exec(err => {
-        if (err) { reject(new Error(`Error getting user data: ${err}`)) }
-        else { resolve(ret) }
+        if (err) {
+          reject(new Error(`Error getting user data: ${err}`))
+        } else {
+          resolve(ret)
+        }
       })
     })
   }
@@ -473,7 +548,7 @@ class AccessRequestCreator {
 }
 
 
-module.exports = function(RED) {
+module.exports = function (RED) {
   function createRequest(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
 
@@ -502,7 +577,9 @@ module.exports = function(RED) {
         .catch(err => {
           delete msg.payload.pin
           delete msg.payload.access_point_pin
-          if (msg && msg.payload && msg.payload.access_point) { delete msg.payload.access_point.pin_code }
+          if (msg && msg.payload && msg.payload.access_point) {
+            delete msg.payload.access_point.pin_code
+          }
 
           const message = `Error creating access request from ${JSON.stringify(msg.payload)}: ${err.message}`
           log.error(message)

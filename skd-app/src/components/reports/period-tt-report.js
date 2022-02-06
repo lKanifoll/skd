@@ -1,6 +1,7 @@
 import m from 'mithril'
 import { DateTime, Duration } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
+import SelectInput from '../common/controls/select-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
@@ -38,6 +39,8 @@ export default class PeriodTtReport {
     this.configs_ = []
     this.config_ = null
 
+    this.selectedProps_ = null
+
     this.loading_ = false
     this.status_ = new Status()
     this.stop_ = false
@@ -65,11 +68,11 @@ export default class PeriodTtReport {
 
     StaffPropertyModel.loadAll()
       .then(props => {
-        this.props_ = props.filter(prop => prop.type === 'directory_entry')
+        this.props_ = props.filter(prop => prop.default !== true)
         return DirectoryModel.loadAll()
       })
       .then(dirs => {
-        this.dirs_ = dirs
+        this.dirs_ = dirs.sort()
         return AccessPointsFactory.loadAll()
       })
       .then(points => {
@@ -292,7 +295,7 @@ export default class PeriodTtReport {
     let end = (this.page_) * this.pageSize_
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
-    this.report_ = this.reportBuilder_.build(start, end)
+    this.report_ = this.reportBuilder_.build(start, end, this.props_.selectedProps_ || null)
     m.redraw()
   }
 
@@ -400,44 +403,59 @@ export default class PeriodTtReport {
       m('.bg-light.px-2.py-2.mb-3', [
         // Form
         m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
-          m('.form-row', [
-            m('.col-xl-auto.mb-2.mb-xl-0', [
-              // Configs select
-              m('.input-group', [
-                m('select.custom-select', {
-                  value: this.config_ ? this.config_.uuid : '',
-                  disabled: this.loading_,
-                  onchange: m.withAttr('value', value => this.onConfigSelected(value))
-                }, [
-                  m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
-                  this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+          m('.row', [
+            m('.col', m('.form-row', [
+              m('.col-xl-auto.mb-2.mb-xl-0', [
+                // Configs select
+                m('.input-group', [
+                  m('select.custom-select', {
+                    value: this.config_ ? this.config_.uuid : '',
+                    disabled: this.loading_,
+                    onchange: m.withAttr('value', value => this.onConfigSelected(value))
+                  }, [
+                    m('option', { value: '', selected: this.config_ === null }, (this.documentSize_ < 1200 || this.documentSize_ > 1460) ? 'Выберите конфигурацию отчёта' : 'Выберите отчёт'),
+                    this.configs_.map(config => m('option', { value: config.uuid, selected: this.config_ && this.config_.uuid === config.uuid }, config.name))
+                  ])
                 ])
-              ])
-            ]),
-            m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
-              // From
-              m('.input-group.with-prepend', [
-                m('.input-group-prepend', m('.input-group-text', 'C')),
-                m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt.startOf('day') }, mode: 'date' })
               ]),
-            ]),
-            m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
-              // To
-              m('.input-group.with-prepend', [
-                m('.input-group-prepend', m('.input-group-text', 'По')),
-                m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
+              m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
+                // From
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'C')),
+                  m(DateTimeInput, { date_time: this.from_, on_change: dt => { this.from_ = dt.startOf('day') }, mode: 'date' })
+                ]),
               ]),
-            ]),
-            m('.col-xl-auto.mb-2.mb-xl-0', [
-              m('.input-group.with-prepend', [
-                m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
-                m('select.custom-select', {
-                  value: this.pageSize_,
-                  onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
-                }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
-              ])
-            ]),
-            m('.col-lg', [
+              m('.col-lg-6.col-xl.mb-2.mb-xl-0', [
+                // To
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'По')),
+                  m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
+                ]),
+              ]),
+              m('.col-xl', [
+                m(SelectInput, {
+                  name: 'Доп. поле',
+                  model: this.props_,
+                  model_prop: 'selectedProps_',
+                  options: [{ value: null, name: 'Без доп. поля' }].concat(
+                    this.props_.map(prop_item => ({
+                      value: prop_item.name,
+                      name: prop_item.display_name
+                    }))
+                  ),
+                }),
+              ]),
+              m('.col-xl-auto.mb-2.mb-xl-0', [
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
+                  m('select.custom-select', {
+                    value: this.pageSize_,
+                    onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
+                  }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
+                ])
+              ]),
+            ])),
+            m('.col-lg-auto', [
               m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
               this.staffArray_.length
                 ? m('a.btn.btn-outline-dark',
@@ -451,8 +469,8 @@ export default class PeriodTtReport {
                     onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
                   }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))
                 : null
-            ])
-          ])
+            ]),
+          ]),
         ]), // Form
         this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
           m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
