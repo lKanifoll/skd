@@ -111,7 +111,7 @@ router.post('/', async (_req, res) => {
     const readers = await BiometryModel.readAllIds()
     const unserved = await BiometryModel.filterUnServed(readers)
     const devices = await BiometryModel.readList(readers)
-    const zDevices = devices.filter((item) => item.data_.model.toLowerCase().includes("zkteco"))
+    const zDevices = devices.filter((item) => item.data_.model && item.data_.model.toLowerCase().includes("zkteco"))
     status = 'STARTED'
     if (zDevices.length) {
       await ZKTecoPushServer.addAllUsersOnDevices()
