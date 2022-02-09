@@ -74,6 +74,9 @@ class MantrapAccessPoint extends TurnstileAccessPointModel {
   set side_b_card_box_sensor(value) { this.data_.side_b_card_box_sensor = value }
 
   /** @type {string} */
+  set inside_remote_button(value) { this.data_.inside_remote_button = value }
+
+  /** @type {string} */
   set card_box_type(value) {
     if (value !== 'taking' && value !== 'returning') {
       this.data_.card_box_type = 'taking'
