@@ -100,6 +100,10 @@ export default class PointLog {
         point_state_icon = m('i.fas.fa-lock-open.ml-2')
         point_state_stale = 'text-success border-success'
         break
+      case 'GUARDED':
+        point_state_icon = m('i.fas.fa-shield-alt.ml-2')
+        point_state_stale = 'text-primary border-primary'
+        break
       default:
         break
     }
