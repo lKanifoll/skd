@@ -239,13 +239,6 @@ const roleMenu = {
     { path: 'security_post', name: 'Пост охраны' },
     { path: 'access_control_plan_viewer', name: 'План' },
     { path: 'journal', name: 'Журнал событий' },
-    {
-      path: 'skd',
-      name: 'Настройки СКД',
-      submenu: [
-        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
-      ]
-    }
   ],
   installer: [
     {
