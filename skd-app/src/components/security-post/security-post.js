@@ -587,12 +587,10 @@ export default class SecurityPost extends BasicComponent {
             m('.row.align-items-center', [
               m('.col-8.offset-2', [
                 m('.row.align-items-center.justify-content-center', [
-                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
                   m('.col-auto', [
                     m('h6.mb-1', this.accessPointFilter_.length === 0 ? 'Точка прохода' : null),
                     m('h5.mb-0', this.accessPointFilter_.length === 0 ? 'не выбрана' : null)
                   ]),
-                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
                 ])
               ]),
               m('.col-2.text-right',
@@ -627,6 +625,7 @@ export default class SecurityPost extends BasicComponent {
           employee_events: this.employees_events_[point.val],
           mnemonic_from_a: this.pageSettings.fromA,
           mnemonic_from_b: this.pageSettings.fromB,
+          on_error_cb: (err, text) => { this.onError(err, text) }
         })),
       ])
     ])
