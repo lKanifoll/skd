@@ -5,9 +5,6 @@ stages:
   - before_triggers
   - triggers
 
-variables:
-  CI_DEBUG_TRACE: "true"
-
 # ## ### Common anchors
 .common-always-rule: &common-always-rule
   if: '($CI_PIPELINE_SOURCE == "schedule") || ($CI_PIPELINE_SOURCE == "web")'
@@ -31,7 +28,7 @@ lint skd-node:
     - <<: *common-always-rule
     - <<: *change-rule
       changes:
-          - skd-node/**/*
+        - skd-node/**/*
   script:
     - cd skd-node
     - echo "Installing dependencies"
@@ -54,7 +51,7 @@ lint skd-app:
     - <<: *common-always-rule
     - <<: *change-rule
       changes:
-          - skd-app/**/*
+        - skd-app/**/*
   script:
     - cd skd-app
     - echo "Installing dependencies"
@@ -89,10 +86,10 @@ before firmware build:
       sleep 999 && exit 1
     fi
 
-    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@git.rubezh.ru/KB-9/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-node"
-    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@git.rubezh.ru/KB-9/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-dispatcher"
-    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@git.rubezh.ru/KB-9/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
-    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@git.rubezh.ru/KB-9/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-hal"
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-node"
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-dispatcher"
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-executor"
+    CI_EXTERNAL_COMMIT_INDEX="${CI_EXTERNAL_COMMIT_INDEX}\nssh://git@172.16.29.49/skd/skd.git*$CI_COMMIT_BRANCH*$CI_SKD_REPO_COMMIT_HASH*snap-skd-hal"
 
     > start.env
     echo "TARGET_BRANCH=$TARGET_BRANCH" >> start.env
@@ -118,8 +115,8 @@ test skd-node:
     - <<: *common-always-rule
     - <<: *change-rule
       changes:
-          - skd-node/**/*
-          - .gitlab-ci.yml
+        - skd-node/**/*
+        - .gitlab-ci.yml
   cache:
     key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
     paths:
@@ -193,7 +190,7 @@ build snap skd-node:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "KB-9/skd/firmware"
+    project: "skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -211,7 +208,7 @@ build snap skd-dispatcher:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "KB-9/skd/firmware"
+    project: "skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -228,7 +225,7 @@ build snap skd-executor:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "KB-9/skd/firmware"
+    project: "skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -245,7 +242,7 @@ build snap skd-hal:
     CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
     GIT_DEPTH: 1
   trigger:
-    project: "KB-9/skd/firmware"
+    project: "skd/firmware"
     branch: $TARGET_BRANCH
     strategy: depend
   rules:
@@ -256,4 +253,4 @@ build snap skd-hal:
         - skd-hal/**/*
         - skd-hal-r3/**/*
         - skd-hal-bio/**/*
-# .....
+#.....
