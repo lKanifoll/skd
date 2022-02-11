@@ -63,7 +63,11 @@ function checkError(user, req, res) {
   switch (user.role) {
     case 'user':
       // TODO: ввести нормальные исключения
-      if (req.method !== 'GET' && req.baseUrl.includes('/api/v1/access_confirmation') === -1 && req.baseUrl.includes('/api/v1/access_points') === -1) {
+      if (
+        req.method !== 'GET'
+        && req.baseUrl.indexOf('/api/v1/access_confirmation') === -1
+        && req.baseUrl.indexOf('/api/v1/access_points') === -1
+      ) {
         res.status(403).json({success: false, message: 'Forbidden'})
         return true
       }
