@@ -48,7 +48,7 @@ class PlanImageModel {
 	 * Models list key in db
 	 * @type {string}
 	 */
-	static get LIST_KEY() { return 'plan_image_all' }
+	static get LIST_KEY() { return 'access_control_plan_all' }
 
   /**
    * Models keys namespace in db
@@ -84,6 +84,13 @@ class PlanImageModel {
    */
   static get DELETE_SCRIPT() { return 'access-control-plan-image/delete.lua' }
 
+	/**
+	 * Get all images UUIDs
+	 * @return {Promise<string[]>} - images UUIDs list
+	 */
+	static readAllIds() {
+		return Util.readModelList(db, this.LIST_KEY)
+	}
 
   /**
 	 * Read list of access control plan images

@@ -64,6 +64,7 @@ intel.config({
 // Models
 const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
 const ImageModel = require(path.join(__dirname, './nosql/image'))
+const PlanImageModel = require(path.join(__dirname, './nosql/access-control-plan-image'))
 const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
 const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
 const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
@@ -247,6 +248,15 @@ async function startServer() {
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
+  // ZKTeco server
+  const zserver = require('./util/zkteco/zkteco-push-server')
+  app.use(bodyParser.raw({
+    inflate: true,
+    limit: '100mb',
+    type: 'application/push'
+  }));
+  app.use(bodyParser.text({limit: '100mb'}));
+  app.use('/iclock', await zserver.init())
 
   log.info(`Successfully initialized API routes`)
 
@@ -262,7 +272,7 @@ async function startServer() {
     log.info('Loading LUA scripts')
     const loaded = await LuaLoader.loadScripts()
     Object.keys(loaded).forEach(item => log.info(`${item} -> ${loaded[item]}`))
-    replicator.init(ImageModel)
+    replicator.init(ImageModel, PlanImageModel)
   } catch (err) {
     log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
   }

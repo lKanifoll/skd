@@ -98,6 +98,7 @@ function generate(count) {
     employee.department = departments[Math.floor(Math.random()*departments.length)]
     employee.Dolzhnost = positions[Math.floor(Math.random()*positions.length)]
     employee.Gorod = cities[Math.floor(Math.random()*cities.length)]
+    employee.pin = ''
     // employee.age = ages[Math.floor(Math.random()*ages.length)]
 
     staff.push(employee)

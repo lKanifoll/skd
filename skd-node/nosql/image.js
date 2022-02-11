@@ -251,6 +251,9 @@ class ImageModel {
   get image_data() { return this.data_.image_data }
 
   /** @type {string} */
+  get image_data_raw() { return this.data_.image_data.replace(/^data:image\/[a-z]+;base64,/, "") }
+
+  /** @type {string} */
   get path() { return this.path_ }
 
   /** @type {string} */
