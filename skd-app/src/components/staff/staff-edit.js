@@ -1135,6 +1135,9 @@ export default class Employee {
             : () => {
               dialog.status = 'loading'
               BiometryModel.updateAllSubdevices()
+                .then(() => {
+                  dialog.status = 'finished'
+                })
                 .catch(err => {
                   notification.addError({
                     header: `Ошибка ${err.status} при попытке начать обновление`,
