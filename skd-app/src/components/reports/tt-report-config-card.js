@@ -24,6 +24,13 @@ export default class TtReportConfigCard {
     this.status_ = new Status()
     this.createForm_ = false
     this.deleteDialog_ = m('div')
+
+    this.proccess_ = null
+    this.icon_ = {
+      save: m('i.far.fa-save'),
+      delete: m('i.fas.fa-trash-alt'),
+      spiner: m('.spinner-grow.spinner-grow-sm')
+    }
   }
 
   oninit(vnode) {
@@ -56,26 +63,27 @@ export default class TtReportConfigCard {
   }
 
   onSave() {
-    m.render(document.getElementById(`${this.config_.uuid}_save_btn`), m('.spinner-grow.spinner-grow-sm'))
+    this.proccess_ = 'onSave'
 
     this.config_.save()
       .catch(err => {
         this.onError(err, 'Ошибка при сохранении конфигурации')
       })
       .finally(() => {
-        const element = document.getElementById(`${this.config_.uuid}_save_btn`)
-        if (element) { m.render(element, m('i.far.fa-save')) }
+        this.proccess_ = null
       })
   }
 
   onDelete() {
-    m.render(document.getElementById(`${this.config_.uuid}_delete_btn`), m('.spinner-grow.spinner-grow-sm'))
+    this.proccess_ = 'onDelete'
 
     this.config_.delete()
-      .then(() => this.onDeleted_(this.config_))
+      .then(() => {
+        this.proccess_ = null
+        this.onDeleted_(this.config_)
+      })
       .catch(err => {
-        const element = document.getElementById(`${this.config_.uuid}_delete_btn`)
-        if (element) { m.render(element, m('i.fas.fa-trash-alt')) }
+        this.proccess_ = null
         this.onError(err, 'Ошибка при удалении конфигурации')
       })
   }
@@ -93,9 +101,8 @@ export default class TtReportConfigCard {
         this.createForm_ ? [
           m('button.btn.btn-outline-success', { id: `${this.config_.uuid}_create_btn`, type: 'submit' }, m('i.fas.fa-plus'))
         ] : [
-          m('button.btn.btn-outline-dark.mr-1', { id: `${this.config_.uuid}_save_btn`, type: 'submit' }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-dark.mr-1', { type: 'submit' }, this.proccess_ !== 'onSave' ? this.icon_.save : this.icon_.spiner),
           m('button.btn.btn-outline-danger', {
-            id: `${this.config_.uuid}_delete_btn`,
             type: 'button',
             onclick: () => {
               this.deleteDialog_ = m(ConfirmDialog, {
@@ -105,7 +112,7 @@ export default class TtReportConfigCard {
                 id: 'deleteDialog'
               })
             }
-          }, m('i.fas.fa-trash-alt'))
+          }, this.proccess_ !== 'onDelete' ? this.icon_.delete : this.icon_.spiner)
         ]
       ]),
       m('.card-body', [
