@@ -198,6 +198,7 @@ class AccessControlPlanModel extends BasicModel {
     })
   }
 
+  /** сделано так ибо нельзя отправлять Map на бэк, возможно надо приводить Map к Object в теле запроса или использовать объект сразу */
   updateMarkersData_() {
     const markerModels = this.mMarkerModels_
 

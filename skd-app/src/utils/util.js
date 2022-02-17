@@ -31,7 +31,7 @@ class Util {
     return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
   }
 
-  /** Кастомное нимирование.
+  /** Кастомное анимирование.
    * @param {function} timing   - Функция расчёта времени, как CSS-свойство transition-timing-function,
    *                              которая будет вычислять прогресс анимации (как ось y у кривой Безье) в
    *                              зависимости от прошедшего времени (0 в начале, 1 в конце).

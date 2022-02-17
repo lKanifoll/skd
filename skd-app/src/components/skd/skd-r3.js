@@ -31,6 +31,7 @@ export default class SkdR3 extends BasicComponent {
       mergedZones: [],
       zonesToDelete: [] // [{ id: 1, access_points: [] }, ...]
     }
+    this.connInitialStates_ = {}
   }
 
   oninit(vnode) {
@@ -47,12 +48,17 @@ export default class SkdR3 extends BasicComponent {
       .then(res => {
         this.controllers_.push(...res.members.map(item => item.serial))
         this.newConn_.controller = ''
+        this.updateConnInitialState(this.newConn_.data, 'newConn')
+        this.newConn_.onchange(() => { this.onConnChange(this.newConn_, 'newConn') })
 
         // If deleted controllers have setups
         this.integration_.connections.forEach(conn => {
           if (this.controllers_.every(serial => conn.controller !== serial)) {
             this.controllers_.push(conn.controller)
           }
+          this.updateConnInitialState(conn.data)
+          conn.onchange(() => { this.onConnChange(conn) })
+          conn.zones.forEach(zone => zone.onchange(() => { this.onConnChange(conn) }))
         })
         return R3ConfigModel.load()
       })
@@ -77,6 +83,7 @@ export default class SkdR3 extends BasicComponent {
       })
       await R3ConfigModel.save(configs)
       await this.integration_.save()
+      this.integration_.connections.forEach(conn => { conn.message = '' })
     } catch (err) {
       if (err.status === 400) { this.status_.error = 'Неверный формат файла конфигурации' } else { this.onError(err) }
     }
@@ -85,9 +92,17 @@ export default class SkdR3 extends BasicComponent {
 
   onAddConnection(conn) {
     const config = conn.config
-
-    this.integration_.connections.push(this.newConn_)
+    const addingConn = new R3ConnectionModel(this.newConn_.data)
     this.newConn_ = new R3ConnectionModel()
+
+    this.integration_.connections.push(addingConn)
+    this.updateConnInitialState(this.newConn_.data, addingConn.controller)
+    addingConn.onchange(() => { this.onConnChange(addingConn) })
+    addingConn.message = 'Изменения не сохранены'
+
+    this.updateConnInitialState(this.newConn_.data, 'newConn')
+    this.newConn_.onchange(() => { this.onConnChange(this.newConn_, 'newConn') })
+
     if (config) {
       this.configsMap_.set(config.controller, config.configuration)
     }
@@ -100,6 +115,32 @@ export default class SkdR3 extends BasicComponent {
     if (config) {
       this.configsMap_.delete(config.controller)
     }
+  }
+
+  updateConnInitialState(data, connName) {
+    this.connInitialStates_[connName || data.controller] = JSON.parse(JSON.stringify(data))
+  }
+
+  onConnChange(conn, connName) {
+    if (this.isConnInInitialState(connName || conn.controller, conn)) {
+      conn.message = ''
+    } else {
+      conn.message = 'Изменения не сохранены'
+    }
+  }
+
+  isConnInInitialState(connName, conn) {
+    const initialStates = this.connInitialStates_[connName]
+    if (!initialStates) return false
+    return Object.keys(initialStates)
+      .every(key => {
+        const initStateValue = initialStates[key]
+        const currentValue = conn.data[key]
+        return (
+          initStateValue === currentValue
+          || (key === 'zones' && JSON.stringify(initStateValue) === JSON.stringify(currentValue))
+        )
+      })
   }
 
   loadConfigFile(conn) {
@@ -158,19 +199,11 @@ export default class SkdR3 extends BasicComponent {
       dialog.configuration = configuration
       m.redraw()
     } else {
-      conn.zones = this.sortZones(mergingZones)
+      conn.zones = mergingZones
+      conn.sortZones()
       conn.config = new R3ConfigModel({ controller: conn.controller, configuration })
       m.redraw()
     }
-  }
-
-  sortZones(zones) {
-    return zones.sort((a, b) => {
-      // not sure there are only nums
-      if (a.id > b.id) { return 1 }
-      if (a.id < b.id) { return -1 }
-      return 0
-    })
   }
 
   closeDeleteZonesDialog() {
@@ -192,16 +225,20 @@ export default class SkdR3 extends BasicComponent {
     const addExtraZones = () => {
       const conn = dialog.conn
 
-      conn.zones = this.sortZones(dialog.mergedZones)
+      conn.zones = dialog.mergedZones
+      conn.sortZones()
       conn.config = new R3ConfigModel({ controller: conn.controller, configuration: dialog.configuration })
       this.closeDeleteZonesDialog()
     }
     const removeExtraZones = () => {
       const conn = dialog.conn
-      const newZones = dialog.mergedZones.filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
+      const newZones = dialog.mergedZones
+        .filter(zone => dialog.zonesToDelete.every(zoneToDelete => zoneToDelete.id !== zone.id))
+        .sort((a, b) => a.id - b.id)
 
-      conn.zones = this.sortZones(newZones)
+      conn.zones = newZones
       conn.config = new R3ConfigModel({ controller: conn.controller, configuration: dialog.configuration })
+      conn.message = 'Изменения не сохранены'
       this.closeDeleteZonesDialog()
     }
     const cancelCb = () => {
@@ -267,7 +304,10 @@ export default class SkdR3 extends BasicComponent {
 
     return m('form.card.shadow.mb-3', { onsubmit: event => { event.preventDefault(); this.onAddConnection(conn) } }, [
       m('.card-header.d-flex.justify-content-between.align-items-center', [
-        conn.controller || m(''),
+        m('.d-flex.align-items-center', [
+          m('.mr-2', conn.controller || ''),
+          m('.text-secondary', conn.message)
+        ]),
         this.newConn_ === conn
           ? m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fas.fa-plus'))
           : m('button.btn.btn-outline-danger', { type: 'button', onclick: () => { this.onDeleteConnection(conn, idx) } }, m('i.far.fa-trash-alt'))
@@ -313,7 +353,9 @@ export default class SkdR3 extends BasicComponent {
           }),
         ]),
 
-        m(R3ZonesInput, { zones: conn.zones, points: this.points_, connectionModel: conn })
+        m(R3ZonesInput, {
+          points: this.points_, connectionModel: conn, zones: conn.zones, onchange: this.onConnChange.bind(this)
+        })
       ])
     ])
   }
@@ -330,7 +372,7 @@ export default class SkdR3 extends BasicComponent {
               options: [{ value: 'ACTIVE', name: 'Включена' }, { value: 'INACTIVE', name: 'Выключена' }]
             })),
 
-            m('button.btn.btn-outline-dark', {
+            m('button.btn.btn-outline-primary', {
               type: 'submit',
               disable: this.saving_
             }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : 'Сохранить')
@@ -342,14 +384,14 @@ export default class SkdR3 extends BasicComponent {
 
       this.createDeleteZonesDialog(),
 
-      m('.row', m('.col-xl-10', [
+      m('.row', [
         this.integration_
           ? [
-            this.integration_.connections.map(conn => this.createConnectionCard(conn)),
-            this.createConnectionCard(this.newConn_)
+            this.integration_.connections.map(conn => m('.col-lg-6', this.createConnectionCard(conn))),
+            m('.col-lg-6', this.createConnectionCard(this.newConn_))
           ]
           : null
-      ])),
+      ]),
     ])
   }
 }
