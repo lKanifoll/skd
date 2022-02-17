@@ -62,7 +62,7 @@ function checkError(user, req, res) {
   if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return true }
   switch (user.role) {
     case 'user':
-      // TODO: ввести нормальные исключения
+      // TODO: ввести нормальные исключения (файл authorization)
       if (
         req.method !== 'GET'
         && req.baseUrl.indexOf('/api/v1/access_confirmation') === -1

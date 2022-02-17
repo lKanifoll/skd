@@ -158,6 +158,7 @@ class CardAdd {
     return m(`${tag}.card.shadow#add_card_form_${id}`, {
       onsubmit: event => { event.preventDefault(); this.onAddManualCard() }
     }, [
+      manual ? m('h4.card-header', 'Ручной ввод карты') : null,
       m('.card-body', [
         // Card code
         m('.input-group.mb-1', [

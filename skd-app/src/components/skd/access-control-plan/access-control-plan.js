@@ -1055,12 +1055,16 @@ class AccessControlPlan extends BasicComponent {
   }
 
   createContextMenu() {
+    const planModel = this.planModel_
+    const isEditable = this.isEditable_
     const contextMenu = this.contextMenu_
     const rect = this.canvasElem_?.getBoundingClientRect()
     const e = contextMenu.data.event
 
+    const showWithoutMarkers = isEditable ? true : !!planModel.mMarkers.size
+
     return (
-      contextMenu.isShown && m(CustomDropdown, {
+      contextMenu.isShown && showWithoutMarkers && m(CustomDropdown, {
         id: 'access-control-plan-dropdown',
         cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),
