@@ -61,7 +61,7 @@ class R3Zone {
   }
 
   toJSON() {
-    return this.data_
+    return JSON.parse(JSON.stringify(this.data_))
   }
 }
 
