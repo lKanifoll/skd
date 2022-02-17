@@ -14,9 +14,10 @@ export default class R3ZonesInput {
   }
 
   oninit(vnode) {
+    this.connectionModel_ = vnode.attrs.connectionModel || []
     this.zones_ = vnode.attrs.zones || []
     this.points_ = vnode.attrs.points || []
-    this.connectionModel_ = vnode.attrs.connectionModel || []
+    this.onchange_ = vnode.attrs.onchange
 
     this.points_.sort((a, b) => {
       if (a.name < b.name) { return -1 }
@@ -36,23 +37,11 @@ export default class R3ZonesInput {
           point.in_zones.push(zone.id)
         }
       })
-      zone.access_points.sort(this.compareZonePoints.bind(this))
+      zone.sortPoints()
     })
-    this.zones_.sort(this.compareZones.bind(this))
+    this.connectionModel_.sortZones()
 
     this.pointsMap_.forEach(value => value.in_zones.sort())
-  }
-
-  compareZonePoints(a, b) {
-    if (this.pointsMap_.get(a).name < this.pointsMap_.get(b).name) { return -1 }
-    if (this.pointsMap_.get(a).name > this.pointsMap_.get(b).name) { return 1 }
-    return 0
-  }
-
-  compareZones(a, b) {
-    if (a.id < b.id) { return -1 }
-    if (a.id > b.id) { return 1 }
-    return 0
   }
 
   onupdate(vnode) {
@@ -79,13 +68,14 @@ export default class R3ZonesInput {
 
     if (zone.access_points.every(item => item !== this.dragPoint_)) {
       this.pointsMap_.get(this.dragPoint_).in_zones.push(Number.parseInt(zone.id, 10))
-      zone.access_points.push(this.dragPoint_)
-      zone.access_points.sort(this.compareZonePoints.bind(this))
+      zone.addAccessPoint(this.dragPoint_)
+      zone.sortPoints()
+      zone.onchange(() => { this.onchange_(this.connectionModel_) })
     }
     this.dragPoint_ = null
   }
 
-  createZoneInput(zone, idx) {
+  createZoneInput(zone) {
     let style = ''
     const conn = this.connectionModel_
     const configZone = conn.config?.configuration.sec_zones.find(confZone => confZone.address === zone.id)
@@ -103,25 +93,30 @@ export default class R3ZonesInput {
       ondragleave: () => { this.dragging_ = null },
       ondrop: this.onDropPoint.bind(this, zone)
     }, [
-      m('.card-body.d-flex.rounded', {
+      m('.card-body.d-flex.flex-column.rounded.p-1', {
         style: `cursor:pointer; padding: 1rem; border: 6px dashed transparent;${this.dragPoint_ ? 'pointer-events: none; border-color: rgb(108,117,125, .4);' : ''}`,
       }, [
-        m('.d-flex.flex-column.justify-content-start.w-25.pr-3.mr-1', [
-          m('strong', zone.id),
-          m('.overflow-auto.font-size-13.text-break.mb-2', configZone ? configZone.description : 'Отсутствует в конфигурации'),
-          m('button.btn.btn-sm.btn-outline-danger.mb-2', {
+        m('.d-flex.justify-content-between.mb-2', [
+          m('.d-flex.align-items-center.mr-1', [
+            m('strong.mr-2', zone.id),
+            m('.overflow-auto.font-size-13.text-break', configZone ? configZone.description : 'Отсутствует в конфигурации')
+          ]),
+          m('button.btn.btn-sm.btn-outline-danger', {
             type: 'button',
-            onclick: () => this.zones_.splice(idx, 1)
+            onclick: () => this.connectionModel_.removeZone(zone.id)
           }, m('i.far.fa-trash-alt'))
         ]),
-        m('ul.list-group.w-75.mb-2', [
+        m('ul.list-group.mb-2', [
           zone.access_points.map(point => m('li.list-group-item', {
             key: point,
             style: this.dragPoint_ === point ? 'background-color:#ffb0b7' : '',
             ondragover: event => { event.preventDefault(); this.dragging_ = zone.id },
-          }, m('.d-flex.justify-content-between', this.pointsMap_.get(point).name, m('span.text-danger', {
-            onclick: () => { zone.access_points = zone.access_points.filter(item => item !== point) }
-          }, m('i.fa.fa-times'))))),
+          }, m('.d-flex.justify-content-between.align-items-center', [
+            m('.mr-2', this.pointsMap_.get(point).name),
+            m('span.text-danger', {
+              onclick: () => { zone.removeAccessPoint(point) }
+            }, m('i.fa.fa-times'))
+          ]))),
         ])
       ])
     ])
@@ -130,8 +125,9 @@ export default class R3ZonesInput {
   onNewZone() {
     if (!this.newZone_ || this.zones_.some(item => item.id === this.newZone_)) { return }
 
-    this.zones_.push({ id: this.newZone_, access_points: [] })
-    this.zones_.sort(this.compareZones.bind(this))
+    this.connectionModel_.addZone({ id: this.newZone_ })
+    this.connectionModel_.getZone(this.newZone_).onchange(() => this.onchange_(this.connectionModel_))
+    this.connectionModel_.sortZones()
     ++this.newZone_
   }
 
@@ -170,9 +166,9 @@ export default class R3ZonesInput {
 
       (this.zones_.length && this.pointsMap_.size)
         ? m('.d-flex.flex-column.align-items-center', [
-          m('.border-secondary.flex-fill', { style: 'border: 1px solid; width: 0; opacity: .4' }),
+          m('.bg-secondary.border-secondary.flex-fill', { style: 'border: 1px solid; width: 0; opacity: .4' }),
           m('', { style: 'opacity: .6' }, m('i.fas.fa-long-arrow-alt-left')),
-          m('.border-secondary.flex-fill', { style: 'border: 1px solid; width: 0; opacity: .4' }),
+          m('.bg-secondary.border-secondary.flex-fill', { style: 'border: 1px solid; width: 0; opacity: .4' }),
         ])
         : null,
 
@@ -185,7 +181,6 @@ export default class R3ZonesInput {
           style: 'cursor: move;',
           onmousedown: event => { if (event.button === 0) { this.dragPoint_ = point.uuid } },
           onmouseup: () => { this.dragPoint_ = null },
-          // ondrag: () => { this.dragPoint_ = point.uuid },
           ondragend: () => { this.dragPoint_ = null }
         }, m('.d-flex.align-items-center', m('i.fas.fa-ellipsis-v'), m('.mx-3', point.name))))),
       ])
