@@ -33,7 +33,7 @@ function request(url, data) {
       timeout: 10000
     }, response => {
       response.on('data', chunk => {
-        rawData += chunk;
+        rawData += chunk
       })
 
       response.on('end', () => {
@@ -56,7 +56,9 @@ function request(url, data) {
 async function getPointByLPR(uuid, db) {
   const pointUUID = await new Promise((resolve, reject) => {
     db.get(`access_point_by_lpr:${uuid}`, (err, res) => {
-      if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
+      if (err) {
+        return reject(new Error(`Error reading access point by LPR from db: ${err}`))
+      }
       resolve(res)
     })
   })
@@ -64,17 +66,23 @@ async function getPointByLPR(uuid, db) {
   if (pointUUID) {
     return await new Promise((resolve, reject) => {
       db.hgetall(`access_point:${pointUUID}`, (err, res) => {
-        if (err) { return reject(new Error(`Error reading access point params from db: ${err}`)) }
+        if (err) {
+          return reject(new Error(`Error reading access point params from db: ${err}`))
+        }
         resolve(res)
       })
     })
-  } else { return null }
+  } else {
+    return null
+  }
 }
 
 async function getUserUuidByCarNumber(carNumber, db) {
   const userUUID = await new Promise((resolve, reject) => {
     db.lrange(`staff_by_car_number:${carNumber}`, 0, -1, (err, res) => {
-      if (err) { return reject(new Error(`Error reading staff by car number from db: ${err}`)) }
+      if (err) {
+        return reject(new Error(`Error reading staff by car number from db: ${err}`))
+      }
       resolve(res || [])
     })
   })
@@ -107,10 +115,15 @@ function carNumberItemHandler(Item, deviceType) {
 }
 
 function getIdentificationMethod(device_uuid, access_point) {
-  if (!access_point) { return 'lpr' }
+  if (!access_point) {
+    return 'lpr'
+  }
 
-  if (access_point.side_a_lpr === device_uuid) { return access_point.side_a_identification_method }
-  else { return access_point.side_b_identification_method }
+  if (access_point.side_a_lpr === device_uuid) {
+    return access_point.side_a_identification_method
+  } else {
+    return access_point.side_b_identification_method
+  }
 }
 
 async function getAllDevicesByThisController(db, controller) {
@@ -123,12 +136,17 @@ async function getAllDevicesByThisController(db, controller) {
     })
   })
 
-  if (!devicesUUIDs.length) { return [] }
+  if (!devicesUUIDs.length) {
+    return []
+  }
 
   const promises = devicesUUIDs.map(deviceUUID => {
     return new Promise((resolve, reject) => {
       db.hgetall(`lpr:${deviceUUID}`, (err, res) => {
-        if (err) { reject(new Error(`Error reading lpr ${deviceUUID} data: ${err}`)); return }
+        if (err) {
+          reject(new Error(`Error reading lpr ${deviceUUID} data: ${err}`))
+          return
+        }
         resolve(res)
       })
     })
@@ -150,40 +168,53 @@ async function getAllDevicesByThisController(db, controller) {
   for (const lpr of allLPRs) {
     const link_to_access_point_uuid = await new Promise((resolve, reject) => {
       db.get(`access_point_by_lpr:${lpr.uuid}`, (err, res) => {
-        if (err) { return reject(new Error(`Error reading access point by LPR from db: ${err}`)) }
-        else { resolve(res ? res : undefined) }
+        if (err) {
+          return reject(new Error(`Error reading access point by LPR from db: ${err}`))
+        } else {
+          resolve(res ? res : undefined)
+        }
       })
     })
 
-    if (!link_to_access_point_uuid) { continue }
+    if (!link_to_access_point_uuid) {
+      continue
+    }
 
     const accessPoint = await new Promise((resolve, reject) => {
       db.hgetall(`access_point:${link_to_access_point_uuid}`, (err, res) => {
         if (err) {
-          reject(new Error(`Error reading access point ${link_to_access_point_uuid} data: ${err}`));
+          reject(new Error(`Error reading access point ${link_to_access_point_uuid} data: ${err}`))
           return
         }
         resolve(res)
       })
     })
-    if (!accessPoint) { continue }
+    if (!accessPoint) {
+      continue
+    }
 
     for (const device of barriersReadersWithControllerSerial) {
       const currentDevice = accessPoint[device]
-      if (!currentDevice) { continue }
+      if (!currentDevice) {
+        continue
+      }
 
       const multi = db.multi()
       multi.select(1)
 
       let deviceControllerSerial
       const uuid = currentDevice.substr(0, currentDevice.indexOf(':'))
-      multi.hget(`device:${uuid}`, 'controller',  (err, res) => {
-        if (!err && res) { deviceControllerSerial = res }
+      multi.hget(`device:${uuid}`, 'controller', (err, res) => {
+        if (!err && res) {
+          deviceControllerSerial = res
+        }
       })
       multi.select(0)
       await new Promise((resolve, reject) => {
         multi.exec(err => {
-          if (err) { return reject(new Error(`Error getting device data from db: ${err}`)) }
+          if (err) {
+            return reject(new Error(`Error getting device data from db: ${err}`))
+          }
           resolve()
         })
       })
@@ -201,15 +232,20 @@ async function getAllDevicesByThisController(db, controller) {
 function checkApIsBarrier(pointId, db) {
   return new Promise((resolve, reject) => {
     db.hget(`access_point:${pointId}`, 'type', (err, res) => {
-      if (err) { reject(`Error reading access point type: ${err}`) }
-      else { resolve(res === 'barrier') }
+      if (err) {
+        reject(`Error reading access point type: ${err}`)
+      } else {
+        resolve(res === 'barrier')
+      }
     })
   })
 }
 
 class CarNumbersListener {
 
-  static get MAX_ERRORS_BEFORE_RESUBSCRIBE() { return 10 }
+  static get MAX_ERRORS_BEFORE_RESUBSCRIBE() {
+    return 10
+  }
 
   constructor(device, db, node, log) {
     this.device_ = device
@@ -246,7 +282,9 @@ class CarNumbersListener {
   }
 
   async checkErrors() {
-    if (this.disconnect_ || this.checkingErrors_) { return }
+    if (this.disconnect_ || this.checkingErrors_) {
+      return
+    }
 
     this.checkingErrors_ = true
     if (this.subErrors_ > this.constructor.MAX_ERRORS_BEFORE_RESUBSCRIBE) {
@@ -273,11 +311,15 @@ class CarNumbersListener {
   }
 
   async subscribeAndPull() {
-    if (this.disconnect_) { return }
+    if (this.disconnect_) {
+      return
+    }
     try {
       await this.subscribeToPullPointEvents()
 
-      if (this.disconnect_) { return }
+      if (this.disconnect_) {
+        return
+      }
 
       this.pullTimer_ = setInterval(() => this.getCarNumbers(), PULLING_TIMEOUT_IN_MILLISECONDS)
       this.getCarNumbers()
@@ -310,7 +352,7 @@ class CarNumbersListener {
         xmlns:tet="http://www.onvif.org/ver10/events/wsdl">\
         <SOAP-ENV:Header>\
           <wsa:Action>http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest</wsa:Action>\
-          <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
+          <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
           <wsa:To>' + this.device_.onvif_url + '</wsa:To>\
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
@@ -321,12 +363,17 @@ class CarNumbersListener {
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
 
-    const xml = await request(this.device_.onvif_url, xmlToSubscribe)
+    const xml = await request(this.device_.onvif_url, xmlToSubscribe).catch(e => e)
+    if (xml instanceof Error) {
+      throw new Error(`Error request for URL ${this.device_.onvif_url}`)
+    }
     if (parser.validate(xml) !== true) {
       throw new Error(`Bad ONVIF CreatePullPointSubscriptionRequest response message: ${xml}, skipping...`)
     }
 
-    if (this.disconnect_) { return }
+    if (this.disconnect_) {
+      return
+    }
 
     this.log_.info(`Successfully created pull point subscribtion to ${this.device_.onvif_url}`)
 
@@ -343,7 +390,9 @@ class CarNumbersListener {
   }
 
   async renewSubscriptionToPullPointEvents() {
-    if (!this.pullAddress_ || this.disconnect_) { return }
+    if (!this.pullAddress_ || this.disconnect_) {
+      return
+    }
 
     const xmlToRenew = '\
       <?xml version="1.0" encoding="UTF-8"?>\
@@ -353,7 +402,7 @@ class CarNumbersListener {
         xmlns:wsa="http://www.w3.org/2005/08/addressing">\
         <SOAP-ENV:Header>\
           <wsa:Action>http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest</wsa:Action>\
-          <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
+          <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
           <wsa:To>' + this.pullAddress_ + '</wsa:To>\
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
@@ -378,7 +427,9 @@ class CarNumbersListener {
   }
 
   async getCarNumbers() {
-    if (!this.pullAddress_ || this.disconnect_ || this.pulling_) { return }
+    if (!this.pullAddress_ || this.disconnect_ || this.pulling_) {
+      return
+    }
 
     this.pulling_ = true
     const xmlToPull = '\
@@ -389,7 +440,7 @@ class CarNumbersListener {
         xmlns:tet="http://www.onvif.org/ver10/events/wsdl">\
         <SOAP-ENV:Header>\
           <wsa:Action>http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest</wsa:Action>\
-          <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
+          <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
           <wsa:To>' + this.pullAddress_ + '</wsa:To>\
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
@@ -455,9 +506,9 @@ class CarNumbersListener {
         const onvif_url = this.device_.onvif_url
 
         if (
-            lastCarNumbers[onvif_url] &&
-            lastCarNumbers[onvif_url] === carNumber &&
-            (new Date() - lastCarNumbersTimestamp[onvif_url]) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
+          lastCarNumbers[onvif_url] &&
+          lastCarNumbers[onvif_url] === carNumber &&
+          (new Date() - lastCarNumbersTimestamp[onvif_url]) < LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS
         ) {
           this.pulling_ = false
           return
@@ -493,7 +544,9 @@ class CarNumbersListener {
   }
 
   async unsubscribeFromPullPointEvents() {
-    if (!this.pullAddress_) { return }
+    if (!this.pullAddress_) {
+      return
+    }
 
     const xmlToUnsubscribe = '\
       <?xml version="1.0" encoding="UTF-8"?>\
@@ -503,7 +556,7 @@ class CarNumbersListener {
         xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2">\
         <SOAP-ENV:Header>\
           <wsa:Action>http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest</wsa:Action>\
-          <wsa:MessageID>uuid:' + genUuid() +'</wsa:MessageID>\
+          <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
           <wsa:To>' + this.pullAddress_ + '</wsa:To>\
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
@@ -536,7 +589,9 @@ class ListenersManager {
     getAllDevicesByThisController(db, serial)
       .then(devices => {
 
-        if (this.stop_) { return }
+        if (this.stop_) {
+          return
+        }
 
         log.info(`Connecting to ${devices.length} LPRs`)
 
@@ -572,7 +627,9 @@ function onvifListener(RED) {
     const mainDb = redis.createClient(config.redis_main)
     const eventsTopic = '/' + config.serial + config.audit_events_topic
 
-    mainDb.on('error', err => { log.error(`Redis main db error: ${err}`) })
+    mainDb.on('error', err => {
+      log.error(`Redis main db error: ${err}`)
+    })
 
     const client = mqtt.connect(config.mqtt_server)
     node.status({ fill: 'yellow', shape: 'ring', text: 'disconnected' })
@@ -581,13 +638,18 @@ function onvifListener(RED) {
     let manager = new ListenersManager()
     manager.startListeners(node, mainDb, config.serial, log, node.context().global.getLogger)
 
-    client.on('error', err => { log.error(`Error connecting to mqtt client: ${err}`) })
+    client.on('error', err => {
+      log.error(`Error connecting to mqtt client: ${err}`)
+    })
 
     client.on('connect', () => {
       log.info(`Successfully connected to MQTT`)
 
       client.subscribe(eventsTopic, { qos: 2 }, err => {
-        if (err) { log.error(`Error subscribing to events/audit: ${err}`); return }
+        if (err) {
+          log.error(`Error subscribing to events/audit: ${err}`)
+          return
+        }
         node.status({ fill: 'green', shape: 'dot', text: 'connected' })
       })
     })
