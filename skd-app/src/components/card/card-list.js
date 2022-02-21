@@ -35,6 +35,10 @@ class CardList {
     this.deleteDialog_ = null
   }
 
+  oninit() {
+    this.removed_ = false
+  }
+
   oncreate() {
     m.mount(document.getElementById('card_list_status_container'), this.status_)
 
@@ -54,6 +58,7 @@ class CardList {
     if (!this.searchMode_) {
       sessionStorage.setItem('cards_list_page', this.page_.toString())
     }
+    this.removed_ = true
   }
 
   onWindowResize() {
@@ -195,6 +200,7 @@ class CardList {
           this.loading_ = true
           if (!this.pages_[1].length) { break }
           for (const card of this.pages_[1]) {
+            if (this.removed_) { return }
             await card.delete()
             m.redraw()
           }
@@ -207,6 +213,7 @@ class CardList {
         for (let page = 1; page < this.pages_.length; ++page) {
           if (!this.pages_[page]) { continue }
           for (const card of this.pages_[page]) {
+            if (this.removed_) { return }
             if (card.checked) {
               await card.delete()
               m.redraw()
