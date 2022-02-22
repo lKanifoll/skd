@@ -1,6 +1,7 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import PointLog from './sp-point-log'
+import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -27,6 +28,7 @@ export default class SecurityPost extends BasicComponent {
 
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
+      [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditEvent(message, AuditEventModel) },
     }
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
     this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено'; this.status_.autoClear() }
@@ -180,6 +182,7 @@ export default class SecurityPost extends BasicComponent {
     const ts = new Date(DateTime.local().startOf('day').toMillis())
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
+      const keys = Object.keys(this.eventsCtx_)
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
       // ctx.Model.page_size = 100
       let continuation = true
@@ -200,7 +203,10 @@ export default class SecurityPost extends BasicComponent {
         this.employees_events_[eventList].reverse()
       }
 
-      listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
+      for (const key of keys) {
+        listener.subscribe(key, this.eventsCtx_[key].on_event)
+      }
+
       listener.subscribe('error', this.onListenerError_)
       listener.subscribe('connect', this.onListenerConnect_)
       this.start_post_ = true
@@ -405,6 +411,18 @@ export default class SecurityPost extends BasicComponent {
     }
     this.unshiftEmployeeEvents(event)
     m.redraw()
+  }
+
+  onAuditEvent(message, Model) {
+    const event = new Model(JSON.parse(message))
+    const auditPoint = this.accessPointFilter_.find(point => point.val === event.object_id)
+    if (auditPoint) {
+      const point_index = this.accessPointsList_.findIndex(point => point.uuid === auditPoint.val)
+      AccessPointsFactory.loadById(auditPoint.val)
+        .then(point => {
+          this.accessPointsList_[point_index].state = point.state
+        })
+    }
   }
 
   oninitEventAccesPoint() {
