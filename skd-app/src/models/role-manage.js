@@ -68,8 +68,8 @@ if (process.env.PC_VERSION) {
     { path: 'network', name: 'Сеть', component: ControllerNetwork },
     { path: 'date_time', name: 'Дата/Время', component: ControllerDateTime },
     { path: 'osdp', name: 'Настройки OSDP', component: ControllerOsdp },
-    { path: 'osdp_stats', name: 'Контроль связи OSDP', component: ControllerOsdpStats },
     { path: 'device_search', name: 'Поиск устройств', component: DeviceSearch },
+    { path: 'osdp_stats', name: 'Контроль связи OSDP', component: ControllerOsdpStats },
     { path: 'firmware_update', name: 'Обновление', component: [ControllerFirmwareUpdate, 'br', ControllerOsdpUpdate] },
     { path: 'onvif', name: 'ONVIF', component: ControllerOnvif },
     { path: 'certificate', name: 'SSL сертификаты', component: ControllerCertificate },
@@ -239,13 +239,6 @@ const roleMenu = {
     { path: 'security_post', name: 'Пост охраны' },
     { path: 'access_control_plan_viewer', name: 'План' },
     { path: 'journal', name: 'Журнал событий' },
-    {
-      path: 'skd',
-      name: 'Настройки СКД',
-      submenu: [
-        { path: 'access_control_plans', name: 'Графплан', component: AddressMap },
-      ]
-    }
   ],
   installer: [
     {

@@ -16,6 +16,11 @@ export default class SkdDirectories {
       header: 'Вы действительно хотите удалить справочник "#####"?',
       body: null
     }
+    this.duplicateDialog_ = {
+      header: 'Обнаружены и удалены повторяющиеся значения',
+      body: null
+    }
+    this.showDialog_ = null
   }
 
   oncreate() {
@@ -60,20 +65,34 @@ export default class SkdDirectories {
   }
 
   async showDeleteDialog(dir) {
-    this.deleteDialog_.body = m(
+    this.showDialog_ = m(
       CustomDialog,
       {
         header: this.deleteDialog_.header.replace('#####', dir.name),
         confirmCb: async () => {
           await this.deleteDir(dir)
-          this.deleteDialog_.body = null
+          this.showDialog_ = null
         },
-        cancelCb: () => { this.deleteDialog_.body = null; m.redraw() },
+        cancelCb: () => { this.showDialog_ = null; m.redraw() },
+      }
+    )
+  }
+
+  showDuplicateDialog(duplicate) {
+    this.showDialog_ = m(
+      CustomDialog,
+      {
+        header: this.duplicateDialog_.header,
+        body: `${duplicate} дубликатов удалено из справочника`,
+        confirmCb: () => { this.showDialog_ = null; m.redraw() },
+        showCancelBtn: false,
+        showCancelCross: false
       }
     )
   }
 
   setDirEdit(idx) {
+    let duples = 0
     const dir = this.dirs_[idx]
     const e = document.getElementById(`id_dir_${idx}`)
     m.mount(e, null)
@@ -84,9 +103,16 @@ export default class SkdDirectories {
         on_cancel_cb: () => { this.setDirView(idx) },
         on_save_cb: () => {
           this.status_.clear()
-          dir.values = dir.values.filter(value => value.length)
+          dir.values = dir.values.filter((value, index) => {
+            const indOf = dir.values.indexOf(value)
+            duples = indOf !== index ? duples + 1 : duples
+            return value.length && indOf === index
+          })
           dir.save()
             .then(() => { this.setDirView(idx) })
+            .then(() => {
+              this.showDuplicateDialog(duples)
+            })
             .catch(err => {
               if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
               this.status_.error = `Не удалось сохранить справочник "${dir.name}": ${err.message}`
@@ -135,7 +161,8 @@ export default class SkdDirectories {
           m('i.fas.fa-trash-alt.btn.text-danger', { onclick: () => this.showDeleteDialog(dir), style: 'cursor: pointer' })
         ])
       ]),
-      m(LongList, { values: dir.values })
+      m('.loist-gropu-outer',
+        m(LongList, { values: dir.values }))
     ])
   }
 
@@ -179,7 +206,7 @@ export default class SkdDirectories {
 
       m('br'),
 
-      this.deleteDialog_.body
+      this.showDialog_
     ])
   }
 }

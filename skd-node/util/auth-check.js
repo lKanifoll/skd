@@ -60,10 +60,14 @@ const roles = {
 
 function checkError(user, req, res) {
   if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return true }
-
   switch (user.role) {
     case 'user':
-      if (req.method !== 'GET' && req.baseUrl.indexOf('/api/v1/access_confirmation') === -1) {
+      // TODO: ввести нормальные исключения (файл authorization)
+      if (
+        req.method !== 'GET'
+        && req.baseUrl.indexOf('/api/v1/access_confirmation') === -1
+        && req.baseUrl.indexOf('/api/v1/access_points') === -1
+      ) {
         res.status(403).json({success: false, message: 'Forbidden'})
         return true
       }

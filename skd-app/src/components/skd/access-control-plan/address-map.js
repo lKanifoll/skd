@@ -220,7 +220,7 @@ class AddressMap extends BasicComponent {
     const e = contextMenu.data.event
 
     return (
-      contextMenu.isShown && m(CustomDropdown, {
+      contextMenu.isShown && !!contextMenu.data.pointUuids.length && m(CustomDropdown, {
         id: 'address-map-dropdown',
         cssStyle: 'top: unset; min-width: 400px;',
         body: this.createContextMenuBody(contextMenu.displayType),

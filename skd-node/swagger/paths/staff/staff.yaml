@@ -16,21 +16,6 @@ get:
       maximum: 150
       description: Maximum number of cards in page
       required: true
-    - in: query
-      name: filter
-      schema:
-        type: object
-        required:
-          - staff_property_name
-          - staff_property_value
-        properties:
-          staff_property_name:
-            type: string
-            minLength: 1
-          staff_property_value:
-            type: string
-            minLength: 1
-      required: false
   responses:
     200:
       description: Successfully returned staff page

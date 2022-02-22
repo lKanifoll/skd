@@ -594,6 +594,14 @@ export default class Employee {
     }
 
     switch (biometry.sseData.status) {
+      case 'ZKTECO APPLY':
+        if (dialog.displayType === 'add') {
+          dialog.showSpinner = false
+          dialog.showTimer = false
+          dialog.status = 'finished'
+          dialog.description = 'Данные приняты! Фото и карта сотрудника будут переданы во все устройства ZKTeco'
+        }
+        break
       case 'READER READY':
         if (dialog.displayType === 'add') {
           dialog.showSpinner = false
@@ -1127,6 +1135,9 @@ export default class Employee {
             : () => {
               dialog.status = 'loading'
               BiometryModel.updateAllSubdevices()
+                .then(() => {
+                  dialog.status = 'finished'
+                })
                 .catch(err => {
                   notification.addError({
                     header: `Ошибка ${err.status} при попытке начать обновление`,

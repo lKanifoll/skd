@@ -90,7 +90,8 @@ local function getDevicesList()
       redis.call('hget', key, 'side_b_card_box_lock'),
       redis.call('hget', key, 'side_b_card_box_sensor'),
       redis.call('hget', key, 'side_a_remote_button'),
-      redis.call('hget', key, 'side_b_remote_button')
+      redis.call('hget', key, 'side_b_remote_button'),
+      redis.call('hget', key, 'inside_remote_button')
     }
   else
     devices = {

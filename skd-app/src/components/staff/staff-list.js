@@ -344,6 +344,11 @@ class StaffList {
       }
     }
 
+    if ((this.navPages_[0] > this.page_ - 3 && this.page_ > 3)
+    || (this.navPages_[this.navPages_.length - 1] < this.page_ + 3 && this.page_ < this.pagesCount_ - 3)) {
+      this.updatePages()
+    }
+
     m.redraw()
   }
 

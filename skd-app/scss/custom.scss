@@ -981,14 +981,15 @@
     padding-bottom: 5px;
   }
   &.to-bottom, &.to-top {
-    transition-property: top;
+    transition-property: transform;
     transition-duration: .5s;
   }
   &.to-bottom {
-    top: 4px;
+    top: 100%;
+    transform: translateY(-44px);
 
     &:hover {
-      top: 100%
+      transform: translateY(0);
     }
     .tab-floating-body {
       border-bottom-right-radius: 5px;

@@ -31,12 +31,12 @@ class AbstractAccessPointModel {
 
   static get TYPES_NAMES() {
     return [
-      { type: 'double', name: 'Двусторонняя' },
-      { type: 'single', name: 'Односторонняя' },
-      { type: 'turnstile', name: 'Турникет' },
-      { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником' },
-      { type: 'mantrap', name: 'Шлюз' },
-      { type: 'barrier', name: 'Шлагбаум' }
+      { type: 'double', name: 'Двусторонняя', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'single', name: 'Односторонняя', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'turnstile', name: 'Турникет', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'mantrap', name: 'Шлюз', mode_list: [{ mode: 'default', name: 'Стандартный' }, { mode: '3_buttons', name: 'Алгоритм 3 кнопки' }] },
+      { type: 'barrier', name: 'Шлагбаум', mode_list: [{ mode: 'default', name: 'По умолчанию' }] }
     ]
   }
 
@@ -86,7 +86,8 @@ class AbstractAccessPointModel {
       uuid: genUuid(),
       name: '',
       privilege: 1,
-      state: 'NORMAL'
+      state: 'NORMAL',
+      mode: 'default'
     }
 
     const tn = AbstractAccessPointModel.TYPES_NAMES.find(item => item.type === this.type)
@@ -129,6 +130,9 @@ class AbstractAccessPointModel {
   get state() { return this.data_.state }
 
   /** @type {string} */
+  get mode() { return this.data_.mode }
+
+  /** @type {string} */
   get table_class() {
     switch (this.data_.state) {
       case 'BLOCKED':
@@ -148,6 +152,9 @@ class AbstractAccessPointModel {
 
   /** @type {string} */
   set state(value) { this.data_.state = value }
+
+  /** @type {string} */
+  set mode(value) { this.data_.mode = value }
 
   getUsedExtParams(extParams) {
     const used = []

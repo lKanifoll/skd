@@ -1,6 +1,7 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import PointLog from './sp-point-log'
+import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
@@ -27,6 +28,7 @@ export default class SecurityPost extends BasicComponent {
 
     this.eventsCtx_ = {
       [AccessEventModel.TYPE]: { events: [], Model: AccessEventModel, on_event: message => this.onAccessEvent(message) },
+      [AuditEventModel.TYPE]: { events: [], Model: AuditEventModel, on_event: message => this.onAuditEvent(message, AuditEventModel) },
     }
     this.onListenerError_ = err => { this.status_.error = `Ошибка при получении событий: ${err.message}` }
     this.onListenerConnect_ = () => { this.status_.success = 'Соединение установлено'; this.status_.autoClear() }
@@ -180,32 +182,45 @@ export default class SecurityPost extends BasicComponent {
     const ts = new Date(DateTime.local().startOf('day').toMillis())
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
+      const keys = Object.keys(this.eventsCtx_)
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
-      ctx.Model.page_size = 10
-      let first_find = true
+      // ctx.Model.page_size = 100
+      let continuation = true
       let res, cursor
 
-      while (this.employees_events_.length < 9 && (first_find || cursor)) {
-        first_find = false
+      while (continuation) {
+        continuation = false
         res = await ctx.Model.find(ts, ts_to, cursor)
         cursor = res.cursor
         for (const event of res.events) {
-          if (!this.employees_events_[event.access_point_uuid] || this.employees_events_[event.access_point_uuid].length <= 9) {
+          if (!this.employees_events_[event.access_point_uuid] || this.employees_events_[event.access_point_uuid].length <= MAX_AUTO_UPDATE_EVENTS) {
             this.unshiftEmployeeEvents(event)
           }
         }
+        continuation = (cursor) ? this.checkFinishHistory() : !!cursor
       }
       for (const eventList in this.employees_events_) {
         this.employees_events_[eventList].reverse()
       }
 
-      listener.subscribe(AccessEventModel.TYPE, this.eventsCtx_[AccessEventModel.TYPE].on_event)
+      for (const key of keys) {
+        listener.subscribe(key, this.eventsCtx_[key].on_event)
+      }
+
       listener.subscribe('error', this.onListenerError_)
       listener.subscribe('connect', this.onListenerConnect_)
       this.start_post_ = true
     } catch (err) {
       this.onError(err, 'Ошибка при обработке события')
     }
+  }
+
+  checkFinishHistory() {
+    let continuation = true
+    for (const point_uuid in this.employees_events_) {
+      if (continuation) continuation = this.employees_events_[point_uuid].length < MAX_AUTO_UPDATE_EVENTS
+    }
+    return continuation
   }
 
   orderCalc(index) {
@@ -281,23 +296,27 @@ export default class SecurityPost extends BasicComponent {
     const ts_from = new Date(DateTime.local().startOf('day').toMillis())
     const ts_to = new Date(DateTime.local().endOf('day').toMillis())
     try {
-      const last_passes = []
       const ctx = this.eventsCtx_[AccessEventModel.TYPE]
 
       let cursor
+      this.last_passes_[this.last_uuid_] = []
 
-      while (cursor !== '') {
+      while (cursor !== '' && this.last_passes_[this.last_uuid_].length < 20) {
         const res = await ctx.Model.find(ts_from, ts_to, cursor)
         cursor = res.cursor
         for (const event of res.events) {
           if (this.last_uuid_ === event.user_uuid && pointSuccess === event.access_point_uuid) {
-            last_passes.push({ timestamp: event.timestamp, from: this.propSelectAccessPoint_[pointSuccess].side_a_terra === event.from })
+            this.last_passes_[this.last_uuid_].push({
+              timestamp: event.timestamp,
+              from: this.propSelectAccessPoint_[pointSuccess].side_a_terra === event.from,
+              uuid: event.uuid
+            })
           }
         }
+        this.last_passes_[this.last_uuid_].sort((a, b) => b.timestamp - a.timestamp)
       }
 
-      last_passes.shift()
-      this.last_passes_ = last_passes
+      this.last_passes_[this.last_uuid_].shift()
     } catch (err) {
       this.onError(err, 'Ошибка при обработке события')
     }
@@ -349,18 +368,35 @@ export default class SecurityPost extends BasicComponent {
       emp.event = event
 
       if (this.start_post_) {
+        if (!this.last_passes_[this.last_uuid_]) {
+          if (Object.keys(this.last_passes_).length) this.last_passes_.pop()
+          this.passesPersoneDay(event.access_point_uuid)
+        }
+
         if (!this.eventBigCard_ || this.eventBigCard_.event.uuid !== event.uuid) {
           empEventItem = this.eventBigCard_
           this.eventBigCard_ = emp
-          this.passesPersoneDay(event.access_point_uuid)
         } else {
+          if (this.last_passes_[this.last_uuid_]) {
+            const last_passes = this.last_passes_[this.last_uuid_]
+            const passes_index = last_passes.findIndex((passes) => passes.uuid === event.uuid)
+            if (passes_index > -1) {
+              last_passes[passes_index].timestamp = event.timestamp
+            } else {
+              if (this.last_passes_[this.last_uuid_].length > 30) this.last_passes_[this.last_uuid_].pop()
+              this.last_passes_[this.last_uuid_].unshift({
+                timestamp: event.timestamp,
+                from: this.propSelectAccessPoint_[event.access_point_uuid].side_a_terra === event.from,
+                uuid: event.uuid
+              })
+            }
+          }
           this.eventBigCard_.event = event
         }
       } else {
         empEventItem = emp
         this.eventBigCard_ = null
       }
-
       if (empEventItem) eventsOfPoint.unshift(empEventItem)
     }
   }
@@ -375,6 +411,18 @@ export default class SecurityPost extends BasicComponent {
     }
     this.unshiftEmployeeEvents(event)
     m.redraw()
+  }
+
+  onAuditEvent(message, Model) {
+    const event = new Model(JSON.parse(message))
+    const auditPoint = this.accessPointFilter_.find(point => point.val === event.object_id)
+    if (auditPoint) {
+      const point_index = this.accessPointsList_.findIndex(point => point.uuid === auditPoint.val)
+      AccessPointsFactory.loadById(auditPoint.val)
+        .then(point => {
+          this.accessPointsList_[point_index].state = point.state
+        })
+    }
   }
 
   oninitEventAccesPoint() {
@@ -523,7 +571,7 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.card-body-secondary.row-persone.add-label-out', [
         m('.label-out-top-left.last-time', [
           m('.angle'),
-          this.last_passes_.length && this.start_post_ ? m('.dropdown',
+          this.last_passes_[this.last_uuid_] && this.last_passes_[this.last_uuid_].length && this.start_post_ ? m('.dropdown',
             m('.dropdown-toggle', {
               onclick: event => {
                 for (const path of event.composedPath()) {
@@ -538,7 +586,7 @@ export default class SecurityPost extends BasicComponent {
                 }
               }
             }, m('i.fas.fa-history.mr-1'), 'Проходы за сегодня'),
-            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_.map(pass => this.lastPassesItem(pass)))) : m('span', m.trust('&nbsp;')),
+            m('.dropdown-menu.overflow-auto', { style: 'max-height: 15rem' }, this.last_passes_[this.last_uuid_].map(pass => this.lastPassesItem(pass)))) : m('span', m.trust('&nbsp;')),
         ]),
         employee_event.employee ? m('p.persone-name', m('strong', employee_event.employee.full_name)) : null,
         (employee_event.employee && this.inputAdditional_.length > 0) ? this.inputAdditional_.map(data => m('.row.justify-content-center.pt-1', [
@@ -587,12 +635,10 @@ export default class SecurityPost extends BasicComponent {
             m('.row.align-items-center', [
               m('.col-8.offset-2', [
                 m('.row.align-items-center.justify-content-center', [
-                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
                   m('.col-auto', [
                     m('h6.mb-1', this.accessPointFilter_.length === 0 ? 'Точка прохода' : null),
                     m('h5.mb-0', this.accessPointFilter_.length === 0 ? 'не выбрана' : null)
                   ]),
-                  this.accessPointFilter_.length < 1 ? m('.col', m('.fas.fa-exclamation-triangle.h1.mb-0')) : null,
                 ])
               ]),
               m('.col-2.text-right',
@@ -627,6 +673,7 @@ export default class SecurityPost extends BasicComponent {
           employee_events: this.employees_events_[point.val],
           mnemonic_from_a: this.pageSettings.fromA,
           mnemonic_from_b: this.pageSettings.fromB,
+          on_error_cb: (err, text) => { this.onError(err, text) }
         })),
       ])
     ])

@@ -772,16 +772,27 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleExecution(event) {
-    const allowed = event.access_response
-    delete event.access_response
-    event.response_ts = allowed.timestamp
-    delete allowed.timestamp
-    delete allowed.type
+    if (event.access_response) {
+      const allowed = event.access_response
+      delete event.access_response
+      event.response_ts = allowed.timestamp
+      delete allowed.timestamp
+      delete allowed.type
 
-    Object.keys(allowed).forEach(param => {
-      event[param] = allowed[param]
-    })
-
+      Object.keys(allowed).forEach(param => {
+        event[param] = allowed[param]
+      })
+    } else {
+      // Anonymous by remote button pressed
+      event = Object.assign(event, {
+        reason: 'REMOTE BUTTON PRESSED',
+        type: event.type,
+        from: event.from || event.point.side_a_terra,
+        to: event.to || event.point.side_b_terra,
+        access_point_name: event.access_point_name || event.point.name
+      })
+    }
+    delete event.point
     if (event.detach_card) {
       const sha = LuaLoader.getScriptSha('detach-card.lua')
       if (sha) {
@@ -842,9 +853,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {Promise}       empty promise
    */
   async handleUnExecution(event) {
-    const allowed = event.access_response
+    const allowed = event.access_response || {}
     delete event.access_response
-    event.response_ts = allowed.timestamp
+    event.response_ts = allowed.timestamp || event.timestamp
     delete allowed.timestamp
     delete allowed.type
 

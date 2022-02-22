@@ -55,7 +55,8 @@ export default class LongList {
   }
 
   view() {
-    const part = this.filtered_.slice(this.start_, this.start_ + 10)
+    // const part = this.filtered_.slice(this.start_, this.start_ + 10)
+    const part = this.filtered_
     return m('ul.list-group.list-group-flush', [
       m('li.list-group-item', m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', m('i.fa.fa-search'))),
@@ -83,11 +84,6 @@ export default class LongList {
           })
         })
       ])),
-      m('li.list-group-item.p-0',
-        m('button.btn.btn-block', {
-          disabled: this.start_ === 0,
-          onclick: () => { this.start_ -= 10 }
-        }, m('i.fa.fa-chevron-up'))),
       part.map(value => m('li.list-group-item', {
         key: value,
         class: value.length > 53 ? 'info-oversize expans' : '',
@@ -113,11 +109,6 @@ export default class LongList {
           e.preventDefault()
         }
       }, value.length > 53 ? m('span', value) : value)),
-      m('li.list-group-item.p-0',
-        m('button.btn.btn-block', {
-          disabled: (this.start_ + 10) >= this.filtered_.length,
-          onclick: () => { this.start_ += 10 }
-        }, m('i.fa.fa-chevron-down')))
     ])
   }
 }

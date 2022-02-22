@@ -19,6 +19,7 @@ export default class PointLog {
     this.mnemonicFromB = ''
 
     this.onMotionOrderCb = () => {}
+    this.onError = () => {}
   }
 
   oninit(vnode) {
@@ -35,6 +36,7 @@ export default class PointLog {
     this.mnemonicFromB = vnode.attrs.mnemonic_from_b || ''
 
     this.onMotionOrderCb = vnode.attrs.on_motion_cb || (() => {})
+    this.onError = vnode.attrs.on_error_cb || (() => {})
   }
 
   oncreate(vnode) {
@@ -75,6 +77,16 @@ export default class PointLog {
     clearTimeout(this.blinkTimeout)
   }
 
+  changeAccessPointState(state) {
+    const preState = this.propsAccessPoint.state
+    this.propsAccessPoint.state = state
+    this.propsAccessPoint.save()
+      .catch((err) => {
+        this.propsAccessPoint.state = preState
+        this.onError(err)
+      })
+  }
+
   AccessPointName() {
     let point_state_icon = null
     let point_state_stale = ''
@@ -87,6 +99,10 @@ export default class PointLog {
       case 'UNBLOCKED':
         point_state_icon = m('i.fas.fa-lock-open.ml-2')
         point_state_stale = 'text-success border-success'
+        break
+      case 'GUARDED':
+        point_state_icon = m('i.fas.fa-shield-alt.ml-2')
+        point_state_stale = 'text-primary border-primary'
         break
       default:
         break
@@ -125,20 +141,17 @@ export default class PointLog {
           ? [
             m('button.mx-1.btn.btn-sm.btn-outline-danger', {
               onclick: () => {
-                this.propsAccessPoint.state = 'BLOCKED'
-                this.propsAccessPoint.save()
+                this.changeAccessPointState('BLOCKED')
               }
             }, m('i.fas.fa-lock')),
             m('button.mx-1.btn.btn-sm.btn-outline-success', {
               onclick: () => {
-                this.propsAccessPoint.state = 'UNBLOCKED'
-                this.propsAccessPoint.save()
+                this.changeAccessPointState('UNBLOCKED')
               }
             }, m('i.fas.fa-lock-open'))
           ] : m('button.btn.btn-sm.btn-outline-secondary', {
             onclick: () => {
-              this.propsAccessPoint.state = 'NORMAL'
-              this.propsAccessPoint.save()
+              this.changeAccessPointState('NORMAL')
             }
           }, 'Дежурный')
       ]),
