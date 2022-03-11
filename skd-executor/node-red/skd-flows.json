@@ -77,6 +77,13 @@
         "info": ""
     },
     {
+        "id": "e773a2da.6b7bf",
+        "type": "tab",
+        "label": "Управление устройствами",
+        "disabled": false,
+        "info": ""
+    },
+    {
         "id": "9dc8cdd0.17dfa",
         "type": "subflow",
         "name": "Subflow 1",
@@ -294,6 +301,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1240,
         "y": 40,
         "wires": [
@@ -332,7 +342,9 @@
                 "3ad4d3c4.3e7cbc",
                 "14f26800.5b77c8",
                 "e5fe32e4.3e2c5",
-                "f6cbf168.636ce"
+                "f6cbf168.636ce",
+                "152f3ab.bc874c5",
+                "2e6a43a7.9f69ac"
             ]
         ]
     },
@@ -368,8 +380,8 @@
         "name": "",
         "scope": null,
         "uncaught": false,
-        "x": 100,
-        "y": 1380,
+        "x": 110,
+        "y": 1520,
         "wires": [
             [
                 "1b4a930a.14ac4d"
@@ -382,7 +394,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Обновить статус устройства",
         "x": 970,
-        "y": 860,
+        "y": 960,
         "wires": [
             [
                 "cdd41a64.e9a608"
@@ -472,7 +484,7 @@
         "repair": false,
         "outputs": 1,
         "x": 400,
-        "y": 860,
+        "y": 960,
         "wires": [
             [
                 "ee590b4b.45c6b8"
@@ -486,7 +498,7 @@
         "name": "Обработка статусов",
         "info": "",
         "x": 440,
-        "y": 820,
+        "y": 920,
         "wires": []
     },
     {
@@ -566,7 +578,7 @@
         "repair": false,
         "outputs": 1,
         "x": 460,
-        "y": 500,
+        "y": 600,
         "wires": [
             [
                 "1cee0da6.3fa382",
@@ -585,8 +597,8 @@
         "tostatus": false,
         "complete": "true",
         "targetType": "full",
-        "x": 310,
-        "y": 1380,
+        "x": 320,
+        "y": 1520,
         "wires": []
     },
     {
@@ -598,7 +610,7 @@
             "8b1becc0.62006"
         ],
         "x": 2335,
-        "y": 400,
+        "y": 500,
         "wires": []
     },
     {
@@ -610,7 +622,7 @@
             "42c9ece0.ef51f4"
         ],
         "x": 2335,
-        "y": 440,
+        "y": 540,
         "wires": []
     },
     {
@@ -622,7 +634,7 @@
             "726cf378.0ac2ac"
         ],
         "x": 2335,
-        "y": 480,
+        "y": 580,
         "wires": []
     },
     {
@@ -1314,7 +1326,7 @@
             "858de1dd.a84d5"
         ],
         "x": 2335,
-        "y": 520,
+        "y": 620,
         "wires": []
     },
     {
@@ -1360,7 +1372,7 @@
         "repair": false,
         "outputs": 6,
         "x": 2030,
-        "y": 500,
+        "y": 600,
         "wires": [
             [
                 "79c25967.febd38"
@@ -1400,7 +1412,7 @@
         "repair": false,
         "outputs": 1,
         "x": 420,
-        "y": 320,
+        "y": 420,
         "wires": [
             [
                 "97004530.0eb698"
@@ -1472,7 +1484,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
         "x": 780,
-        "y": 500,
+        "y": 600,
         "wires": [
             [
                 "2c778cc9.ae1844"
@@ -1535,7 +1547,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
         "x": 680,
-        "y": 320,
+        "y": 420,
         "wires": [
             [
                 "599b95fe.08fcdc"
@@ -1560,7 +1572,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1610,
-        "y": 280,
+        "y": 380,
         "wires": [
             [
                 "4e945dbd.4971e4"
@@ -1576,7 +1588,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1960,
-        "y": 320,
+        "y": 420,
         "wires": [
             [
                 "8f848cd8.6f23c"
@@ -1848,7 +1860,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1620,
-        "y": 320,
+        "y": 420,
         "wires": [
             [
                 "76ec9575.ec8e4c"
@@ -1867,7 +1879,7 @@
         "finalize": "",
         "libs": [],
         "x": 1270,
-        "y": 320,
+        "y": 420,
         "wires": [
             [
                 "84ef80dd.a9da2",
@@ -1923,7 +1935,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2220,
-        "y": 240,
+        "y": 340,
         "wires": [
             [
                 "533ae5b9.a0de9c"
@@ -1939,7 +1951,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1960,
-        "y": 280,
+        "y": 380,
         "wires": [
             [
                 "5efddee1.b566f"
@@ -1955,7 +1967,7 @@
             "d6d97ed1.75d6e"
         ],
         "x": 2335,
-        "y": 320,
+        "y": 420,
         "wires": []
     },
     {
@@ -1987,7 +1999,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1590,
-        "y": 360,
+        "y": 460,
         "wires": [
             [
                 "4f009800.c200c8"
@@ -2003,7 +2015,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2010,
-        "y": 360,
+        "y": 460,
         "wires": [
             [
                 "8f848cd8.6f23c"
@@ -2019,7 +2031,7 @@
             "d6d97ed1.75d6e"
         ],
         "x": 1535,
-        "y": 580,
+        "y": 680,
         "wires": []
     },
     {
@@ -2045,7 +2057,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1320,
-        "y": 580,
+        "y": 680,
         "wires": [
             [
                 "5d553479.a041ec"
@@ -2067,7 +2079,7 @@
         "finalize": "",
         "libs": [],
         "x": 1040,
-        "y": 500,
+        "y": 600,
         "wires": [
             [
                 "fca0f0b2.4a979",
@@ -2173,7 +2185,7 @@
         "z": "29c6be2a.8703a2",
         "name": "",
         "x": 2030,
-        "y": 860,
+        "y": 960,
         "wires": []
     },
     {
@@ -2185,7 +2197,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1500,
-        "y": 820,
+        "y": 920,
         "wires": [
             [
                 "e1e37bac.df01c8"
@@ -2198,7 +2210,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию устройства",
         "x": 650,
-        "y": 860,
+        "y": 960,
         "wires": [
             [
                 "6f623ae3.9d4f04"
@@ -2214,7 +2226,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1460,
-        "y": 860,
+        "y": 960,
         "wires": [
             [
                 "e1e37bac.df01c8"
@@ -2230,7 +2242,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1530,
-        "y": 900,
+        "y": 1000,
         "wires": [
             [
                 "e1e37bac.df01c8"
@@ -2263,7 +2275,7 @@
         "repair": false,
         "outputs": 3,
         "x": 1220,
-        "y": 860,
+        "y": 960,
         "wires": [
             [
                 "c2f7f17d.29b66"
@@ -2282,7 +2294,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию устройства",
         "x": 770,
-        "y": 720,
+        "y": 820,
         "wires": [
             [
                 "a6d78885.daf2c8",
@@ -2296,7 +2308,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Сгенерировать событие оповещения",
         "x": 1670,
-        "y": 760,
+        "y": 860,
         "wires": [
             [
                 "44fbe318.cabfac"
@@ -2321,7 +2333,7 @@
         "repair": false,
         "outputs": 1,
         "x": 460,
-        "y": 1000,
+        "y": 1100,
         "wires": [
             [
                 "34c2c84f.004d58"
@@ -2354,7 +2366,7 @@
         "z": "29c6be2a.8703a2",
         "name": "",
         "x": 750,
-        "y": 1000,
+        "y": 1100,
         "wires": []
     },
     {
@@ -2364,7 +2376,7 @@
         "name": "Статистика OSDP связи",
         "info": "",
         "x": 450,
-        "y": 960,
+        "y": 1060,
         "wires": []
     },
     {
@@ -2372,8 +2384,8 @@
         "type": "skd-ap-state-listener",
         "z": "29c6be2a.8703a2",
         "name": "",
-        "x": 130,
-        "y": 1200,
+        "x": 140,
+        "y": 1340,
         "wires": [
             [
                 "922aa243.2947c"
@@ -2415,7 +2427,7 @@
             "8b1becc0.62006"
         ],
         "x": 1395,
-        "y": 1100,
+        "y": 1240,
         "wires": []
     },
     {
@@ -2429,7 +2441,7 @@
             "d76a09cf.e94158"
         ],
         "x": 1395,
-        "y": 1140,
+        "y": 1280,
         "wires": []
     },
     {
@@ -2441,7 +2453,7 @@
             "726cf378.0ac2ac"
         ],
         "x": 1395,
-        "y": 1180,
+        "y": 1320,
         "wires": []
     },
     {
@@ -2453,7 +2465,7 @@
             "858de1dd.a84d5"
         ],
         "x": 1395,
-        "y": 1220,
+        "y": 1360,
         "wires": []
     },
     {
@@ -2498,8 +2510,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 6,
-        "x": 1170,
-        "y": 1200,
+        "x": 1180,
+        "y": 1340,
         "wires": [
             [
                 "c4f654db.3e2cc8"
@@ -2526,8 +2538,8 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 460,
-        "y": 1200,
+        "x": 470,
+        "y": 1340,
         "wires": [
             [
                 "9c0da7db.9f0728"
@@ -3024,8 +3036,8 @@
         "func": "const config = global.get('skdConfig')\nif (msg.payload.access_point.controller === config.serial) {\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 830,
-        "y": 1200,
+        "x": 840,
+        "y": 1340,
         "wires": [
             [
                 "ce49e353.1a592"
@@ -4857,7 +4869,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Запустить автоматизации точек прохода",
         "x": 1690,
-        "y": 700,
+        "y": 800,
         "wires": [
             [
                 "44fbe318.cabfac"
@@ -6058,7 +6070,7 @@
             "d76a09cf.e94158"
         ],
         "x": 2335,
-        "y": 560,
+        "y": 660,
         "wires": []
     },
     {
@@ -6070,7 +6082,7 @@
             "d76a09cf.e94158"
         ],
         "x": 1395,
-        "y": 1260,
+        "y": 1400,
         "wires": []
     },
     {
@@ -6224,7 +6236,7 @@
         "repair": false,
         "outputs": 1,
         "x": 430,
-        "y": 1120,
+        "y": 1220,
         "wires": [
             [
                 "9df3b9bb.b7a688"
@@ -6240,7 +6252,7 @@
             "e889d154.085c1"
         ],
         "x": 975,
-        "y": 1120,
+        "y": 1220,
         "wires": []
     },
     {
@@ -6293,7 +6305,7 @@
             "a9be0634.b40d48"
         ],
         "x": 1855,
-        "y": 980,
+        "y": 1080,
         "wires": [
             [
                 "e1e37bac.df01c8"
@@ -6309,7 +6321,7 @@
             "e889d154.085c1"
         ],
         "x": 1955,
-        "y": 720,
+        "y": 820,
         "wires": []
     },
     {
@@ -6319,7 +6331,7 @@
         "name": "Нажатие клавиш на считывателе",
         "info": "",
         "x": 480,
-        "y": 280,
+        "y": 380,
         "wires": []
     },
     {
@@ -6329,7 +6341,7 @@
         "name": "Сигналы с датчиков",
         "info": "",
         "x": 430,
-        "y": 460,
+        "y": 560,
         "wires": []
     },
     {
@@ -6339,7 +6351,7 @@
         "name": "Аварийная потеря питания",
         "info": "",
         "x": 460,
-        "y": 1080,
+        "y": 1180,
         "wires": []
     },
     {
@@ -6351,7 +6363,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 740,
-        "y": 1120,
+        "y": 1220,
         "wires": [
             [
                 "95f1e930.07dac8"
@@ -8319,7 +8331,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 990,
-        "y": 320,
+        "y": 420,
         "wires": [
             [
                 "66e51058.f8c9c",
@@ -8336,7 +8348,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1040,
-        "y": 260,
+        "y": 360,
         "wires": [
             []
         ]
@@ -8385,7 +8397,7 @@
             "ec5a70e8.13db"
         ],
         "x": 1035,
-        "y": 660,
+        "y": 760,
         "wires": [
             [
                 "276a1f0.8830fe2"
@@ -8397,8 +8409,8 @@
         "type": "skd-r3-integration",
         "z": "29c6be2a.8703a2",
         "name": "",
-        "x": 90,
-        "y": 1300,
+        "x": 100,
+        "y": 1440,
         "wires": []
     },
     {
@@ -8422,7 +8434,7 @@
         "repair": false,
         "outputs": 2,
         "x": 1280,
-        "y": 660,
+        "y": 760,
         "wires": [
             [
                 "23a514f9.8e5e2c"
@@ -8438,7 +8450,7 @@
         "z": "29c6be2a.8703a2",
         "name": "Исполнить спец. команду точки прохода",
         "x": 1680,
-        "y": 620,
+        "y": 720,
         "wires": [
             [
                 "450ca828.c8ed78"
@@ -8837,7 +8849,7 @@
             "d7d84c94.3f2f8"
         ],
         "x": 2335,
-        "y": 600,
+        "y": 700,
         "wires": []
     },
     {
@@ -9480,8 +9492,8 @@
         "type": "skd-onvif-listener",
         "z": "29c6be2a.8703a2",
         "name": "",
-        "x": 90,
-        "y": 1460,
+        "x": 100,
+        "y": 1600,
         "wires": [
             [
                 "ba9e97c1.d8df18"
@@ -9505,8 +9517,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 320,
-        "y": 1460,
+        "x": 330,
+        "y": 1600,
         "wires": [
             [
                 "9139905c.68c7e"
@@ -9522,7 +9534,7 @@
             "d6d97ed1.75d6e"
         ],
         "x": 2355,
-        "y": 240,
+        "y": 340,
         "wires": []
     },
     {
@@ -9533,8 +9545,8 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 1175,
-        "y": 1460,
+        "x": 1185,
+        "y": 1600,
         "wires": []
     },
     {
@@ -9586,8 +9598,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 970,
-        "y": 1460,
+        "x": 980,
+        "y": 1600,
         "wires": [
             [
                 "71013feb.24dd9"
@@ -9673,8 +9685,8 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 620,
-        "y": 1460,
+        "x": 630,
+        "y": 1600,
         "wires": [
             [
                 "3e222bad.165c54"
@@ -9742,7 +9754,7 @@
             "571f330a.26b01c"
         ],
         "x": 2335,
-        "y": 640,
+        "y": 740,
         "wires": []
     },
     {
@@ -10110,7 +10122,7 @@
             "571f330a.26b01c"
         ],
         "x": 1395,
-        "y": 1300,
+        "y": 1440,
         "wires": []
     },
     {
@@ -18676,6 +18688,211 @@
         "info": "",
         "x": 810,
         "y": 60,
+        "wires": []
+    },
+    {
+        "id": "152f3ab.bc874c5",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "DEVICE MANAGEMENT",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "DEVICE MANAGEMENT",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 450,
+        "y": 260,
+        "wires": [
+            [
+                "664e58e7.fcd548",
+                "f96026a7.51cca8",
+                "15dbb72a.bac139"
+            ]
+        ]
+    },
+    {
+        "id": "664e58e7.fcd548",
+        "type": "skd-access-point",
+        "z": "29c6be2a.8703a2",
+        "name": "Прочитать конфигурацию точки прохода",
+        "x": 760,
+        "y": 260,
+        "wires": [
+            [
+                "bc7219b7.2090b8",
+                "8d611989.10fe38"
+            ]
+        ]
+    },
+    {
+        "id": "bc7219b7.2090b8",
+        "type": "function",
+        "z": "29c6be2a.8703a2",
+        "name": "Проверить, что точка с этого контроллера",
+        "func": "const config = global.get('skdConfig')\nif (msg.payload.access_point.controller === config.serial) {\n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 1150,
+        "y": 260,
+        "wires": [
+            [
+                "15dbb72a.bac139",
+                "7d54f652.24ef28"
+            ]
+        ]
+    },
+    {
+        "id": "15dbb72a.bac139",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "На управлеине устройствами",
+        "links": [
+            "916a3ff4.10be5"
+        ],
+        "x": 1395,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "916a3ff4.10be5",
+        "type": "link in",
+        "z": "e773a2da.6b7bf",
+        "name": "Управление устройствами",
+        "links": [
+            "15dbb72a.bac139"
+        ],
+        "x": 125,
+        "y": 120,
+        "wires": [
+            [
+                "57f4d351.861a2c",
+                "cfb6f56a.c04678"
+            ]
+        ]
+    },
+    {
+        "id": "57f4d351.861a2c",
+        "type": "function",
+        "z": "e773a2da.6b7bf",
+        "name": "Выполнить комманду",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n// msg.payload.after_hold = point.ctx.hold\n\nmsg.delay = (point && point.close_timeout)\n    ? (point.close_timeout*1000 + 1000)\n    : event.command.data.time\n\nmsg.delay = event.command.data.time\n    || (point && point.close_timeout && (point.close_timeout*1000 + 1000))\n    || 5000\n\n// point.ctx = flow.get('ap_ctx:' + point.uuid)\n// point.ctx.state = 'OPEN'\n// point.ctx.hold = false\n// point.ctx.close_ts = Date.now() + point.close_timeout*1000\n// flow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n// commands.push({\n//     req_id,\n//     device_addr: point.lock.device_addr,\n//     subdev_addr: point.lock.subdev_addr,\n//     type: 'OUT CONTROL',\n//     data: {\n//         state: true,\n//         temporary: true,\n//         time: point.close_timeout*1000,\n//     }\n// })\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 320,
+        "y": 120,
+        "wires": [
+            [
+                "7b417ae2.fa03b4"
+            ]
+        ]
+    },
+    {
+        "id": "cfb6f56a.c04678",
+        "type": "debug",
+        "z": "e773a2da.6b7bf",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 250,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "7b417ae2.fa03b4",
+        "type": "debug",
+        "z": "e773a2da.6b7bf",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 540,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "2e6a43a7.9f69ac",
+        "type": "debug",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 430,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "7d54f652.24ef28",
+        "type": "debug",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1460,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "8d611989.10fe38",
+        "type": "debug",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1080,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "f96026a7.51cca8",
+        "type": "debug",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 700,
+        "y": 320,
         "wires": []
     }
 ]
