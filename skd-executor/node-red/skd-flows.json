@@ -343,8 +343,7 @@
                 "14f26800.5b77c8",
                 "e5fe32e4.3e2c5",
                 "f6cbf168.636ce",
-                "152f3ab.bc874c5",
-                "2e6a43a7.9f69ac"
+                "152f3ab.bc874c5"
             ]
         ]
     },
@@ -18711,40 +18710,7 @@
         "y": 260,
         "wires": [
             [
-                "664e58e7.fcd548",
-                "f96026a7.51cca8",
                 "15dbb72a.bac139"
-            ]
-        ]
-    },
-    {
-        "id": "664e58e7.fcd548",
-        "type": "skd-access-point",
-        "z": "29c6be2a.8703a2",
-        "name": "Прочитать конфигурацию точки прохода",
-        "x": 760,
-        "y": 260,
-        "wires": [
-            [
-                "bc7219b7.2090b8",
-                "8d611989.10fe38"
-            ]
-        ]
-    },
-    {
-        "id": "bc7219b7.2090b8",
-        "type": "function",
-        "z": "29c6be2a.8703a2",
-        "name": "Проверить, что точка с этого контроллера",
-        "func": "const config = global.get('skdConfig')\nif (msg.payload.access_point.controller === config.serial) {\n    return msg\n}",
-        "outputs": 1,
-        "noerr": 0,
-        "x": 1150,
-        "y": 260,
-        "wires": [
-            [
-                "15dbb72a.bac139",
-                "7d54f652.24ef28"
             ]
         ]
     },
@@ -18756,8 +18722,8 @@
         "links": [
             "916a3ff4.10be5"
         ],
-        "x": 1395,
-        "y": 320,
+        "x": 615,
+        "y": 260,
         "wires": []
     },
     {
@@ -18772,8 +18738,7 @@
         "y": 120,
         "wires": [
             [
-                "57f4d351.861a2c",
-                "cfb6f56a.c04678"
+                "57f4d351.861a2c"
             ]
         ]
     },
@@ -18782,7 +18747,7 @@
         "type": "function",
         "z": "e773a2da.6b7bf",
         "name": "Выполнить комманду",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n// msg.payload.after_hold = point.ctx.hold\n\nmsg.delay = (point && point.close_timeout)\n    ? (point.close_timeout*1000 + 1000)\n    : event.command.data.time\n\nmsg.delay = event.command.data.time\n    || (point && point.close_timeout && (point.close_timeout*1000 + 1000))\n    || 5000\n\n// point.ctx = flow.get('ap_ctx:' + point.uuid)\n// point.ctx.state = 'OPEN'\n// point.ctx.hold = false\n// point.ctx.close_ts = Date.now() + point.close_timeout*1000\n// flow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n// commands.push({\n//     req_id,\n//     device_addr: point.lock.device_addr,\n//     subdev_addr: point.lock.subdev_addr,\n//     type: 'OUT CONTROL',\n//     data: {\n//         state: true,\n//         temporary: true,\n//         time: point.close_timeout*1000,\n//     }\n// })\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n// msg.payload.after_hold = point.ctx.hold\n\n// msg.delay = (point && point.close_timeout)\n//     ? (point.close_timeout*1000 + 1000)\n//     : event.command.data.time\n\nmsg.delay = event.command.data.time\n    || (point && point.close_timeout && (point.close_timeout*1000 + 1000))\n    || 5000\n\n// point.ctx = flow.get('ap_ctx:' + point.uuid)\n// point.ctx.state = 'OPEN'\n// point.ctx.hold = false\n// point.ctx.close_ts = Date.now() + point.close_timeout*1000\n// flow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n// commands.push({\n//     req_id,\n//     device_addr: point.lock.device_addr,\n//     subdev_addr: point.lock.subdev_addr,\n//     type: 'OUT CONTROL',\n//     data: {\n//         state: true,\n//         temporary: true,\n//         time: point.close_timeout*1000,\n//     }\n// })\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18791,108 +18756,7 @@
         "x": 320,
         "y": 120,
         "wires": [
-            [
-                "7b417ae2.fa03b4"
-            ]
+            []
         ]
-    },
-    {
-        "id": "cfb6f56a.c04678",
-        "type": "debug",
-        "z": "e773a2da.6b7bf",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 250,
-        "y": 200,
-        "wires": []
-    },
-    {
-        "id": "7b417ae2.fa03b4",
-        "type": "debug",
-        "z": "e773a2da.6b7bf",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 540,
-        "y": 200,
-        "wires": []
-    },
-    {
-        "id": "2e6a43a7.9f69ac",
-        "type": "debug",
-        "z": "29c6be2a.8703a2",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 430,
-        "y": 320,
-        "wires": []
-    },
-    {
-        "id": "7d54f652.24ef28",
-        "type": "debug",
-        "z": "29c6be2a.8703a2",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1460,
-        "y": 180,
-        "wires": []
-    },
-    {
-        "id": "8d611989.10fe38",
-        "type": "debug",
-        "z": "29c6be2a.8703a2",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 1080,
-        "y": 320,
-        "wires": []
-    },
-    {
-        "id": "f96026a7.51cca8",
-        "type": "debug",
-        "z": "29c6be2a.8703a2",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 700,
-        "y": 320,
-        "wires": []
     }
 ]
