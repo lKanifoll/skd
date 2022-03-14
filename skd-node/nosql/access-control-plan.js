@@ -15,7 +15,7 @@ const log = intel.getLogger('REST.MODEL.ACCESS_CONTROL_PLAN')
 const db = dbManager.createConnection(config.redis_main, log)
 
 /**
- * Class AccessControlPlanModel represents card in database
+ * Class AccessControlPlanModel represents access control plan models in database
  * @alias AccessControlPlanModel
  */
 class AccessControlPlanModel extends BasicModelImpl {
