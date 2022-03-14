@@ -1,0 +1,29 @@
+type: object
+required:
+  - type
+  - device_addr
+  - subdev_addr
+  - subdev_type
+properties:
+  type:
+    type: string
+  data:
+    type: object
+    properties:
+      error:
+        type: string
+        default: ''
+      state:
+        type: boolean
+        default: true
+      temporary:
+        type: boolean
+        default: true
+      time:
+        type: number
+  device_addr:
+    type: string
+  subdev_addr:
+    type: string
+  subdev_type:
+    type: string

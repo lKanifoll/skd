@@ -1,0 +1,20 @@
+post:
+  tags:
+    - device management events
+  description: device management pass event
+  parameters:
+    - in: body
+      #      name: device-event
+      description: Send device pass event
+      required: true
+      schema:
+        $ref: '../../definitions/device-management/device-special-event.yaml'
+  responses:
+    200:
+      description: Successfully post pass event
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

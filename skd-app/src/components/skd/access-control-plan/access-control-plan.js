@@ -15,6 +15,8 @@ import Icon from '../../common/icon'
 import Draggable from '../../common/drag-n-drop/draggable'
 import Droppable from '../../common/drag-n-drop/droppable'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
+import DeviceManagement from '../../../models/device-management'
+import DeviceModel from '../../../models/device'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -63,6 +65,12 @@ class AccessControlPlan extends BasicComponent {
     this.translate_ = { x: 0, y: 0 }
     this.panTranslate_ = { x: 0, y: 0 }
     this.panStart_ = { x: 0, y: 0 }
+
+    // devices
+    /** пока используются только замки, поэтому остальное закомменчено */
+    // this.readers_ = []
+    // this.inputs_ = []
+    this.locks_ = []
 
     this.contextMenu_ = {
       displayType: '',
@@ -120,6 +128,7 @@ class AccessControlPlan extends BasicComponent {
         this.isLoading_ = false
         m.redraw()
       })
+      .then(() => this.loadDevices())
       .catch(err => {
         this.onError(err)
         this.isLoading_ = false
@@ -236,6 +245,25 @@ class AccessControlPlan extends BasicComponent {
             if (!isEditable && !mMarkers.has(pointUuid)) { return }
             sPointsNoBuilding.add(pointUuid)
           }
+        })
+      })
+  }
+
+  loadDevices() {
+    return DeviceModel.loadAll()
+      .then(devices => {
+        devices.forEach(device => {
+          device.subdevices.forEach(subdev => {
+            /** пока используются только замки, поэтому остальное закомменчено */
+            switch (subdev.type) {
+              // case 'reader': this.readers_.push(subdev); break
+              // case 'button':
+              // case 'open_sensor':
+              // case 'input': this.inputs_.push(subdev); break
+              case 'lock': this.locks_.push(subdev); break
+              default: break
+            }
+          })
         })
       })
   }
@@ -1083,11 +1111,17 @@ class AccessControlPlan extends BasicComponent {
     const point = contextMenu.data.point
     const mMarkers = this.mMarkers_
     const isEditable = this.isEditable_
+    const locks = this.locks_
 
     const changeStateOptions = {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
     const optionsArr = Object.keys(changeStateOptions)
+
+    let lockDeviceModel
+    if (point) {
+      lockDeviceModel = locks.find(lock => lock.id === point.lock)
+    }
 
     switch (type) {
       case 'plan':
@@ -1111,17 +1145,38 @@ class AccessControlPlan extends BasicComponent {
           ? [
             m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
           ]
-          : Object.keys(changeStateOptions).map(stateName => {
-            if (point.state === stateName) return null
-            return m(
+          : [
+            ...Object.keys(changeStateOptions).map(stateName => {
+              if (point.state === stateName) return null
+              return m(
+                optStyle,
+                { onclick: this.onChangePointState.bind(this, point, stateName) },
+                m('.d-flex.justify-content-start', [
+                  AccessPointState.getIcon(point.type, stateName),
+                  m('.ml-3', changeStateOptions[stateName])
+                ])
+              )
+            }),
+            lockDeviceModel && m('.dropdown-divider'),
+            lockDeviceModel && m(
               optStyle,
-              { onclick: this.onChangePointState.bind(this, point, stateName) },
+              {
+                onclick: () => {
+                  DeviceManagement.sendPassEvent({
+                    subdev_type: lockDeviceModel.type,
+                    device_addr: lockDeviceModel.device.address,
+                    subdev_addr: lockDeviceModel.address
+                  })
+                    .catch(this.onError)
+                  this.closeContextMenu()
+                }
+              },
               m('.d-flex.justify-content-start', [
-                AccessPointState.getIcon(point.type, stateName),
-                m('.ml-3', changeStateOptions[stateName])
+                DeviceManagement.getEventIcon('pass'),
+                m('.ml-3', DeviceManagement.getRuName('pass'))
               ])
             )
-          })
+          ]
         break
 
       default:
