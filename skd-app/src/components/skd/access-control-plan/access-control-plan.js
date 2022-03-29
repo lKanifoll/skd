@@ -618,12 +618,11 @@ class AccessControlPlan extends BasicComponent {
     const scaleCoeff = this.scaleCoeff_
     const translate = this.translate_
 
-    const pointerX = ((e.x - rect.left)) / scaleCoeff + pointerOffset.x
-    const pointerY = ((e.y - rect.top)) / scaleCoeff + pointerOffset.y
+    const pointerX = (e.x - rect.left) / scaleCoeff + pointerOffset.x
+    const pointerY = (e.y - rect.top) / scaleCoeff + pointerOffset.y
 
     const naturalX = this.getNaturalCoord(pointerX, translate.x)
     const naturalY = this.getNaturalCoord(pointerY, translate.y)
-
     if (
       naturalX > 0 && naturalX < planModel.naturalWidth
       && naturalY > 0 && naturalY < planModel.naturalHeight
@@ -706,7 +705,7 @@ class AccessControlPlan extends BasicComponent {
 
       return m('', [
         this.createMarkerCard(marker),
-        this.createMarker(marker),
+        this.createDonutMarker(marker),
       ])
     })
   }
@@ -718,6 +717,7 @@ class AccessControlPlan extends BasicComponent {
     const isSelected = !this.movingPointUuid_ || (point.uuid === this.movingPointUuid_)
     const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff
     const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
+    const markerRadius = marker.diameter / 2
 
     if (!this.isMarkerVisible(left, top)) {
       return null
@@ -731,8 +731,8 @@ class AccessControlPlan extends BasicComponent {
         onwheel: this.onZoomCanvas.bind(this),
         style: shouldPositioned
           ? {
-            left: `${left}px`,
-            top: `${top - 46}px`
+            left: `${left + markerRadius}px`,
+            top: `${top - 45}px`
           }
           : {}
       },
@@ -751,7 +751,7 @@ class AccessControlPlan extends BasicComponent {
     )
   }
 
-  createMarker(marker, offsetCoords = { x: 0, y: 0 }) {
+  createDonutMarker(marker, offsetCoords = { x: 0, y: 0 }) {
     const translate = this.translate_
     const scaleCoeff = this.scaleCoeff_
     const r = marker.diameter / 2
@@ -767,8 +767,9 @@ class AccessControlPlan extends BasicComponent {
       name: 'donut-marker',
       color: AccessPointState.getStateColor(marker.point?.state) || '#000',
       styleClass: '.position-absolute.z-index-100',
+      onwheel: this.onZoomCanvas.bind(this),
       cssStyle: {
-        left: `${left - r / markerScale}px`,
+        left: `${left}px`,
         top: `${top - r / markerScale}px`,
         transform: `scale(${markerScale})`,
       }
@@ -853,7 +854,7 @@ class AccessControlPlan extends BasicComponent {
       this.createMenuExpandArrow(),
       this.createMenuHeader(),
       m('.position-relative', [
-        isMenuOpened ? this.createMenuBody() : null,
+        isMenuOpened ? this.createMenuBody() : null
       ]),
     ])
   }
@@ -904,7 +905,7 @@ class AccessControlPlan extends BasicComponent {
           if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
           if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
           return this.createFloorAccordion(floorName, list)
-        }),
+        })
       ])
     ])
   }
@@ -1017,6 +1018,7 @@ class AccessControlPlan extends BasicComponent {
       if (!point) { return null }
       const left = this.getCursorCoord(marker.x, translate.x) * scaleCoeff
       const top = this.getCursorCoord(marker.y, translate.y) * scaleCoeff
+      const markerRadius = marker.diameter / 2
 
       if (!this.isMarkerVisible(left, top)) {
         return null
@@ -1027,8 +1029,8 @@ class AccessControlPlan extends BasicComponent {
           cssStyle: {
             position: 'absolute',
             cursor: 'move',
-            left: `${left}px`,
-            top: `${top - 42}px`
+            left: `${left + markerRadius}px`,
+            top: `${top - 45}px`
           },
           styleClass: '.z-index-100',
           onmousedown: (e) => {
@@ -1048,13 +1050,13 @@ class AccessControlPlan extends BasicComponent {
             const deltaY = drag.data.pointerOffset.y
             const offsetX = (e.x - rect.left) - left + deltaX * scaleCoeff
             const offsetY = (e.y - rect.top) - top + deltaY * scaleCoeff
-            this.movingExtraMarkerElem_ = this.createMarker(marker, { x: offsetX, y: offsetY })
+            this.movingExtraMarkerElem_ = this.createDonutMarker(marker, { x: offsetX, y: offsetY })
           },
           onmouseup: () => { this.endDrag(); this.movingPointUuid_ = ''; this.movingExtraMarkerElem_ = null },
           ondragend: () => { this.endDrag(); this.movingPointUuid_ = ''; this.movingExtraMarkerElem_ = null },
           body: this.createMarkerCard(marker, false)
         }),
-        this.createMarker(marker)
+        this.createDonutMarker(marker)
       ])
     })
   }
