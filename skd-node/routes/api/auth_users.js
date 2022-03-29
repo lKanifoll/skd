@@ -20,6 +20,10 @@ function authValidator(req, res, next) {
     return
   }
 
+  if(parseInt(req.body.exp) > 10000000) {
+    req.body.exp = 10000000
+  }
+
   req.body.user = req.body.user.toLowerCase()
 
   next()
@@ -35,11 +39,8 @@ function checkId(req, res, next) {
     return
   }
 
-  if(parseInt(req.body.exp) > 1000000000){
-    const message = 'Session lifetime must be shortened'
-    log.error(`Error adding auth user ${req.body.login}: ${message}`)
-    res.status(400).json({ success: false, message: message })
-    return
+  if(parseInt(req.body.exp) > 10000000){
+    req.body.exp = 10000000
   }
 
   req.body.user = req.body.user.toLowerCase()

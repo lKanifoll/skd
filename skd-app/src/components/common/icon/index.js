@@ -2,7 +2,9 @@ import m from 'mithril'
 import icons from './icons'
 
 /**
- * Компонент для отображения svg иконок
+ * Компонент для отображения svg иконок. Все существующие иконки можно посмотреть вызвав статический  метод showAllIcons.
+ * Для добавления новой иконки нарисуйте svg изображение размером 24х24 px, создайте новую функцию в файле icons.js наподобии
+ * уже существующих и возвращающую. Если иконка не квадратная, то выяравнивайте её через transform: 'translate(x, y)'.
  *
  * @class Icon
  * @alias Icon
@@ -19,7 +21,7 @@ class Icon {
    */
 
   /** Return [width, height] */
-  getSize(sizeName) {
+  static getSize(sizeName) {
     switch (sizeName) {
       case 'ExtraSmall':
         return ['8px', '8px']
@@ -36,13 +38,29 @@ class Icon {
     }
   }
 
+  static showAllIcons(params = {}) {
+    return m('', [
+      Object.keys(icons).map(iconName => {
+        const icon = icons[iconName]
+        const [width, height] = this.getSize(params.size || 'medium')
+
+        return m('.d-flex.mb-2', [
+          m('.d-flex.justify-content-center.position-relative.align-items-center', { style: { width, height } }, [
+            icon({ color: params.color || '' }),
+          ]),
+          m('.ml-2', iconName)
+        ])
+      })
+    ])
+  }
+
   view(vnode) {
     const attrs = vnode.attrs
     const icon = icons[attrs.name]
 
     if (!icon) { throw new Error(`There is no icon with name "${attrs.name}"`) }
 
-    const [width, height] = this.getSize(attrs.size)
+    const [width, height] = this.constructor.getSize(attrs.size)
     const nested = attrs.nested
     const params = { ...attrs }
 
