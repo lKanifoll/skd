@@ -281,6 +281,24 @@
           }
         },
         {
+          "model": 2,
+          "version": [
+            1,
+            2,
+            3
+          ],
+          "name": "OSDP LOCK",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/output/0",
+                "type": "lock",
+                "name": "K 1"
+              }
+            ]
+          }
+        },        
+        {
           "model": 101,
           "version": [
             1,
