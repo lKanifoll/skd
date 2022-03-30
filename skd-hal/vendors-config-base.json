@@ -292,6 +292,11 @@
           "config": {
             "subdevices": [
               {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "READER 1"
+              },         
+              {
                 "address": "/output/0",
                 "type": "lock",
                 "name": "K 1"
