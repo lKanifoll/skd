@@ -295,7 +295,12 @@
                 "address": "/reader/0",
                 "type": "reader",
                 "name": "READER 1"
-              },         
+              },
+              {
+                "address": "/reader/1",
+                "type": "reader",
+                "name": "READER 2"
+              },     
               {
                 "address": "/output/0",
                 "type": "lock",
