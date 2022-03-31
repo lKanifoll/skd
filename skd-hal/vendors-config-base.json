@@ -290,17 +290,7 @@
           ],
           "name": "OSDP LOCK",
           "config": {
-            "subdevices": [
-              {
-                "address": "/reader/0",
-                "type": "reader",
-                "name": "READER 1"
-              },
-              {
-                "address": "/reader/1",
-                "type": "reader",
-                "name": "READER 2"
-              },     
+            "subdevices": [    
               {
                 "address": "/output/0",
                 "type": "lock",
