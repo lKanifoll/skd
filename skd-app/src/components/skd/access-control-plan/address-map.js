@@ -367,7 +367,7 @@ class AddressMap extends BasicComponent {
         : m('.col-11', [
           [...this.mBuildings_].length
             ? m('.row.gy-3', [...this.mBuildings_].map((arr) => this.createBuilding(arr)))
-            : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода')
+            : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода с заполненными полями "здание" и "этаж"')
         ]),
 
       this.createContextMenu()
