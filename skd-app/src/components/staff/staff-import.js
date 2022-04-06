@@ -589,9 +589,12 @@ export default class StaffImport {
       if (this.format_ === 'JSON') {
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if (this.stop_ || this.pause_) { return }
-
+          let fileName = ''
+          if (Object.keys(this.importData_[state.iteration]).includes('image_file')) {
+            fileName = this.importData_[state.iteration].image_file || ''
+            delete this.importData_[state.iteration].image_file
+          }
           const employee = new StaffModel(this.importData_[state.iteration])
-
           // Handle dynamic props
           for (const prop of this.props_) {
             if (!employee.hasProperty(prop.name)) {
@@ -625,6 +628,13 @@ export default class StaffImport {
 
           if (await this.importEmployee(employee) && !this.stop_) {
             ++state.imported
+          }
+          // Photo
+          if (fileName.length) {
+            if (this.photoFiles_.length) {
+              const file = this.photoFiles_.find(item => item.name === fileName)
+              if (file) { await this.importImage(employee.uuid, file, photoCanvas) }
+            }
           }
           if (!this.stop_) { this.progress_ = Math.round((state.iteration * 100) / this.importData_.length) || 1 }
         }
@@ -1016,6 +1026,19 @@ export default class StaffImport {
           m('option', { value: true, selected: this.createCards_ }, 'Добавлять новые карты в систему')
         ])
       ]),
+      this.format_ === 'JSON' && m('.custom-file.mt-1', [
+        m('input.custom-file-input#image_files_input', {
+          type: 'file',
+          multiple: true,
+          onchange: m.withAttr('files', files => {
+            this.photoFiles_ = []
+            for (let i = 0; i < files.length; ++i) {
+              this.photoFiles_.push(files[i])
+            }
+          })
+        }),
+        m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, `Использовать файлы для фото (${this.photoFiles_.length} шт.)`)
+      ])
     ])
   }
 

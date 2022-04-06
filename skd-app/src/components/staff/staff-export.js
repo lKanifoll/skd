@@ -127,8 +127,15 @@ export default class StaffExport {
       next = await this.loadPage(++page)
 
       staff.push(...await Promise.all(next.map(async employee => {
-        if (this.areImagesOnExport_) { await this.generateImage(employee) }
-        return employee.json()
+        const employeeData = employee.json()
+        // Если экспорт с фото добавляем дополнительное поле
+        if (this.areImagesOnExport_) {
+          await this.generateImage(employee)
+          let fileName = this.imageNameFormat_.name.split(',').map(key => employee.getProperty(key)).join('_')
+          if (this.imageNameFormat_.prefix) fileName = `${employee.getProperty(this.imageNameFormat_.prefix)}_${fileName}`
+          employeeData.image_file = `${fileName}.jpg`
+        }
+        return employeeData
       })))
 
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
@@ -141,6 +148,8 @@ export default class StaffExport {
   genHeader() {
     const header = ['uuid', 'access_profile', 'access_point']
     this.props_.forEach(prop => header.push(prop.name))
+    // Если экспорт с фото добавляем дополнительное поле
+    if (this.areImagesOnExport_) header.push('image_file')
     header.push('cards')
     return header
   }
@@ -162,9 +171,9 @@ export default class StaffExport {
 
       rows.push(...await Promise.all(next.map(async employee => {
         let ret = employee.getProperty(header[0])
-
-        if (this.areImagesOnExport_) { await this.generateImage(employee) }
-
+        if (this.areImagesOnExport_) {
+          await this.generateImage(employee)
+        }
         for (let i = 1; i < header.length - 1; ++i) {
           let value = employee.getProperty(header[i])
           if (value === undefined) {
@@ -173,9 +182,14 @@ export default class StaffExport {
             value = value.toString().replace('"', '""')
             if (value.indexOf(';') !== -1) { value = `"${value}"` }
           }
+          // Если экспорт с фото добавляем имя файла
+          if (header[i] === 'image_file') {
+            let fileName = this.imageNameFormat_.name.split(',').map(key => employee.getProperty(key)).join('_')
+            if (this.imageNameFormat_.prefix) fileName = `${employee.getProperty(this.imageNameFormat_.prefix)}_${fileName}`
+            value = `${fileName}.jpg`
+          }
           ret += `${this.delimeter_}${value}`
         }
-
         ret += `${this.delimeter_}"${employee.cards.join(', ')}"`
         return `${ret}\n`
       })))
