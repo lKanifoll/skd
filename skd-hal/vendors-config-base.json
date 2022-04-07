@@ -161,6 +161,31 @@
       ]
     },
     {
+      "oui": "99:20:07",
+      "name": "ESMART",
+      "devices": [
+        {
+          "model": 5,
+          "version": 136,
+          "name": "Reader PRO",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Card Reader"
+              },
+              {
+                "address": "/output/0",
+                "type": "lock",
+                "name": "K 1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "oui": "00:17:FC",
       "name": "SUPREMA",
       "devices": [
