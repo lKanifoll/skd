@@ -196,6 +196,14 @@
           "config": {
             "subdevices": []
           }
+        },
+        {
+          "model": 27,
+          "version": 50,
+          "name": "XPass D2",
+          "config": {
+            "subdevices": []
+          }
         }
       ]
     },
