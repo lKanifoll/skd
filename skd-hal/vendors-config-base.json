@@ -162,23 +162,116 @@
     },
     {
       "oui": "99:20:07",
-      "name": "ESMART",
+      "name": "ESMART® Reader",
       "devices": [
         {
-          "model": 5,
-          "version": 136,
-          "name": "Reader PRO",
+          "model": 16,
+          "version": 16,
+          "name": "PRO серии NEO",
           "config": {
             "subdevices": [
               {
                 "address": "/reader/0",
                 "type": "reader",
-                "name": "Card Reader"
+                "name": "Считыватель 1"
               },
               {
                 "address": "/output/0",
                 "type": "lock",
-                "name": "K 1"
+                "name": "Реле 1"
+              },
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "Вход 1"
+              },
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "Вход 2"
+              },
+              {
+                "address": "/input/2",
+                "type": "input",
+                "name": "Вход 3"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Датчик вскрытия 1"
+              }
+            ]
+          }
+        },
+        {
+          "model": 17,
+          "version": 15,
+          "name": "PRO серии STONE",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Считыватель 1"
+              },
+              {
+                "address": "/output/0",
+                "type": "lock",
+                "name": "Реле 1"
+              },
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "Вход 1"
+              },
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "Вход 2"
+              },
+              {
+                "address": "/input/2",
+                "type": "input",
+                "name": "Вход 3"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Датчик вскрытия 1"
+              }
+            ]
+          }
+        },
+        {
+          "model": 10,
+          "version": 17,
+          "name": "PRO серии OEM",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Считыватель 1"
+              },
+              {
+                "address": "/output/0",
+                "type": "lock",
+                "name": "Реле 1"
+              },
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "Вход 1"
+              },
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "Вход 2"
+              },
+              {
+                "address": "/input/2",
+                "type": "input",
+                "name": "Вход 3"
               }
             ]
           }
@@ -327,7 +420,12 @@
               {
                 "address": "/output/0",
                 "type": "lock",
-                "name": "K 1"
+                "name": "Lock"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Tamper"
               }
             ]
           }
