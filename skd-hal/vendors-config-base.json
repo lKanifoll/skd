@@ -275,6 +275,45 @@
               }
             ]
           }
+        },
+        {
+          "model": 5,
+          "version": 136,
+          "name": "PRO серии OEM",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/reader/0",
+                "type": "reader",
+                "name": "Считыватель 1"
+              },
+              {
+                "address": "/output/0",
+                "type": "lock",
+                "name": "Реле 1"
+              },
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "Вход 1"
+              },
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "Вход 2"
+              },
+              {
+                "address": "/input/2",
+                "type": "input",
+                "name": "Вход 3"
+              },
+              {
+                "address": "/tamper",
+                "type": "tamper",
+                "name": "Датчик вскрытия 1"
+              }
+            ]
+          }
         }
       ]
     },
