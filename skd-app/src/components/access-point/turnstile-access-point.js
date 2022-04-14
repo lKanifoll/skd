@@ -285,9 +285,9 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     }
   }
 
-  createRemoteButton(side) {
+  createRemoteButton(side, title = 'Кнопка удалённого открытия') {
     return m('.input-group.mb-1', [
-      m('.input-group-prepend', m('span.input-group-text', 'Кнопка удалённого открытия')),
+      m('.input-group-prepend', m('span.input-group-text', title)),
       m('select.custom-select', {
         id: `${this.point_.uuid}_${side}_remote_button_select`,
         class: this.point_[`${side}_remote_button`] && !this.inputs_.find(input => input.id === this.point_[`${side}_remote_button`]) ? 'is-invalid' : '',

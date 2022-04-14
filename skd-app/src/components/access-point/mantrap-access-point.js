@@ -191,7 +191,7 @@ export default class MantrapAccessPoint extends TurnstileAccessPoint {
         css_class: 'mb-1'
       }),
 
-      this.point_.mode === '3_buttons' ? this.createRemoteButton('inside') : null,
+      this.point_.mode === '3_buttons' ? this.createRemoteButton('inside', 'Кнопка подтверждения') : null,
       this.createIdentificationMethod('side_inner'),
 
       m('h6.card-title.mt-3', 'Сторона B'),
