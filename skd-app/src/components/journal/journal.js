@@ -278,7 +278,6 @@ export default class Journal {
       try {
         const keys = Object.keys(this.eventsCtx_)
         this.eventTypeList_ = []
-
         for (const key of keys) {
           const ctx = this.eventsCtx_[key]
 
@@ -313,6 +312,7 @@ export default class Journal {
       this.buttonsDisabled_ = false
       this.status_.clear()
       this.events_ = this.eventsCtx_[this.eventsType_].events
+      this.initFilterList(this.eventsCtx_[this.eventsType_].Model)
     }
   }
 
