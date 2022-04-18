@@ -16,6 +16,7 @@ class StaffList {
     this.profiles_ = []
     this.search_ = ''
     this.allChecked_ = false
+    this.forceChecked = {}
     this.tableProps_ = []
     this.status_ = new Status()
     this.staff_ = []
@@ -561,7 +562,13 @@ class StaffList {
             type: 'checkbox',
             id: 'staff_all_check',
             checked: this.allChecked_,
-            onclick: () => { this.allChecked_ = !this.allChecked_ }
+            onclick: () => {
+              this.allChecked_ = !this.allChecked_
+              Object.values(this.forceChecked).forEach((employee) => {
+                employee.checked = this.allChecked_
+              })
+              this.forceChecked = {}
+            }
           }), m('label.custom-control-label', { for: 'staff_all_check' }))
       },
       { name: '_idx', display_name: '#' },
@@ -580,8 +587,13 @@ class StaffList {
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
       type: 'checkbox',
       id: `${employee.uuid}_check`,
-      checked: employee.checked || this.allChecked_,
-      onclick: () => { employee.checked = !employee.checked }
+      checked: this.forceChecked[employee.uuid] ? employee.checked : (employee.checked || this.allChecked_),
+      onclick: () => {
+        if (this.allChecked_ && !this.forceChecked[employee.uuid]) {
+          this.forceChecked[employee.uuid] = employee
+          employee.checked = false
+        } else employee.checked = !employee.checked
+      }
     }), m('label.custom-control-label', { for: `${employee.uuid}_check` }))
     obj.uuid = employee.uuid
     obj._idx = idx
@@ -602,10 +614,15 @@ class StaffList {
     if (employee.deleted) {
       obj.class = 'table-danger'
     } else {
-      obj.class = (employee.checked || this.allChecked_) ? 'table-warning' : ''
+      obj.class = (this.forceChecked[employee.uuid] ? employee.checked : (employee.checked || this.allChecked_)) ? 'table-warning' : ''
     }
 
-    obj.onclick_func = () => { employee.checked = !employee.checked }
+    obj.onclick_func = () => {
+      if (this.allChecked_ && !this.forceChecked[employee.uuid]) {
+        this.forceChecked[employee.uuid] = employee
+        employee.checked = false
+      } else employee.checked = !employee.checked
+    }
     obj.onmouseover_func = () => this.onEmployeeEnter(employee)
     obj.onmouseleave_func = () => this.onEmployeeLeave()
     return obj
