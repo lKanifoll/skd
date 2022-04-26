@@ -9370,9 +9370,12 @@
         "type": "function",
         "z": "6d261c29.3b4144",
         "name": "Resolve Reader Address",
-        "func": "const event = msg.payload\nconst point = event.access_point\n\ncheckList = [\n    [point.reader, point.reader],\n    [point.side_a_reader, point.side_a_reader],\n    [point.side_b_reader, point.side_b_reader],\n    [point.side_a_reader, point.side_a_open_sensor],\n    [point.side_b_reader, point.side_b_open_sensor],\n    [point.side_b_card_box_reader, point.side_b_card_box_reader],\n    [point.side_inner_reader, point.side_inner_open_sensor]\n]\n\nlet reader = null\ncheckList.find(function (item) {\n    const Device = item[0]\n    const CheckDevice = item[1]\n    if (Device && CheckDevice) {\n        if (event.device_addr == CheckDevice.device_addr && event.subdev_addr == CheckDevice.subdev_addr) {\n            reader = Device;\n            return true\n        }        \n    }\n    return false\n})\n\nmsg.payload.reader = reader\nreturn msg\n",
+        "func": "const event = msg.payload\nconst point = event.access_point\n\ncheckList = [\n    [point.reader, point.reader],\n    [point.side_a_reader, point.side_a_reader],\n    [point.side_b_reader, point.side_b_reader],\n    [point.side_a_reader, point.side_a_open_sensor],\n    [point.side_b_reader, point.side_b_open_sensor],\n    [point.side_b_card_box_reader, point.side_b_card_box_reader],\n    [point.side_inner_reader, point.side_inner_open_sensor],\n    [point.side_inner_reader, point.side_inner_reader]\n]\n\nlet reader = null\ncheckList.find(function (item) {\n    const Device = item[0]\n    const CheckDevice = item[1]\n    if (Device && CheckDevice) {\n        if (event.device_addr == CheckDevice.device_addr && event.subdev_addr == CheckDevice.subdev_addr) {\n            reader = Device;\n            return true\n        }        \n    }\n    return false\n})\n\nmsg.payload.reader = reader\nreturn msg\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 390,
         "y": 320,
         "wires": [
