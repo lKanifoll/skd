@@ -643,7 +643,6 @@ export default class StaffImport {
 
         if (!this.stop_ && !this.pause_) {
           this.progress_ = 100
-          this.log_.addSuccess(`Успешно импортировано сотрудников: ${state.imported}, из них с заменой: ${state.replaced}`)
         }
 
         // return
