@@ -1,5 +1,7 @@
 const mqtt = require('mqtt')
-
+const redis = require('redis')
+const config = require('config')
+const db = redis.createClient(config.redis_config)
 module.exports = function(RED) {
   function sender(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -19,11 +21,29 @@ module.exports = function(RED) {
       node.status({ fill: 'green', shape: 'dot', text: 'connected' })
     })
 
-    node.on('input', msg => {
+    node.on('input', async msg => {
       try {
         log.debug(`Sending ${msg.payload.commands.length} hardware commands`)
+        let osdbReservedAddr = ''
+        let eventDeviceAddr = ''
+        if(msg.payload.device_addr){
+          const eventDeviceAddr = msg.payload.device_addr
+          const [line, device] = eventDeviceAddr.split('/')
+          osdbReservedAddr = await new Promise((resolve, reject) => {
+            db.hgetall(`osdp_lines_backup:${config.serial}:line_${line}`, (err, res) => {
+              if (err) { reject(new Error(`Error getting osdp lines backup config: ${err}`)); return }
+              if (res) {
+                resolve(res.controller === config.serial ? `/${res.line}/${device}` : '')
+              }
+            })
+          })
+        }
         msg.payload.commands.forEach(command => {
           const message = JSON.stringify(command)
+          // Forward OSDP reserved address
+          if(message.device_addr === osdbReservedAddr && message.device_addr !== eventDeviceAddr){
+            message.device_addr = eventDeviceAddr
+          }
           client.publish(hwTopic, message, { qos: 2 }, err => {
             if (err) { log.error(`Error sending hardware command (${message}): ${err}`) }
           })
