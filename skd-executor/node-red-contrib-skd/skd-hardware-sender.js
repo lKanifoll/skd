@@ -41,7 +41,7 @@ module.exports = function(RED) {
         }
         msg.payload.commands.forEach(command => {
           // Forward OSDP reserved address
-          if(command.device_addr === osdbReservedAddr && command.device_addr !== eventDeviceAddr){
+          if(osdbReservedAddr !== '' && command.device_addr !== eventDeviceAddr){
             command.device_addr = eventDeviceAddr
           }
           const message = JSON.stringify(command)
