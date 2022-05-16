@@ -13,6 +13,7 @@ import ProgressBar from '../progress-bar'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
+import PdfCreate from './util/pdf-create'
 
 const MAX_PAGES = 7
 
@@ -59,6 +60,7 @@ export default class PeriodTtReport {
         m.redraw()
       }
     }
+    this.exporting_ = false
   }
 
   oninit() {
@@ -296,6 +298,7 @@ export default class PeriodTtReport {
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
     this.report_ = this.reportBuilder_.build(start, end, this.props_.selectedProps_ || null)
+    console.log(this.props_, start, end)
     m.redraw()
   }
 
@@ -396,6 +399,52 @@ export default class PeriodTtReport {
     ]) // nav
   }
 
+  async onExport() {
+    this.exporting_ = true
+
+    try {
+      let file
+      this.format_ = 'pdf'
+
+      if (this.format_ === 'pdf') {
+        const data = {
+          field: [
+            { id: 'employee', name: 'employee', prompt: 'сотрудник' },
+            { id: 'days', name: 'days', prompt: 'день' },
+            { id: 'calculation', name: 'calculation', prompt: 'Инфо' }
+          ],
+          from: this.from_,
+          to: this.to_,
+          staff: this.staffArrayFiltered_
+        }
+        const pdf = new PdfCreate(data)
+        file = pdf.createPdf()
+      } else {
+        if (this.format_ === 'JSON') {
+          file = new Blob([await this.generateJSON()])
+        } else {
+          const rows = await this.generateCSV()
+          file = new Blob(rows, { endings: 'native', type: 'binary' })
+        }
+
+        const url = window.URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        const ext = this.format_ === 'JSON' ? '.json' : '.csv'
+        link.download = `cards_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+        document.body.append(link)
+        link.click()
+        window.setImmediate(() => {
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+        })
+      }
+    } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/reports/period_tt_report' }); return }
+      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+    }
+  }
+
   view() {
     return m('period_tt_report', [
       m('#period_tt_report_status'),
@@ -480,7 +529,12 @@ export default class PeriodTtReport {
             type: 'search'
           })),
           m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
-        ]) : null
+        ]) : null,
+        m('.form-row', [
+          m('.col-lg-12', m('button.btn.btn-outline-secondary', {
+            onclick: () => this.onExport()
+          }, 'скачать'))
+        ])
       ]),
 
       this.progress_ && this.progress_ < 100
