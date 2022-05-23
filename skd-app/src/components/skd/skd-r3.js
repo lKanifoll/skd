@@ -93,6 +93,7 @@ export default class SkdR3 extends BasicComponent {
   onAddConnection(conn) {
     const config = conn.config
     const addingConn = new R3ConnectionModel(this.newConn_.data)
+    addingConn.config = config
     this.newConn_ = new R3ConnectionModel()
 
     this.integration_.connections.push(addingConn)
