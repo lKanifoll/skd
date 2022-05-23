@@ -41,6 +41,7 @@ module.exports = function(RED) {
         }
         msg.payload.commands.forEach(command => {
           // Forward OSDP reserved address
+          // TODO: возможно потребуется более надежно вычислять номер модуля на линии
           if(osdbReservedAddr && command.device_addr !== eventDeviceAddr){
             command.device_addr = eventDeviceAddr
           }
