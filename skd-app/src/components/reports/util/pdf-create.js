@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 // eslint-disable-next-line import/no-unresolved
 import 'jspdf-autotable'
 // import { DateTime, Duration } from 'luxon'
-import { Interval } from 'luxon'
+import { Interval, Duration } from 'luxon'
 import '../../../../fonts/PTSans-Regular-normal'
 import '../../../../fonts/PTSans-Bold-bold'
 
@@ -37,7 +37,23 @@ class pdf {
     // this.returnFileCb_ = vnode.attrs.returnCb() || (() => {})
   }
 
-  createWeekRow(startW, endM) {
+  total(month, track) {
+    let sum = Duration.fromObject({ milliseconds: 0 })
+    let cursor = month.startOf('month') > this.from_.startOf('month') ? month.startOf('month') : this.from_.startOf('month')
+    const end = month.endOf('month') < this.to_.endOf('month') ? month.endOf('month') : this.to_.endOf('month')
+
+    while (cursor <= end) {
+      if (track[cursor.toFormat('dd.MM.yyyy')]) {
+        sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+      }
+      cursor = cursor.plus({ day: 1 })
+    }
+
+    sum = sum.shiftTo('hours', 'minutes', 'seconds')
+    return `${sum.hours}:${sum.minutes}`
+  }
+
+  createWeekRow(startW, endM, track) {
     let current_day = startW
     const week = {
       week: startW.weekNumber
@@ -45,8 +61,16 @@ class pdf {
     const basicWeek = ['Mn', 'Tu', 'We', 'Th', 'Fr', 'St', 'Sd']
     for (let i = 0; i < 7; i++) {
       if (current_day.weekday === i + 1 && endM.ts - current_day > 0) {
+        const data = track[current_day.toFormat('dd.MM.yyyy')]
+        let first, last
+        if (data) {
+          // duration = data.last.diff(data.first).toFormat('h:mm').split(':')
+          first = data.first.toFormat('HH:mm')
+          last = data.last.toFormat('HH:mm')
+        }
+
         week[basicWeek[i]] = current_day.day
-        week[`${basicWeek[i]}Data`] = '10:00 - 18:00'
+        week[`${basicWeek[i]}Data`] = (first && last) ? `${first} -\n${last}` : '----\n----'
         current_day = current_day.plus({ days: 1 })
       } else {
         week[basicWeek[i]] = ''
@@ -56,12 +80,12 @@ class pdf {
     return week
   }
 
-  createMounthTable(startM, endM) {
+  createMounthTable(startM, endM, track) {
     let current_data = startM
     let weekN = 1
     const table = []
     while (current_data.month === startM.month && endM.ts - current_data.ts > 0) {
-      table.push(this.createWeekRow(current_data, endM))
+      table.push(this.createWeekRow(current_data, endM, track))
       current_data = startM.plus({ weeks: weekN }).startOf('week')
       weekN++
     }
@@ -73,88 +97,67 @@ class pdf {
     // eslint-disable-next-line new-cap
     const doc = new jsPDF({ putOnlyUsedFonts: true, orientation: 'portrait' })
     doc.setFont('PTSans-Regular') // set font
-    doc.setFontSize(12)
     let finalY = 5
 
-    this.staff_.forEach((item, index) => {
-      console.log(index)
+    this.staff_.forEach((item) => {
       for (let i = 0; i < this.countMounth_; i++) {
         const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
         const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
-        const dataMonth = this.createMounthTable(start_, end_)
+        const dataMonth = this.createMounthTable(start_, end_, item.track)
 
+        doc.setFontSize(14)
         doc.text(item.employee.full_name, 15, finalY)
-        doc.text(start_.toFormat('y LLLL', { locale: 'ru' }), 15, finalY + 5)
+        doc.setFontSize(10)
+        doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 5)
         doc.autoTable({
           startY: finalY + 10,
           startX: 0,
           styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
+          columnStyles: {
+            0: { fontSize: 12 },
+            1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+          },
+          head: [
+            [
+              { id: 'week', content: 'Неделя' },
+              { id: 'Mn', content: 'Пн', colSpan: 2 },
+              { id: 'Tu', content: 'Вт', colSpan: 2 },
+              { id: 'We', content: 'Ср', colSpan: 2 },
+              { id: 'Th', content: 'Чт', colSpan: 2 },
+              { id: 'Fr', content: 'Пт', colSpan: 2 },
+              { id: 'St', content: 'Сб', colSpan: 2 },
+              { id: 'Sd', content: 'Вс', colSpan: 2 },
+            ]
+          ],
           body: dataMonth,
           columns: [
-            { header: 'Неделя', dataKey: 'week' },
-            { header: 'Пн', dataKey: 'Mn' },
-            { header: '', dataKey: 'MnData' },
-            { header: 'Вт', dataKey: 'Tu' },
-            { header: '', dataKey: 'TuData' },
-            { header: 'Ср', dataKey: 'We' },
-            { header: '', dataKey: 'WeData' },
-            { header: 'Чт', dataKey: 'Th' },
-            { header: '', dataKey: 'ThData' },
-            { header: 'Пт', dataKey: 'Fr' },
-            { header: '', dataKey: 'FrData' },
-            { header: 'Сб', dataKey: 'St' },
-            { header: '', dataKey: 'StData' },
-            { header: 'Вс', dataKey: 'Sd' },
-            { header: '', dataKey: 'SdData' },
+            { dataKey: 'week' },
+            { dataKey: 'Mn' },
+            { dataKey: 'MnData' },
+            { dataKey: 'Tu' },
+            { dataKey: 'TuData' },
+            { dataKey: 'We' },
+            { dataKey: 'WeData' },
+            { dataKey: 'Th' },
+            { dataKey: 'ThData' },
+            { dataKey: 'Fr' },
+            { dataKey: 'FrData' },
+            { dataKey: 'St' },
+            { dataKey: 'StData' },
+            { dataKey: 'Sd' },
+            { dataKey: 'SdData' },
           ]
         })
         finalY = doc.lastAutoTable.finalY + 20
       }
     })
     this.countDay_ = Math.round(Interval.fromDateTimes(this.from_, this.to_).toDuration('days').days)
-
-    // this.tableHeader_ = this.createTHead()
-    // this.tableBody_ = this.createTBody()
-    // const finalY = doc.lastAutoTable.finalY || 10
-    // doc.autoTable({
-    //   startX: 0,
-    //   startY: doc.lastAutoTable.finalY + 10,
-    //   // headStyle: { font: 'PTSans-Bold', fontStyle: 'bold' },
-    //   styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
-
-    //   body: [
-    //     {
-    //       week: 1, Mn: 10, MnData: '10:00 - 18:00', Tu: 11, TuData: '10:00 - 18:00', We: 12, WeData: '10:00 - 18:00', Th: 13, ThData: '10:00 - 18:00', Fr: 14, FrData: '10:00 - 18:00', St: 15, StData: '10:00 - 18:00', Sd: 16, SdData: '10:00 - 18:00'
-    //     },
-    //     {
-    //       week: 2, Mn: 17, MnData: '10:00 - 18:00', Tu: 18, TuData: '10:00 - 18:00', We: 19, WeData: '10:00 - 18:00', Th: 20, ThData: '10:00 - 18:00', Fr: 21, FrData: '10:00 - 18:00', St: 22, StData: '10:00 - 18:00', Sd: 23, SdData: ' - '
-    //     },
-    //     {
-    //       week: 3, Mn: 24, MnData: '10:00 - 18:00', Tu: 25, TuData: '10:00 - 18:00', We: 26, WeData: '10:00 - 18:00', Th: 27, ThData: '10:00 - 18:00', Fr: 28, FrData: '10:00 - 18:00', St: 29, StData: '10:00 - 18:00', Sd: 30, SdData: '10:00 - 18:00'
-    //     },
-    //   ],
-    //   columns: [
-    //     { header: 'Неделя', dataKey: 'week' },
-    //     { header: 'Пн', dataKey: 'Mn' },
-    //     { header: '', dataKey: 'MnData' },
-    //     { header: 'Вт', dataKey: 'Tu' },
-    //     { header: '', dataKey: 'TuData' },
-    //     { header: 'Ср', dataKey: 'We' },
-    //     { header: '', dataKey: 'WeData' },
-    //     { header: 'Чт', dataKey: 'Th' },
-    //     { header: '', dataKey: 'ThData' },
-    //     { header: 'Пт', dataKey: 'Fr' },
-    //     { header: '', dataKey: 'FrData' },
-    //     { header: 'Сб', dataKey: 'St' },
-    //     { header: '', dataKey: 'StData' },
-    //     { header: 'Вс', dataKey: 'Sd' },
-    //     { header: '', dataKey: 'SdData' },
-    //   ],
-    // })
-    // console.log(doc.lastAutoTable.finalY)
-    // doc.table(1, 1, this.tableBody_, this.tableHeader_, { autoSize: true })
-    // doc.table(1, 1, this.tableBody_, this.tableHeader_, { autoSize: true })
-    // this.returnFileCb_(doc)
     doc.save('1.pdf')
   }
 } export default pdf

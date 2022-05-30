@@ -1,5 +1,5 @@
 import m from 'mithril'
-import { DateTime, Duration } from 'luxon'
+import { DateTime, Duration, Interval } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
 import SelectInput from '../common/controls/select-input'
 import AccessEvent from '../../models/access-event'
@@ -61,6 +61,8 @@ export default class PeriodTtReport {
       }
     }
     this.exporting_ = false
+    this.format_ = 'CSV'
+    this.delimeter_ = ';'
   }
 
   oninit() {
@@ -298,7 +300,6 @@ export default class PeriodTtReport {
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
     this.report_ = this.reportBuilder_.build(start, end, this.props_.selectedProps_ || null)
-    console.log(this.props_, start, end)
     m.redraw()
   }
 
@@ -399,20 +400,55 @@ export default class PeriodTtReport {
     ]) // nav
   }
 
+  async generateJSON() {
+    const result = []
+    this.staffArrayFiltered_.forEach(item => {
+      result.push({
+        full_name: item.employee.full_name,
+        track: item.track
+      })
+    })
+    return JSON.stringify(result)
+  }
+
+  async generateCSV() {
+    const rows = ['\uFEFF']
+    const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
+    let counter = 0
+    this.staffArrayFiltered_.forEach(item => {
+      rows.push(`${item.employee.full_name}\n`)
+      rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
+
+      let day = this.from_
+      while (day.ts < this.to_.ts) {
+        counter++
+        const data = item.track[day.toFormat('dd.MM.yyyy')]
+        const first = data ? data.first.toFormat('HH:mm') : ''
+        const last = data ? data.last.toFormat('HH:mm') : ''
+        const duration = data ? data.last.diff(data.first).toFormat('h:mm') : ''
+
+        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}`
+        rows.push(
+          `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
+        )
+        day = day.plus({ days: 1 })
+        this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
+      }
+    })
+
+    return rows
+  }
+
   async onExport() {
     this.exporting_ = true
 
     try {
       let file
-      this.format_ = 'pdf'
+      // this.format_ = 'pdf'
 
       if (this.format_ === 'pdf') {
+        this.stage_ = 'Генерация PDF'
         const data = {
-          field: [
-            { id: 'employee', name: 'employee', prompt: 'сотрудник' },
-            { id: 'days', name: 'days', prompt: 'день' },
-            { id: 'calculation', name: 'calculation', prompt: 'Инфо' }
-          ],
           from: this.from_,
           to: this.to_,
           staff: this.staffArrayFiltered_
@@ -421,8 +457,10 @@ export default class PeriodTtReport {
         file = pdf.createPdf()
       } else {
         if (this.format_ === 'JSON') {
+          this.stage_ = 'Генерация JSON'
           file = new Blob([await this.generateJSON()])
         } else {
+          this.stage_ = 'Генерация CSV'
           const rows = await this.generateCSV()
           file = new Blob(rows, { endings: 'native', type: 'binary' })
         }
@@ -431,7 +469,7 @@ export default class PeriodTtReport {
         const link = document.createElement('a')
         link.href = url
         const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-        link.download = `cards_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+        link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
         document.body.append(link)
         link.click()
         window.setImmediate(() => {
@@ -481,7 +519,7 @@ export default class PeriodTtReport {
                   m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
                 ]),
               ]),
-              m('.col-xl', [
+              m('.col-xl-2', [
                 m(SelectInput, {
                   name: 'Доп. поле',
                   model: this.props_,
@@ -503,24 +541,45 @@ export default class PeriodTtReport {
                   }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
                 ])
               ]),
+              m('.col-lg-auto', [
+                m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+              ])
             ])),
-            m('.col-lg-auto', [
-              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
-              this.staffArray_.length
-                ? m('a.btn.btn-outline-dark',
-                  {
-                    role: 'button',
-                    'data-toggle': 'collapse',
-                    href: '#subFilterRow',
-                    disabled: this.loading_ || !this.config_,
-                    'aria-expanded': false,
-                    'aria-controls': 'subFilterRow',
-                    onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
-                  }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))
-                : null
-            ]),
           ]),
         ]), // Form
+        this.staffArray_.length ? m('.form-row.mt-2', [
+          m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+            value: this.format_,
+            onchange: m.withAttr('value', value => { this.format_ = value })
+          }, [
+            m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
+            m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON'),
+            m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF')
+          ])),
+          // Delimeter
+          this.format_ === 'CSV' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+            value: this.delimeter_,
+            oninput: m.withAttr('value', value => { this.delimeter_ = value })
+          }, [
+            m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+            m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+            m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
+          ])) : null,
+          m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
+            onclick: () => this.onExport()
+          }, 'скачать')),
+          m('.col-lg-auto', m('a.btn.btn-outline-dark',
+            {
+              role: 'button',
+              'data-toggle': 'collapse',
+              href: '#subFilterRow',
+              disabled: this.loading_ || !this.config_,
+              'aria-expanded': false,
+              'aria-controls': 'subFilterRow',
+              onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
+            },
+            this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))),
+        ]) : null,
         this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
           m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
             model: this,
@@ -530,11 +589,6 @@ export default class PeriodTtReport {
           })),
           m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
         ]) : null,
-        m('.form-row', [
-          m('.col-lg-12', m('button.btn.btn-outline-secondary', {
-            onclick: () => this.onExport()
-          }, 'скачать'))
-        ])
       ]),
 
       this.progress_ && this.progress_ < 100
