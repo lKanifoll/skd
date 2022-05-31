@@ -146,7 +146,7 @@ class OsdpLinesBackup extends BasicComponent {
   onSave() {
     return OsdpLineBackupModel.saveAll(this.backupModels_)
       .then(() => {
-        this.oninit()
+        // this.oninit()
         notification.addSuccess({ header: 'Успешное обновление!', body: 'Конфигурация резервирования успешно обновлена.' })
       })
       .catch(err => {
@@ -291,6 +291,7 @@ class OsdpLinesBackup extends BasicComponent {
   }
 
   onDrop(backupModel, targetController, targetLine, controllerState) {
+    // !!!!!!!!!!!
     const drag = this.drag_
 
     if (this.isDropValid(backupModel, targetController, targetLine, controllerState)) {
