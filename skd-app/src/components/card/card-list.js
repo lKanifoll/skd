@@ -4,7 +4,7 @@ import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 import TableList from '../table-list'
-import ConfirmDialog from '../common/confirm-dialog'
+import CustomDialog from '../common/custom-dialog'
 
 const MAX_PAGES = 7
 
@@ -181,11 +181,11 @@ class CardList {
     }
     if (!count) { return }
 
-    this.deleteDialog_ = m(ConfirmDialog, {
-      id: 'del_staff_list',
-      question: `Вы действительно хотите удалить ${count} карт(ы)?`,
-      on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
-      on_cancel_cb: () => { this.deleteDialog_ = null }
+    this.deleteDialog_ = m(CustomDialog, {
+      header: 'Удаление сотрудников',
+      body: `Вы действительно хотите удалить ${count} карт(ы)?`,
+      confirmCb: () => { this.deleteSelected() },
+      cancelCb: () => { this.deleteDialog_ = null },
     })
   }
 
@@ -193,12 +193,23 @@ class CardList {
     this.status_.clear()
     this.loading_ = true
 
+    let stopDelete_ = false
+
+    this.deleteDialog_ = m(CustomDialog, {
+      header: 'Удаление сотрудников',
+      body: 'Не покидайте страницу',
+      showCancelBtn: false,
+      showCancelCross: false,
+      confirmBtnText: 'Остановить',
+      confirmCb: () => { stopDelete_ = true; this.deleteDialog_ = null }
+    })
+
     try {
       if (this.allChecked_) {
         for (;;) {
           await this.onCardSearch()
           this.loading_ = true
-          if (!this.pages_[1].length) { break }
+          if (!this.pages_[1].length || stopDelete_) { break }
           for (const card of this.pages_[1]) {
             if (this.removed_) { return }
             await card.delete()
@@ -211,7 +222,7 @@ class CardList {
         this.allChecked_ = false
       } else {
         for (let page = 1; page < this.pages_.length; ++page) {
-          if (!this.pages_[page]) { continue }
+          if (!this.pages_[page] || stopDelete_) { continue }
           for (const card of this.pages_[page]) {
             if (this.removed_) { return }
             if (card.checked) {
@@ -228,6 +239,7 @@ class CardList {
     }
 
     this.loading_ = false
+    this.deleteDialog_ = null
   }
 
   onDeleteCard(card) {

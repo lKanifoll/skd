@@ -6,7 +6,7 @@ import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
-import ConfirmDialog from '../common/confirm-dialog'
+import CustomDialog from '../common/custom-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
@@ -47,7 +47,8 @@ class StaffList {
 
     this._tableProps_ = []
     this.navPages_ = []
-    this.confirmDialog_ = null
+    this.deleteDialog_ = null
+    this.stopDelete_ = false
   }
 
   oninit() {
@@ -366,11 +367,11 @@ class StaffList {
     }
     if (!count) { return }
 
-    this.deleteDialog_ = m(ConfirmDialog, {
-      id: 'del_staff_list',
-      question: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
-      on_confirm_cb: () => { this.deleteSelected(); this.deleteDialog_ = null },
-      on_cancel_cb: () => { this.deleteDialog_ = null }
+    this.deleteDialog_ = m(CustomDialog, {
+      header: 'Удаление сотрудников',
+      body: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
+      confirmCb: () => { this.deleteSelected() },
+      cancelCb: () => { this.deleteDialog_ = null },
     })
   }
 
@@ -378,12 +379,23 @@ class StaffList {
     this.status_.clear()
     this.loading_ = true
 
+    let stopDelete_ = false
+
+    this.deleteDialog_ = m(CustomDialog, {
+      header: 'Удаление сотрудников',
+      body: 'Не покидайте страницу',
+      showCancelBtn: false,
+      showCancelCross: false,
+      confirmBtnText: 'Остановить',
+      confirmCb: () => { stopDelete_ = true; this.deleteDialog_ = null }
+    })
+
     try {
       if (this.allChecked_) {
         for (;;) {
           await this.onStartSearch()
           this.loading_ = true
-          if (!this.pages_[1].length) { break }
+          if (!this.pages_[1].length || stopDelete_) { break }
           for (const employee of this.pages_[1]) {
             if (this.removed_) { return }
             await employee.delete()
@@ -396,7 +408,7 @@ class StaffList {
         this.allChecked_ = false
       } else {
         for (let page = 1; page < this.pages_.length; ++page) {
-          if (!this.pages_[page]) { continue }
+          if (!this.pages_[page] || stopDelete_) { continue }
           for (const employee of this.pages_[page]) {
             if (this.removed_) { return }
             if (employee.checked) {
@@ -414,6 +426,7 @@ class StaffList {
     }
 
     this.loading_ = false
+    this.deleteDialog_ = null
   }
 
   onExport() {
