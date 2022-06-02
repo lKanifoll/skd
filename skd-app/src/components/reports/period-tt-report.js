@@ -13,6 +13,7 @@ import ProgressBar from '../progress-bar'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
+import CustomDialog from '../common/custom-dialog'
 import PdfCreate from './util/pdf-create'
 
 const MAX_PAGES = 7
@@ -63,6 +64,8 @@ export default class PeriodTtReport {
     this.exporting_ = false
     this.format_ = 'CSV'
     this.delimeter_ = ';'
+
+    this.modalDialog_ = null
   }
 
   oninit() {
@@ -107,6 +110,23 @@ export default class PeriodTtReport {
     dsc = dsc || 'Ошибка при загрузке данных'
     if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
+  }
+
+  showDialogDeclinePdf() {
+    this.modalDialog_ = m(
+      CustomDialog, {
+        header: 'Превышено максимальный размер выгрузки',
+        body: m('p', ['Количество сотрудников для выгрузки в PDF не должно быть больше 5000 человек,', m('br'),
+          'максимальная глубина выгрузки в PDF - 3 месяца',
+          m('p.mt-3', 'Если вам необходимо выгрузить больше данных - исползьуйте форматы CSV или JSON', m('br'),
+            'или используйте фильтр')]),
+        showCancelBtn: false,
+        showConfirmBtn: false,
+        cancelCb: async () => {
+          this.modalDialog_ = null
+        },
+      }
+    )
   }
 
   async preloadStaff() {
@@ -444,17 +464,20 @@ export default class PeriodTtReport {
 
     try {
       let file
-      // this.format_ = 'pdf'
-
-      if (this.format_ === 'pdf') {
-        this.stage_ = 'Генерация PDF'
-        const data = {
-          from: this.from_,
-          to: this.to_,
-          staff: this.staffArrayFiltered_
+      if (this.format_ === 'PDF') {
+        const countMonth = this.to_.diff(this.from_, 'months').toObject().months
+        if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
+          this.stage_ = 'Генерация PDF'
+          const data = {
+            from: this.from_,
+            to: this.to_,
+            staff: this.staffArrayFiltered_
+          }
+          const pdf = new PdfCreate(data)
+          file = pdf.createPdf()
+        } else {
+          this.showDialogDeclinePdf()
         }
-        const pdf = new PdfCreate(data)
-        file = pdf.createPdf()
       } else {
         if (this.format_ === 'JSON') {
           this.stage_ = 'Генерация JSON'
@@ -601,7 +624,8 @@ export default class PeriodTtReport {
       // Report
       m('.mb-4', this.report_),
 
-      this.createPagination()
+      this.createPagination(),
+      this.modalDialog_,
     ])
   }
 }
