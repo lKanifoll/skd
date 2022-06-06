@@ -154,14 +154,6 @@ export default class R3ZonesInput {
     return m('.d-flex.mt-2', [
       m('.w-50.mr-3', [
         m('.mb-2', { style: this.zones_.length ? `display: block; max-height: ${mheight_L}; overflow: hidden auto` : 'display: none' }, this.zones_.map(this.createZoneInput.bind(this))),
-        m('.input-group', [
-          m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'button', onclick: this.onNewZone.bind(this) }, m('i.fa.fa-plus'))),
-          m('input.form-control', {
-            type: 'text',
-            value: this.newZone_,
-            oninput: event => this.onNewZoneInput(event)
-          })
-        ])
       ]),
 
       (this.zones_.length && this.pointsMap_.size)
