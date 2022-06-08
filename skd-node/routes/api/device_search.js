@@ -49,38 +49,6 @@ client.on('message', async (_topic, message) => {
 
     // Add new found device
     if (event.type === 'FOUND') {
-      const attachedDevices = await DeviceModel.findByController(config.serial)
-          .then(devices => devices.map(dev => dev.json()))
-          .catch(err => {
-            log.error(`Error getting devices on controller ${config.serial}: ${err.message}`)
-            return err
-          })
-      if(attachedDevices.length){
-        const [hasDevice] = attachedDevices.filter((device) => device.address === event.device.address)
-        if(hasDevice && event.device.subdevices.length > hasDevice.subdevices.length){
-          DeviceModel.findById(hasDevice.uuid)
-              .then((device) => {
-                const data = Object.assign({}, device.json())
-                const newDevice = {
-                  address: data.address,
-                  baudrate: data.baudrate,
-                  name: data.name,
-                  uuid: hasDevice.uuid,
-                  subdevices: data.subdevices
-                }
-                const subsMap = {}
-                newDevice.subdevices.forEach(sub => {
-                  subsMap[sub.address] = sub.name
-                })
-                newDevice.subdevices = subsMap
-                device.delete()
-                return DeviceSearchModel.saveFoundDevice(newDevice)
-              })
-              .catch((e) => {
-                return e
-              })
-        }
-      }
       DeviceSearchModel.addFoundDevice(event.timestamp, event.device)
         .catch(err => {
           log.error(`Error adding newly found device, event: ${message}, error: ${err}`)
