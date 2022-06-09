@@ -1,0 +1,163 @@
+import { jsPDF } from 'jspdf'
+// eslint-disable-next-line import/no-unresolved
+import 'jspdf-autotable'
+// import { DateTime, Duration } from 'luxon'
+import { Interval, Duration } from 'luxon'
+import '../../../../fonts/PTSans-Regular-normal'
+import '../../../../fonts/PTSans-Bold-bold'
+
+class pdf {
+  constructor(data) {
+    this.from_ = data.from
+    this.to_ = data.to
+    this.staff_ = data.staff
+    this.countMounth_ = 0
+    this.countDay_ = 0
+    this.tableHeader_ = []
+    this.tableBody_ = []
+
+    this.setHeader_ = data.field || []
+    this.setBody_ = [
+      {
+        employee: 'body_cell_1_1',
+        days: 'body_cell_1_3',
+        calculation: 'body_cell_1_3',
+      },
+      {
+        employee: 'body_cell_2_1',
+        days: 'body_cell_2_3',
+        calculation: 'body_cell_2_3',
+      },
+      {
+        employee: 'body_cell_3_1',
+        days: 'body_cell_3_3',
+        calculation: 'body_cell_3_3',
+      },
+    ]
+    // this.returnFileCb_ = vnode.attrs.returnCb() || (() => {})
+  }
+
+  total(month, track) {
+    let sum = Duration.fromObject({ milliseconds: 0 })
+    let cursor = month.startOf('month') > this.from_.startOf('month') ? month.startOf('month') : this.from_.startOf('month')
+    const end = month.endOf('month') < this.to_.endOf('month') ? month.endOf('month') : this.to_.endOf('month')
+
+    while (cursor <= end) {
+      if (track[cursor.toFormat('dd.MM.yyyy')]) {
+        sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+      }
+      cursor = cursor.plus({ day: 1 })
+    }
+
+    sum = sum.shiftTo('hours', 'minutes', 'seconds')
+    return `${sum.hours}:${sum.minutes}`
+  }
+
+  createWeekRow(startW, endM, track) {
+    let current_day = startW
+    const week = {
+      week: startW.weekNumber
+    }
+    const basicWeek = ['Mn', 'Tu', 'We', 'Th', 'Fr', 'St', 'Sd']
+    for (let i = 0; i < 7; i++) {
+      if (current_day.weekday === i + 1 && endM.ts - current_day > 0) {
+        const data = track[current_day.toFormat('dd.MM.yyyy')]
+        let first, last
+        if (data) {
+          // duration = data.last.diff(data.first).toFormat('h:mm').split(':')
+          first = data.first.toFormat('HH:mm')
+          last = data.last.toFormat('HH:mm')
+        }
+
+        week[basicWeek[i]] = current_day.day
+        week[`${basicWeek[i]}Data`] = (first && last) ? `${first} -\n${last}` : '----\n----'
+        current_day = current_day.plus({ days: 1 })
+      } else {
+        week[basicWeek[i]] = ''
+        week[`${basicWeek[i]}Data`] = ''
+      }
+    }
+    return week
+  }
+
+  createMounthTable(startM, endM, track) {
+    let current_data = startM
+    let weekN = 1
+    const table = []
+    while (current_data.month === startM.month && endM.ts - current_data.ts > 0) {
+      table.push(this.createWeekRow(current_data, endM, track))
+      current_data = startM.plus({ weeks: weekN }).startOf('week')
+      weekN++
+    }
+    return table
+  }
+
+  createPdf() {
+    this.countMounth_ = Math.ceil(Interval.fromDateTimes(this.from_, this.to_).toDuration('months').months)
+    // eslint-disable-next-line new-cap
+    const doc = new jsPDF({ putOnlyUsedFonts: true, orientation: 'portrait' })
+    doc.setFont('PTSans-Regular') // set font
+    let finalY = 5
+
+    this.staff_.forEach((item) => {
+      for (let i = 0; i < this.countMounth_; i++) {
+        const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
+        const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
+        const dataMonth = this.createMounthTable(start_, end_, item.track)
+
+        doc.setFontSize(14)
+        doc.text(item.employee.full_name, 15, finalY)
+        doc.setFontSize(10)
+        doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 5)
+        doc.autoTable({
+          startY: finalY + 10,
+          startX: 0,
+          styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
+          columnStyles: {
+            0: { fontSize: 12 },
+            1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+            13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+          },
+          head: [
+            [
+              { id: 'week', content: 'Неделя' },
+              { id: 'Mn', content: 'Пн', colSpan: 2 },
+              { id: 'Tu', content: 'Вт', colSpan: 2 },
+              { id: 'We', content: 'Ср', colSpan: 2 },
+              { id: 'Th', content: 'Чт', colSpan: 2 },
+              { id: 'Fr', content: 'Пт', colSpan: 2 },
+              { id: 'St', content: 'Сб', colSpan: 2 },
+              { id: 'Sd', content: 'Вс', colSpan: 2 },
+            ]
+          ],
+          body: dataMonth,
+          columns: [
+            { dataKey: 'week' },
+            { dataKey: 'Mn' },
+            { dataKey: 'MnData' },
+            { dataKey: 'Tu' },
+            { dataKey: 'TuData' },
+            { dataKey: 'We' },
+            { dataKey: 'WeData' },
+            { dataKey: 'Th' },
+            { dataKey: 'ThData' },
+            { dataKey: 'Fr' },
+            { dataKey: 'FrData' },
+            { dataKey: 'St' },
+            { dataKey: 'StData' },
+            { dataKey: 'Sd' },
+            { dataKey: 'SdData' },
+          ]
+        })
+        finalY = doc.lastAutoTable.finalY + 20
+      }
+    })
+    this.countDay_ = Math.round(Interval.fromDateTimes(this.from_, this.to_).toDuration('days').days)
+    doc.save('1.pdf')
+  }
+} export default pdf

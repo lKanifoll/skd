@@ -34,7 +34,7 @@ client.on('error', err => {
 })
 
 // Handle device search event
-client.on('message', (_topic, message) => {
+client.on('message', async (_topic, message) => {
   try {
     log.verbose(`Got new device search event: ${message}`)
     const event = JSON.parse(message)
@@ -50,7 +50,49 @@ client.on('message', (_topic, message) => {
     // Add new found device
     if (event.type === 'FOUND') {
       DeviceSearchModel.addFoundDevice(event.timestamp, event.device)
-        .catch(err => { log.error(`Error adding newly found device, event: ${message}, error: ${err}`) })
+        .catch(err => {
+          log.error(`Error adding newly found device, event: ${message}, error: ${err}`)
+        })
+
+      // Automatic update subdevices list if new items found
+      const attachedDevices = await DeviceModel.findByController(config.serial)
+        .then(devices => devices.map(dev => dev.json()))
+        .catch(err => err)
+      if (attachedDevices instanceof Error) {
+        return log.error(`Error getting devices on controller ${config.serial}: ${attachedDevices.message}`)
+      }
+
+      if (attachedDevices.length) {
+        const [hasDevice] = attachedDevices.filter((device) => device.address === event.device.address)
+        if (hasDevice && event.device.subdevices.length > hasDevice.subdevices.length) {
+          const eventSubDevicesMap = {}
+          event.device.subdevices.forEach((subDevice) => {
+            eventSubDevicesMap[subDevice.address] = subDevice
+          })
+          const lostSubDevs = hasDevice.subdevices.filter((subDevice) => !eventSubDevicesMap[subDevice.address])
+          if (!lostSubDevs.length) {
+            const device = await DeviceModel.findById(hasDevice.uuid).catch(e => e)
+            if (device instanceof Error) {
+              return log.error(`Error reading device info for uuid: ${device.message}`)
+            }
+            const data = Object.assign({}, device.json())
+            const newDevice = {
+              address: data.address,
+              baudrate: data.baudrate,
+              name: data.name,
+              uuid: hasDevice.uuid,
+              subdevices: data.subdevices
+            }
+            const subsMap = {}
+            newDevice.subdevices.forEach(sub => {
+              subsMap[sub.address] = sub.name
+            })
+            newDevice.subdevices = subsMap
+            await device.delete()
+            await DeviceSearchModel.saveFoundDevice(newDevice)
+          }
+        }
+      }
       return
     }
 
@@ -64,7 +106,7 @@ client.on('message', (_topic, message) => {
         currentSearch.if2_status = event.if2.status
         currentSearch.if2.progress = event.if2.progress
       }
-      if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED' ) {
+      if (currentSearch.if1_status === 'STOPPED' && currentSearch.if2_status === 'STOPPED') {
         clearTimeout(currentSearch.timer)
         currentSearch = null
       }
@@ -107,11 +149,13 @@ router.get('/status', (_req, res) => {
   }
 })
 
-function checkInterface(interface) {
-  if (!interface) { return true }
+function checkInterface(lineInterface) {
+  if (!lineInterface) {
+    return true
+  }
 
-  return ((interface.start_addr || interface.start_addr === 0) &&
-          Number.parseInt(interface.stop_addr, 10) >= Number.parseInt(interface.start_addr, 10))
+  return ((lineInterface.start_addr || lineInterface.start_addr === 0) &&
+    Number.parseInt(lineInterface.stop_addr, 10) >= Number.parseInt(lineInterface.start_addr, 10))
 }
 
 /**
@@ -153,7 +197,9 @@ router.post('/', (req, res) => {
   }
 
   const startSearch = () => {
-    if (!currentSearch) { return }
+    if (!currentSearch) {
+      return
+    }
 
     // Setup search timeout
     currentSearch.timer = setTimeout(() => {
