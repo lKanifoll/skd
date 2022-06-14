@@ -225,7 +225,7 @@ export default class PeriodTtReport {
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
-          await tracker.handleAccess(event)
+          await tracker.handleAccess(event, true)
         }
 
         processed += res.events.length
