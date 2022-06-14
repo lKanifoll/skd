@@ -15,12 +15,12 @@ export default class TimeTracker {
     }
   }
 
-  async handleAccess(event) {
+  async handleAccess(event, fMode = false) {
     if (!event.user_uuid) { return }
     if (this.onlyExecuted_ && event.event_type !== 'EXECUTED') { return }
 
     // Zones filter
-    if (this.config_ && !this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones)) { return }
+    if (this.config_ && !this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones) && !fMode) { return }
 
     // Staff filter
     if (!this.staffPreloaded_ && this.config_ && this.config_.staff_filter.length) {
