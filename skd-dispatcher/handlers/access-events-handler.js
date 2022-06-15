@@ -226,6 +226,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
     return false
   }
 
+
+  // eslint-disable-next-line no-unused-vars
+  async checkHasAccessForMultiFactor(event, accessPoint) {}
+
   /**
    * Check if user access allowed, sets detach card flag
    * @param  {AccessRequest} event - access event
@@ -233,6 +237,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
   async checkHasAccess(event, accessPoint) {
+    // TODO: тут многофакторка
     if (!accessPoint) {
       return { access: false, reason: 'NO ACCESS POINT' }
     }
