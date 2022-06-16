@@ -1617,8 +1617,7 @@
         "y": 140,
         "wires": [
             [
-                "80c6a618.692908",
-                "90e3d965.4f6c28"
+                "80c6a618.692908"
             ]
         ]
     },
@@ -1633,7 +1632,8 @@
             [
                 "c4a00588.05b5f8",
                 "471e7cdc.c35e64",
-                "1cd91d36.f436f3"
+                "1cd91d36.f436f3",
+                "8234986c.35c5f8"
             ]
         ]
     },
@@ -21197,7 +21197,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Накопление факторов авторизации",
-        "func": "const ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\n// Таймер ожидания ввода следующего идентификатора\nif(ctx.timer){\n    clearTimeout(ctx.timer)\n}\nif(!ctx.auth_factors){\n    ctx.auth_factors = []\n}\n\n// По мере предъявления идентификаторов накапливаем их\nctx.auth_factors.push({\n    type: msg.payload.type,\n    data: msg.payload.data,\n    ...(msg.payload.pin ? {pin: msg.payload.pin} : {})\n})\nmsg.payload.access_point.auth_factors = ctx.auth_factors\n\n// По истечению таймера отправляем финальное сообщение с признаком auth_factors_finaly\nctx.timer = setTimeout(() => {\n   msg.payload.access_point.auth_factors = ctx.auth_factors\n   msg.payload.access_point.auth_factors_finaly = true\n   delete ctx.auth_factors\n   delete ctx.timer\n   node.send(msg)\n}, 5000)\n\nreturn msg\n\n",
+        "func": "const ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\n// Таймер ожидания ввода следующего идентификатора\nif(ctx.timer){\n    clearTimeout(ctx.timer)\n}\nif(msg.payload.access_response){\n    delete ctx.auth_factors\n    delete ctx.timer\n    return\n}\nif(!ctx.auth_factors){\n    ctx.auth_factors = []\n}\n\n// По мере предъявления идентификаторов накапливаем их\nconst factor = {\n    type: msg.payload.type,\n    data: msg.payload.data,\n    ...(msg.payload.pin ? {pin: msg.payload.pin} : {})\n}\nif(!ctx.auth_factors.filter(i => JSON.stringify(i) === JSON.stringify(factor)).length){\n    ctx.auth_factors.push(factor)\n}\nmsg.payload.access_point.auth_factors = ctx.auth_factors\n\n// По истечению таймера отправляем финальное сообщение с признаком auth_factors_finaly\nctx.timer = setTimeout(() => {\n   msg.payload.access_point.auth_factors = ctx.auth_factors\n   msg.payload.access_point.auth_factors_finaly = true\n   delete ctx.auth_factors\n   delete ctx.timer\n   node.send(msg)\n}, 5000)\n\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -21210,22 +21210,6 @@
                 "533ae5b9.a0de9c"
             ]
         ]
-    },
-    {
-        "id": "90e3d965.4f6c28",
-        "type": "debug",
-        "z": "42a6776b.1a15e8",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "false",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 380,
-        "y": 280,
-        "wires": []
     },
     {
         "id": "5b60eca1.c8d4e4",
@@ -21249,6 +21233,59 @@
         "wires": [
             [
                 "76ec9575.ec8e4c"
+            ]
+        ]
+    },
+    {
+        "id": "8234986c.35c5f8",
+        "type": "switch",
+        "z": "42a6776b.1a15e8",
+        "name": "Многофакторная авторизация",
+        "property": "payload.identification_method",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "multi_factor",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1490,
+        "y": 320,
+        "wires": [
+            [
+                "f2ad1d05.dfd9a"
+            ]
+        ]
+    },
+    {
+        "id": "f2ad1d05.dfd9a",
+        "type": "link out",
+        "z": "42a6776b.1a15e8",
+        "name": "Очистка аккумулятора факторов авторизации",
+        "links": [
+            "508fe526.2d675c"
+        ],
+        "x": 1655,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "508fe526.2d675c",
+        "type": "link in",
+        "z": "29c6be2a.8703a2",
+        "name": "Очистка аккумулятора факторов авторизации",
+        "links": [
+            "f2ad1d05.dfd9a"
+        ],
+        "x": 1935,
+        "y": 280,
+        "wires": [
+            [
+                "9bdd11cd.651c4"
             ]
         ]
     }
