@@ -1,5 +1,5 @@
 import m from 'mithril'
-import { DateTime, Duration } from 'luxon'
+import { DateTime, Duration, Interval } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
 import SelectInput from '../common/controls/select-input'
 import AccessEvent from '../../models/access-event'
@@ -13,6 +13,8 @@ import ProgressBar from '../progress-bar'
 import TimeTracker from './util/time-tracker'
 import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
+import CustomDialog from '../common/custom-dialog'
+import PdfCreate from './util/pdf-create'
 
 const MAX_PAGES = 7
 
@@ -59,6 +61,11 @@ export default class PeriodTtReport {
         m.redraw()
       }
     }
+    this.exporting_ = false
+    this.format_ = 'CSV'
+    this.delimeter_ = ';'
+
+    this.modalDialog_ = null
   }
 
   oninit() {
@@ -103,6 +110,23 @@ export default class PeriodTtReport {
     dsc = dsc || 'Ошибка при загрузке данных'
     if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
+  }
+
+  showDialogDeclinePdf() {
+    this.modalDialog_ = m(
+      CustomDialog, {
+        header: 'Превышено максимальный размер выгрузки',
+        body: m('p', ['Количество сотрудников для выгрузки в PDF не должно быть больше 5000 человек,', m('br'),
+          'максимальная глубина выгрузки в PDF - 3 месяца',
+          m('p.mt-3', 'Если вам необходимо выгрузить больше данных - исползьуйте форматы CSV или JSON', m('br'),
+            'или используйте фильтр')]),
+        showCancelBtn: false,
+        showConfirmBtn: false,
+        cancelCb: async () => {
+          this.modalDialog_ = null
+        },
+      }
+    )
   }
 
   async preloadStaff() {
@@ -201,7 +225,7 @@ export default class PeriodTtReport {
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
-          await tracker.handleAccess(event)
+          await tracker.handleAccess(event, true)
         }
 
         processed += res.events.length
@@ -396,6 +420,92 @@ export default class PeriodTtReport {
     ]) // nav
   }
 
+  async generateJSON() {
+    const result = []
+    this.staffArrayFiltered_.forEach(item => {
+      result.push({
+        full_name: item.employee.full_name,
+        track: item.track
+      })
+    })
+    return JSON.stringify(result)
+  }
+
+  async generateCSV() {
+    const rows = ['\uFEFF']
+    const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
+    let counter = 0
+    this.staffArrayFiltered_.forEach(item => {
+      rows.push(`${item.employee.full_name}\n`)
+      rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
+
+      let day = this.from_
+      while (day.ts < this.to_.ts) {
+        counter++
+        const data = item.track[day.toFormat('dd.MM.yyyy')]
+        const first = data ? data.first.toFormat('HH:mm') : ''
+        const last = data ? data.last.toFormat('HH:mm') : ''
+        const duration = data ? data.last.diff(data.first).toFormat('h:mm') : ''
+
+        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}`
+        rows.push(
+          `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
+        )
+        day = day.plus({ days: 1 })
+        this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
+      }
+    })
+
+    return rows
+  }
+
+  async onExport() {
+    this.exporting_ = true
+
+    try {
+      let file
+      if (this.format_ === 'PDF') {
+        const countMonth = this.to_.diff(this.from_, 'months').toObject().months
+        if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
+          this.stage_ = 'Генерация PDF'
+          const data = {
+            from: this.from_,
+            to: this.to_,
+            staff: this.staffArrayFiltered_
+          }
+          const pdf = new PdfCreate(data)
+          file = pdf.createPdf()
+        } else {
+          this.showDialogDeclinePdf()
+        }
+      } else {
+        if (this.format_ === 'JSON') {
+          this.stage_ = 'Генерация JSON'
+          file = new Blob([await this.generateJSON()])
+        } else {
+          this.stage_ = 'Генерация CSV'
+          const rows = await this.generateCSV()
+          file = new Blob(rows, { endings: 'native', type: 'binary' })
+        }
+
+        const url = window.URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        const ext = this.format_ === 'JSON' ? '.json' : '.csv'
+        link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+        document.body.append(link)
+        link.click()
+        window.setImmediate(() => {
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+        })
+      }
+    } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/reports/period_tt_report' }); return }
+      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+    }
+  }
+
   view() {
     return m('period_tt_report', [
       m('#period_tt_report_status'),
@@ -432,7 +542,7 @@ export default class PeriodTtReport {
                   m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
                 ]),
               ]),
-              m('.col-xl', [
+              m('.col-xl-2', [
                 m(SelectInput, {
                   name: 'Доп. поле',
                   model: this.props_,
@@ -454,24 +564,45 @@ export default class PeriodTtReport {
                   }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
                 ])
               ]),
+              m('.col-lg-auto', [
+                m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+              ])
             ])),
-            m('.col-lg-auto', [
-              m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
-              this.staffArray_.length
-                ? m('a.btn.btn-outline-dark',
-                  {
-                    role: 'button',
-                    'data-toggle': 'collapse',
-                    href: '#subFilterRow',
-                    disabled: this.loading_ || !this.config_,
-                    'aria-expanded': false,
-                    'aria-controls': 'subFilterRow',
-                    onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
-                  }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))
-                : null
-            ]),
           ]),
         ]), // Form
+        this.staffArray_.length ? m('.form-row.mt-2', [
+          m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+            value: this.format_,
+            onchange: m.withAttr('value', value => { this.format_ = value })
+          }, [
+            m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
+            m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON'),
+            m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF')
+          ])),
+          // Delimeter
+          this.format_ === 'CSV' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+            value: this.delimeter_,
+            oninput: m.withAttr('value', value => { this.delimeter_ = value })
+          }, [
+            m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+            m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+            m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
+          ])) : null,
+          m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
+            onclick: () => this.onExport()
+          }, 'скачать')),
+          m('.col-lg-auto', m('a.btn.btn-outline-dark',
+            {
+              role: 'button',
+              'data-toggle': 'collapse',
+              href: '#subFilterRow',
+              disabled: this.loading_ || !this.config_,
+              'aria-expanded': false,
+              'aria-controls': 'subFilterRow',
+              onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
+            },
+            this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))),
+        ]) : null,
         this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
           m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
             model: this,
@@ -480,7 +611,7 @@ export default class PeriodTtReport {
             type: 'search'
           })),
           m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
-        ]) : null
+        ]) : null,
       ]),
 
       this.progress_ && this.progress_ < 100
@@ -493,7 +624,8 @@ export default class PeriodTtReport {
       // Report
       m('.mb-4', this.report_),
 
-      this.createPagination()
+      this.createPagination(),
+      this.modalDialog_,
     ])
   }
 }
