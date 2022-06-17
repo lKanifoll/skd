@@ -8,7 +8,7 @@ import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
 import CreateApDialog from './create-ap-dialog'
-import ConfirmDialog from '../common/confirm-dialog'
+import CustomDialog from '../common/custom-dialog'
 import BooleanSelect from '../common/controls/boolean-select'
 import SelectInput from '../common/controls/select-input'
 
@@ -24,9 +24,9 @@ export default class DeviceList {
     this.selectedDevice_ = null
     this.info_ = {}
     this.inModal_ = false
-    this.deleteDialog_ = m('div')
     this.mBackupModels_ = new Map()
     this.mBackupedControllers_ = new Map()
+    this.deleteDialog_ = null
 
     this.onMouseDown_ = event => {
       if (!this.inModal_ && this.selectedDevice_ !== null && event.target.closest('[device_table]') === null) {
@@ -224,6 +224,21 @@ export default class DeviceList {
       })
 
     this.loadData()
+  }
+
+  showDeleteDialog(device) {
+    this.deleteDialog_ = m(
+      CustomDialog,
+      {
+        header: 'Удаление устройства',
+        body: `Вы действительно хотите удалить ${device.name}?`,
+        confirmCb: async () => {
+          await this.onDeleteDevice(device)
+          this.deleteDialog_ = null
+        },
+        cancelCb: () => { this.deleteDialog_ = null; m.redraw() },
+      }
+    )
   }
 
   onUpdateDevice(device) {
@@ -444,12 +459,7 @@ export default class DeviceList {
           type: 'button',
           onclick: event => {
             event.stopPropagation()
-            this.deleteDialog_ = m(ConfirmDialog, {
-              question: `Вы действительно хотите удалить ${device.name}?`,
-              on_confirm_cb: () => { this.onDeleteDevice(device); this.deleteDialog_ = undefined },
-              on_cancel_cb: () => { this.deleteDialog_ = undefined; m.redraw() },
-              id: 'deleteDialog'
-            })
+            this.showDeleteDialog(device)
           },
           onmousedown: event => event.stopPropagation()
         }, m('i.fas.fa-trash-alt'))
