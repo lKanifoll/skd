@@ -326,7 +326,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(TextInput, {
-            name: 'Адрес модуля МС-1',
+            name: 'Адрес МС-1 - Канал',
             model: conn,
             model_prop: 'ms1_address',
             required: true,
