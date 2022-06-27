@@ -18,7 +18,7 @@ class ZKTecoPushServer extends EventEmitter {
   }
 
   static get deleteUserCommandTemplate() {
-    return `C:337:DATA DELETE user uid={uid}`
+    return `C:337:DATA DELETE user PIN={pin}`
   }
 
   static get addBioPhotoCommandTemplate() {
