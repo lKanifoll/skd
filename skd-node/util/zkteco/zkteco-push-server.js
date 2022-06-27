@@ -293,6 +293,7 @@ class ZKTecoPushServer extends EventEmitter {
     this.commandQueue(addUserCmd, replica)
     this.commandQueue(addBioPhotoCmd, replica)
     this.commandQueue(setUserTimeZoneCmd, replica)
+    log.debug(`Add user exec ${addUserCmd}`)
     if (!await StaffBioModel.findById(user.uuid)) {
       await new StaffBioModel({
         uuid: user.uuid,
@@ -334,6 +335,7 @@ class ZKTecoPushServer extends EventEmitter {
     await StaffBioModel.deleteById(user_uuid)
     this.commandQueue(deleteBioPhotoCmd, replica)
     this.commandQueue(deleteUserCmd, replica)
+    log.debug(`Delete user exec ${deleteUserCmd}`)
   }
 
   /**
@@ -351,6 +353,7 @@ class ZKTecoPushServer extends EventEmitter {
               .replace("{pin}", user.pin)
             this.commandQueue(deleteBioPhotoCmd, replica)
             this.commandQueue(deleteUserCmd, replica)
+            log.debug(`Delete all users exec ${deleteUserCmd}`)
           })
         }
         resolve(true)
