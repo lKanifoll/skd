@@ -1596,11 +1596,15 @@
         "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\ngotPin = gotPin || pinPart.length > 3\n\nif (gotPin) {\n    // Skip access point pin\n    const pin = ctx.pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    if (Number.isNaN(last)) { return null }\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (msg.payload.access_point.pin_code === ctx.pin ||\n        msg.payload.access_point.pin_code === duressPin) {\n        ctx.pin = ''\n        return\n    }\n    \n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1960,
         "y": 420,
         "wires": [
             [
-                "8f848cd8.6f23c"
+                "8f848cd8.6f23c",
+                "9bdd11cd.651c4"
             ]
         ]
     },
@@ -1628,7 +1632,8 @@
             [
                 "c4a00588.05b5f8",
                 "471e7cdc.c35e64",
-                "1cd91d36.f436f3"
+                "1cd91d36.f436f3",
+                "8234986c.35c5f8"
             ]
         ]
     },
@@ -1847,7 +1852,8 @@
                 "b229ecc9.8b144",
                 "dd90601c.503d5",
                 "7b13af0c.65992",
-                "24aa62dc.912d8e"
+                "24aa62dc.912d8e",
+                "dd781957.5bec98"
             ]
         ]
     },
@@ -1893,7 +1899,8 @@
             [
                 "84ef80dd.a9da2",
                 "2498d7e1.65ac78",
-                "aed8b646.688ab8"
+                "aed8b646.688ab8",
+                "5b60eca1.c8d4e4"
             ]
         ]
     },
@@ -1918,8 +1925,7 @@
         "y": 180,
         "wires": [
             [
-                "1a3d2ed8.ddb521",
-                "5efddee1.b566f"
+                "1a3d2ed8.ddb521"
             ]
         ]
     },
@@ -1943,11 +1949,15 @@
         "func": "const event = msg.payload\nconst point = event.access_point\nconst ctxId = 'ap_ctx_' + point.uuid\nconst ctx = flow.get(ctxId)\n\n// Wait for pin\nif (event.type === 'CARD READ') {\n    ctx.pin_card = event.data\n    ctx.pin_card_timeout = Date.now() + 20000\n    ctx.pin = ''\n    ctx.pin_timeout = Date.now() + 20000\n    return\n}\n\n// Handle pin code\nif (!event.pin) { return }\nif (ctx.pin_card && ctx.pin_card_timeout > Date.now()) {\n    msg.payload.card_code = ctx.pin_card\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return msg\n} else {\n    ctx.pin_card = ''\n    ctx.pin_card_timeout = 0\n    return\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2220,
         "y": 340,
         "wires": [
             [
-                "533ae5b9.a0de9c"
+                "533ae5b9.a0de9c",
+                "9bdd11cd.651c4"
             ]
         ]
     },
@@ -1959,6 +1969,9 @@
         "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\nif (!ctx.pin_card || ctx.pin_card_timeout < Date.now()) {\n    ctx.pin = ''\n    return\n}\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\ngotPin = gotPin || pinPart.length > 3\n\nif (gotPin) {\n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1960,
         "y": 380,
         "wires": [
@@ -7580,6 +7593,9 @@
         "func": "const point = msg.payload.access_point\nconst ctx = flow.get('ap_ctx:' + point.uuid)\nif (msg.payload.access_response) {\n    ctx.access_responses.push(msg.payload.access_response)\n    flow.set('ap_ctx:' + point.uuid, ctx)\n}",
         "outputs": 0,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1890,
         "y": 180,
         "wires": []
@@ -8340,6 +8356,9 @@
         "func": "const point = msg.payload.access_point\n\nconst ctx = flow.get('ap_ctx_' + point.uuid)\nif (!ctx) {\n    flow.set('ap_ctx_' + point.uuid, {\n        ap_pin_timeout: 0,\n        pin: '',\n        pin_card: '',\n        pin_card_timeout: 0,\n        spec_code: '',\n        spec_code_timeout: 0\n    })\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 990,
         "y": 420,
         "wires": [
@@ -21154,6 +21173,128 @@
             ],
             [
                 "396c5ef8.b19f32"
+            ]
+        ]
+    },
+    {
+        "id": "dd781957.5bec98",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "Многофакторная авторизация",
+        "property": "payload.identification_method",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "multi_factor",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1690,
+        "y": 220,
+        "wires": [
+            [
+                "9bdd11cd.651c4"
+            ]
+        ]
+    },
+    {
+        "id": "9bdd11cd.651c4",
+        "type": "function",
+        "z": "29c6be2a.8703a2",
+        "name": "Накопление факторов авторизации",
+        "func": "const ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\n// Таймер ожидания ввода следующего идентификатора\nif(ctx.timer){\n    clearTimeout(ctx.timer)\n}\nif(msg.payload.access_response){\n    delete ctx.auth_factors\n    delete ctx.timer\n    return\n}\nif(!ctx.auth_factors){\n    ctx.auth_factors = []\n}\n\n// По мере предъявления идентификаторов накапливаем их\nconst factor = {\n    type: msg.payload.type,\n    data: msg.payload.data,\n    ...(msg.payload.pin ? {pin: msg.payload.pin} : {})\n}\nif(!ctx.auth_factors.filter(i => JSON.stringify(i) === JSON.stringify(factor)).length){\n    ctx.auth_factors.push(factor)\n}\nmsg.payload.access_point.auth_factors = ctx.auth_factors\n\n// По истечению таймера отправляем финальное сообщение с признаком auth_factors_finaly\nctx.timer = setTimeout(() => {\n   msg.payload.access_point.auth_factors = ctx.auth_factors\n   msg.payload.access_point.auth_factors_finaly = true\n   delete ctx.auth_factors\n   delete ctx.timer\n   node.send(msg)\n}, 5000)\n\nreturn msg\n\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2190,
+        "y": 240,
+        "wires": [
+            [
+                "533ae5b9.a0de9c"
+            ]
+        ]
+    },
+    {
+        "id": "5b60eca1.c8d4e4",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "Многофакторная авторизация",
+        "property": "payload.identification_method",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "multi_factor",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1590,
+        "y": 340,
+        "wires": [
+            [
+                "76ec9575.ec8e4c"
+            ]
+        ]
+    },
+    {
+        "id": "8234986c.35c5f8",
+        "type": "switch",
+        "z": "42a6776b.1a15e8",
+        "name": "Многофакторная авторизация",
+        "property": "payload.identification_method",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "multi_factor",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1490,
+        "y": 320,
+        "wires": [
+            [
+                "f2ad1d05.dfd9a"
+            ]
+        ]
+    },
+    {
+        "id": "f2ad1d05.dfd9a",
+        "type": "link out",
+        "z": "42a6776b.1a15e8",
+        "name": "Очистка аккумулятора факторов авторизации",
+        "links": [
+            "508fe526.2d675c"
+        ],
+        "x": 1655,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "508fe526.2d675c",
+        "type": "link in",
+        "z": "29c6be2a.8703a2",
+        "name": "Очистка аккумулятора факторов авторизации",
+        "links": [
+            "f2ad1d05.dfd9a"
+        ],
+        "x": 1935,
+        "y": 280,
+        "wires": [
+            [
+                "9bdd11cd.651c4"
             ]
         ]
     },
