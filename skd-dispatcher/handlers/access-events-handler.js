@@ -39,6 +39,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
         this.apCtx_ = {}
 
         this.hookCtx_ = {}
+
+        this.pointsMultiFactorStorage_ = {}
     }
 
     /** @type {string} */
@@ -289,7 +291,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     async checkHasAccessForMultiFactor(event, accessPoint) {
+      // TODO: нужно распилить на отдельные утилитки и убрать копипасту
         let privileges = 0
+
         const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
             this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
                 if (err) {
@@ -366,6 +370,23 @@ class AccessEventsHandler extends EventsHandlerImpl {
             }
         }
 
+      const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10) * 60000 : 1800000
+      if (userTerra && (Date.now() - userTs < apbTimeout) && (accessPoint.side_a_apb || accessPoint.side_b_apb)) {
+        // APB on side A
+        if (event.from === accessPoint.side_a_terra && accessPoint.side_a_apb) {
+          if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
+            this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
+            return {access: false, reason: 'APB'}
+          }
+          // APB on side B
+        } else if (event.from === accessPoint.side_b_terra && accessPoint.side_b_apb) {
+          if (userTerra !== event.from || (event.to && userTerra === event.to && event.from !== event.to)) {
+            this.log_.warn(`Anti passback rule activated for user ${event.user_uuid} through ${event.access_point_uuid} to ${event.to}!`)
+            return {access: false, reason: 'APB'}
+          }
+        }
+      }
+
         for (const factor of event.auth_factors) {
             switch (factor.type) {
                 case 'CARD READ': {
@@ -394,12 +415,26 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
                     const cardUser = await this.getCardUser(card)
                     privileges += cardUser.privilege
-
-                    if (privileges >= event.access_point_privilege) {
-                        return {access: true, reason: 'ACCESS PROFILE'}
-                    }
                 }
                     break
+                case 'KEY PRESSED': {
+                    if(event.pin){
+                        this.pointsMultiFactorStorage_[accessPoint.uuid] = {
+                          pinStatus: event.pin
+                        }
+                    }
+                    // Access point pin code
+                    switch (this.pointsMultiFactorStorage_[accessPoint.uuid].pinStatus) {
+                        case 'ACCEPTED':
+                            privileges += accessPoint.pin_code_additional_privilege || 0
+                            break
+                        case 'REJECTED':
+                            return {access: false, reason: 'WRONG PIN CODE'}
+                    }
+                }
+            }
+            if (privileges >= event.access_point_privilege) {
+                return {access: true, reason: 'ACCESS PROFILE'}
             }
         }
         if (privileges < event.access_point_privilege && event.auth_factors_finaly) {
@@ -764,9 +799,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
      */
     async handleRequest(event) {
         const {user_notify, from_card_box, request_flag} = event
-        delete event.user_notify
-        delete event.request_flag
-        delete event.from_card_box
+        const eventLogData = Object.assign({}, event)
+        delete eventLogData.user_notify
+        delete eventLogData.request_flag
+        delete eventLogData.from_card_box
+        delete eventLogData.auth_factors
+        delete eventLogData.auth_factors_finaly
 
         if (event.event_to_delete) {
             this.deleteEvent(event.event_to_delete).catch(err => {
@@ -774,7 +812,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
             })
         }
 
-        this.recordEvent(event)
+        this.recordEvent(eventLogData)
         event.user_notify = user_notify
         event.from_card_box = from_card_box
         event.request_flag = request_flag
@@ -810,6 +848,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
             if (ret.skip) {
                 return
             }
+            // Cleanup multi factor data
+            delete this.pointsMultiFactorStorage_[accessPoint.uuid]
             if (ret.access) {
                 reply.type = 'ALLOWED'
                 reply.reason = ret.reason

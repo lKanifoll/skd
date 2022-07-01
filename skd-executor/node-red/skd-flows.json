@@ -261,6 +261,9 @@
         "func": "const reader  = msg.payload.reader\nif (!reader) { return }\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id,\n    device_addr: reader.device_addr,\n    subdev_addr: reader.subdev_addr,\n    type: 'LED CONTROL',\n    data: {\n        permanent:{\n            on_color : \"red\",\n            off_color : \"red\",\n            on_time : 100,\n            off_time : 100\n        },\n        temporary: {\n            time : 0,\n        },\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg;\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 630,
         "y": 240,
         "wires": [
@@ -836,6 +839,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst sensor = point.side_a_open_sensor\n\nif (!sensor) { return }\n\nif (sensor.device_addr == event.device_addr) {\n    if (sensor.subdev_addr == event.subdev_addr) {\n        if ((point.open_sensor_nc && event.data.state) ||\n            (!point.open_sensor_nc && !event.data.state)) {\n            return msg\n        }\n    }\n}\n\nreturn null\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1180,
         "y": 520,
         "wires": [
@@ -1603,8 +1609,7 @@
         "y": 420,
         "wires": [
             [
-                "8f848cd8.6f23c",
-                "9bdd11cd.651c4"
+                "8f848cd8.6f23c"
             ]
         ]
     },
@@ -1953,11 +1958,10 @@
         "finalize": "",
         "libs": [],
         "x": 2220,
-        "y": 340,
+        "y": 380,
         "wires": [
             [
-                "533ae5b9.a0de9c",
-                "9bdd11cd.651c4"
+                "533ae5b9.a0de9c"
             ]
         ]
     },
@@ -9378,7 +9382,8 @@
         "name": "Ожидание пин-кода",
         "links": [
             "1a3d2ed8.ddb521",
-            "9e2b1521.2523f8"
+            "9e2b1521.2523f8",
+            "df07158d.1e6ed8"
         ],
         "x": 215,
         "y": 320,
@@ -9561,7 +9566,7 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 2355,
+        "x": 2455,
         "y": 340,
         "wires": []
     },
@@ -21206,7 +21211,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Накопление факторов авторизации",
-        "func": "const ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\n// Таймер ожидания ввода следующего идентификатора\nif(ctx.timer){\n    clearTimeout(ctx.timer)\n}\nif(msg.payload.access_response){\n    delete ctx.auth_factors\n    delete ctx.timer\n    return\n}\nif(!ctx.auth_factors){\n    ctx.auth_factors = []\n}\n\n// По мере предъявления идентификаторов накапливаем их\nconst factor = {\n    type: msg.payload.type,\n    data: msg.payload.data,\n    ...(msg.payload.pin ? {pin: msg.payload.pin} : {})\n}\nif(!ctx.auth_factors.filter(i => JSON.stringify(i) === JSON.stringify(factor)).length){\n    ctx.auth_factors.push(factor)\n}\nmsg.payload.access_point.auth_factors = ctx.auth_factors\n\n// По истечению таймера отправляем финальное сообщение с признаком auth_factors_finaly\nctx.timer = setTimeout(() => {\n   msg.payload.access_point.auth_factors = ctx.auth_factors\n   msg.payload.access_point.auth_factors_finaly = true\n   delete ctx.auth_factors\n   delete ctx.timer\n   node.send(msg)\n}, 5000)\n\nreturn msg\n\n",
+        "func": "const ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\n// Таймер ожидания ввода следующего идентификатора\nif(ctx.timer){\n    clearTimeout(ctx.timer)\n}\nif(msg.payload.access_response){\n    delete ctx.auth_factors\n    delete ctx.timer\n    return\n}\nif(!ctx.auth_factors){\n    ctx.auth_factors = []\n}\n\n// По мере предъявления идентификаторов накапливаем их\nconst factor = {\n    type: msg.payload.type,\n    data: msg.payload.data,\n    ...(msg.payload.pin ? {pin: msg.payload.pin} : {})\n}\nif(!ctx.auth_factors.filter(i => JSON.stringify(i) === JSON.stringify(factor)).length){\n    ctx.auth_factors.push(factor)\n}\nmsg.payload.access_point.auth_factors = ctx.auth_factors\n\n// По истечению таймера отправляем финальное сообщение с признаком auth_factors_finaly\nctx.timer = setTimeout(() => {\n   msg.payload.access_point.auth_factors = ctx.auth_factors\n   msg.payload.access_point.auth_factors_finaly = true\n   delete ctx.auth_factors\n   delete ctx.timer\n   node.send(msg)\n}, 7000)\n\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -21241,7 +21246,7 @@
         "y": 340,
         "wires": [
             [
-                "76ec9575.ec8e4c"
+                "463d100a.9221c"
             ]
         ]
     },
@@ -21360,6 +21365,25 @@
         "wires": [
             [
                 "5187a82.efd8a58"
+            ]
+        ]
+    },
+    {
+        "id": "463d100a.9221c",
+        "type": "function",
+        "z": "29c6be2a.8703a2",
+        "name": "Обработчик ввода полного пин кода",
+        "func": "const pinPart = msg.payload.data\nconst ctxId = 'ap_ctx_' + msg.payload.access_point.uuid\nconst ctx = flow.get(ctxId)\n\nif (ctx.pin_timeout < Date.now()) { ctx.pin = '' }\nctx.pin_timeout = Date.now() + 10000\n\nlet gotPin = false\nfor (let i = 0; i < pinPart.length; ++i) {\n    const char = pinPart.charAt(i)\n    switch(char) {\n        case '*':\n            ctx.pin = ctx.pin.substr(0, ctx.pin.length - 1)\n            break;\n        case '#':\n            if (ctx.pin.length >= 4) { gotPin = true }\n            else { ctx.pin = '' }\n            break;\n        default:\n            ctx.pin += char\n            break;\n    }\n    \n    if (gotPin) { break }\n}\n\ngotPin = gotPin || pinPart.length > 3\n\nif (gotPin) {\n    // Skip access point pin\n    const pin = ctx.pin\n    const last = Number.parseInt(pin.charAt(pin.length - 1), 10)\n    if (Number.isNaN(last)) { return null }\n    let duressPin = pin.slice(0, pin.length - 1)\n    if (last === 9) { duressPin += '0' }\n    else { duressPin += (last + 1).toString() }\n    \n    if (msg.payload.access_point.pin_code === ctx.pin ||\n        msg.payload.access_point.pin_code === duressPin) {\n        ctx.pin = ''\n        return\n    }\n    \n    msg.payload.pin = ctx.pin\n    ctx.pin = ''\n    return msg\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1990,
+        "y": 340,
+        "wires": [
+            [
+                "9bdd11cd.651c4"
             ]
         ]
     }
