@@ -301,7 +301,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
                     return {access: true, reason: 'PIN CODE'}
                 }
                 // Different user
-                return {access: false, reason: 'UNKNOWN CARD'}
+                return {access: false, reason: 'DIFFERENT USER'}
             }
         } else {
             this.pointsMultiFactorStorage_[accessPoint.uuid].user_uuid = event.user_uuid
