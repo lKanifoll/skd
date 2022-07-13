@@ -291,7 +291,22 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     async checkHasAccessForMultiFactor(event, accessPoint) {
-      // TODO: нужно распилить на отдельные утилитки и убрать копипасту
+        if(!this.pointsMultiFactorStorage_[accessPoint.uuid]) {
+            this.pointsMultiFactorStorage_[accessPoint.uuid] = {}
+        }
+        if(this.pointsMultiFactorStorage_[accessPoint.uuid].user_uuid) {
+            if(this.pointsMultiFactorStorage_[accessPoint.uuid].user_uuid !== event.user_uuid) {
+                // Access point pin
+                if(event.user_uuid === "" && event.pin === "ACCEPTED") {
+                    return {access: true, reason: 'PIN CODE'}
+                }
+                // Different user
+                return {access: false, reason: 'DIFFERENT USER'}
+            }
+        } else {
+            this.pointsMultiFactorStorage_[accessPoint.uuid].user_uuid = event.user_uuid
+        }
+        // TODO: нужно распилить на отдельные утилитки и убрать копипасту
         let privileges = 0
 
         const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
@@ -418,10 +433,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
                 }
                     break
                 case 'KEY PRESSED': {
-                    if(event.pin){
-                        this.pointsMultiFactorStorage_[accessPoint.uuid] = {
-                          pinStatus: event.pin
-                        }
+                    if(event.pin) {
+                        this.pointsMultiFactorStorage_[accessPoint.uuid].pinStatus = event.pin
                     }
                     // Access point pin code
                     switch (this.pointsMultiFactorStorage_[accessPoint.uuid].pinStatus) {
@@ -430,6 +443,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
                             break
                         case 'REJECTED':
                             return {access: false, reason: 'WRONG PIN CODE'}
+                        case 'AMBIGUOUS':
+                            return {access: false, reason: 'AMBIGUOUS IDENTIFIER'}
                     }
                 }
             }
