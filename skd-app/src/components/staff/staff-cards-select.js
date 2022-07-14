@@ -1,10 +1,12 @@
 import m from 'mithril'
 import jquery from 'jquery'
 import validator from 'validator'
+import { DateTime } from 'luxon'
 import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
 import AccessPointFactory from '../../models/access-point/access-points-factory'
 import listener from '../../services/sse-listener'
+import StaffCardsSettingsForm from './staff-cards-settings-form'
 
 const MAX_CARDS_IN_LIST = 8
 
@@ -12,8 +14,11 @@ export default class StaffCardsSelect {
   constructor() {
     this.cardsCount_ = 0
     this.cards_ = []
+
     this.onError_ = () => {}
     this.onCardAdd_ = () => {}
+    this.onNewCardSetColor = () => {}
+
     this.cardCode_ = ''
     this.searching_ = false
 
@@ -22,7 +27,7 @@ export default class StaffCardsSelect {
 
     this.onAccess_ = data => {
       const event = new AccessEventModel(JSON.parse(data))
-      if (event.reason === 'NO CARD USER') {
+      if (event.reason === 'NO CARD USER' || event.reason === 'UNKNOWN CARD') {
         if (!this.point_ || this.point_.uuid === event.access_point_uuid) {
           this.cardCode_ = event.card_code.toString()
           document.getElementById('cards_select_input').focus()
@@ -35,6 +40,7 @@ export default class StaffCardsSelect {
   oncreate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
     this.onCardAdd_ = vnode.attrs.on_card_add_cb || this.onCardAdd_
+    this.onNewCardSetColor = vnode.attrs.on_new_card_set_color_cb || this.onNewCardSetColor
 
     const dd = jquery('#cards_select_dropdown')
     dd.on('shown.bs.dropdown', () => m.redraw())
@@ -56,6 +62,7 @@ export default class StaffCardsSelect {
   onupdate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
     this.onCardAdd_ = vnode.attrs.on_card_add_cb || this.onCardAdd_
+    this.onNewCardSetColor = vnode.attrs.on_new_card_set_color_cb || this.onNewCardSetColor
   }
 
   async loadCards() {
@@ -81,19 +88,102 @@ export default class StaffCardsSelect {
     m.redraw()
   }
 
-  async onAddCard() {
-    if (!validator.isNumeric(this.cardCode_, { no_symbols: true })) { return }
+  openCardFormSettings() {
+    const el = document.querySelector('.staff-cards-settings-form')
+    if (el) el.style.display = 'flex'
+  }
+
+  async isCardExists(cardCode) {
+    let card = ''
+    try { card = await CardModel.load(cardCode) } catch (err) { console.error(err.message) }
+    return card
+  }
+
+  getSessionStorage() {
+    return sessionStorage.getItem('skd_card_settings') ? JSON.parse(sessionStorage.getItem('skd_card_settings')) : null
+  }
+
+  setCardSettings(storage, uuid = '') {
+    function getMillisFromDate(yyyyLLdd) {
+      // yyyyLLdd формат - '2027-07-12' превращает в 166886468646
+      return +new Date(yyyyLLdd)
+    }
+
+    return {
+      code: this.cardCode_,
+      privilege: +storage.privilege,
+      disposable: storage.disposable === 'true',
+      expire: getMillisFromDate(storage.expire),
+      comment: storage.comment,
+      user_uuid: uuid,
+      ext_privileges: storage.ext_privileges
+    }
+  }
+
+  async createNewCard(cardSettings) {
+    let card = {
+      code: this.cardCode_,
+      privilege: 1,
+      disposable: false,
+      expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+      comment: '',
+      user_uuid: '',
+      ext_privileges: []
+    }
+
+    if (cardSettings) card = this.setCardSettings(cardSettings)
+    else if (this.getSessionStorage()) card = this.setCardSettings(this.getSessionStorage())
+    else {
+      // Не позволяем создать новую карту без установки настроек и принудительно открываем форму настроек
+      this.openCardFormSettings()
+      return
+    }
+
+    try {
+      const cardModel = new CardModel(card)
+      await cardModel.create()
+    } catch (err) { this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`) }
+  }
+
+  async loadNewAddedCard(newCardCode = '') {
+    if (!(await this.isCardExists(this.cardCode_))) return
+
     try {
       const card = await CardModel.load(this.cardCode_)
       this.cards_ = this.cards_.filter(item => item.code !== card.code)
       this.onCardAdd_(card)
+      this.onNewCardSetColor(newCardCode)
       this.cardCode_ = ''
-      m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       if (err.status === 404) { this.onError_(`Карты с кодом ${this.cardCode_} не существует`); return }
       this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`)
     }
+  }
+
+  showCardSettingsButton(code = '') {
+    const element = document.querySelector('.staff-cards-select_show-settings-btn')
+    // /\D/.test(code) - проверка на наличие только цифр в коде карты
+    if (code && !/\D/.test(code)) element.style.display = 'flex'
+    else element.style.display = 'none'
+  }
+
+  async onAddCard(cardSettings = '') {
+    let newCardCode = ''
+    if (!validator.isNumeric(this.cardCode_, { no_symbols: true })) { return }
+
+    const cardExists = await this.isCardExists(this.cardCode_)
+    if (!cardExists) {
+      await this.createNewCard(cardSettings)
+      newCardCode = this.cardCode_
+    }
+
+    if (!(await this.isCardExists(this.cardCode_))) return
+
+    await this.loadNewAddedCard(newCardCode)
+    m.redraw()
+
+    this.showCardSettingsButton(this.cardCode_)
   }
 
   async onCardsSearch(query) {
@@ -165,8 +255,14 @@ export default class StaffCardsSelect {
                 value: this.cardCode_,
                 autocomplete: 'off',
                 required: true,
-                oninput: event => {
+                oninput: async event => {
                   this.cardCode_ = event.target.value
+                  const isCardExists = await this.isCardExists(this.cardCode_)
+                  if (!this.cardCode_ || isCardExists) {
+                    this.showCardSettingsButton()
+                  } else {
+                    this.showCardSettingsButton(this.cardCode_)
+                  }
                   if (!this.cardCode_) { this.loadCards() }
                   if (!this.cardsCount_ && !validator.isNumeric(this.cardCode_, { no_symbols: true })) {
                     event.target.classList.add('is-invalid')
@@ -197,7 +293,18 @@ export default class StaffCardsSelect {
                     onclick: event => event.preventDefault()
                   }, m('.spinner-border.spinner-border-sm.text-danger'))
                   : null
-              ])
+              ]),
+              m('div', {
+                class: 'staff-cards-select_show-settings-btn',
+                onclick: () => {
+                  document.querySelector('.staff-cards-settings-form').style.display = 'flex'
+                }
+              }, [m('i.fa.fa-cog.staff-cards-select_show-settings-icon')]),
+              m(StaffCardsSettingsForm, {
+                on_add_new_card: cardSettings => {
+                  this.onAddCard(cardSettings)
+                }
+              })
             ]) // dropdown
           ]), // input-group
         ]) // form

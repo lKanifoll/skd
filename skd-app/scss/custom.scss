@@ -10,6 +10,9 @@
 @import '_dropdown';
 @import '_card';
 
+@import 'staff/staff-edit';
+@import 'staff/staff-cards-settings-form';
+
 .label-xxl {
   @include media((
     width: (all: 100%, xxl: auto)
