@@ -43,6 +43,8 @@ export default class Employee {
     this.confirmDialog_ = new ConfirmDialog()
     this.emptyOption_ = { name: '', value: '' }
 
+    this.newCardsCode = []
+
     this.biometry_ = {
       models: [],
       options: [this.emptyOption_],
@@ -914,10 +916,13 @@ export default class Employee {
     return m('ul.mb-1.list-group.list-group-flush[data-toggle=buttons]', [
       this.myCards_.map(card => [
         m(
-          'li.list-group-item.d-flex.align-items-center.justify-content-between',
-          { key: `card#${card.code}` },
+          'li.list-group-item.d-flex.align-items-center.justify-content-between.staff-edit__cards-list-card',
+          {
+            key: `card#${card.code}`,
+            class: this.newCardsCode.includes(card.code) ? 'staff-edit__cards-list-card-new' : ''
+          },
           this.createRadioButton(card),
-          m(`a[href=/card/${card.code}].mr-2.align-middle`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
+          m(`a[href=/card/${card.code}].mr-2.align-middle.staff-edit__cards-list-link`, { oncreate: m.route.link }, `${card.code} - уровень ${card.privilege}`),
           m('button.btn.btn-outline-danger.btn-sm.float-right', { type: 'button', onclick: () => this.onDetachCard(card) }, m('i.fas.fa-trash-alt'))
         )
       ])
@@ -1346,6 +1351,10 @@ export default class Employee {
     this.loadCards()
   }
 
+  addNewCardCodeToArray(cardCode) {
+    this.newCardsCode.push(cardCode)
+  }
+
   view() {
     return m('employee_edit', [
       m('#staff_edit_status_container'),
@@ -1365,7 +1374,8 @@ export default class Employee {
             m('.card-header', m('h4', 'Управление картами')),
             m(StaffCardsSelect, {
               on_error_cb: message => { this.status_.error = message },
-              on_card_add_cb: card => this.onAttachCard(card)
+              on_card_add_cb: card => this.onAttachCard(card),
+              on_new_card_set_color_cb: card => this.addNewCardCodeToArray(card)
             }),
             this.createCardsView(),
           ]) // card
