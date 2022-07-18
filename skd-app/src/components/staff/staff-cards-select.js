@@ -94,9 +94,8 @@ export default class StaffCardsSelect {
   }
 
   async isCardExists(cardCode) {
-    let card = ''
-    try { card = await CardModel.load(cardCode) } catch (err) { console.error(err.message) }
-    return card
+    // Функция работает на проверку true/false
+    return await CardModel.load(cardCode).then(data => data).catch(() => '')
   }
 
   getSessionStorage() {
