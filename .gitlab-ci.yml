@@ -1,7 +1,6 @@
 stages:
   - lint
   - test
-  - access full test
   - before_triggers
   - triggers
 
@@ -138,7 +137,7 @@ test skd-node:
       junit: skd-node/junit_report/junit.xml
 
 test access:
-  stage: access full test
+  stage: test
   image: docker:19.03.12-dind
   tags: [docker]
   variables:
@@ -160,7 +159,7 @@ test access:
     - apk --update add py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
     - python3 -m pip install --upgrade pip
     - pip install docker-compose
-    - docker info
+#    - docker info
     - docker-compose --version
   script:
     - echo "Building docker compose images"
