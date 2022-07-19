@@ -146,6 +146,10 @@ properties:
     type: integer
     minimum: 1
     description: Timeout to ignore zone control rules
+  mantrap_cancel_timeout:
+    type: integer
+    minimum: 1
+    description: Timeout to ignore zone control rules
   max_forbidden_attempts:
     type: integer
     minimum: 0

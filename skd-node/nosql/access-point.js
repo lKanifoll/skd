@@ -35,6 +35,7 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
   { sectionID: 0, name: 'door_hold_timeout', type: 'integer', default_value: 5, description: 'Максимальное время удержания двери, сек.' },
   { sectionID: 0, name: 'apb_cancel_timeout', type: 'integer', default_value: 30, description: 'Время действия ограничений зонального контроля, мин.' },
+  { sectionID: 0, name: 'mantrap_cancel_timeout', type: 'integer', default_value: 30, description: 'Время возврата шлюза в режим ожидания при бездействии, сек.' },
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
   { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
   { sectionID: 1, name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
