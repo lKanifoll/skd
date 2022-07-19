@@ -143,7 +143,7 @@ test access:
   tags: [docker]
   variables:
     GIT_DEPTH: 1
-    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
+#    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
     CRYPTOGRAPHY_DONT_BUILD_RUST: 1
   rules:
     - <<: *common-never-rule
