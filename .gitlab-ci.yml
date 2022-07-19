@@ -95,6 +95,7 @@ before firmware build:
     echo "TARGET_BRANCH=$TARGET_BRANCH" >> start.env
     echo "CI_EXTERNAL_COMMIT_INDEX=$CI_EXTERNAL_COMMIT_INDEX" >> start.env
   artifacts:
+    name: "${CI_PROJECT_NAME}"
     reports:
       dotenv: start.env
   tags: [shell]
@@ -105,10 +106,10 @@ test skd-node:
   tags: [docker]
   variables:
     GIT_DEPTH: 1
-    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
+#    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
   services:
     - redis:latest
-    - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:0.0.6
+    - name: kb-9/skd/tests/mosquitto_as_service:0.1.0
       alias: mosquitto
   rules:
     - <<: *common-never-rule
@@ -132,6 +133,7 @@ test skd-node:
     - echo "Executing tests"
     - npm run-script junit_test
   artifacts:
+    name: "${CI_PROJECT_NAME}"
     reports:
       junit: skd-node/junit_report/junit.xml
 
@@ -178,6 +180,7 @@ test access:
     - docker-compose stop
     - docker-compose rm -f
   artifacts:
+    name: "${CI_PROJECT_NAME}"
     when: on_failure
     paths:
       - compose-logs.txt
