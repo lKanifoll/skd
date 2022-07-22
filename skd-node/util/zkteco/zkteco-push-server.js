@@ -343,6 +343,9 @@ class ZKTecoPushServer extends EventEmitter {
    */
   async dropAllUsersFromDevices(replica = true) {
     return new Promise((resolve, /*reject*/) => {
+      if(!Object.keys(this.devices).length){
+        return resolve(true)
+      }
       const fetchCmd = ZKTecoPushServer.fetchAllUsersCommandTemplate
       this.on("queryData", (data) => {
         if (data.payload.name === "user") {

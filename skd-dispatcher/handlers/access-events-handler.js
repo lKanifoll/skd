@@ -815,6 +815,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
      */
     async handleRequest(event) {
         const {user_notify, from_card_box, request_flag} = event
+        // TODO: Перенести в правильное место
         !event.uuid && (event.uuid = genUuid())
         const eventLogData = Object.assign({}, event)
         delete eventLogData.user_notify
