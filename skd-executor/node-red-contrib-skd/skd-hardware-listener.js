@@ -29,7 +29,7 @@ function listener(RED) {
       try {
         const event = JSON.parse(message)
         const msg = { payload: event }
-        log.verbose(`Got new hardware event ${event.type} from ${event.device_addr}:${event.subdev_addr}`)
+        log.verbose(`Got new hardware event ${event.type} from ${event.device_addr}:${event.subdev_addr} ${(event.data && event.data.state !== void 0) ? `state: ${event.data.state}` : ""}`)
         node.send(msg)
       } catch (err) {
         log.error(`Error parsing hardware event (${message}): ${err.message}`)

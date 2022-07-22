@@ -9826,7 +9826,8 @@
         "wires": [
             [
                 "8e63f0da.0b211",
-                "10ae257e.ee238b"
+                "10ae257e.ee238b",
+                "7ff6429f.1bf52c"
             ]
         ]
     },
@@ -10147,7 +10148,8 @@
         "y": 780,
         "wires": [
             [
-                "ed50242c.7784a8"
+                "ed50242c.7784a8",
+                "8a416b94.37cba8"
             ]
         ]
     },
@@ -14231,7 +14233,8 @@
         "wires": [
             [
                 "1a06073e.840199",
-                "9c085711.7b35b8"
+                "9c085711.7b35b8",
+                "f72bf6da.55a2e8"
             ]
         ]
     },
@@ -14557,7 +14560,8 @@
         "y": 900,
         "wires": [
             [
-                "9e2fd374.20b0a"
+                "9e2fd374.20b0a",
+                "83dbaf0.a6b925"
             ]
         ]
     },
@@ -21389,5 +21393,137 @@
                 "1a3d2ed8.ddb521"
             ]
         ]
+    },
+    {
+        "id": "fcaf3cb7.0089",
+        "type": "skd-payload-logger",
+        "z": "f7453705.eee4c8",
+        "name": "",
+        "x": 2760,
+        "y": 1140,
+        "wires": []
+    },
+    {
+        "id": "83dbaf0.a6b925",
+        "type": "function",
+        "z": "f7453705.eee4c8",
+        "name": "",
+        "func": "return {\n    payload: {\n        status: msg.payload.status,\n        comment: \"Before mantrap\"\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2540,
+        "y": 1140,
+        "wires": [
+            [
+                "fcaf3cb7.0089"
+            ]
+        ]
+    },
+    {
+        "id": "f72bf6da.55a2e8",
+        "type": "function",
+        "z": "f7453705.eee4c8",
+        "name": "",
+        "func": "return {\n    payload: {\n        status: msg.payload.status,\n        comment: \"After mantrap\"\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 3060,
+        "y": 1140,
+        "wires": [
+            [
+                "3884d18.18f262e"
+            ]
+        ]
+    },
+    {
+        "id": "3884d18.18f262e",
+        "type": "skd-payload-logger",
+        "z": "f7453705.eee4c8",
+        "name": "",
+        "x": 3260,
+        "y": 1140,
+        "wires": []
+    },
+    {
+        "id": "bafac4cc.f331c8",
+        "type": "skd-payload-logger",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "x": 2760,
+        "y": 1040,
+        "wires": []
+    },
+    {
+        "id": "8a416b94.37cba8",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "func": "return {\n    payload: {\n        status: msg.payload.status,\n        comment: \"Before mantrap\"\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2540,
+        "y": 1040,
+        "wires": [
+            [
+                "bafac4cc.f331c8"
+            ]
+        ]
+    },
+    {
+        "id": "7ff6429f.1bf52c",
+        "type": "function",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "func": "return {\n    payload: {\n        status: msg.payload.status,\n        comment: \"After mantrap\"\n    }\n};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 3060,
+        "y": 1040,
+        "wires": [
+            [
+                "6f464e94.416bd"
+            ]
+        ]
+    },
+    {
+        "id": "6f464e94.416bd",
+        "type": "skd-payload-logger",
+        "z": "cd5095ee.7f39d8",
+        "name": "",
+        "x": 3260,
+        "y": 1040,
+        "wires": []
+    },
+    {
+        "id": "3aedbd25.817da2",
+        "type": "comment",
+        "z": "cd5095ee.7f39d8",
+        "name": "Логирование состояний шлюза",
+        "info": "Логирование состояний шлюза",
+        "x": 2960,
+        "y": 980,
+        "wires": []
+    },
+    {
+        "id": "b59b9235.69078",
+        "type": "comment",
+        "z": "f7453705.eee4c8",
+        "name": "Логирование состояний шлюза",
+        "info": "Логирование состояний шлюза",
+        "x": 2910,
+        "y": 1080,
+        "wires": []
     }
 ]

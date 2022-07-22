@@ -1,7 +1,6 @@
 stages:
   - lint
   - test
-  - access full test
   - before_triggers
   - triggers
 
@@ -95,6 +94,7 @@ before firmware build:
     echo "TARGET_BRANCH=$TARGET_BRANCH" >> start.env
     echo "CI_EXTERNAL_COMMIT_INDEX=$CI_EXTERNAL_COMMIT_INDEX" >> start.env
   artifacts:
+    name: "${CI_PROJECT_NAME}"
     reports:
       dotenv: start.env
   tags: [shell]
@@ -105,10 +105,10 @@ test skd-node:
   tags: [docker]
   variables:
     GIT_DEPTH: 1
-    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
+#    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
   services:
     - redis:latest
-    - name: 172.16.29.49:9004/hm/ci/mosquitto_as_service:0.0.6
+    - name: kb-9/skd/tests/mosquitto_as_service:0.1.0
       alias: mosquitto
   rules:
     - <<: *common-never-rule
@@ -132,125 +132,127 @@ test skd-node:
     - echo "Executing tests"
     - npm run-script junit_test
   artifacts:
+    name: "${CI_PROJECT_NAME}"
     reports:
       junit: skd-node/junit_report/junit.xml
 
-test access:
-  stage: access full test
-  image: docker:19.03.12-dind
-  tags: [docker]
-  variables:
-    GIT_DEPTH: 1
-    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
-    CRYPTOGRAPHY_DONT_BUILD_RUST: 1
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-        - skd-executor/**/*
-        - skd-dispatcher/**/*
-        - skd-node/**/*
-        - skd-access-test/**/*
-        - .gitlab-ci.yml
-        - docker-compose.yaml
-  before_script:
-    - apk --update add py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
-    - python3 -m pip install --upgrade pip
-    - pip install docker-compose
-    - docker info
-    - docker-compose --version
-  script:
-    - echo "Building docker compose images"
-    - docker-compose build
-    - echo "Staring docker compose images"
-    - docker-compose up -d
-    - cd skd-access-test
-    - echo "Creating test docker"
-    - docker build -t skd-access-test:ra ./
-    - echo "Running test docker"
-    - docker run -t --name skd-access-test --network=skd_skd-net skd-access-test:ra
-    - docker rm skd-access-test
-  after_script:
-    - docker-compose logs > compose-logs.txt
-    - echo "Stopping docker compose images"
-    - docker rm -f skd-access-test
-    - docker-compose stop
-    - docker-compose rm -f
-  artifacts:
-    when: on_failure
-    paths:
-      - compose-logs.txt
-    expire_in: 1h
+#test access:
+#  stage: test
+#  image: docker:19.03.12-dind
+#  tags: [docker]
+#  variables:
+#    GIT_DEPTH: 1
+#    DOCKER_AUTH_CONFIG: "{\"auths\":{\"172.16.29.49:9004\":{\"auth\":\"ZG9ja2VyX3c6MTIzNDU2Nzg=\"}}}"
+#    CRYPTOGRAPHY_DONT_BUILD_RUST: 1
+#  rules:
+#    - <<: *common-never-rule
+#    - <<: *common-always-rule
+#    - <<: *change-rule
+#      changes:
+#        - skd-executor/**/*
+#        - skd-dispatcher/**/*
+#        - skd-node/**/*
+#        - skd-access-test/**/*
+#        - .gitlab-ci.yml
+#        - docker-compose.yaml
+#  before_script:
+#    - apk --update add py-pip python3-dev libffi-dev openssl-dev gcc libc-dev make
+#    - python3 -m pip install --upgrade pip
+#    - pip install docker-compose
+#    - docker info
+#    - docker-compose --version
+#  script:
+#    - echo "Building docker compose images"
+#    - docker-compose build
+#    - echo "Staring docker compose images"
+#    - docker-compose up -d
+#    - cd skd-access-test
+#    - echo "Creating test docker"
+#    - docker build -t skd-access-test:ra ./
+#    - echo "Running test docker"
+#    - docker run -t --name skd-access-test --network=skd_skd-net skd-access-test:ra
+#    - docker rm skd-access-test
+#  after_script:
+#    - docker-compose logs > compose-logs.txt
+#    - echo "Stopping docker compose images"
+#    - docker rm -f skd-access-test
+#    - docker-compose stop
+#    - docker-compose rm -f
+#  artifacts:
+#    name: "${CI_PROJECT_NAME}"
+#   when: on_failure
+#    paths:
+#      - compose-logs.txt
+#    expire_in: 1h
 
-build snap skd-node:
-  stage: triggers
-  variables:
-    TARGET_JOB_NAME: "snap-skd-node"
-    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
-    GIT_DEPTH: 1
-  trigger:
-    project: "skd/firmware"
-    branch: $TARGET_BRANCH
-    strategy: depend
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-        - skd-node/**/*
-        - skd-app/**/*
-
-build snap skd-dispatcher:
-  stage: triggers
-  variables:
-    TARGET_JOB_NAME: "snap-skd-dispatcher"
-    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
-    GIT_DEPTH: 1
-  trigger:
-    project: "skd/firmware"
-    branch: $TARGET_BRANCH
-    strategy: depend
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-        - skd-dispatcher/**/*
-
-build snap skd-executor:
-  stage: triggers
-  variables:
-    TARGET_JOB_NAME: "snap-skd-executor"
-    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
-    GIT_DEPTH: 1
-  trigger:
-    project: "skd/firmware"
-    branch: $TARGET_BRANCH
-    strategy: depend
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-        - skd-executor/**/*
-
-build snap skd-hal:
-  stage: triggers
-  variables:
-    TARGET_JOB_NAME: "snap-skd-hal"
-    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
-    GIT_DEPTH: 1
-  trigger:
-    project: "skd/firmware"
-    branch: $TARGET_BRANCH
-    strategy: depend
-  rules:
-    - <<: *common-never-rule
-    - <<: *common-always-rule
-    - <<: *change-rule
-      changes:
-        - skd-hal/**/*
-        - skd-hal-r3/**/*
-        - skd-hal-bio/**/*
+#build snap skd-node:
+#  stage: triggers
+#  variables:
+#    TARGET_JOB_NAME: "snap-skd-node"
+#    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+#    GIT_DEPTH: 1
+#  trigger:
+#    project: "skd/firmware"
+#    branch: $TARGET_BRANCH
+#    strategy: depend
+#  rules:
+#    - <<: *common-never-rule
+#    - <<: *common-always-rule
+#    - <<: *change-rule
+#      changes:
+#        - skd-node/**/*
+#        - skd-app/**/*
+#
+#build snap skd-dispatcher:
+#  stage: triggers
+#  variables:
+#    TARGET_JOB_NAME: "snap-skd-dispatcher"
+#    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+#    GIT_DEPTH: 1
+#  trigger:
+#    project: "skd/firmware"
+#    branch: $TARGET_BRANCH
+#    strategy: depend
+#  rules:
+#    - <<: *common-never-rule
+#    - <<: *common-always-rule
+#    - <<: *change-rule
+#      changes:
+#        - skd-dispatcher/**/*
+#
+#build snap skd-executor:
+#  stage: triggers
+#  variables:
+#    TARGET_JOB_NAME: "snap-skd-executor"
+#    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+#    GIT_DEPTH: 1
+#  trigger:
+#    project: "skd/firmware"
+#    branch: $TARGET_BRANCH
+#    strategy: depend
+#  rules:
+#    - <<: *common-never-rule
+#    - <<: *common-always-rule
+#    - <<: *change-rule
+#      changes:
+#        - skd-executor/**/*
+#
+#build snap skd-hal:
+#  stage: triggers
+#  variables:
+#    TARGET_JOB_NAME: "snap-skd-hal"
+#    CI_EXTERNAL_COMMIT_INDEX: "$CI_EXTERNAL_COMMIT_INDEX"
+#    GIT_DEPTH: 1
+#  trigger:
+#    project: "skd/firmware"
+#    branch: $TARGET_BRANCH
+#    strategy: depend
+#  rules:
+#    - <<: *common-never-rule
+#    - <<: *common-always-rule
+#    - <<: *change-rule
+#      changes:
+#        - skd-hal/**/*
+#        - skd-hal-r3/**/*
+#        - skd-hal-bio/**/*
 #.....
