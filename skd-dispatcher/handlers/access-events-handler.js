@@ -5,6 +5,7 @@ const config = require('config')
 const {DateTime, FixedOffsetZone} = require('luxon')
 const EventsHandlerImpl = require(path.join(__dirname, './events-handler-impl'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
+const genUuid = require("uuid/v1")
 
 const commandsTopic = '/' + config.serial + config.access_commands_topic
 const eventsTopic = '/' + config.serial + config.access_events_topic
@@ -814,6 +815,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
      */
     async handleRequest(event) {
         const {user_notify, from_card_box, request_flag} = event
+        !event.uuid && (event.uuid = genUuid())
         const eventLogData = Object.assign({}, event)
         delete eventLogData.user_notify
         delete eventLogData.request_flag
