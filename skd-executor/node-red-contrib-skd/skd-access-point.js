@@ -6,7 +6,6 @@ const EXT_PARAMS = [
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
   { name: 'door_hold_timeout', default: 5, type: 'integer' },
   { name: 'apb_cancel_timeout', type: 'integer', default: 30 },
-  { name: 'mantrap_cancel_timeout', type: 'integer', default: 30 },
   { name: 'reader_activation_sound', default: true, type: 'boolean' },
   { name: 'reader_activation_light', default: true, type: 'boolean' },
   { name: 'pin_code', default: '', type: 'string' },
