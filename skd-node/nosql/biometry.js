@@ -123,6 +123,7 @@ class BiometryModel extends BasicModelImpl {
       { model: 'BioSmart WTC2', description: 'Отпечатки пальцев или RFID' },
       { model: 'BioSmart 4', description: 'Отпечатки пальцев или RFID' },
       { model: 'ZKTeco 3.x', description: 'Лицо, ладони, отпечатки в зависимости от модели' },
+      { model: 'Hikvision ISAPI', description: 'Лицо, ладони, отпечатки в зависимости от модели' },
     ]
   }
 

@@ -14,6 +14,7 @@ const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
 const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
+const HikVisionISAPI = require("../../util/hikvision/hikvision-isapi")
 const router = express.Router()
 const blockMap = {}
 const userBiometryMap = {}
@@ -286,6 +287,22 @@ router.post('/biometry/', async (req, res) => {
       return res.status(200).json({ success: true })
     }
 
+    // Hikvision specify
+    if (options.biometry_model.toLowerCase().includes("hikvision isapi")) {
+      const addUserStatus = await HikVisionISAPI.addUserOnHikDevices(options.user_uuid, options.card_code)
+      if (addUserStatus instanceof Error) {
+        return res.status(addUserStatus.status || 500).json({ success: false, message: addUserStatus.message })
+      }
+      sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+        user_uuid: userId,
+        biometry_uuid: biometryId,
+        status: addUserStatus
+      }))
+      delete blockMap[userBiometryMap[req_id]]
+      delete userBiometryMap[req_id]
+      return res.status(200).json({ success: true })
+    }
+
     const onStatus = (id, _completeStatus, progress) => {
       if (id !== jobId) {
         return
@@ -532,9 +549,14 @@ router.delete('/:user_uuid/biometry_card', (req, res) => {
 router.delete('/:user_uuid/biometry', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   // TODO: Это всё запихнуть в StaffBioModel.deleteById
+  // TODO: Проверять на типы считывателей
   const zDeleteStatus = await ZKTecoPushServer.deleteUser(user_uuid).catch(e => e)
   if (zDeleteStatus instanceof Error) {
     return res.status(zDeleteStatus.status || 500).json({ success: false, message: zDeleteStatus.message })
+  }
+
+  if (HikVisionISAPI.selfDevices.length) {
+    await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
   }
 
   StaffBioModel.deleteById(user_uuid)

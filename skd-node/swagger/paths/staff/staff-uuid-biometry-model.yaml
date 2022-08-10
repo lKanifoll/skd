@@ -12,7 +12,7 @@ delete:
       name: biometry_model
       type: string
       required: true
-      enum: [BioSmart 5M, BioSmart Quasar, BioSmart PV-WTC, BioSmart WTC2, BioSmart 4, ZKTeco 3.x]
+      enum: [BioSmart 5M, BioSmart Quasar, BioSmart PV-WTC, BioSmart WTC2, BioSmart 4, ZKTeco 3.x, Hikvision ISAPI]
   responses:
     200:
       description: Successfully deleted biometry data for specified models

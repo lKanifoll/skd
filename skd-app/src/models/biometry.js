@@ -26,7 +26,7 @@ class BiometryModel extends BasicModel {
   static get API_PATH() { return '/api/v1/biometry' }
 
   static get availableReaderModels() {
-    return ['BioSmart 5M', 'BioSmart Quasar', 'BioSmart PV-WTC', 'BioSmart WTC2', 'BioSmart 4', 'ZKTeco 3.x']
+    return ['BioSmart 5M', 'BioSmart Quasar', 'BioSmart PV-WTC', 'BioSmart WTC2', 'BioSmart 4', 'ZKTeco 3.x', 'Hikvision ISAPI']
   }
 
   static updateAllSubdevices() {
@@ -101,6 +101,16 @@ class BiometryModel extends BasicModel {
   }
 
   /** @type {string} */
+  set login(value) {
+    this.data_.login = value
+  }
+
+  /** @type {string} */
+  set password(value) {
+    this.data_.password = value
+  }
+
+  /** @type {string} */
   get uuid() { return this.data_.uuid }
 
   /** @type {string} */
@@ -126,6 +136,9 @@ class BiometryModel extends BasicModel {
 
   /** @type {boolean} */
   get valid() { return Validations.ip(this.data_.ip) }
+
+  /** @type {string} */
+  get login() { return this.data_.login }
 }
 
 export default BiometryModel

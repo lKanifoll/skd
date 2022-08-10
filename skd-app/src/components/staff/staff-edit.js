@@ -604,6 +604,14 @@ export default class Employee {
           dialog.description = 'Данные приняты! Фото и карта сотрудника будут переданы во все устройства ZKTeco'
         }
         break
+      case 'HIKVISION APPLY':
+        if (dialog.displayType === 'add') {
+          dialog.showSpinner = false
+          dialog.showTimer = false
+          dialog.status = 'finished'
+          dialog.description = 'Данные приняты! Фото и карта сотрудника успешно загружены в приборы HIKVISION'
+        }
+        break
       case 'READER READY':
         if (dialog.displayType === 'add') {
           dialog.showSpinner = false
