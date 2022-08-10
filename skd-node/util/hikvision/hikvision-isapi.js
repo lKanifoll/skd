@@ -12,39 +12,39 @@ const crypto = require("crypto")
 
 class HikvisionIsapi extends EventEmitter {
 
-  static get #addUserMethod() {
+  static get addUserMethod() {
     return "POST"
   }
 
-  static get #addUserCardMethod() {
+  static get addUserCardMethod() {
     return "POST"
   }
 
-  static get #deleteUserMethod() {
+  static get deleteUserMethod() {
     return "PUT"
   }
 
-  static get #addBioPhotoMethod() {
+  static get addBioPhotoMethod() {
     return "POST"
   }
 
-  static get #addUserURL() {
+  static get addUserURL() {
     return "/ISAPI/AccessControl/UserInfo/Record?format=json"
   }
 
-  static get #addUserCardURL() {
+  static get addUserCardURL() {
     return "/ISAPI/AccessControl/CardInfo/Record?format=json"
   }
 
-  static get #deleteUserURL() {
+  static get deleteUserURL() {
     return "/ISAPI/AccessControl/UserInfoDetail/Delete?format=json"
   }
 
-  static get #addBioPhotoURL() {
+  static get addBioPhotoURL() {
     return "/ISAPI/Intelligent/FDLib/FaceDataRecord?format=json"
   }
 
-  static get #addUserCommandTemplate() {
+  static get addUserCommandTemplate() {
     return {
       "UserInfo": {
         "employeeNo": "{card_code}",
@@ -84,7 +84,7 @@ class HikvisionIsapi extends EventEmitter {
     }
   }
 
-  static get #addUserCardCommandTemplate() {
+  static get addUserCardCommandTemplate() {
     return {
       "CardInfo": {
         "employeeNo": "{card_code}",
@@ -94,7 +94,7 @@ class HikvisionIsapi extends EventEmitter {
     }
   }
 
-  static get #deleteUserCommandTemplate() {
+  static get deleteUserCommandTemplate() {
     return {
       "UserInfoDetail": {
         "mode": "byEmployeeNo",
@@ -108,7 +108,7 @@ class HikvisionIsapi extends EventEmitter {
     }
   }
 
-  static get #addBioPhotoCommandTemplate() {
+  static get addBioPhotoCommandTemplate() {
     return {
       "faceLibType": "blackFD",
       /*required, face picture library type: "blackFD"-list library, "staticFD"-static library, string type, the maximum size is 32 bytes*/
@@ -121,7 +121,7 @@ class HikvisionIsapi extends EventEmitter {
     }
   }
 
-  static get #fetchAllUsersCommandTemplate() {
+  static get fetchAllUsersCommandTemplate() {
     return {}
   }
 
@@ -129,18 +129,18 @@ class HikvisionIsapi extends EventEmitter {
 
   constructor() {
     super()
-    this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
+    this.readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
   }
 
   get selfDevices() {
     return this.#data_.selfDevices
   }
 
-  set #selfDevices(devices) {
+  set selfDevices(devices) {
     this.#data_.selfDevices = devices
   }
 
-  async #readSelfDevices() {
+  async readSelfDevices() {
     const list = await BiometryModel.getBiometriesByController(config.serial).catch(e => e)
     if (list instanceof Error) {
       return this.sendError(list)
@@ -151,16 +151,16 @@ class HikvisionIsapi extends EventEmitter {
       return this.sendError(list)
     }
 
-    this.#selfDevices = devices.filter((device) => device.model.toLowerCase() === "hikvision isapi")
+    this.selfDevices = devices.filter((device) => device.model.toLowerCase() === "hikvision isapi")
   }
 
-  async #addUser(user, card_code) {
-    await this.#readSelfDevices()
+  async addUser(user, card_code) {
+    await this.readSelfDevices()
     await Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
-          uri: `http://${device.data_.ip}${HikvisionIsapi.#addUserURL}`,
-          method: HikvisionIsapi.#addUserMethod,
+          uri: `http://${device.data_.ip}${HikvisionIsapi.addUserURL}`,
+          method: HikvisionIsapi.addUserMethod,
           auth: {
             user: device.data_.login,
             pass: device.data_.password,
@@ -169,7 +169,7 @@ class HikvisionIsapi extends EventEmitter {
           headers: {
             "content-type": "application/json"
           },
-          body: JSON.stringify(HikvisionIsapi.#addUserCommandTemplate)
+          body: JSON.stringify(HikvisionIsapi.addUserCommandTemplate)
             .replace("{card_code}", card_code)
             .replace("{name}", `${user.full_name}`)
             .replace("{user_uuid}", `${user.uuid}`)
@@ -193,12 +193,12 @@ class HikvisionIsapi extends EventEmitter {
     }))
   }
 
-  async #addUserCard(card_code) {
+  async addUserCard(card_code) {
     await Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
-          uri: `http://${device.data_.ip}${HikvisionIsapi.#addUserCardURL}`,
-          method: HikvisionIsapi.#addUserCardMethod,
+          uri: `http://${device.data_.ip}${HikvisionIsapi.addUserCardURL}`,
+          method: HikvisionIsapi.addUserCardMethod,
           auth: {
             user: device.data_.login,
             pass: device.data_.password,
@@ -207,7 +207,7 @@ class HikvisionIsapi extends EventEmitter {
           headers: {
             "content-type": "application/json"
           },
-          body: JSON.stringify(HikvisionIsapi.#addUserCardCommandTemplate)
+          body: JSON.stringify(HikvisionIsapi.addUserCardCommandTemplate)
             .replace(/"{card_code}"/g, `"${card_code}"`)
 
         }
@@ -223,18 +223,18 @@ class HikvisionIsapi extends EventEmitter {
     }))
   }
 
-  async #addBiometry(image, card_code) {
+  async addBiometry(image, card_code) {
     await Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
-          uri: `http://${device.data_.ip}${HikvisionIsapi.#addBioPhotoURL}`,
-          method: HikvisionIsapi.#addBioPhotoMethod,
+          uri: `http://${device.data_.ip}${HikvisionIsapi.addBioPhotoURL}`,
+          method: HikvisionIsapi.addBioPhotoMethod,
           headers: {
             Connection: "keep-alive",
             Accept: "*/*"
           },
           formData: {
-            'FaceDataRecord': JSON.stringify(HikvisionIsapi.#addBioPhotoCommandTemplate)
+            'FaceDataRecord': JSON.stringify(HikvisionIsapi.addBioPhotoCommandTemplate)
               .replace("{card_code}", card_code),
             'FaceImage': {
               'value': Buffer.from(image.image_data_raw, 'base64'),
@@ -268,9 +268,9 @@ class HikvisionIsapi extends EventEmitter {
             }
 
             const HA1 = md5(device.data_.login + ":" + realm + ":" + device.data_.password)
-            const HA2 = md5(options.method + ":" + HikvisionIsapi.#addBioPhotoURL)
+            const HA2 = md5(options.method + ":" + HikvisionIsapi.addBioPhotoURL)
             const response = md5(HA1 + ":" + nonce + ":00000001:" + cNonce + ":" + qop + ":" + HA2)
-            options.headers.Authorization = `Digest username="${device.data_.login}", realm="${realm}", nonce="${nonce}", uri="${HikvisionIsapi.#addBioPhotoURL}", cnonce="${cNonce}", nc=00000001, algorithm=MD5, response="${response}", qop="${qop}"`
+            options.headers.Authorization = `Digest username="${device.data_.login}", realm="${realm}", nonce="${nonce}", uri="${HikvisionIsapi.addBioPhotoURL}", cnonce="${cNonce}", nc=00000001, algorithm=MD5, response="${response}", qop="${qop}"`
             request(options, function (error, response, body) {
               if (!error && response.statusCode === 200) {
                 resolve(body)
@@ -297,9 +297,9 @@ class HikvisionIsapi extends EventEmitter {
     }
 
     const action = Promise.all([
-      await this.#addUser(user, card_code),
-      await this.#addUserCard(card_code),
-      await this.#addBiometry(image, card_code)
+      await this.addUser(user, card_code),
+      await this.addUserCard(card_code),
+      await this.addBiometry(image, card_code)
     ])
       .then(() => 'HIKVISION APPLY')
       .catch(async error => Error(error))
@@ -323,8 +323,8 @@ class HikvisionIsapi extends EventEmitter {
     await Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
-          uri: `http://${device.data_.ip}${HikvisionIsapi.#deleteUserURL}`,
-          method: HikvisionIsapi.#deleteUserMethod,
+          uri: `http://${device.data_.ip}${HikvisionIsapi.deleteUserURL}`,
+          method: HikvisionIsapi.deleteUserMethod,
           auth: {
             user: device.data_.login,
             pass: device.data_.password,
@@ -333,7 +333,7 @@ class HikvisionIsapi extends EventEmitter {
           headers: {
             "content-type": "application/json"
           },
-          body: JSON.stringify(HikvisionIsapi.#deleteUserCommandTemplate)
+          body: JSON.stringify(HikvisionIsapi.deleteUserCommandTemplate)
             .replace("{card_code}", card_code)
         }
         request(options, function (error, response, body) {
