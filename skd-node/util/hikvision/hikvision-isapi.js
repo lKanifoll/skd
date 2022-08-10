@@ -6,7 +6,6 @@ const log = intel.getLogger('BIOMETRY.HIKVISION.ISAPI.CLIENT')
 const request = require("request")
 const StaffModel = require("../../nosql/staff")
 const ImageModel = require('../../nosql/image')
-// const CardModel = require("../../nosql/card")
 const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
 
