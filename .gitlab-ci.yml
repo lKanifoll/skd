@@ -34,10 +34,10 @@ lint skd-node:
     - npm install
     - echo "Starting linter"
     - npm run-script lint
-  cache:
-    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
-    paths:
-      - skd-node/node_modules/
+#  cache:
+#    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
+#    paths:
+#      - skd-node/node_modules/
 
 lint skd-app:
   stage: lint
