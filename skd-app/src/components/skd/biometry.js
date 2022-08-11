@@ -26,6 +26,9 @@ class Biometry extends BasicComponent {
     this.cardsOrder_ = []
     this.cardsState_ = {}
     this.selectedDevices_ = null
+    this.authorizationRequired = [
+      'Hikvision ISAPI'
+    ]
     this.newCardState_ = {
       model: new BiometryModel(),
       subdevicesOptions: [this.emptyOption_]
@@ -47,8 +50,12 @@ class Biometry extends BasicComponent {
       readersInUseLength: 0
     }
 
-    this.handleNewBiometry_ = data => { this.onNewBiometry(data) }
-    this.handleBiometryUpdate_ = data => { this.onBiometryUpdate(data) }
+    this.handleNewBiometry_ = data => {
+      this.onNewBiometry(data)
+    }
+    this.handleBiometryUpdate_ = data => {
+      this.onBiometryUpdate(data)
+    }
   }
 
   oninit() {
@@ -110,7 +117,10 @@ class Biometry extends BasicComponent {
         }
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status === 401) {
+          m.route.set('/login')
+          return
+        }
         this.connError_ = false
         this.status_.error = `Ошибка при загрузке устройств: ${err.message}`
       })
@@ -128,7 +138,9 @@ class Biometry extends BasicComponent {
     this.privState_.readersInUseLength = readersInUse.length
 
     this.setBiometryReadersInUse()
-      .then(() => { this.setSomeNotifications() })
+      .then(() => {
+        this.setSomeNotifications()
+      })
     m.redraw()
   }
 
@@ -144,7 +156,9 @@ class Biometry extends BasicComponent {
     subdevicesUpdate.devices = parsedData.devices
 
     this.setSubdevicesUpdateProgress(parsedData)
-    if (dialog.progress === 0) { dialog.mErrors.clear() }
+    if (dialog.progress === 0) {
+      dialog.mErrors.clear()
+    }
     this.setSomeNotifications()
     if (subdevicesUpdate.status === 'STARTED') {
       this.checkReadersStatus()
@@ -183,7 +197,9 @@ class Biometry extends BasicComponent {
       notification.addInfo({
         header: 'Обновление биометрических считывателей',
         body: m('', {
-          onclick: () => { this.onUpdateButtonClick() },
+          onclick: () => {
+            this.onUpdateButtonClick()
+          },
           style: { cursor: 'pointer' }
         }, [
           'Идёт обновление баз данных сотрудников на биометрических считывателях, пожалуйста, подождите.'
@@ -207,7 +223,9 @@ class Biometry extends BasicComponent {
           this.readersInUse_ = readers
           res()
         })
-        .catch(err => { rej(err) })
+        .catch(err => {
+          rej(err)
+        })
     })
   }
 
@@ -231,7 +249,9 @@ class Biometry extends BasicComponent {
           }
           res()
         })
-        .catch(err => { rej(err) })
+        .catch(err => {
+          rej(err)
+        })
     })
   }
 
@@ -331,6 +351,35 @@ class Biometry extends BasicComponent {
     }
   }
 
+  getAuthorizationBlock(cardState, disabled) {
+    if (this.authorizationRequired.includes(cardState.model.model)) {
+      return [
+        {
+          class: TextInput,
+          attrs: {
+            model_prop: 'login',
+            name: 'Логин',
+            placeholder: 'Логин администратора биометрического прибора',
+            required: true,
+            disabled: !!disabled
+          }
+        },
+        {
+          class: TextInput,
+          attrs: {
+            model_prop: 'password',
+            name: 'Пароль',
+            placeholder: 'Пароль администратора биометрического прибора',
+            type: 'password',
+            required: true,
+            disabled: !!disabled
+          }
+        },
+      ]
+    }
+    return []
+  }
+
   onCreated() {
     this.newCardState_.order = this.cardsOrder_.length
     this.cardsState_[this.newCardState_.model.uuid] = { ...this.newCardState_ }
@@ -361,7 +410,9 @@ class Biometry extends BasicComponent {
       .then(() => {
         this.checkReadersStatus()
         this.setSomeNotifications()
-        if (dialog.status === 'loading') { dialog.status = 'opened' }
+        if (dialog.status === 'loading') {
+          dialog.status = 'opened'
+        }
         m.redraw()
       })
   }
@@ -392,7 +443,9 @@ class Biometry extends BasicComponent {
           confirmBtnDisabled: dialog.status === 'inProcess' || !!readersInUse.length,
           confirmBtnText: dialog.status === 'finished' ? 'Ок' : 'Обновить',
           confirmCb: dialog.status === 'finished'
-            ? () => { this.closeBiometryDialog() }
+            ? () => {
+              this.closeBiometryDialog()
+            }
             : () => {
               dialog.status = 'loading'
               BiometryModel.updateAllSubdevices()
@@ -543,7 +596,9 @@ class Biometry extends BasicComponent {
           'button.btn.btn-outline-dark.mb-2',
           {
             type: 'button',
-            onclick: () => { this.onUpdateButtonClick() },
+            onclick: () => {
+              this.onUpdateButtonClick()
+            },
             disabled: !Object.keys(this.cardsState_).length
           },
           [
@@ -568,6 +623,7 @@ class Biometry extends BasicComponent {
         disabled,
         controls: [
           ...this.getControls(disabled),
+          ...this.getAuthorizationBlock(cardState, disabled),
           this.getDoubleSelect(cardState, disabled)
         ],
         deleteDialog: isNew ? undefined : {
@@ -575,7 +631,7 @@ class Biometry extends BasicComponent {
           redirect: this.componentPath_
         },
         on_deleted: isNew ? undefined : this.onDeleted.bind(this, cardState),
-        on_created: isNew ? this.onCreated.bind(this) : undefined
+        on_created: isNew ? this.onCreated.bind(this) : undefined,
       })
     )
   }
@@ -622,23 +678,12 @@ class Biometry extends BasicComponent {
           name: 'Модель',
           options: BiometryModel.availableReaderModels.map(model => ({ name: model, value: model })),
           required: true,
-          disabled: !!disabled
-        }
+          disabled: !!disabled,
+          onchange: (e) => {
+            this.selectedModel_ = e.model
+          }
+        },
       },
-      // {
-      //   class: SelectInput,
-      //   attrs: {
-      //     model_prop: 'identification_method',
-      //     name: 'Способ идентификации',
-      //     options: [
-      //       { name: 'Только биометрия', value: 'bio' },
-      //       { name: 'Пропуск и биометрия', value: 'card_and_bio' },
-      //       { name: 'Пропуск, ПИН-код и биометрия', value: 'card_and_pin_and_bio' },
-      //     ],
-      //     required: true,
-      //     disabled: !!disabled
-      //   }
-      // }
     ]
   }
 
