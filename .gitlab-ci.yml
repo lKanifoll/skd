@@ -117,10 +117,10 @@ test skd-node:
       changes:
         - skd-node/**/*
         - .gitlab-ci.yml
-#  cache:
-#    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
-#    paths:
-#      - skd-node/node_modules/
+  cache:
+    key: '${CI_COMMIT_REF_SLUG}-skd-node-cache'
+    paths:
+      - skd-node/node_modules/
   script:
     - cd skd-node
     - echo "Installing dependencies"
