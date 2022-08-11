@@ -1,4 +1,4 @@
-FROM node:12.18.2-stretch
+FROM node:16.16.0-bullseye
 RUN mkdir -p /usr/src/skd/skd-dispatcher && chown -R node:node /usr/src/skd/skd-dispatcher
 WORKDIR /usr/src/skd/skd-dispatcher
 COPY --chown=node:node skd-dispatcher/package*.json ./
