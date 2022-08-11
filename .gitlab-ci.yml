@@ -101,7 +101,7 @@ before firmware build:
 
 test skd-node:
   stage: test
-  image: node:14.20.0-bullseye
+  image: node:16.16.0-bullseye
   tags: [docker]
   variables:
     GIT_DEPTH: 1
