@@ -3,7 +3,7 @@ const intel = require('intel')
 const config = require('config')
 const si = require('systeminformation')
 const path = require('path')
-const disk = require('diskusage-ng')
+const disk = require('diskusage')
 const os = require('os')
 const VersionModel = require(path.join(__dirname, '../../nosql/version'))
 const { DateTime, FixedOffsetZone } = require('luxon')
@@ -59,15 +59,7 @@ router.get('/', async (_req, res) => {
 
     ret.version = await VersionModel.read()
 
-    const info = await new Promise((resolve, reject) => {
-      disk(process.cwd(), function (err, usage) {
-        if (err) {
-          reject(err)
-        } else {
-          resolve(usage)
-        }
-      })
-    })
+    const info = await disk.check(process.cwd())
     ret.disk_total = info.total
     ret.disk_usage = Math.round((info.total - info.available)*100/info.total)
 
