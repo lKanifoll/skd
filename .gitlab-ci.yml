@@ -18,7 +18,7 @@ stages:
 
 lint skd-node:
   stage: lint
-  image: node:12.18.2-stretch
+  image: node:16.16.0-bullseye
   tags: [docker]
   variables:
     GIT_DEPTH: 1
@@ -41,7 +41,7 @@ lint skd-node:
 
 lint skd-app:
   stage: lint
-  image: node:12.18.2-stretch
+  image: node:16.16.0-bullseye
   tags: [docker]
   variables:
     GIT_DEPTH: 1
