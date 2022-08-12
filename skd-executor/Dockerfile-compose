@@ -1,4 +1,4 @@
-FROM node:16.16.0-bullseye
+FROM node:14.20.0-bullseye
 RUN mkdir -p /home/node/skd/skd-executor && chown -R node:node /home/node/skd/skd-executor
 WORKDIR /home/node/skd/skd-executor
 COPY --chown=node:node skd-executor/package*.json ./
