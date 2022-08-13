@@ -27,5 +27,8 @@ for k,v in pairs(params) do
 end
 redis.call('rpush', 'cards_all', code)
 redis.call('hmset', cardKey, unpack(args))
+if params.virtual == 1 then
+    redis.call('rpush', 'cards_all_virtual', code)
+end
 
 return 'ok'

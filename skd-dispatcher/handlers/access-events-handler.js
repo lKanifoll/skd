@@ -466,7 +466,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
      * @return {AccessEventsHandler.AccessCheckResult}       access check result
      */
     async checkHasAccess(event, accessPoint) {
-        // TODO: тут многофакторка
         if (!accessPoint) {
             return {access: false, reason: 'NO ACCESS POINT'}
         }

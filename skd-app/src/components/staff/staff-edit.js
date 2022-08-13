@@ -42,6 +42,7 @@ export default class Employee {
     this.editForm_ = false
     this.confirmDialog_ = new ConfirmDialog()
     this.emptyOption_ = { name: '', value: '' }
+    this.createVirtualCardOption_ = { name: 'Создать виртуальную карту', value: 'virtual_card' }
 
     this.newCardsCode = []
 
@@ -610,6 +611,7 @@ export default class Employee {
           dialog.showTimer = false
           dialog.status = 'finished'
           dialog.description = 'Данные приняты! Фото и карта сотрудника успешно загружены в приборы HIKVISION'
+          setTimeout(() => this.loadCards().catch(e => e), 1000)
         }
         break
       case 'READER READY':
@@ -1189,7 +1191,8 @@ export default class Employee {
           disabled: this.isReaderInUseForCurrentEmployee(),
           options: [
             this.emptyOption_,
-            ...this.myCards_.map(card => ({ name: card.code, value: card.code }))
+            ...this.myCards_.map(card => ({ name: card.code, value: card.code })),
+            this.createVirtualCardOption_
           ],
         })
       ]),

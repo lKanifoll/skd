@@ -10,6 +10,7 @@ const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
 const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
 const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
+const HikVisionISAPI = require("../../util/hikvision/hikvision-isapi")
 let status = 'STOPPED'
 let devicesStats = {}
 let jobId = ''
@@ -101,17 +102,19 @@ router.post('/', async (_req, res) => {
 
   try {
     const controllers = await BiometryModel.getBiometryControllers()
-
+    devicesStats = {}
     if (!controllers.length) {
       log.warn('No appropriate biometry devices to udpate')
       res.status(400).json({ success: false, message: 'No appropriate biometry devices found' })
       return
     }
 
-    const readers = await BiometryModel.readAllIds()
+    let readers = await BiometryModel.readAllIds()
     const unserved = await BiometryModel.filterUnServed(readers)
     const devices = await BiometryModel.readList(readers)
+    const bioSmartDevices = devices.filter((item) => item.data_.model && item.data_.model.toLowerCase().includes("biosmart"))
     const zDevices = devices.filter((item) => item.data_.model && item.data_.model.toLowerCase().includes("zkteco"))
+    const hikDevices = devices.filter((item) => item.data_.model && item.data_.model.toLowerCase().includes("hikvision"))
     status = 'STARTED'
     if (zDevices.length) {
       await ZKTecoPushServer.addAllUsersOnDevices()
@@ -119,16 +122,27 @@ router.post('/', async (_req, res) => {
         status = 'STOPPED'
         return res.status(200).json({ success: true, message: 'OK' })
       }
+      const zReaders = zDevices.map((device) => device.json().uuid)
+      readers = readers.filter((reader) => !zReaders.includes(reader))
     }
-    devicesStats = {}
-    readers.forEach(reader => devicesStats[reader] = { status: 'STARTED', progress: 0 })
-    unserved.forEach(reader => devicesStats[reader] = { status: 'STOPPED', progress: 100 })
+    if (hikDevices.length) {
+      await HikVisionISAPI.addAllUsersOnHikDevices()
+      if (hikDevices.length === devices.length) {
+        status = 'STOPPED'
+        return res.status(200).json({ success: true, message: 'OK' })
+      }
+      const hikReaders = hikDevices.map((device) => device.json().uuid)
+      readers = readers.filter((reader) => !hikReaders.includes(reader))
+    }
 
-    jobId = remoteJobsCtl.executeRemoteJob(remoteJobsCtl.BIOMETRY_UPDATE_TYPE, {}, controllers, 20)
-    remoteJobsCtl.on('jobFinished', onUpdateJobFinished)
-
-    remoteJobsCtl.on('jobStatusChanged', onUpdateJobStatusChanged)
-
+    if (bioSmartDevices.length) {
+      readers.forEach(reader => devicesStats[reader] = { status: 'STARTED', progress: 0 })
+      unserved.forEach(reader => devicesStats[reader] = { status: 'STOPPED', progress: 100 })
+      jobId = remoteJobsCtl.executeRemoteJob(remoteJobsCtl.BIOMETRY_UPDATE_TYPE, {}, controllers, 20)
+      remoteJobsCtl.on('jobFinished', onUpdateJobFinished)
+      remoteJobsCtl.on('jobStatusChanged', onUpdateJobStatusChanged)
+    }
+    status = 'STOPPED'
     res.status(200).json({ success: true, message: 'OK' })
   } catch (err) {
     log.error(`Error updating biometry devices list: ${err.message}`)

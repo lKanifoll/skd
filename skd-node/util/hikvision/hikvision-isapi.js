@@ -8,7 +8,8 @@ const StaffModel = require("../../nosql/staff")
 const ImageModel = require('../../nosql/image')
 const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
-
+const sseEmitter = require('../../util/sse-emitter')
+// TODO: реплики
 class HikVisionISAPI extends EventEmitter {
 
   static get #addUserMethod() {
@@ -158,13 +159,6 @@ class HikVisionISAPI extends EventEmitter {
         }
         request(options, async function (error, response, body) {
           if (!error && response.statusCode === 200) {
-            if (!await StaffBioModel.findById(user.uuid)) {
-              await new StaffBioModel({
-                uuid: user.uuid,
-                "Hikvision ISAPI": card_code
-              }).create()
-              await StaffBioModel.setCardCode(user.uuid, card_code)
-            }
             resolve(body)
           } else {
             log.error(`Error for write user: ${body}`)
@@ -267,41 +261,7 @@ class HikVisionISAPI extends EventEmitter {
     }))
   }
 
-  async addUserOnHikDevices(user_uuid, card_code) {
-    const user = await StaffModel.findById(user_uuid).catch(e => e)
-    if (user instanceof Error) {
-      return user
-    }
-
-    const image = await ImageModel.findById(user.uuid).catch(e => e)
-    if (image instanceof Error) {
-      return image
-    }
-
-    const action = Promise.all([
-      await this.#addUser(user, card_code),
-      await this.#addUserCard(card_code),
-      await this.#addBiometry(image, card_code)
-    ])
-      .then(() => 'HIKVISION APPLY')
-      .catch(async error => Error(error))
-    if (action instanceof Error) {
-      // Rollback
-      this.deleteUserFromHikDevices(user_uuid).catch(e => e)
-    }
-
-    return action
-  }
-
-  async addAllUsersOnHikDevices() {
-  }
-
-  async deleteUserFromHikDevices(user_uuid) {
-    const staff_bio = await StaffBioModel.findById(user_uuid)
-    const card_code = staff_bio.data_["Hikvision ISAPI"]
-    if (!card_code) {
-      return
-    }
+  async #deleteUser(card_code) {
     await Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
@@ -330,7 +290,105 @@ class HikVisionISAPI extends EventEmitter {
     }))
   }
 
-  async deleteAllUsersFromDevices() {
+  async addUserOnHikDevices(user_uuid, card_code) {
+    if (!card_code) {
+      return Promise.reject('Card code is undefined')
+    }
+    const user = await StaffModel.findById(user_uuid).catch(e => e)
+    if (user instanceof Error) {
+      return user
+    }
+
+    const image = await ImageModel.findById(user.uuid).catch(e => e)
+    if (image instanceof Error) {
+      return image
+    }
+
+    const addUser = await this.#addUser(user, card_code).catch(e => Error(e))
+    if (addUser instanceof Error) {
+      // Rollback
+      this.#deleteUser(card_code).catch(e => e)
+      return addUser
+    }
+
+    const addUserCard = await this.#addUserCard(card_code).catch(e => Error(e))
+    if (addUserCard instanceof Error) {
+      // Rollback
+      this.#deleteUser(card_code).catch(e => e)
+      return addUserCard
+    }
+
+    const addBiometry = await this.#addBiometry(image, card_code).catch(e => Error(e))
+    if (addBiometry instanceof Error) {
+      // Rollback
+      this.#deleteUser(card_code).catch(e => e)
+      return addBiometry
+    }
+
+    if (!await StaffBioModel.findById(user.uuid)) {
+      await new StaffBioModel({
+        uuid: user.uuid,
+        "Hikvision ISAPI": card_code
+      }).create()
+      await StaffBioModel.setCardCode(user.uuid, card_code)
+    }
+
+    return 'HIKVISION APPLY'
+  }
+
+  async addAllUsersOnHikDevices() {
+    await this.deleteAllUsersFromHikDevices()
+    const cardIds = await StaffBioModel.readAllIds()
+    const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
+    for (let i = 0; i < biometry.length; i++) {
+      await this.addUserOnHikDevices(biometry[i].uuid, biometry[i].card_code)
+      sseEmitter.sendMessage('biometry_update', JSON.stringify({
+        status: "STARTED",
+        devices: this.selfDevices.map((device) => {
+          return {
+            status: 'STARTED',
+            progress: Math.ceil((i+1) / (biometry.length / 100)),
+            device_uuid: device.data_.uuid
+          }
+        })
+      }))
+      await new Promise((resolve) => {
+        setTimeout(() => {
+          resolve(true)
+        }, 1000)
+      })
+    }
+    sseEmitter.sendMessage('biometry_update', JSON.stringify({
+      status: "STOPPED",
+      devices: this.selfDevices.map((device) => {
+        return {
+          status: 'STOPPED',
+          progress: 100,
+          device_uuid: device.data_.uuid
+        }
+      })
+    }))
+  }
+
+  // TODO: Добавить метод очистки контроллера от всех кроме админа
+  async deleteAllUsersFromHikDevices() {
+    const cardIds = await StaffBioModel.readAllIds()
+    const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
+    for (let i = 0; i < biometry.length; i++) {
+      await this.deleteUserFromHikDevices(biometry[i].uuid)
+    }
+  }
+
+  // TODO: удалять всю биометрию юзверя
+  async cleanUserDataFromDevices(user_uuid) {}
+
+  async deleteUserFromHikDevices(user_uuid) {
+    const staff_bio = await StaffBioModel.findById(user_uuid)
+    const card_code = staff_bio.data_["Hikvision ISAPI"]
+    if (!card_code) {
+      return
+    }
+    return this.#deleteUser(card_code)
   }
 
   sendError(error) {
