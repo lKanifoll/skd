@@ -145,6 +145,7 @@ router.post('/', async (_req, res) => {
     status = 'STOPPED'
     res.status(200).json({ success: true, message: 'OK' })
   } catch (err) {
+    status = 'STOPPED'
     log.error(`Error updating biometry devices list: ${err.message}`)
     res.status(err.status || 500).json({ success: false, message: err.message })
   }

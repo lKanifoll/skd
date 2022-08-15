@@ -388,7 +388,7 @@ class HikVisionISAPI extends EventEmitter {
     if (!card_code) {
       return
     }
-    return this.#deleteUser(card_code)
+    return this.#deleteUser(card_code).catch(e => Error(e))
   }
 
   sendError(error) {
