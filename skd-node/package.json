@@ -9,9 +9,6 @@
     "lint": "eslint test routes nosql server.js",
     "junit_test": "mocha test/index.js -R mocha-junit-reporter -O mochaFile=junit_report/junit.xml"
   },
-  "bin": {
-    "skd-node": "server.js"
-  },
   "keywords": [
     "SKD"
   ],
