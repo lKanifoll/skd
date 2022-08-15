@@ -307,21 +307,21 @@ class HikVisionISAPI extends EventEmitter {
     const addUser = await this.#addUser(user, card_code).catch(e => Error(e))
     if (addUser instanceof Error) {
       // Rollback
-      this.#deleteUser(card_code).catch(e => e)
+      this.#deleteUser(card_code).catch(e => Error(e))
       return addUser
     }
 
     const addUserCard = await this.#addUserCard(card_code).catch(e => Error(e))
     if (addUserCard instanceof Error) {
       // Rollback
-      this.#deleteUser(card_code).catch(e => e)
+      this.#deleteUser(card_code).catch(e => Error(e))
       return addUserCard
     }
 
     const addBiometry = await this.#addBiometry(image, card_code).catch(e => Error(e))
     if (addBiometry instanceof Error) {
       // Rollback
-      this.#deleteUser(card_code).catch(e => e)
+      this.#deleteUser(card_code).catch(e => Error(e))
       return addBiometry
     }
 
