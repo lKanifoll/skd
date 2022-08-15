@@ -10,6 +10,7 @@ const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
 const sseEmitter = require('../../util/sse-emitter')
 // TODO: реплики
+// TODO: reject as error для трассировки стека
 class HikVisionISAPI extends EventEmitter {
 
   static get #addUserMethod() {
