@@ -39,8 +39,6 @@ class DeviceManagement {
   /** Send universal device event */
   static sendDeviceEvent(params) {
     const message = this.getDeviceEventBody(params)
-    console.log('config.events_topic', config.events_topic)
-    console.log('message', message)
     // this.sendEvent(config.events_topic, message)
     return this.sendEvent('/events/hardware', message)
   }
