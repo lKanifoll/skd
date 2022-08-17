@@ -306,12 +306,12 @@ class AccessPointModel {
         break
       case 'turnstile':
         devices.push(data.side_a_reader,data.side_b_reader, data.side_a_lock, data.side_b_lock,
-                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_a_remote_button, data.side_b_remote_button)
+                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
         break
       case 'turnstile_with_card_box':
         devices.push(data.side_a_reader, data.side_b_reader, data.side_a_lock, data.side_b_lock,
                      data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
-                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button)
+                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
         break
       case 'mantrap':
         devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.access_confirmed_relay, data.side_inner_open_sensor, data.side_a_lock, data.side_b_lock,

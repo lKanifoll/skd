@@ -328,6 +328,7 @@ export default class TurnstileAccessPoint extends AbstractAccessPoint {
     return m('div', [
       this.createTypeInput(),
       this.createTextFieldsInputs(),
+      this.createRemoteButton('inside'),
       m('.mt-1', this.createControllerSelect()),
 
       m('h6.card-title.mt-3', 'Сторона А'),

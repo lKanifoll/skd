@@ -674,6 +674,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
                 cardPrivilege += accessPoint.pin_code_additional_privilege
             }
 
+            if(cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation) {
+                return { skip: true }
+            }
+
             if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
                 && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
                 this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) + pin (${accessPoint.pin_code_additional_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
