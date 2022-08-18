@@ -58,8 +58,6 @@ router.get('/', async (_req, res) => {
     ret.cpu_description = `${data.manufacturer} ${data.brand}`
 
     ret.version = await VersionModel.read()
-    const ffs = await si.fsSize()
-    log.debug(`Filesystem ${JSON.stringify(ffs)}`)
     const info = await disk.check(process.cwd())
     ret.disk_total = info.total
     ret.disk_usage = Math.round((info.total - info.available)*100/info.total)

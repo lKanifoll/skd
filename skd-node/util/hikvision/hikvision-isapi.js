@@ -139,8 +139,7 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async #addUser(user, card_code) {
-    await this.#readSelfDevices()
-    await Promise.all(this.selfDevices.map((device) => {
+    return Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
           uri: `http://${device.data_.ip}${HikVisionISAPI.#addUserURL}`,
@@ -171,7 +170,7 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async #addUserCard(card_code) {
-    await Promise.all(this.selfDevices.map((device) => {
+    return Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
           uri: `http://${device.data_.ip}${HikVisionISAPI.#addUserCardURL}`,
@@ -201,7 +200,7 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async #addBiometry(image, card_code) {
-    await Promise.all(this.selfDevices.map((device) => {
+    return Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
           uri: `http://${device.data_.ip}${HikVisionISAPI.#addBioPhotoURL}`,
@@ -263,7 +262,7 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async #deleteUser(card_code) {
-    await Promise.all(this.selfDevices.map((device) => {
+    return Promise.all(this.selfDevices.map((device) => {
       return new Promise((resolve, reject) => {
         const options = {
           uri: `http://${device.data_.ip}${HikVisionISAPI.#deleteUserURL}`,
@@ -292,6 +291,11 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async addUserOnHikDevices(user_uuid, card_code) {
+    await this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
+    const ping = await this.testConnection().catch(e => e)
+    if (ping instanceof Error) {
+      return ping
+    }
     if (!card_code) {
       return Promise.reject('Card code is undefined')
     }
@@ -348,7 +352,7 @@ class HikVisionISAPI extends EventEmitter {
         devices: this.selfDevices.map((device) => {
           return {
             status: 'STARTED',
-            progress: Math.ceil((i+1) / (biometry.length / 100)),
+            progress: Math.ceil((i + 1) / (biometry.length / 100)),
             device_uuid: device.data_.uuid
           }
         })
@@ -381,7 +385,8 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   // TODO: удалять всю биометрию юзверя
-  async cleanUserDataFromDevices(user_uuid) {}
+  async cleanUserDataFromDevices(user_uuid) {
+  }
 
   async deleteUserFromHikDevices(user_uuid) {
     const staff_bio = await StaffBioModel.findById(user_uuid)
@@ -403,6 +408,40 @@ class HikVisionISAPI extends EventEmitter {
   sendMessage(message) {
     log.debug(`sendMessage: ${message}`)
     this.emit("message", message)
+  }
+
+  testConnection() {
+    return Promise.all(this.selfDevices.map((device) => {
+      return new Promise((resolve, reject) => {
+        const options = {
+          uri: `http://${device.data_.ip}/ISAPI/System/capabilities`,
+          method: 'GET',
+          auth: {
+            user: device.data_.login,
+            pass: device.data_.password,
+            sendImmediately: false
+          }
+        }
+        let r_timer = 0
+        const req = request(options, async function (error, response, body) {
+          clearTimeout(r_timer)
+          if (!error && response.statusCode === 200) {
+            resolve(body)
+          } else {
+            if (response.statusCode === 401) {
+              log.error(`Error authentication on Hikvision Device: ${device.data_.ip}`)
+              return reject(Error(`Ошибка авторизации на устройстве: ${device.data_.name} ${device.data_.ip}`))
+            }
+            reject(body)
+          }
+        })
+        r_timer = setTimeout(() => {
+          req.abort()
+          log.error(`Unsearchable device Hikvision: ${device.data_.ip}`)
+          return reject(Error(`Нет связи с устройством: ${device.data_.name} ${device.data_.ip}`))
+        }, 1000)
+      })
+    }))
   }
 }
 

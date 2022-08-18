@@ -423,10 +423,11 @@ class CardModel {
       last = CardModel.cropVirtualWiegand26Index(lastCard)
     }
     let number = (last + 1).toString(2).split("").map(i => parseInt(i))
-    const delta = 17 - number.length
+    const delta = 16 - number.length
     delta > 0 && (number = [...Array(delta).fill(0), ...number])
-    const parity = +![...prefix, ...number].slice(0, 13).reduce((prev, cur) => prev ^ cur)
-    return parseInt([...[parity], ...prefix, ...number].join(""), 2).toString()
+    const parity = +[...prefix, ...number].slice(0, 13).reduce((prev, cur) => prev ^ cur)
+    const subParity = +![...prefix, ...number].slice(13, 25).reduce((prev, cur) => prev ^ cur)
+    return parseInt([...[parity], ...prefix, ...number, ...[subParity]].join(""), 2).toString()
   }
 
   static getLastVirtualCard() {
@@ -441,8 +442,8 @@ class CardModel {
   static cropVirtualWiegand26Index(cardCode, format = "dec") {
     let bin = parseInt(cardCode).toString(2).split("").map(i => parseInt(i))
     const delta = 26 - bin.length
-    delta > 0 && (bin = [...Array(delta).fill(0), bin])
-    return format === 'dec' ? parseInt(bin.slice(10, 27).join(""), 2) : bin.slice(10, 27)
+    delta > 0 && (bin = [...Array(delta).fill(0), ...bin])
+    return format === 'dec' ? parseInt(bin.slice(9, 25).join(""), 2) : bin.slice(9, 25)
   }
 
   static cropVirtualWiegand26Prefix(cardCode, format = "dec") {
