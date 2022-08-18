@@ -13,7 +13,6 @@ const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
 const replicator = require(path.join(__dirname, '../util/replicator'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
-const os = require("os")
 
 const log = intel.getLogger('REST.MODEL.CARD')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -175,7 +174,7 @@ class CardModel {
   }
 
   /**
-   * Find card by it's code
+   * Find card by it code
    * @param  {number} code card code
    * @returns {Promise<CardModel|null>} promise with instance of CardModel or error
    */
@@ -270,7 +269,7 @@ class CardModel {
   }
 
   /**
-   * Delete card by it's id
+   * Delete card by it id
    * @param  {Number} code - card code
    * @return {Promise<CardModel.DeletionResult>}      promise with deletion operation result
    */
@@ -312,7 +311,7 @@ class CardModel {
   }
 
   /**
-   * Check cards with supplied codes exist in data base
+   * Check cards with supplied codes exist in database
    * @param  {Nunber[]} codes - card codes to check
    * @return {Promise<boolean>}       promise with true if all cards exist, false otherwise
    */
@@ -370,23 +369,10 @@ class CardModel {
   }
 
   static async getClusterPrefix(format = 'dec') {
-    const data = await new Promise((resolve, reject) => {
-      db.get("virtual_card_prefix", (error, data) => {
-        if (error) return reject(error)
-        if (data) return resolve(data)
-        const list = os.networkInterfaces()
-        const iface = Object.keys(list).find(name => name === config.network_iface_name)
-        const eth0 = iface ? list[iface].find(data => data.family === 'IPv4' && data.address.indexOf('169.254.') !== 0) : null
-        if (!eth0) {
-          log.error('No active interfaces found')
-          return reject(Error('No active network interfaces found'))
-        }
-        resolve(parseInt(eth0.address.split(".").slice(-1).join()))
-      })
-    }).catch(e => e)
-    if (data instanceof Error) {
-      return data
-    }
+    // TODO: заменить на последний байт серийника
+    const serialBin = parseInt(config.serial).toString(2).split("")
+    let delta = 8 - serialBin.length
+    const data = parseInt((delta > 0 ? [...Array(delta).fill(0), ...serialBin] : serialBin.slice(-8)).join(""), 2)
     const iset = await new Promise((resolve, reject) => {
       db.set('virtual_card_prefix', data, (error) => {
         if (error) reject(error)
@@ -397,7 +383,7 @@ class CardModel {
       return iset
     }
     const prefixDec = parseInt(data, 10)
-    let octet, delta
+    let octet
     switch (format) {
       case 'dec':
         return prefixDec
