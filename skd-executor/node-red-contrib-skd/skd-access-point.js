@@ -24,8 +24,9 @@ const EXT_PARAMS = [
   { name: 'access_multiplicity', default: 1, type: 'integer' },
   { name: 'external_access_confirmation', default: false, type: 'boolean' },
   { name: 'turnstile_block_timeout_ms', default: 500, type: 'integer' },
+  { name: 'pin_code_additional_privilege', default: 0, type: 'integer' },
   { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
-  { name: 'pin_code_additional_privilege', default: 0, type: 'integer' }
+  { name: 'low_privilege_access_confirmation_wait_time', default: 20, type: 'integer' }
 ]
 class AccessPointReader {
   constructor(config, log) {
@@ -155,7 +156,7 @@ class AccessPointReader {
       case 'turnstile_with_card_box': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
-                                       'side_b_remote_button']; break
+                                       'side_b_remote_button', 'inside_remote_button']; break
       case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay',
                                     'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'busy_indication_relay',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
