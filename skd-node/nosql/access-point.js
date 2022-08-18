@@ -42,9 +42,9 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'on_guard_set_by_code_timeout_sec', type: 'integer', default_value: 0, description: 'Задержка при постановке на охрану через код на считывателе, сек.' },
   { sectionID: 0, name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
   { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
+  { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек' },
   { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
   { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
-  { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Время сброса ожидания для подтверждения доступа кнопкой при недостаточном уровне привелегий' },
 
   // Считыватели
   { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
