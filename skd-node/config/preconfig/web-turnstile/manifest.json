@@ -1,0 +1,5 @@
+{
+  "name": "web-turnstile",
+  "description": "Предконфигурация для веб турникета",
+  "loader": "web-turnstile.js"
+}
