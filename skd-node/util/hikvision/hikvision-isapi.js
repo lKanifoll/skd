@@ -308,7 +308,7 @@ class HikVisionISAPI extends EventEmitter {
     if (image instanceof Error) {
       return image
     }
-
+    // TODO: избегать дублей юзверей
     const addUser = await this.#addUser(user, card_code).catch(e => Error(e))
     if (addUser instanceof Error) {
       // Rollback
@@ -375,7 +375,7 @@ class HikVisionISAPI extends EventEmitter {
     }))
   }
 
-  // TODO: Добавить метод очистки контроллера от всех кроме админа
+  // TODO: Добавить метод очистки контроллера от всех кроме админа по uuid
   async deleteAllUsersFromHikDevices() {
     const cardIds = await StaffBioModel.readAllIds()
     const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
