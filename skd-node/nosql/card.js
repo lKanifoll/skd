@@ -369,7 +369,6 @@ class CardModel {
   }
 
   static async getClusterPrefix(format = 'dec') {
-    // TODO: заменить на последний байт серийника
     const serialBin = parseInt(config.serial).toString(2).split("")
     let delta = 8 - serialBin.length
     const data = parseInt((delta > 0 ? [...Array(delta).fill(0), ...serialBin] : serialBin.slice(-8)).join(""), 2)
