@@ -299,10 +299,15 @@ router.post('/biometry/', async (req, res) => {
 
     // Hikvision specify
     if (options.biometry_model.toLowerCase().includes("hikvision isapi")) {
-      const addUserStatus = await HikVisionISAPI.addUserOnHikDevices(options.user_uuid, options.card_code)
+      const addUserStatus = await HikVisionISAPI.addUserOnHikDevices(options.user_uuid, options.card_code).catch(e => Error(e))
       if (addUserStatus instanceof Error) {
         delete blockMap[biometryId]
         delete userBiometryMap[req_id]
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+          user_uuid: userId,
+          biometry_uuid: biometryId,
+          status: 'ERROR'
+        }))
         return res.status(addUserStatus.status || 500).json({ success: false, message: addUserStatus.message })
       }
       sseEmitter.sendMessage('staff_biometry', JSON.stringify({
