@@ -352,11 +352,6 @@ class HikVisionISAPI extends EventEmitter {
       return user
     }
 
-    const biometryExists = await StaffBioModel.findById(user.uuid)
-    if (biometryExists) {
-      return Error('Для пользователя уже существует привязки биометрии HIKVISION')
-    }
-
     const image = await ImageModel.findById(user.uuid).catch(e => e)
     if (image instanceof Error) {
       return image
@@ -383,12 +378,26 @@ class HikVisionISAPI extends EventEmitter {
       return addBiometry
     }
 
-    await new StaffBioModel({
-      uuid: user.uuid,
-      "Hikvision ISAPI": card_code
-    }).create()
-    await StaffBioModel.setCardCode(user.uuid, card_code)
+    // TODO: отоадка работы с несколькими разными считками, должен быть единый card_code
+    const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
+    if (!biometryExists) {
+      await new StaffBioModel({
+        uuid: user.uuid,
+        "Hikvision ISAPI": card_code
+      }).create()
+      await StaffBioModel.setCardCode(user.uuid, card_code)
+    } else {
+      biometryExists.update(Object.assign(biometryExists.json(), {
+        "Hikvision ISAPI": card_code
+      }))
+    }
     return 'HIKVISION APPLY'
+  }
+
+  async updateUserOnHikDevices(user_uuid, card_code) {
+    // TODO: handle errors
+    await this.deleteUserFromHikDevices(user_uuid)
+    await this.addUserOnHikDevices(user_uuid, card_code)
   }
 
   async addAllUsersOnHikDevices() {
