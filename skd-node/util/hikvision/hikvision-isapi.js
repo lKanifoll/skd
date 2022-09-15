@@ -401,11 +401,12 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async addAllUsersOnHikDevices() {
-    await this.deleteAllUsersFromHikDevices()
+    await this.deleteAllSelfUsersFromHikDevices()
     const cardIds = await StaffBioModel.readAllIds()
     const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
     for (let i = 0; i < biometry.length; i++) {
       await this.addUserOnHikDevices(biometry[i].uuid, biometry[i].card_code)
+      // TODO: это должно быть снаружи
       sseEmitter.sendMessage('biometry_update', JSON.stringify({
         status: "STARTED",
         devices: this.selfDevices.map((device) => {
@@ -416,11 +417,6 @@ class HikVisionISAPI extends EventEmitter {
           }
         })
       }))
-      await new Promise((resolve) => {
-        setTimeout(() => {
-          resolve(true)
-        }, 1000)
-      })
     }
     sseEmitter.sendMessage('biometry_update', JSON.stringify({
       status: "STOPPED",
@@ -434,8 +430,7 @@ class HikVisionISAPI extends EventEmitter {
     }))
   }
 
-  // TODO: Добавить метод очистки контроллера от всех кроме админа по uuid
-  async deleteAllUsersFromHikDevices() {
+  async deleteAllSelfUsersFromHikDevices() {
     const cardIds = await StaffBioModel.readAllIds()
     const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
     for (let i = 0; i < biometry.length; i++) {
