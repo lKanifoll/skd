@@ -622,10 +622,10 @@ function onvifListener(RED) {
 
     /** @type {ExecutorConfig} */
     const config = node.context().global.skdConfig
-
     const log = node.context().global.getLogger('EXECUTOR.ONVIF_LISTENER')
     const mainDb = redis.createClient(config.redis_main)
     const eventsTopic = '/' + config.serial + config.audit_events_topic
+    const hardwareTopic = '/' + config.serial + config.hardware_events_topic
 
     mainDb.on('error', err => {
       log.error(`Redis main db error: ${err}`)
@@ -645,7 +645,7 @@ function onvifListener(RED) {
     client.on('connect', () => {
       log.info(`Successfully connected to MQTT`)
 
-      client.subscribe(eventsTopic, { qos: 2 }, err => {
+      client.subscribe([eventsTopic, hardwareTopic], { qos: 2 }, err => {
         if (err) {
           log.error(`Error subscribing to events/audit: ${err}`)
           return
@@ -654,7 +654,7 @@ function onvifListener(RED) {
       })
     })
 
-    client.on('message', (_topic, message) => {
+    client.on('message', async (_topic, message) => {
       try {
         const event = JSON.parse(message.toString())
 
@@ -681,6 +681,20 @@ function onvifListener(RED) {
               }
             })
             .catch(err => log.error(`Error checking access point event is for barrier: ${err.message}`))
+        }
+        if (_topic === hardwareTopic && event.type === 'CAR NUMBER READ') {
+          const eventData = {
+            type: 'CAR NUMBER READ',
+            car_number: event.data,
+            identification_method: event.identification_method || 'lpr',
+            device_addr: event.device_addr,
+            subdev_addr: event.subdev_addr,
+            subdev_type: event.subdev_type,
+            user_uuid: await getUserUuidByCarNumber(event.data, mainDb)
+          }
+          const msg = { payload: eventData }
+          log.debug(`Got new card number from hardware ${event.data}`)
+          node.send(msg)
         }
       } catch (err) {
         log.error(`Error parsing event (${message}): ${err.message}`)
