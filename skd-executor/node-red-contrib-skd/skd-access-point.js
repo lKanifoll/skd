@@ -292,17 +292,6 @@ module.exports = function(RED) {
 
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
 
-          if (event.type === 'CARD READ') {
-            try {
-              event.card_privilege = await apReader.readCardPrivilege(event.data)
-              if (point.pin_code_additional_privilege > 0) {
-                event.skip_pin_code = event.card_privilege >= point.privilege
-              }
-            } catch(err) {
-              log.error(`Error calculating pin code skipping: ${err.message}`)
-            }
-          }
-
           node.send(msg)
         }
       } catch (err) {
