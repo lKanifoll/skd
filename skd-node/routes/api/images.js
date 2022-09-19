@@ -1,10 +1,9 @@
 const router = require('express').Router()
 const validator = require('validator')
 const intel = require('intel')
-const path = require('path')
-const ImageModel = require(path.join(__dirname, '../../nosql/image'))
-const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const ImageModel = require('../../nosql/image')
+const StaffModel = require('../../nosql/staff')
+const EventSender = require('../../util/event-sender')
 
 const sendAuditEvent = (employee, user) => {
   EventSender.sendEvent({

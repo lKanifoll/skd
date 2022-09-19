@@ -16,6 +16,7 @@ const replicator = require(path.join(__dirname, '../util/replicator'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 
 const log = intel.getLogger('REST.MODEL.IMAGE')
+// TODO: сделать пути относительными
 const imagesPath = config.images_path || path.join(process.cwd(), './images')
 const db = dbManager.createConnection(config.redis_main, log)
 
