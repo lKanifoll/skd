@@ -15,7 +15,10 @@ required:
   - down_lock
   - side_a_sensor
   - side_b_sensor
+  - open_sensor
   - remote_button
+  - inside_remote_button
+  - deny_remote_button
 properties:
   uuid:
     type: string
@@ -58,7 +61,13 @@ properties:
     $ref: './subdevice.yaml'
   side_b_sensor:
     $ref: './subdevice.yaml'
+  open_sensor:
+    $ref: './subdevice.yaml'
   remote_button:
+    $ref: './subdevice.yaml'
+  inside_remote_button:
+    $ref: './subdevice.yaml'
+  deny_remote_button:
     $ref: './subdevice.yaml'
   side_a_identification_method:
     type: string

@@ -9,7 +9,7 @@ import AccessPointCloneDialog from './access-point-clone-dialog'
 const supportedDevices = [
   'button', 'remote_button', 'lock', 'reader', 'open_sensor', 'side_a_reader', 'side_b_reader', 'side_inner_reader',
   'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
-  'side_b_remote_button', 'inside_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor',
+  'side_b_remote_button', 'inside_remote_button', 'deny_remote_button', 'side_b_card_box_reader', 'side_b_card_box_lock', 'side_b_card_box_sensor',
   'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor'
 ]
 
@@ -385,6 +385,40 @@ class AbstractAccessPoint {
     ])
   }
 
+  createOpenSensor(title = 'Датчик положения двери') {
+    return m('.input-group', [
+      m('.input-group-prepend', m('span.input-group-text', title)),
+      m('select.custom-select', {
+        id: `${this.point_.uuid}_open_sensor_select`,
+        class: this.point_.open_sensor && this.inputs_.find(input => input.id === this.point_.open_sensor) === undefined ? 'is-invalid' : '',
+        value: this.point_.open_sensor,
+        onchange: event => {
+          const value = event.target.value
+          event.target.classList.remove('is-invalid')
+          this.point_.open_sensor = value
+          console.log(this.point_)
+          this.setControllerFromDevice(value)
+          supportedDevices.forEach(dev => {
+            if (this.point_[dev] && dev !== 'open_sensor' && this.point_[dev] === this.point_.open_sensor) {
+              this.point_[dev] = ''
+            }
+          })
+        }
+      }, [
+        m('option', { value: '', selected: this.point_.open_sensor === '' }, ''),
+        this.inputs_.map(input => {
+          if (this.controller_ && input.controller !== this.controller_) { return null }
+          return m('option', {
+            key: input.id,
+            value: input.id,
+            selected: this.point_.open_sensor === input.id
+          }, input.description)
+        })
+      ]),
+      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+    ])
+  }
+
   createControlButtons() {
     if (this.onCreated_) {
       return m('button.btn.btn-outline-success', { type: 'submit', onmousedown: event => event.stopPropagation(), title: 'Создать' }, m('i.fa.fa-plus'))
@@ -419,6 +453,42 @@ class AbstractAccessPoint {
         onmousedown: event => event.stopPropagation()
       }, m('i.fas.fa-trash-alt'))
     ]
+  }
+
+  createCustomButton(prefix = 'noname', title = 'Безымянная кнопка', options = {}) {
+    return m('.input-group.mb-1', [
+      m('.input-group-prepend', m('span.input-group-text', title)),
+      m('select.custom-select', {
+        id: `${this.point_.uuid}_${prefix}_remote_button_select`,
+        class: this.point_[`${prefix}_remote_button`] && !this.inputs_.find(input => input.id === this.point_[`${prefix}_remote_button`]) ? 'is-invalid' : '',
+        value: this.point_[`${prefix}_remote_button`],
+        onchange: event => {
+          const value = event.target.value
+          event.target.classList.remove('is-invalid')
+
+          this.point_[`${prefix}_remote_button`] = value
+          this.setControllerFromDevice(value)
+          // Remove collisions with button and open sensors
+          supportedDevices.forEach(dev => {
+            if (this.point_[dev] && dev !== `${prefix}_remote_button` && this.point_[dev] === this.point_[`${prefix}_remote_button`]) {
+              this.point_[dev] = ''
+            }
+          })
+        },
+        ...options
+      }, [
+        m('option', { value: '', selected: this.point_[`${prefix}_remote_button`] === '' }, ''),
+        this.inputs_.map(input => {
+          if (this.controller_ && input.controller !== this.controller_) { return null }
+          return m('option', {
+            key: input.id,
+            value: input.id,
+            selected: this.point_[`${prefix}_remote_button`] === input.id
+          }, input.description)
+        })
+      ]),
+      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+    ])
   }
 
   createCardHeader() {
