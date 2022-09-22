@@ -41,6 +41,11 @@ export default class StaffCardsSettingsForm {
         text: 'Подтверждение прохода',
         state: ''
       },
+      EASY_ACCESS: {
+        value: 'EASY_ACCESS',
+        text: 'Упрощенный проход',
+        state: ''
+      },
     }
 
     this.cardSettings = {}

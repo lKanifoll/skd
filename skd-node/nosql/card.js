@@ -101,7 +101,8 @@ class CardModel {
       { name: 'SET_ON_GUARD', description: 'Постановка точки прохода на охрану' },
       { name: 'UNSET_ON_GUARD', description: 'Снятие точки прохода с охраны' },
       { name: 'START_AUTOMATION', description: 'Запуск автоматизации' },
-      { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' }
+      { name: 'CONFIRM_ACCESS', description: 'Подтверждение прохода' },
+      { name: 'EASY_ACCESS', description: 'Упрощенный проход' },
     ]
   }
 
