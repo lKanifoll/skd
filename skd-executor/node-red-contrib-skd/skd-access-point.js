@@ -245,6 +245,17 @@ class AccessPointReader {
     })
   }
 
+  readCardExtPrivileges(code) {
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hget(`card:${code}`, 'ext_privileges', (err, res) => {
+        if (err) { reject(new Error(`Error reading card privilege: ${err}`)) }
+        else {
+          resolve(res.split(","))
+        }
+      })
+    })
+  }
+
   closeDbConnections() {
     this.mainDb_.quit()
     this.configDb_.quit()
@@ -291,7 +302,17 @@ module.exports = function(RED) {
           event.access_point = point
 
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
-
+          if (event.type === 'CARD READ') {
+            try {
+              event.card_privilege = await apReader.readCardPrivilege(event.data)
+              event.card_ext_privilege = await apReader.readCardExtPrivileges(event.data)
+              if (event.card_ext_privilege.includes('EASY_ACCESS')) {
+                event.skip_pin_code = event.card_privilege >= point.privilege
+              }
+            } catch(err) {
+              log.error(`Error calculating pin code skipping: ${err.message}`)
+            }
+          }
           node.send(msg)
         }
       } catch (err) {
