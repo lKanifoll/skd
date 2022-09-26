@@ -31,6 +31,7 @@ local function checkDevice(device)
 end
 
 local function getDevicesList()
+  -- TODO: сделать универсальным (!!!)
   local type = redis.call('hget', key, 'type')
   local devices = {}
   if type == 'double' then
@@ -101,13 +102,16 @@ local function getDevicesList()
       redis.call('hget', key, 'down_lock'),
       redis.call('hget', key, 'side_a_sensor'),
       redis.call('hget', key, 'side_b_sensor'),
-      redis.call('hget', key, 'remote_button')
+      redis.call('hget', key, 'open_sensor'),
+      redis.call('hget', key, 'remote_button'),
+      redis.call('hget', key, 'inside_remote_button'),
+      redis.call('hget', key, 'deny_remote_button')
     }
   end
 
   local ret = {}
   for i, v in ipairs(devices) do
-    if v ~= '' then table.insert(ret, v) end
+    if v ~= '' and v ~= nil then table.insert(ret, v) end
   end
 
   return ret

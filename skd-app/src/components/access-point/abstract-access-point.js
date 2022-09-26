@@ -63,6 +63,7 @@ class AbstractAccessPoint {
 
     this.readers_ = (vnode.attrs.readers || []).filter(checkDevice)
     this.inputs_ = (vnode.attrs.inputs || []).filter(checkDevice)
+    console.log(vnode, this.inputs_)
     this.locks_ = (vnode.attrs.locks || []).filter(checkDevice)
 
     this.extParams_ = vnode.attrs.ext_params

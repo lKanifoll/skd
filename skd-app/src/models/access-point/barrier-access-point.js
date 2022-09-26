@@ -58,7 +58,7 @@ class BarrierAccessPointModel extends AbstractAccessPointModel {
    * @param {BarrierAccessPointModel.BarrierParams} data - raw parameters
    */
   constructor(data) {
-    super(data)
+    super(data && JSON.parse(JSON.stringify(data)))
     this.data_.type = 'barrier'
     this.human_type_ = 'Шлагбаум'
     this.data_.side_a_reader = ''
