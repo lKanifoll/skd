@@ -867,8 +867,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
             const accessPoint = await this.readAccessPoint(event.access_point_uuid)
             const ret = await this.checkHasAccess(event, accessPoint)
             if (ret.skip) {
-                return
-            }
+                reply.type = 'REQUEST'
+            } else {
             // Cleanup multi factor data
             delete this.pointsMultiFactorStorage_[accessPoint.uuid]
             if (ret.access) {
@@ -953,6 +953,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
                     clearTimeout(ctx.timer)
                     delete this.apCtx_[event.access_point_uuid]
                 }
+              }
             }
         } catch (err) {
             this.log_.error(`Error checking user ${event.user_uuid} access through ${event.access_point_uuid}: ${err}`)
@@ -973,7 +974,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
             // TODO: Возможно, здесь не стоит удалять признак detach_card
             delete item.detach_card
-            this.recordEvent(item, true)
+            item.type !== 'REQUEST' && this.recordEvent(item, true)
 
             // Generate executed event on unblocked door
             if (item.reason === 'ACCESS POINT UNBLOCKED') {
