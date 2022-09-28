@@ -6,6 +6,7 @@ info:
   title: skd-api
 basePath: /api/v1
 schemes:
+- http
 - https
 paths:
   $ref: './paths/index.yaml'
