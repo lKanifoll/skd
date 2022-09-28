@@ -41,7 +41,8 @@ local function getDevicesList()
       redis.call('hget', key, 'side_a_open_sensor'),
       redis.call('hget', key, 'side_b_open_sensor'),
       redis.call('hget', key, 'side_a_remote_button'),
-      redis.call('hget', key, 'side_b_remote_button')
+      redis.call('hget', key, 'side_b_remote_button'),
+      redis.call('hget', key, 'inside_remote_button')
     }
   elseif type == 'turnstile_with_card_box' then
     devices = {
@@ -55,7 +56,8 @@ local function getDevicesList()
       redis.call('hget', key, 'side_b_card_box_lock'),
       redis.call('hget', key, 'side_b_card_box_sensor'),
       redis.call('hget', key, 'side_a_remote_button'),
-      redis.call('hget', key, 'side_b_remote_button')
+      redis.call('hget', key, 'side_b_remote_button'),
+      redis.call('hget', key, 'inside_remote_button')
     }
   elseif type == 'mantrap' then
     devices = {
