@@ -674,7 +674,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
                 cardPrivilege += accessPoint.pin_code_additional_privilege
             }
 
-            if(cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation) {
+            // TODO: привести логику шлюза к единообразию с другими точками прохода
+            if(cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation && accessPoint.type !== 'mantrap') {
                 return { skip: true }
             }
 
