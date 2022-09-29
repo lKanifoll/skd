@@ -250,7 +250,7 @@ class AccessPointReader {
       this.mainDb_.hget(`card:${code}`, 'ext_privileges', (err, res) => {
         if (err) { reject(new Error(`Error reading card privilege: ${err}`)) }
         else {
-          resolve(res.split(","))
+          resolve(res ? res.split(",") : [])
         }
       })
     })
