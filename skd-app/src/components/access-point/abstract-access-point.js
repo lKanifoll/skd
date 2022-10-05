@@ -297,10 +297,8 @@ class AbstractAccessPoint {
           this.point_.remote_button = value
           this.setControllerFromDevice(value)
           // Remove collisions with button and open sensors
-          const collisions = ['button', 'open_sensor', 'side_a_open_sensor', 'side_b_open_sensor',
-            'side_a_sensor', 'side_b_sensor']
-          collisions.forEach(dev => {
-            if (this.point_[dev] && this.point_[dev] === this.point_.remote_button) {
+          supportedDevices.forEach(dev => {
+            if (this.point_[dev] && dev !== 'remote_button' && this.point_[dev] === this.point_.remote_button) {
               this.point_[dev] = ''
             }
           })
