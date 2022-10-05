@@ -22093,7 +22093,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Очистка ожидания подтверждения",
-        "func": "if(msg.payload.access_response && !msg.payload.access_response.type !== \"REQUEST\"){\n    const point = msg.payload.access_point\n    const user = global.get('current_user_access_request:' + point.uuid)\n    if(user){\n        clearTimeout(user.clearCurrentUserRequest)\n        global.set('current_user_access_request:' + point.uuid, '')\n    }\n}\nreturn msg;",
+        "func": "if(msg.payload.access_response && msg.payload.access_response.type !== \"REQUEST\"){\n    const point = msg.payload.access_point\n    const user = global.get('current_user_access_request:' + point.uuid)\n    if(user){\n        clearTimeout(user.clearCurrentUserRequest)\n        global.set('current_user_access_request:' + point.uuid, '')\n    }\n}\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
