@@ -45,11 +45,15 @@ module.exports = function(RED) {
       log.verbose(`Got access command: ${message}`)
       try {
         const resp = JSON.parse(message)
+        if(resp.type === 'REQUEST'){
+          return
+        }
         const session = msgMap.get(resp.req_id)
         if (session && session.data) {
           session.data.access_response = resp
           session.data.access_point_uuid = session.data.access_request.access_point_uuid
           node.send({ payload: session.data })
+          console.log("NODE SEND", session.data)
         } else {
           log.warn(`Unexpected or late access response received: ${message}`)
         }
@@ -60,6 +64,7 @@ module.exports = function(RED) {
     })
 
     node.on('input', msg => {
+      if (!msg.payload) return
       if (msg.payload.access_execution) {
         // Access execution
         msg.payload.access_execution.access_response = msg.payload.access_response
