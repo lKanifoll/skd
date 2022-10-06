@@ -97,6 +97,12 @@ const testDevice2 = {
       type: 'lock',
       access_point: ''
     },
+    {
+      name: 'open sensor 0x6',
+      address: '0x6',
+      type: 'input',
+      access_point: ''
+    },
  ]
 }
 
@@ -186,6 +192,7 @@ const testTurnstilePoint = {
   side_b_open_sensor: '',
   side_a_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
   side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
+  inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card'
 }
@@ -208,6 +215,7 @@ const updateTurnstilePoint = {
   side_b_open_sensor: '',
   side_a_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
   side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
+  inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card_and_pin'
 }
@@ -294,6 +302,7 @@ const testBoxPoint = {
   card_box_type: 'returning',
   side_a_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
   side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
+  inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card'
 }
@@ -320,6 +329,7 @@ const updateBoxPoint = {
   card_box_type: 'taking',
   side_a_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
   side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
+  inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card_and_pin'
 }
@@ -391,6 +401,9 @@ const testBarrierPoint = {
   side_a_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[6].address}`,
   side_b_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   remote_button: `${testDevice3.uuid}:${testDevice3.subdevices[4].address}`,
+  inside_remote_button:`${testDevice3.uuid}:${testDevice3.subdevices[5].address}`,
+  deny_remote_button:`${testDevice3.uuid}:${testDevice3.subdevices[6].address}`,
+  open_sensor:`${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card',
   side_a_lpr: genUuid(),
@@ -414,6 +427,9 @@ const updateBarrierPoint = {
   side_a_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[6].address}`,
   side_b_sensor: `${testDevice3.uuid}:${testDevice3.subdevices[7].address}`,
   remote_button: '',
+  inside_remote_button:'',
+  deny_remote_button:'',
+  open_sensor:'',
   side_a_identification_method: 'card',
   side_b_identification_method: 'card',
   side_a_lpr: genUuid(),

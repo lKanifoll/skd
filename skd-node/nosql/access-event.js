@@ -86,6 +86,7 @@ class AccessEventModel extends EventModel
       { reason: 'USER MISMATCH', type: 'FORBIDDEN', description: 'Доступ запрещён: несовпадение пользователя при верификации' },
       { reason: 'MANTRAP BUSY', type: 'FORBIDDEN', description: 'Доступ запрещён: шлюз занят' },
       { reason: 'UNKNOWN CAR NUMBER', type: 'FORBIDDEN', description: 'Доступ запрещён для неизвестного автомобильного номера' },
+      { reason: 'DIFFERENT USER', type: 'FORBIDDEN', description: 'Доступ запрещён: карта или пин принадлежат другому пользователю' },
     ]
   }
 

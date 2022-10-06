@@ -54,10 +54,13 @@ protected:
       try
       {
         std::string type = message["type"].asString();
-        if (type == "SET SECURITY ON" || type == "SET SECURITY OFF")
+        if (type == "SET SECURITY ON" || type == "SET SECURITY OFF" || type == "SET ALARM")
         {
           std::lock_guard<std::mutex> lk(DelayedCommands.M);
-          char command = type == "SET SECURITY ON" ? 0x08 : 0x09;
+          char command = 0;
+          if(type == "SET SECURITY ON")     command = 0x08;
+          if(type == "SET SECURITY OFF")    command = 0x09;
+          if(type == "SET ALARM")           command = 0x1C;
 
           for (const auto& x : message["zones"])
           {

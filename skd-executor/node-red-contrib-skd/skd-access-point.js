@@ -24,8 +24,9 @@ const EXT_PARAMS = [
   { name: 'access_multiplicity', default: 1, type: 'integer' },
   { name: 'external_access_confirmation', default: false, type: 'boolean' },
   { name: 'turnstile_block_timeout_ms', default: 500, type: 'integer' },
+  { name: 'pin_code_additional_privilege', default: 0, type: 'integer' },
   { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
-  { name: 'pin_code_additional_privilege', default: 0, type: 'integer' }
+  { name: 'low_privilege_access_confirmation_wait_time', default: 20, type: 'integer' }
 ]
 class AccessPointReader {
   constructor(config, log) {
@@ -151,18 +152,18 @@ class AccessPointReader {
       case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                       'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
-                                      'side_b_remote_button']; break
+                                      'side_b_remote_button', 'inside_remote_button']; break
       case 'turnstile_with_card_box': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                        'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                        'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
-                                       'side_b_remote_button']; break
+                                       'side_b_remote_button', 'inside_remote_button']; break
       case 'mantrap': subdevices = ['side_a_reader', 'side_b_reader', 'side_inner_reader', 'access_confirmed_relay',
                                     'side_inner_open_sensor', 'side_a_lock', 'side_b_lock', 'busy_indication_relay',
                                     'side_a_open_sensor', 'side_b_open_sensor', 'side_b_card_box_reader',
                                     'side_b_card_box_lock', 'side_b_card_box_sensor', 'side_a_remote_button',
                                     'side_b_remote_button', 'inside_remote_button']; break
       case 'barrier': subdevices = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor',
-                                    'side_b_sensor', 'remote_button']
+                                    'side_b_sensor', 'open_sensor', 'remote_button', 'inside_remote_button', 'deny_remote_button']
         break
       default: this.log_.warn(`Unexpected access point type: ${point.type}!`)
     }
@@ -244,6 +245,17 @@ class AccessPointReader {
     })
   }
 
+  readCardExtPrivileges(code) {
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hget(`card:${code}`, 'ext_privileges', (err, res) => {
+        if (err) { reject(new Error(`Error reading card privilege: ${err}`)) }
+        else {
+          resolve(res ? res.split(",") : [])
+        }
+      })
+    })
+  }
+
   closeDbConnections() {
     this.mainDb_.quit()
     this.configDb_.quit()
@@ -290,18 +302,17 @@ module.exports = function(RED) {
           event.access_point = point
 
           log.debug(`Successfully read access point ${point.uuid} "${point.name}"`)
-
           if (event.type === 'CARD READ') {
             try {
               event.card_privilege = await apReader.readCardPrivilege(event.data)
-              if (point.pin_code_additional_privilege > 0) {
+              event.card_ext_privilege = await apReader.readCardExtPrivileges(event.data)
+              if (event.card_ext_privilege.includes('EASY_ACCESS')) {
                 event.skip_pin_code = event.card_privilege >= point.privilege
               }
             } catch(err) {
               log.error(`Error calculating pin code skipping: ${err.message}`)
             }
           }
-
           node.send(msg)
         }
       } catch (err) {

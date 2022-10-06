@@ -109,7 +109,31 @@ class AccessRequestCreator {
         } else if (point.remote_button && `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === active) {
           from = ''
           to = ''
-        } else {
+        } else if(point.inside_remote_button && `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === active) {
+          if(`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+            from = point.side_a_terra
+            to = point.side_b_terra
+            fromSide = 'a'
+          }
+          else if(`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+            from = point.side_b_terra
+            to = point.side_a_terra
+            fromSide = 'b'
+          }
+        }
+        else if(point.deny_remote_button && `${point.deny_remote_button.device_uuid}:${point.deny_remote_button.subdev_addr}` === active) {
+          if(`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+            from = point.side_a_terra
+            to = point.side_b_terra
+            fromSide = 'a'
+          }
+          else if(`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+            from = point.side_b_terra
+            to = point.side_a_terra
+            fromSide = 'b'
+          }
+        }
+        else {
           throw new Error(`Reader and terra mismatch for access point`)
         }
         break
@@ -124,7 +148,20 @@ class AccessRequestCreator {
           from = point.side_b_terra
           to = point.side_a_terra
           fromSide = 'b'
-        } else {
+        }
+        else if(point.inside_remote_button && `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === active) {
+          if(`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+            from = point.side_a_terra
+            to = point.side_b_terra
+            fromSide = 'a'
+          }
+          else if(`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+            from = point.side_b_terra
+            to = point.side_a_terra
+            fromSide = 'b'
+          }
+        }
+        else {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
         break
@@ -143,7 +180,20 @@ class AccessRequestCreator {
 
           // Add card box access mark to skip disposable forbidden on card box
           event.from_card_box = `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active
-        } else {
+        }
+        else if(point.inside_remote_button && `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === active) {
+          if(`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {
+            from = point.side_a_terra
+            to = point.side_b_terra
+            fromSide = 'a'
+          }
+          else if(`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {
+            from = point.side_b_terra
+            to = point.side_a_terra
+            fromSide = 'b'
+          }
+        }
+        else {
           throw new Error(`Reader and terra mismatch for access point}`)
         }
         break
@@ -309,6 +359,7 @@ class AccessRequestCreator {
         break
       case 'card':
       case 'bio':
+      case 'lpr_or_card':
       case 'lpr_and_card':
         accessRequest.card_code = event.data
         accessRequest.card_privilege = user.privilege

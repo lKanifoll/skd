@@ -60,6 +60,7 @@ module.exports = function(RED) {
     })
 
     node.on('input', msg => {
+      if (!msg.payload) return
       if (msg.payload.access_execution) {
         // Access execution
         msg.payload.access_execution.access_response = msg.payload.access_response

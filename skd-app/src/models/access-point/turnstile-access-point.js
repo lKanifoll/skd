@@ -28,6 +28,7 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
       this.data_.side_b_open_sensor = ''
       this.data_.side_a_remote_button = ''
       this.data_.side_b_remote_button = ''
+      // this.data_.inside_remote_button = ''
     }
     this.data_.side_a_identification_method = this.data_.side_a_identification_method || 'card'
     this.data_.side_b_identification_method = this.data_.side_b_identification_method || 'card'
@@ -86,6 +87,9 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
 
   /** @type {string} */
   get side_b_remote_button() { return this.data_.side_b_remote_button }
+
+  /** @type {string} */
+  get inside_remote_button() { return this.data_.inside_remote_button }
 
   /** @type {string} */
   get migration_path() { return `${this.side_a_terra} -> ${this.side_b_terra}` }
@@ -147,6 +151,9 @@ class TurnstileAccessPoint extends AbstractAccessPoint {
 
   /** @type {string} */
   set side_b_remote_button(value) { this.data_.side_b_remote_button = value }
+
+  /** @type {string} */
+  set inside_remote_button(value) { this.data_.inside_remote_button = value }
 
   /** @type {string} */
   set side_a_identification_method(value) { this.data_.side_a_identification_method = value }

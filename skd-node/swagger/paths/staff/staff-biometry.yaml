@@ -23,7 +23,7 @@ post:
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
         card_code:
           type: string
-          pattern: '^[1-9]\d*$'
+          pattern: '^[1-9]\d*$|virtual_card'
   responses:
     200:
       description: Successfully added new biometry to staff

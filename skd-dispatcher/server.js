@@ -94,7 +94,6 @@ LuaLoader.loadScripts()
           const event = JSON.parse(message.toString())
           await handler.handleEvent(event)
         } catch(err) {
-          console.log(err)
           log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
         }
       } else {

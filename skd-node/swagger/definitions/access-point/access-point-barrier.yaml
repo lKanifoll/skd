@@ -15,7 +15,10 @@ required:
   - down_lock
   - side_a_sensor
   - side_b_sensor
+  - open_sensor
   - remote_button
+  - inside_remote_button
+  - deny_remote_button
 properties:
   uuid:
     type: string
@@ -58,14 +61,20 @@ properties:
     $ref: './subdevice.yaml'
   side_b_sensor:
     $ref: './subdevice.yaml'
+  open_sensor:
+    $ref: './subdevice.yaml'
   remote_button:
+    $ref: './subdevice.yaml'
+  inside_remote_button:
+    $ref: './subdevice.yaml'
+  deny_remote_button:
     $ref: './subdevice.yaml'
   side_a_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card, bio, multi_factor]
+    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card, lpr_or_card, bio, multi_factor]
   side_b_identification_method:
     type: string
-    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card, bio]
+    enum: [card, card_and_pin, card_or_pin, lpr, lpr_and_card, lpr_or_card, bio]
   close_timeout:
     type: integer
     minimum: 0

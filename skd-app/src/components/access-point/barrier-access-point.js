@@ -53,7 +53,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
     fields.forEach(field => { point[field] = this.point_[field] })
     this.cloneExtParams(point)
 
-    const devs = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'side_a_sensor', 'side_b_sensor', 'remote_button']
+    const devs = ['side_a_reader', 'side_b_reader', 'up_lock', 'down_lock', 'open_sensor', 'side_a_sensor', 'side_b_sensor', 'remote_button', 'inside_remote_button', 'deny_remote_button']
     let mainDev = ''
     for (const dev of devs) {
       const sub = this.point_[dev]
@@ -149,10 +149,11 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
       this.createTypeInput(),
       this.createTextFieldsInputs(),
       m('.mt-1.mb-1', this.createRemoteButtonSelect()),
-
+      m('.mt-1.mb-1', this.createCustomButton('inside', 'Кнопка подтверждения')),
+      m('.mt-1.mb-1', this.createCustomButton('deny', 'Кнопка запрета')),
       // Up/Down controls
       this.createUpDownControls(),
-
+      m('.mt-1.mb-1', this.createOpenSensor('Датчик проезда')),
       this.createControllerSelect(),
 
       m('h6.card-title.mt-3', 'Сторона А'),
@@ -267,6 +268,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'card_or_pin', selected: this.point_.side_a_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
           m('option', { value: 'lpr', selected: this.point_.side_a_identification_method === 'lpr' }, 'по номеру'),
           m('option', { value: 'lpr_and_card', selected: this.point_.side_a_identification_method === 'lpr_and_card' }, 'по номеру и карте'),
+          m('option', { value: 'lpr_or_card', selected: this.point_.side_a_identification_method === 'lpr_or_card' }, 'по номеру или карте'),
           m('option', { value: 'bio', selected: this.point_.side_a_identification_method === 'bio' }, 'по биометрии'),
           m('option', { value: 'multi_factor', selected: this.point_.side_a_identification_method === 'multi_factor' }, 'многофакторная авторизация')
         ]),
@@ -384,6 +386,7 @@ export default class BarrierAccessPoint extends AbstractAccessPoint {
           m('option', { value: 'card_or_pin', selected: this.point_.side_b_identification_method === 'card_or_pin' }, 'по карте или пин коду'),
           m('option', { value: 'lpr', selected: this.point_.side_b_identification_method === 'lpr' }, 'по номеру'),
           m('option', { value: 'lpr_and_card', selected: this.point_.side_b_identification_method === 'lpr_and_card' }, 'по номеру и карте'),
+          m('option', { value: 'lpr_or_card', selected: this.point_.side_b_identification_method === 'lpr_or_card' }, 'по номеру или карте'),
           m('option', { value: 'bio', selected: this.point_.side_b_identification_method === 'bio' }, 'по биометрии'),
           m('option', { value: 'multi_factor', selected: this.point_.side_a_identification_method === 'multi_factor' }, 'многофакторная авторизация')
         ])

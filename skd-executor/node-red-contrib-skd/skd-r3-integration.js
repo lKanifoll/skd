@@ -69,6 +69,7 @@ function r3Integration(RED) {
     const autoTopic = '/' + config.serial + config.automation_topic
     const configTopic = '/' + config.serial + config.config_set_topic
     const apStateTopic = '/' + config.serial + config.access_point_state_topic
+    const notifTopic = '/' + config.serial + config.notification_events_topic
 
     const client = mqtt.connect(config.mqtt_server)
     const db = redis.createClient(config.redis_config)
@@ -87,7 +88,7 @@ function r3Integration(RED) {
 
     client.on('error', err => log.error(`MQTT error: ${err.message}`))
     client.on('connect', () => {
-      client.subscribe([r3Events, configTopic, apStateTopic], { qos: 2 }, err => {
+      client.subscribe([r3Events, configTopic, apStateTopic, notifTopic], { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to topics: ${err.message}`) }
         else {
           log.info('Successfully subscribed to topics')
@@ -112,10 +113,11 @@ function r3Integration(RED) {
         if (!r3Config.active) { return }
 
         const event = JSON.parse(message)
+
         if (topic === apStateTopic) {
           // Skip changes from ourselves
           if (event.source == 'R3') { return }
-
+          
           const point = event.uuid
           readApState(mainDb, point)
             .then(state => {
@@ -131,6 +133,23 @@ function r3Integration(RED) {
           return
         }
 
+        if(topic === notifTopic)
+        {
+          if(event.type === 'ALERT' && event.error_code == 5002) // trig if only break-in access point
+          {
+            const point = event.source
+            readApState(mainDb, point)
+              .then(state => {
+                const pzones = r3Config.points.get(point)
+                log.debug(`Sending security update for zones: ${JSON.stringify(pzones)}`)
+                if (state === 'GUARDED') {
+                  if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET ALARM', zones: pzones })) }
+                }
+              })
+              .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
+            return                
+          }
+        }
 
         if (!event.type === 'STATUS') { return log.warn(`Unexpeced R3 event type ${event.type}`) }
         log.debug(`Got R3 status update for zones: ${JSON.stringify(event.zones)}`)

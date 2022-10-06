@@ -14,6 +14,8 @@ const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
 const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
 const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
+const HikVisionISAPI = require("../../util/hikvision/hikvision-isapi")
+const CardModel = require("../../nosql/card")
 const router = express.Router()
 const blockMap = {}
 const userBiometryMap = {}
@@ -214,7 +216,7 @@ router.post('/biometry/', async (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.BIOMETRY_POST')
   const userId = req.body.user_uuid.toLowerCase()
   const biometryId = req.body.biometry_uuid.toLowerCase()
-  const cardCode = req.body.card_code
+  let cardCode = req.body.card_code
   const req_id = genUuid()
 
   try {
@@ -229,6 +231,13 @@ router.post('/biometry/', async (req, res) => {
     if (!user) {
       res.status(404).json({ success: false, message: `User ${userId} does not exist` })
       return
+    }
+
+    if (cardCode === 'virtual_card') {
+      cardCode = await CardModel.createVirtual()
+      const userData = user.json()
+      userData.cards.push(cardCode)
+      await user.update(userData)
     }
 
     const bioDev = await BiometryModel.findById(biometryId)
@@ -274,12 +283,37 @@ router.post('/biometry/', async (req, res) => {
     if (options.biometry_model.toLowerCase().includes("zkteco")) {
       const addUserStatus = await ZKTecoPushServer.addUser(options.user_uuid, options.card_code)
       if (addUserStatus instanceof Error) {
+        delete blockMap[userBiometryMap[req_id]]
+        delete userBiometryMap[req_id]
         return res.status(addUserStatus.status || 500).json({ success: false, message: addUserStatus.message })
       }
       sseEmitter.sendMessage('staff_biometry', JSON.stringify({
         user_uuid: userId,
         biometry_uuid: biometryId,
         status: 'ZKTECO APPLY'
+      }))
+      delete blockMap[userBiometryMap[req_id]]
+      delete userBiometryMap[req_id]
+      return res.status(200).json({ success: true })
+    }
+
+    // Hikvision specify
+    if (options.biometry_model.toLowerCase().includes("hikvision isapi")) {
+      const addUserStatus = await HikVisionISAPI.addUserOnHikDevices(options.user_uuid, options.card_code).catch(e => Error(e))
+      if (addUserStatus instanceof Error) {
+        delete blockMap[biometryId]
+        delete userBiometryMap[req_id]
+        sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+          user_uuid: userId,
+          biometry_uuid: biometryId,
+          status: 'ERROR'
+        }))
+        return res.status(addUserStatus.status || 500).json({ success: false, message: addUserStatus.message })
+      }
+      sseEmitter.sendMessage('staff_biometry', JSON.stringify({
+        user_uuid: userId,
+        biometry_uuid: biometryId,
+        status: addUserStatus
       }))
       delete blockMap[userBiometryMap[req_id]]
       delete userBiometryMap[req_id]
@@ -387,6 +421,7 @@ router.put('/ban/:uuid', (req, res) => {
  */
 router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
   StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
+    HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
     res.status(200).json({ success: true })
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
@@ -532,9 +567,14 @@ router.delete('/:user_uuid/biometry_card', (req, res) => {
 router.delete('/:user_uuid/biometry', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   // TODO: Это всё запихнуть в StaffBioModel.deleteById
+  // TODO: Проверять на типы считывателей
   const zDeleteStatus = await ZKTecoPushServer.deleteUser(user_uuid).catch(e => e)
   if (zDeleteStatus instanceof Error) {
     return res.status(zDeleteStatus.status || 500).json({ success: false, message: zDeleteStatus.message })
+  }
+
+  if (HikVisionISAPI.selfDevices.length) {
+    await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
   }
 
   StaffBioModel.deleteById(user_uuid)

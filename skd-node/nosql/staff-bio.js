@@ -99,7 +99,7 @@ class StaffBioModel extends BasicModelImpl {
   static get LOGGER_NAME() { return 'STAFF_BIO' }
 
   /**
-   * Model audit name name property
+   * Model audit name property
    * @type {string}
    * @readonly
    */
