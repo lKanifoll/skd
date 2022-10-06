@@ -22161,7 +22161,7 @@
         "type": "function",
         "z": "2f801acb.8a52d6",
         "name": "Проход без подтверждения",
-        "func": "if(global.get('current_user_access_request:' + point.uuid)){\n    return [null, msg]\n}\nreturn [msg, null];",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nif(global.get('current_user_access_request:' + point.uuid)){\n    return [null, msg]\n}\nreturn [msg, null];",
         "outputs": 2,
         "noerr": 0,
         "initialize": "",
