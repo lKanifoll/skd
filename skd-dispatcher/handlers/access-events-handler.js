@@ -869,6 +869,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       const ret = await this.checkHasAccess(event, accessPoint)
       if (ret.skip) {
         reply.type = 'REQUEST'
+        reply.detach_card = event.detach_card
         if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
           let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
           if (!timeout || Number.isNaN(timeout)) {
@@ -997,7 +998,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       })
 
       // TODO: Возможно, здесь не стоит удалять признак detach_card
-      delete item.detach_card
+      item.type !== 'REQUEST' && delete item.detach_card
       item.type !== 'REQUEST' && this.recordEvent(item, true)
 
       // Generate executed event on unblocked door

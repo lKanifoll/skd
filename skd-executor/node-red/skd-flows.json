@@ -1207,6 +1207,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_b_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nif (msg.payload.access_response) {\n    point.ctx = flow.get('ap_ctx:' + point.uuid)\n    point.ctx.access_response_b = msg.payload.access_response\n    flow.set('ap_ctx:' + point.uuid, point.ctx)   \n}\n\nconst commands = []\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.delay = point.close_timeout*1000\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2330,
         "y": 340,
         "wires": [
@@ -1485,11 +1488,14 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst sensor = point.side_b_card_box_sensor\n\nconst ctx = flow.get('ap_ctx:' + point.uuid)\nctx.detach_card = true\nflow.set('ap_ctx:' + point.uuid, ctx)\n\nif (sensor.device_addr == event.device_addr) {\n    if (sensor.subdev_addr == event.subdev_addr) {\n        if (event.data.state) {\n            return msg\n        }\n    }\n}\n\nreturn null\n",
         "outputs": 1,
         "noerr": 0,
-        "x": 1820,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1720,
         "y": 500,
         "wires": [
             [
-                "85eb1688.9516d8"
+                "22c272bf.cd836e"
             ]
         ],
         "outputLabels": [
@@ -1689,7 +1695,8 @@
         "name": "Доступ разрешён",
         "links": [
             "1cd91d36.f436f3",
-            "1032a23b.06f70e"
+            "1032a23b.06f70e",
+            "3d388e65.04f522"
         ],
         "x": 2655,
         "y": 180,
@@ -7862,7 +7869,8 @@
                 "ca5efc42.6261c",
                 "ea0ad81a.4bce08",
                 "f5f6628b.7399",
-                "67f51e31.97dd7"
+                "67f51e31.97dd7",
+                "1a355fce.d127c"
             ]
         ]
     },
@@ -22055,15 +22063,19 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Сохранение контекста запроса на проход с подтверждением",
-        "func": "const point = msg.payload.access_point\nconst response = msg.payload.access_response\nif(global.get('current_user_access_request:' + point.uuid)) {\n    const user = global.get('current_user_access_request:' + point.uuid)\n    user.uuid = response.uuid\n    global.set('current_user_access_request:' + point.uuid, user)\n}",
-        "outputs": 0,
+        "func": "const point = msg.payload.access_point\nconst response = msg.payload.access_response\nif(global.get('current_user_access_request:' + point.uuid)) {\n    const user = global.get('current_user_access_request:' + point.uuid)\n    user.uuid = response.uuid\n    global.set('current_user_access_request:' + point.uuid, user)\n}\nreturn msg",
+        "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
         "x": 2570,
         "y": 240,
-        "wires": []
+        "wires": [
+            [
+                "3d388e65.04f522"
+            ]
+        ]
     },
     {
         "id": "1dca0cc9.bfccd3",
@@ -22104,6 +22116,65 @@
         "wires": [
             [
                 "1cd91d36.f436f3"
+            ]
+        ]
+    },
+    {
+        "id": "3d388e65.04f522",
+        "type": "link out",
+        "z": "42a6776b.1a15e8",
+        "name": "",
+        "links": [
+            "dbcd2568.4961e8"
+        ],
+        "x": 2865,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "1a355fce.d127c",
+        "type": "switch",
+        "z": "2f801acb.8a52d6",
+        "name": "ACCESS REQUEST",
+        "property": "payload.access_response.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "REQUEST",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 1,
+        "x": 700,
+        "y": 340,
+        "wires": [
+            [
+                "3563bcc9.d91a64"
+            ]
+        ]
+    },
+    {
+        "id": "22c272bf.cd836e",
+        "type": "function",
+        "z": "2f801acb.8a52d6",
+        "name": "Проход без подтверждения",
+        "func": "if(global.get('current_user_access_request:' + point.uuid)){\n    return [null, msg]\n}\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1960,
+        "y": 500,
+        "wires": [
+            [
+                "85eb1688.9516d8"
+            ],
+            [
+                "cab31f17.7d783"
             ]
         ]
     }
