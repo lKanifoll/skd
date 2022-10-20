@@ -12,7 +12,13 @@ const sendAuditEvent = (employee, user) => {
     object_id: employee.uuid,
     object_name: employee.full_name,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: employee.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 

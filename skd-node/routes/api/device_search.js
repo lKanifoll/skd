@@ -2,12 +2,11 @@ const router = require('express').Router()
 const config = require('config')
 const intel = require('intel')
 const mqtt = require('mqtt')
-const path = require('path')
 const validator = require('validator')
-const DeviceSearchModel = require(path.join(__dirname, '../../nosql/device-search'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
-const configurator = require(path.join(__dirname, '../../util/configurator'))
+const DeviceSearchModel = require('../../nosql/device-search')
+const EventSender = require('../../util/event-sender')
+const DeviceModel = require('../../nosql/device')
+const configurator = require('../../util/configurator')
 
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
@@ -258,13 +257,21 @@ router.post('/save', (req, res) => {
       configurator.sendRequest({ type: 'RELOAD HAL DEVICE LIST' })
       log.info(`Successfully saved device ${address} as ${req.body.uuid}`)
       // Send audit event
+
+      // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
       EventSender.sendEvent({
         reason: EventSender.EVENT_TYPE_CREATE,
         object_type: DeviceModel.TYPE,
         object_id: req.body.uuid,
         object_name: `устройство #${config.serial}:${address}`,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: req.body.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true, message: 'OK' })
     })

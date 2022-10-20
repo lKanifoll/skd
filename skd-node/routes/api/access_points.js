@@ -1,10 +1,9 @@
 const router = require('express').Router()
 const intel = require('intel')
 const validator = require('validator')
-const path = require('path')
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
+const AccessPointModel = require('../../nosql/access-point')
 
 const sendAuditEvent = (reason, point, user) => {
   // Send audit event
@@ -14,7 +13,13 @@ const sendAuditEvent = (reason, point, user) => {
     object_id: point.uuid,
     object_name: `ТП "${point.name}"`,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: point.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 
@@ -23,9 +28,9 @@ const sendAuditEvent = (reason, point, user) => {
  */
 router.get('/', (_req, res) => {
   const log = intel.getLogger('REST.API.ACCESS_POINT.GET')
-
   AccessPointModel.readAll()
     .then(points => {
+      if(_req.query.alert_state) points = AccessPointModel.filterPointsByAlertState(points)
       res.status(200).json(points.map(point => {
         const data = point.json()
         if (data.pin_code) { data.pin_code = '********' }
@@ -156,8 +161,8 @@ router.post('/:type', (req, res) => {
  */
 router.put('/:type/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
-
   const uuid = req.params.uuid.toLowerCase()
+
   if (!validator.isUUID(uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
     log.error(message)

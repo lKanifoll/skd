@@ -53,6 +53,7 @@
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",
+  "audit_events_topic": "/events/audit",
   "hardware_commands_topic": "/commands/hardware",
   "hardware_events_topic": "/events/hardware",
   "notification_events_topic": "/events/notification",

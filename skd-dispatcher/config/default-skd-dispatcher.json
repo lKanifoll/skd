@@ -5,6 +5,7 @@
   "replica_res": "/replica/DISPATCHER/responses",
   "replica_ping": "/replica/DISPATCHER/ping",
   "replica_device_status": "/replica/DISPATCHER/device_status",
+  "alerts_events_topic": "/events/alerts",
   "audit_events_topic": "/events/audit",
   "access_events_topic": "/events/access",
   "notification_events_topic": "/events/notification",

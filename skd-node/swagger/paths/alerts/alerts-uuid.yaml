@@ -1,0 +1,47 @@
+delete:
+  tags:
+    - alerts
+  description: "Delete alert by UUID"
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      description: "Alert uuid"
+      required: true
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    - in: body
+      name: 'alert'
+      type: object
+      description: "Alert data"
+      required: true
+      schema:
+        type: object
+        properties:
+          access_point_uuid:
+            type: string
+            pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+          uuid:
+            type: string
+            pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+          comment:
+            type: string
+          event_reason:
+            type: string
+          event_time:
+            type: string
+          event_date:
+            type: string
+
+  responses:
+    200:
+      description: "All alert have been successfully deleted"
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'

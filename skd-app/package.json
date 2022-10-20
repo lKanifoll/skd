@@ -40,7 +40,7 @@
     "postcss-loader": "^3.0.0",
     "precss": "^4.0.0",
     "qrcode": "^1.4.4",
-    "sass": "^1.54.4",
+    "sass": "^1.32.13",
     "sass-loader": "^7.3.1",
     "url-loader": "^1.1.2",
     "uuid": "^3.4.0",

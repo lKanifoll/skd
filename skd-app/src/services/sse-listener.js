@@ -9,6 +9,7 @@ class SseListener {
       access: [],
       audit: [],
       notification: [],
+      alerts: [],
       connect: [],
       error: [],
       biometry_update: [],
@@ -33,6 +34,10 @@ class SseListener {
     this.subscribers_.notification.forEach(cb => cb(event.data))
   }
 
+  handleAlerts(event) {
+    this.subscribers_.alerts.forEach(cb => cb(event.data))
+  }
+
   handleBiometryUpdate(event) {
     this.subscribers_.biometry_update.forEach(cb => cb(event.data))
   }
@@ -50,6 +55,7 @@ class SseListener {
       this.source_.addEventListener('access', event => this.handleAccess(event))
       this.source_.addEventListener('audit', event => this.handleAudit(event))
       this.source_.addEventListener('notification', event => this.handleNotification(event))
+      this.source_.addEventListener('alerts', event => this.handleAlerts(event))
       this.source_.onerror = () => {
         this.subscribers_.error.forEach(subCb => subCb(new Error('Разрыв соединения')))
       }

@@ -19,6 +19,7 @@ process.env.TZ_OFFSET = DateTime.local().offset
 require('events').EventEmitter.defaultMaxListeners = 50
 
 // Configure logging
+require('./util/mqtt-handler/index') // инициализация mqtt обработчика (не удалять эту строку)
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 intel.config({
   formatters: {
@@ -90,7 +91,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management
+  device_management, alerts
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -98,7 +99,7 @@ const [
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
-  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management'
+  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts'
 ].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
 
 const options = [
@@ -247,6 +248,7 @@ async function startServer() {
   app.use('/api/v1/access_control_plans', AuthCheck.checkFunc, access_control_plan)
   app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
+  app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))

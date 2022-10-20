@@ -4,6 +4,8 @@ import jquery from 'jquery'
 import AuthService from '../services/auth'
 import RoleManage from '../models/role-manage'
 import ToastsMessages from './common/toasts-messages'
+import sse from '../services/sse-listener'
+import ComponentAlerts from './alerts'
 
 function checkCanLeave() {
   const cnf = document.getElementById('confirm_leave')
@@ -23,6 +25,35 @@ export default class Navigation {
       mainMenu: [{ path: 'login', name: 'Авторизация' }],
       subMenu: []
     }
+
+    this.sseAlertsJurnal = {}
+    this.alertsCounter = '10'
+  }
+
+  seeSubscribe() {
+    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  seeUnsubscribe() {
+    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  sseAlertsHandler(event) {
+    event = JSON.parse(event)
+    if (this.sseAlertsJurnal[event.uuid]) return
+    this.addToJurnalAlertEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    if (event.type === 'ALERT') this.showAlertAttention(event)
+  }
+
+  showAlertAttention(event) {
+    const attention = document.querySelector('#componentAlertAttention')
+    const attentionText = document.querySelector('#componentAlertAttentionPoint')
+    if (attention) attention.style.display = 'flex'
+    if (attentionText) attentionText.innerHTML = event.access_point_name
+  }
+
+  addToJurnalAlertEvent(uuid) {
+    this.sseAlertsJurnal[uuid] = true
   }
 
   oninit(vnode) {
@@ -39,6 +70,7 @@ export default class Navigation {
   }
 
   oncreate() {
+    this.seeSubscribe()
     this.timer_ = setInterval(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() }, 10000)
 
     jquery('#navbarContent').on('show.bs.collapse', () => {
@@ -53,6 +85,52 @@ export default class Navigation {
 
   onremove() {
     clearInterval(this.timer_)
+    this.seeUnsubscribe()
+  }
+
+  componentNavigationAlerts() {
+    return m('div', { class: 'navigation-popup' }, m('div', { class: 'navigation-popup__block' }, [
+      m('div', {
+        class: 'navigation-popup__block-btn',
+        onclick: () => {
+          const el = document.querySelector('.navigation-popup')
+          el.style.display = 'none'
+        }
+      }, m('i', { class: 'fas fa-times navigation-popup__block-btn-close' })),
+      m(ComponentAlerts)
+    ]))
+  }
+
+  componentAlertAttention() {
+    return m('div', {
+      id: 'componentAlertAttention',
+      class: 'navigation__alerts-attention',
+      onclick() {
+        this.style.display = 'none'
+      }
+    }, [
+      m('div', { class: 'navigation__alerts-attention__icon' }, m('i', { class: 'navigation__alerts-attention__icon-img fas fa-exclamation-triangle' })),
+      m('div', { class: 'navigation__alerts-attention__info' }, [
+        m('p', { class: 'navigation__alerts-attention__info-reason' }, m('strong', 'Тревога')),
+        m('p', { id: 'componentAlertAttentionPoint', class: 'navigation__alerts-attention__info-point' }, 'Взлом - Тестовая точка доступа'),
+        m('i', { class: 'navigation__alerts-attention__info-icon-close fas fa-times' })
+      ])
+    ])
+  }
+
+  componentShowAlertBlock() {
+    return m('div', {
+      id: 'componentShowAlertBlock',
+      class: 'navigation__show-alert',
+      onclick: (e) => {
+        if (e.target.closest('.navigation__alerts-attention')) return
+        const el = document.querySelector('.navigation-popup')
+        if (el) el.style.display = 'flex'
+      }
+    }, [
+      m('p', { id: 'componentShowAlertBlockValue', class: 'navigation__show-alert-text' }, `Тревоги ${this.alertsCounter}`),
+      this.componentAlertAttention()
+    ])
   }
 
   view() {
@@ -97,11 +175,13 @@ export default class Navigation {
                   onclick: () => { AuthService.logout() }
                 }, 'Выйти')
               ]) // li
-            ]) // dropdown-menu
+            ]), // dropdown-menu
+            this.componentShowAlertBlock()
           ])
           : null),
 
-      m(ToastsMessages)
+      m(ToastsMessages),
+      this.componentNavigationAlerts()
     ]) // navbar
   }
 }

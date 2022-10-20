@@ -2,7 +2,11 @@ get:
   tags:
     - "access points"
   description: Returns all access points in system
-  parameters: []
+  parameters:
+    - in: query
+      name: alert_state
+      type: string
+      description: "Returns all access points with alert state"
   responses:
     200:
       description: Successfully returned list of access points

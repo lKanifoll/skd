@@ -19,7 +19,7 @@ router.post('/', (req, res) => {
   AuthUserModel.findAndAuth(req.body.login, req.body.password)
     .then(user => {
       if (user) {
-        const token = jwt.sign({ login: user.login, role: user.role, exp: DateTime.utc().plus({ minutes: user.exp }).toSeconds() }, CertBuilder.secret)
+        const token = jwt.sign({ login: user.login, staff: user.data_.staff, role: user.role, exp: DateTime.utc().plus({ minutes: user.exp }).toSeconds() }, CertBuilder.secret)
         res.status(200).json({ user: user.json(), token })
         EventSender.sendEvent({
           reason: EventSender.EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED,
@@ -27,7 +27,13 @@ router.post('/', (req, res) => {
           object_id: user.login,
           object_name: user.login,
           author_id: user.login,
-          author_name: user.login
+
+          object_uuid: user.login,
+          author_role: user.role,
+          author_login: user.login,
+          author_name: user.author_full_name,
+          author_link: user.author_link,
+          author_image: user.author_image
         })
       } else {
         res.status(401).json({ success: false, message: 'Unauthorized' })
@@ -39,7 +45,8 @@ router.post('/', (req, res) => {
           object_id: req.body.login,
           object_name: req.body.login,
           author_id: req.body.login,
-          author_name: req.body.login
+
+          object_uuid: req.body.login,
         })
       }
     })

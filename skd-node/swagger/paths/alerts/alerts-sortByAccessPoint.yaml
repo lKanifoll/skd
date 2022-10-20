@@ -1,0 +1,23 @@
+get:
+  tags:
+    - alerts
+  description: "Returns object with sorted alerts by access point uuids"
+  responses:
+    200:
+      description: "Successfully returned sorted alerts by access points uuids"
+      schema:
+        type: object
+        properties:
+          access-point-uuid:
+            type: array
+            items:
+              $ref: '../../definitions/alerts.yaml'
+        description: Alerts list
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'
