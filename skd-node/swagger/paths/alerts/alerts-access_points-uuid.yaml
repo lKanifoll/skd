@@ -1,0 +1,72 @@
+get:
+  tags:
+    - alerts
+  description: "Returns all alerts of access point"
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      description: "uuid access point"
+      required: true
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  responses:
+    200:
+      description: "Successfully returned alerts of access point"
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/alerts.yaml'
+        description: Alerts list
+    400:
+      description: "Invalid request"
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - alerts
+  description: "Delete alerts of access point"
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      description: "uuid access point"
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+      required: true
+    - in: body
+      name: 'data'
+      type: object
+      description: "Alert data"
+      schema:
+        type: object
+        properties:
+          access_point_uuid:
+            type: string
+          comment:
+            type: string
+      required: true
+  responses:
+    200:
+      description: "Successfully deleted alerts of access point"
+      schema:
+        type: object
+        properties:
+          success:
+            type: boolean
+          message:
+            type: array
+            items:
+              type: string
+              pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    400:
+      description: "Bad request parameters"
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -9,6 +9,7 @@ const { DateTime } = require('luxon')
 // Set current time zone
 process.env.TZ_OFFSET = DateTime.local().offset
 
+const AlertsEventsHandler = require(path.join(__dirname, './handlers/alerts-events-handler'))
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
 const CheckAccessHandler = require(path.join(__dirname, './handlers/check-access-handler'))
@@ -79,6 +80,7 @@ LuaLoader.loadScripts()
     const accessHandler = new AccessEventsHandler(client)
 
     const mTopicHandlers = new Map()
+    mTopicHandlers.set('/' + config.serial + config.alerts_events_topic, AlertsEventsHandler)
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.access_events_topic, accessHandler)
     mTopicHandlers.set('/' + config.serial + '/check_access/request', new CheckAccessHandler(client))

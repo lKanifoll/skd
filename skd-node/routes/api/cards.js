@@ -1,10 +1,9 @@
 const express = require('express')
 const intel = require('intel')
-const path = require('path')
-const CardModel = require(path.join(__dirname, '../../nosql/card'))
-const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const CardModel = require('../../nosql/card')
+const StaffModel = require('../../nosql/staff')
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
 
 const router = express.Router()
 
@@ -17,7 +16,13 @@ const sendAuditEvent = (reason, card, user) => {
     object_id: card.code,
     object_name: name,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: card.code,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image,
   })
 }
 
@@ -186,13 +191,21 @@ router.delete('/:code', (req, res) => {
     .then(res => {
       if (res.affected_user) {
         log.info(`Card deletion affected user ${res.affected_user.uuid}`)
+
+        // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
         EventSender.sendEvent({
           type: EventSender.EVENT_TYPE_MODIFY_TOKEN,
           object_type: StaffModel.TYPE,
           object_id: res.affected_user.uuid,
           object_name: res.affected_user.full_name,
           author_id: req.user.login,
-          author_name: req.user.login
+
+          object_uuid: res.affected_user.uuid,
+          author_role: req.user?.role || '',
+          author_login: req.user?.login || '',
+          author_name: req.user?.author_full_name || '',
+          author_link: req.user?.author_link || '',
+          author_image: req.user?.author_image || ''
         })
       }
       return res.card

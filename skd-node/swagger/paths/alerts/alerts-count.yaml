@@ -1,0 +1,20 @@
+get:
+  tags:
+    - alerts
+  description: "Returns alerts count"
+  responses:
+    200:
+      description: "Successfully returned alerts count"
+      schema:
+        type: object
+        properties:
+          count:
+            type: integer
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'

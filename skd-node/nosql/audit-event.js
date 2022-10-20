@@ -4,8 +4,7 @@
  * @see AuditEventModel
  */
 
-const path = require('path')
-const EventModel = require(path.join(__dirname, './event'))
+const EventModel = require('./event')
 
 /**
  * @class AuditEventModel represents audit event db model

@@ -29,6 +29,7 @@ module.exports = {
         }, {
           loader: 'postcss-loader',
           options: {
+            // eslint-disable-next-line global-require
             plugins: () => ([require('autoprefixer'), require('precss')])
           }
         }, {

@@ -1,7 +1,6 @@
 const router = require('express').Router()
-const path = require('path')
 const AccessControlPlanModel = require('../../nosql/access-control-plan.js')
-const ApiUtil = require(path.join(__dirname, './api-util'))
+const ApiUtil = require('./api-util')
 
 // Проверка на существование плана локации
 async function checkLocationForExists(req, res, next) {

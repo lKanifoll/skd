@@ -12,7 +12,7 @@ import DropdownInputSearch from '../dropdown-input-search'
 import EventCard from '../event-card'
 import Status from '../status'
 import AuthService from '../../services/auth'
-import listener from '../../services/sse-listener'
+import sse from '../../services/sse-listener'
 import DateTimeInput from '../date-time/date-time-input'
 import AlertSound from './alert-sound'
 
@@ -164,11 +164,11 @@ export default class Journal {
     window.removeEventListener('scroll', this.onScrollCb_)
 
     Object.keys(this.eventsCtx_).forEach(key => {
-      listener.unsubscribe(key, this.eventsCtx_[key].on_event)
+      sse.unsubscribe(key, this.eventsCtx_[key].on_event)
     })
 
-    listener.unsubscribe('error', this.onListenerError_)
-    listener.unsubscribe('connect', this.onListenerConnect_)
+    sse.unsubscribe('error', this.onListenerError_)
+    sse.unsubscribe('connect', this.onListenerConnect_)
   }
 
   onAccessEvent(message) {
@@ -288,11 +288,11 @@ export default class Journal {
           this.mergeEvents()
 
           this.searchCount_ = this.events_.length
-          listener.subscribe(key, this.eventsCtx_[key].on_event)
+          sse.subscribe(key, this.eventsCtx_[key].on_event)
         }
 
-        listener.subscribe('error', this.onListenerError_)
-        listener.subscribe('connect', this.onListenerConnect_)
+        sse.subscribe('error', this.onListenerError_)
+        sse.subscribe('connect', this.onListenerConnect_)
         this.autoEventsCount_ = this.events_.length
       } catch (err) {
         if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
@@ -301,11 +301,11 @@ export default class Journal {
       }
       m.redraw()
     } else {
-      listener.unsubscribe('error', this.onListenerError_)
-      listener.unsubscribe('connect', this.onListenerConnect_)
+      sse.unsubscribe('error', this.onListenerError_)
+      sse.unsubscribe('connect', this.onListenerConnect_)
       Object.keys(this.eventsCtx_).forEach(key => {
         const ctx = this.eventsCtx_[key]
-        listener.unsubscribe(key, ctx.on_event)
+        sse.unsubscribe(key, ctx.on_event)
         ctx.Model.clearCache()
         ctx.events = ctx.Model.getCached()
       })

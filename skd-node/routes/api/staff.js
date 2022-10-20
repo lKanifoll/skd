@@ -1,18 +1,17 @@
 const express = require('express')
 const intel = require('intel')
-const path = require('path')
 const validator = require('validator')
 const { v1: genUuid } = require('uuid')
-const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const AccessTokenModel = require(path.join(__dirname, '../../nosql/access-token'))
-const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
-const ImageModel = require(path.join(__dirname, '../../nosql/image'))
-const StaffBioModel = require(path.join(__dirname, '../../nosql/staff-bio'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const Notifier = require(path.join(__dirname, '../../util/notifier'))
-const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
-const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
+const StaffModel = require('../../nosql/staff')
+const AccessTokenModel = require('../../nosql/access-token')
+const BiometryModel = require('../../nosql/biometry')
+const ImageModel = require('../../nosql/image')
+const StaffBioModel = require('../../nosql/staff-bio')
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
+const Notifier = require('../../util/notifier')
+const sseEmitter = require('../../util/sse-emitter')
+const remoteJobsCtl = require('../../util/jobs/remote-jobs-ctl')
 const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
 const HikVisionISAPI = require("../../util/hikvision/hikvision-isapi")
 const CardModel = require("../../nosql/card")
@@ -27,7 +26,13 @@ const sendAuditEvent = (reason, employee, user) => {
     object_id: employee.uuid,
     object_name: employee.full_name,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: employee.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 
@@ -535,13 +540,20 @@ router.delete('/:uuid', (req, res) => {
       log.info(`Successfully deleted employee ${req.params.uuid}`)
 
       // Send audit event
+      // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
       EventSender.sendEvent({
         reason: EventSender.EVENT_TYPE_DELETE,
         object_type: StaffModel.TYPE,
         object_id: employee.uuid,
         object_name: employee.full_name,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: employee.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {

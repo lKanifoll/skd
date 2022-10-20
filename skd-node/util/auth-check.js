@@ -5,6 +5,8 @@
  * @see AuthUserModel
  */
 
+const StaffModel = require('../nosql/staff')
+
 let passport = require('passport')
 
 const managerRights = [
@@ -26,7 +28,8 @@ const managerRights = [
   '/api/v1/tt_export',
   '/api/v1/tt_report',
   '/api/v1/access_confirmation',
-  '/sse'
+  '/sse',
+  '/alerts'
 ]
 
 const installerRights = [
@@ -89,30 +92,32 @@ function checkError(user, req, res) {
   return false
 }
 
-const functor = []
-functor[true] = (req, res, next) => {//test function
+function testCheckUser(req, res, next) {
   passport.authenticate('jwt', { session: false }, (err, user) => {
     if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
     user = { login: 'test-user', role: process.env.USER_ROLE }
-
-    if (process.env.USER_ROLE && checkError(user, req, res)) {
-      return
-    }
-
+    if (process.env.USER_ROLE && checkError(user, req, res)) { return }
     req.user = user
     next()
   })(req, res, next)
 }
-functor[false] = (req, res, next) => {//real function
+
+function checkUser(req, res, next) {
   passport.authenticate('jwt', { session: false }, (err, user) => {
+
     if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
+    if (checkError(user, req, res)) { return }
 
-    if (checkError(user, req, res)) {
-      return
-    }
+    user.data_.staff = {}
+    if(!user.data_.user) { req.user = user; next(); return }
 
-    req.user = user
-    next()
+    StaffModel.findById(user.data_.user).then(staff => {
+      user.data_.staff = staff.data_
+      req.user = user
+      next()
+    })
+    .catch(() => { req.user = user; next() })
+
   })(req, res, next)
 }
 
@@ -125,9 +130,7 @@ class AuthCheck {
    * Generate role checking function
    * @return {function}      role checker function
    */
-  static get checkFunc() {
-    return functor[process.env.NODE_ENV === 'test']
-  }
+  static get checkFunc() { return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser }
 
   static set passport(value) { passport = value }
 

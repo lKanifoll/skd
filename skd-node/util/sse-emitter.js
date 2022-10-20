@@ -8,11 +8,22 @@ const log = intel.getLogger('REST.SSE_EMITTER')
 const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
 const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
 const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
+const ALERTS = '/' + config.serial + '/events/alerts'
+
+// const TOPICS = {
+//   'log-all-#': '/' + config.serial + '/log/all/#',
+//   'events_replica': config.events_replica,
+//   'NOTIFICATION_EVENTS_TOPIC': '/' + config.serial + config.notification_events_topic,
+//   'REPLICA_RETRY_TOPIC': config.events_replica + '/' + config.serial,
+//   'EXT_HOOK_REQ_TOPIC': '/' + config.serial + config.ext_hook_req_topic,
+//   'ALERTS': '/' + config.serial + '/events/alerts'
+// }
 
 class SseEmitter {
   constructor() {
     this.clients_ = []
     this.mqttClient_ = mqtt.connect(config.mqtt_server)
+    this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.mqttClient_.on('connect', () => {
       log.info('Successfully connected to MQTT server ' + config.mqtt_server)
       this.mqttClient_.subscribe('/' + config.serial + '/log/all/#', err => {
@@ -30,9 +41,11 @@ class SseEmitter {
       this.mqttClient_.subscribe(EXT_HOOK_REQ_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to ext hook: ${err.message}`) }
       }, { qos: 2 })
+      this.mqttClient_.subscribe(ALERTS, err => {
+        if (err) { return log.error(`Error subscribing to ext hook: ${err.message}`) }
+      }, { qos: 2 })
     })
 
-    this.mqttClient_.on('error', err => log.error(`MQTT error: ${err.message}`))
     this.mqttClient_.on('message', (topic, message) => {
       if (topic === config.events_replica || topic === REPLICA_RETRY_TOPIC) {
         try {
@@ -48,7 +61,10 @@ class SseEmitter {
         } catch (err) { /* skip */ }
       } else if (topic === EXT_HOOK_REQ_TOPIC) {
         this.clients_.forEach(client => client.write({ event: 'access_confirmation', data: message.toString() }))
-      } else {
+      } else if (topic === ALERTS) {
+        this.clients_.forEach(client => client.write({ event: 'alerts', data: message.toString() }))
+      }
+      else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }
     })
@@ -58,6 +74,17 @@ class SseEmitter {
       this.clients_.forEach(client => client.write({ event: 'ping', data: 'ping' }))
     }, 30000)
   }
+
+  // initMQTTSubscribes(topics) {
+  //   this.mqttClient_.on('connect', () => {
+  //     log.info('Successfully connected to MQTT server ' + config.mqtt_server)
+  //     topics.forEach(topic => {
+  //       this.mqttClient_.subscribe(topic, err => {
+  //         if (err) { return log.error(`Error subscribing to logs: ${err.message}`) }
+  //       }, { qos: 2 })
+  //     })
+  //   })
+  // }
 
   onConnection(req, res) {
     const sse = new SseStream(req)

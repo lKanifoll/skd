@@ -8,9 +8,10 @@ import NotificationEventModel from '../models/notification-event'
 import DeviceModel from '../models/device'
 import AuthService from '../services/auth'
 import EventCard from './event-card'
-import listener from '../services/sse-listener'
+import sse from '../services/sse-listener'
 import FailureCard from './failure-card'
 import NotificationCard from './notifications-card'
+import ComponentAlerts from './alerts'
 
 const MAX_ALERTS = 10
 
@@ -54,7 +55,7 @@ export default class HomePage {
     if (AuthService.role === 'installer') {
       m.route.set('/skd')
     }
-    listener.subscribe('notification', this.onNotificationEvent)
+    sse.subscribe('notification', this.onNotificationEvent)
   }
 
   onNotificationEvent(message) {
@@ -114,7 +115,7 @@ export default class HomePage {
 
   onremove() {
     document.body.removeEventListener('click', this.onClick_)
-    listener.unsubscribe('notification', this.onNotificationEvent)
+    sse.unsubscribe('notification', this.onNotificationEvent)
 
     if (this.weekChart_) {
       this.weekChart_.destroy()
@@ -317,7 +318,9 @@ export default class HomePage {
             m('.w-100.d-xxl-none'),
             m(NotificationCard)
           ]),
+          m('.row', m('.col', m(ComponentAlerts))),
           m('.row', m('.col', this.createNotificationsAlerts())),
+          // m('.row', m('.col', this.createNotificationsAlerts())),
           m('.row', [
             m('.col-lg-6.mb-2', m('.card.shadow', [
               m('.card-header', [

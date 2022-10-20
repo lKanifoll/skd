@@ -6,10 +6,10 @@
 const redis = require('redis')
 const config = require('config')
 const genUuid = require('uuid/v1')
-const path = require('path')
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const replicator = require(path.join(__dirname, '../util/replicator'))
-const EventsHandler = require(path.join(__dirname, './events-handler'))
+const mqtt = require('mqtt')
+const LuaLoader = require('../util/lua-loader')
+const replicator = require('../util/replicator')
+const EventsHandler = require('./events-handler')
 
 /**
  * @class EventsHandlerImpl represents SKD event handler basic implementation
@@ -24,6 +24,7 @@ class EventsHandlerImpl extends EventsHandler {
   constructor(log) {
     super()
     this.journalDb_ = redis.createClient(config.redis_journal)
+    this.mqtt = mqtt.connect(config.mqtt_server)
     this.log_ = log
 
     this.journalDb_.on('error', err => { log.error(`Journal db error: ${err}`) })
@@ -51,11 +52,16 @@ class EventsHandlerImpl extends EventsHandler {
    * @return {Promise}                     empty promise
    */
   async recordEvent(event, replaceExisting = false, skipReplication = false) {
+
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
-    if (!skipReplication) {
-      replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
-    }
+
+    if (!skipReplication) this.replicateEvent(type, event)
+
+    // Если событие в node red содержит свойство isAlert с положительным значением, создаем событие тревоги
+    // В дальнейшем значение свойства isAlert можно использовать для маштабирования функцонала по разделению типа тревог
+    if (event.isAlert) this.publishAlertEvent(event)
+
 
     return await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
@@ -69,6 +75,30 @@ class EventsHandlerImpl extends EventsHandler {
         this.log_.error(`'event-create.lua' sha1 was not found`)
         resolve(false)
       }
+    })
+  }
+
+  /**
+   * Resend event for all controllers
+   * @param  {string}  type - event type
+   * @param  {object}  event - event data
+   */
+  replicateEvent(type, event) {
+    replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
+  }
+
+  /**
+   * Create alert event
+   * @param  {object}  event - event data
+   */
+  publishAlertEvent(event) {
+    delete event.isAlert // Удаляем isAlert, чтобы избежать рекурсии в recordEvent
+
+    const topic = `/${config.serial}${config.alerts_events_topic}`
+    const message = JSON.stringify(event)
+
+    this.mqtt.publish(topic, message, { qos: 2 }, err => {
+      if (err) { this.log_.error(`Error publishing message ${JSON.stringify(event)}: ${err}`) }
     })
   }
 

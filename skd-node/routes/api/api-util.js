@@ -7,18 +7,23 @@
 
 const intel = require('intel')
 const validator = require('validator')
-const path = require('path')
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
 
 function sendAuditEvent(reason, object, author) {
   EventSender.sendEvent({
     reason: reason,
     object_type: object.type,
     object_id: object.id,
-    object_name: object.name,
+    object_name: object.plan.name,
     author_id: author.login,
-    author_name: author.login
+
+    object_uuid: object.id,
+    author_role: author.role,
+    author_login: author.login,
+    author_name: author.author_full_name,
+    author_link: author.author_link,
+    author_image: author.author_image
   })
 }
 
@@ -161,7 +166,7 @@ class ApiUtil {
         .then(() => {
           log.info(`Successfully added new ${DataModel.MODEL_DESCRIPTION} ${model.id}`)
           res.status(201).json({ success: true, message: 'OK' })
-          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP] }, req.user) }
+          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP], plan: model }, req.user) }
         })
         .catch(err => {
           log.error(`Error creating new ${DataModel.MODEL_DESCRIPTION} ${model.id}: ${err.message}`)
@@ -189,7 +194,7 @@ class ApiUtil {
         })
         .then(() => {
           res.status(200).json({ success: true, message: 'OK' })
-          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP] }, req.user) }
+          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP], plan: model }, req.user) }
         })
         .catch(err => {
           log.error(`Error updating ${DataModel.MODEL_DESCRIPTION} ${req.params.id}: ${err.message}`)
@@ -218,7 +223,7 @@ class ApiUtil {
         })
         .then(() => {
           res.status(200).json({ success: true, message: 'OK' })
-          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP] }, req.user) }
+          if (sendAudit) { sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: DataModel.TYPE, id: model.id, name: model[DataModel.AUDIT_NAME_PROP], plan: model }, req.user) }
         })
         .catch(err => {
           log.error(`Error deleting ${DataModel.MODEL_DESCRIPTION}: ${err.message}`)

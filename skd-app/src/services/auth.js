@@ -101,7 +101,8 @@ class AuthService {
           login: decoded.login,
           role: decoded.role,
           expires: decoded.exp,
-          token: data.token
+          token: data.token,
+          staff: decoded.staff
         }
         return authData
       })
@@ -119,6 +120,7 @@ class AuthService {
         login: decoded.login,
         role: decoded.role,
         expires: decoded.exp,
+        staff: decoded.staff,
         token
       }
     }
