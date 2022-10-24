@@ -13,6 +13,7 @@ import MantrapAccessPoint from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
+import sse from '../../services/sse-listener'
 
 const PAGE_SIZE = 11
 
@@ -60,6 +61,9 @@ export default class AccessPointList {
     this.status_ = new Status()
     this.tableView_ = true
     this.selectedPoint_ = ''
+
+    this.sseAlertsJurnal = {}
+    this.pointsAlertState = {}
 
     this.onMouseDown_ = event => {
       if (this.selectedPoint_ && (!event.target.closest('[access_points_table]') || event.target.closest('.card-header')) && !event.target.classList.contains('dropdown-item')) {
@@ -229,10 +233,33 @@ export default class AccessPointList {
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
         m.redraw()
       })
+
+    this.sseSubscribe()
   }
 
   onremove() {
     document.removeEventListener('mousedown', this.onMouseDown_)
+    this.sseUnsubscribe()
+  }
+
+  sseSubscribe() {
+    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  sseUnsubscribe() {
+    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  sseAlertsHandler(event) {
+    event = JSON.parse(event)
+    if (this.sseAlertsJurnal[event.uuid]) return
+    this.addToJurnalAlertEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    if (event.type === 'ALERT') this.setAlertState(event.access_point_uuid)
+    if (event.type === 'INFO') this.removeAlertState(event.access_point_uuid)
+  }
+
+  addToJurnalAlertEvent(uuid) {
+    this.sseAlertsJurnal[uuid] = true
   }
 
   getFloorsAndBuildings() {
@@ -289,6 +316,10 @@ export default class AccessPointList {
       })
   }
 
+  componentWarning() {
+    return m('i', { class: 'access-point-list__fa-exclamation-triangle fas fa-exclamation-triangle text-danger' })
+  }
+
   createPointsTable() {
     return [
       m('table.table.table-bordered.shadow', { access_points_table: true }, [
@@ -343,7 +374,8 @@ export default class AccessPointList {
               class: point.table_class
             }, [
               m('th', idx + 1),
-              m('td', [
+              m('td.access-point-list__point-name', { class: this.pointsAlertState[point.uuid] ? 'access-point-list__add-warning' : '', 'data-access-point-uuid-icon': point.uuid }, [
+                this.componentWarning(),
                 this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
                   'data-toggle': 'tooltip',
                   'data-placement': 'top',
@@ -385,7 +417,7 @@ export default class AccessPointList {
                 controllers: this.controllers_,
                 license_plate_recognition_devices: this.license_plate_recognition_devices_
               }))
-              : m('th.text-center', { colspan: 9 }, m('#create_new_point.h-100.w-100', {
+              : m('th.text-center.access-point-list__th-create_new_point', { colspan: 12 }, m('#create_new_point.h-100.w-100', {
                 onclick: (event) => {
                   this.selectedPoint_ = this.newPoint_.uuid
                   event.stopPropagation()
@@ -472,6 +504,26 @@ export default class AccessPointList {
     m.mount(element, {
       view: () => (this.tableView_ ? this.createPointsTable() : this.createPointsCards())
     })
+    this.checkAccessPointsByAlertState()
+  }
+
+  checkAccessPointsByAlertState() {
+    this.points_.forEach(access_point => {
+      access_point = access_point?.data_
+      if (access_point?.alert_state) this.setAlertState(access_point.uuid)
+    })
+  }
+
+  setAlertState(access_point_uuid) {
+    this.pointsAlertState[access_point_uuid] = true
+    const element = document.querySelector(`[data-access-point-uuid-icon="${access_point_uuid}"]`)
+    if (element) element.classList.add('access-point-list__add-warning')
+  }
+
+  removeAlertState(access_point_uuid) {
+    this.pointsAlertState[access_point_uuid] = false
+    const element = document.querySelector(`[data-access-point-uuid-icon="${access_point_uuid}"]`)
+    if (element) element.classList.remove('access-point-list__add-warning')
   }
 
   view() {

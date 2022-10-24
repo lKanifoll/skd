@@ -75,7 +75,6 @@ export default class EventCard {
 
   view() {
     if (!this.event_) { return m.fragment({ key: `event_card_${this.event_.uuid}` }) }
-
     return m(`#event_card_${this.event_.uuid}`, { key: `event_card_${this.event_.uuid}` }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
@@ -86,10 +85,14 @@ export default class EventCard {
               m('h5.card-title.font-weight-bold', { class: this.event_.textClass_ }, this.event_.type.toLocaleUpperCase()),
               Object.entries(this.event_.description_map).map(([classField, description]) => m('.row', {
                 key: `event_card_${this.event_.uuid}_${description}`
-              }, [
-                m('.col-auto.col-xl-2', m('strong', description)),
-                m('.col-auto', this.event_[classField])
-              ]))
+              }, this.event_[classField] ? [
+                m('.col-auto.col-xl-2.event-card-description', m('strong', description)),
+                m('.col-auto.event-card-classField', this.event_[classField])
+              ] : ''))
+              // }, [
+              //   m('.col-auto.col-xl-2', m('strong', description)),
+              //   m('.col-auto', this.event_[classField])
+              // ]))
             ])
           ]),
           this.onCloseCb_

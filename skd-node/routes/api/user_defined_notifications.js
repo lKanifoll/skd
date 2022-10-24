@@ -1,10 +1,9 @@
 const router = require('express').Router()
 const intel = require('intel')
-const path = require('path')
 const validator = require('validator')
-const UserNotificationModel = require(path.join(__dirname, '../../nosql/user-notification'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const UserNotificationModel = require('../../nosql/user-notification')
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
 
 const sendAuditEvent = (reason, notification, user) => {
   const name = `Оповещение о переходе в состояние "${notification.state_description}"`
@@ -14,7 +13,13 @@ const sendAuditEvent = (reason, notification, user) => {
     object_id: notification.uuid,
     object_name: name,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: notification.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 

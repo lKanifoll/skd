@@ -4,11 +4,10 @@
  * @see BasicModelImpl
  */
 
-const path = require('path')
-const Util = require(path.join(__dirname, './util'))
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const RequestError = require(path.join(__dirname, '../util/request-error'))
-const replicator = require(path.join(__dirname, '../util/replicator'))
+const Util = require('./util')
+const LuaLoader = require('../util/lua-loader')
+const RequestError = require('../util/request-error')
+const replicator = require('../util/replicator')
 
 /**
  * @class BasicModelImpl is basic Redis model implementation

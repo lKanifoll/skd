@@ -172,7 +172,6 @@ class Replicator extends EventEmitter {
       }
       db.evalsha(this.add_, 1, event.uuid, Date.now().toString(), type, err => {
         if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
-
         this.client_.publish(cmdTopic, JSON.stringify(cmd), { qos: 2 })
         log.verbose(`Sending event replication command for ${type} event ${event.uuid} at ${Date.now()}`)
         resolve()

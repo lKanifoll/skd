@@ -1,11 +1,10 @@
 const router = require('express').Router()
 const intel = require('intel')
-const path = require('path')
 const validator = require('validator')
 const config = require('config')
-const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const DeviceModel = require('../../nosql/device')
+const EventSender = require('../../util/event-sender')
+const RequestError = require('../../util/request-error')
 
 /**
  * Returns all devices in system [{device}, ...]
@@ -187,13 +186,20 @@ router.put('/:uuid', (req, res) => {
     .then(() => {
       log.debug(`Successfully updated device ${device.uuid} data`)
       // Send audit event
+      // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
       EventSender.sendEvent({
         reason: EventSender.EVENT_TYPE_MODIFY_DATA,
         object_type: DeviceModel.TYPE,
         object_id: device.uuid,
         object_name: `устройство #${config.serial}:${device.address}`,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: device.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true, message: 'OK' })
     })
@@ -237,7 +243,13 @@ router.delete('/:uuid', (req, res) => {
         object_id: device.uuid,
         object_name: `устройство #${config.serial}:${device.address}`,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: device.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true })
     })

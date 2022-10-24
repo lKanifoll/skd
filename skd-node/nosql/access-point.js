@@ -9,16 +9,15 @@
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const path = require('path')
 const mqtt = require('mqtt')
-const Util = require(path.join(__dirname, './util'))
-const RequestError = require(path.join(__dirname, '../util/request-error'))
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const replicator  = require(path.join(__dirname, '../util/replicator'))
-const configurator = require(path.join(__dirname, '../util/configurator'))
-const Notifier = require(path.join(__dirname, '../util/notifier'))
-const dbManager = require(path.join(__dirname, '../util/redis-manager'))
-const EventSender = require(path.join(__dirname, '../util/event-sender'))
+const Util = require('./util')
+const RequestError = require('../util/request-error')
+const LuaLoader = require('../util/lua-loader')
+const replicator  = require('../util/replicator')
+const configurator = require('../util/configurator')
+const Notifier = require('../util/notifier')
+const dbManager = require('../util/redis-manager')
+const EventSender = require('../util/event-sender')
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -135,14 +134,16 @@ client.on('message', async (_topic, message) => {
         log.error(`Error setting access point ${event.access_point} state on automation: ${err.message}`)
       }
 
+      // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
       EventSender.sendEvent({
         reason: EventSender.EVENT_TYPE_INTERNAL_MODIFY_TOKEN,
         object_type: AccessPointModel.TYPE,
         object_id: point.uuid,
         object_name: `ТП "${point.name}"`,
         author_id: event.author_id,
-        author_name: event.author_name,
-        author_type: event.author_type
+        author_name: (event.data_?.staff?.surname + ' ' + event.data_?.staff?.name + ' ' + event.data_?.staff?.second_name) || event.author_name,
+        author_type: event.author_type,
+        author_link: event.data_?.staff?.uuid || ''
       })
     }
   } catch (err) {
@@ -240,6 +241,16 @@ class AccessPointModel {
    */
   static getExtParamsSectionsDsc() {
     return EXT_PARAMS_SECTIONS
+  }
+
+  /**
+   * Get all access points
+   * @return {array} - access points with alert_state - true
+   */
+  static filterPointsByAlertState(points) {
+    const result = []
+    points.forEach(point => { if(point.data_?.alert_state) result.push(point) })
+    return result
   }
 
   /**

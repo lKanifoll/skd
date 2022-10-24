@@ -152,6 +152,22 @@
 /notification_events/{uuid}:
   $ref: './events/notification_events-uuid.yaml'
 
+# Alerts
+/alerts:
+  $ref: './alerts/alerts.yaml'
+/alerts/{uuid}:
+  $ref: './alerts/alerts-uuid.yaml'
+/alerts/sortByAccessPoint:
+  $ref: './alerts/alerts-sortByAccessPoint.yaml'
+/alerts/count:
+  $ref: './alerts/alerts-count.yaml'
+/alerts/access_points/list:
+  $ref: './alerts/alerts-access_points-list.yaml'
+/alerts/access_points/{uuid}:
+  $ref: './alerts/alerts-access_points-uuid.yaml'
+/alerts/access_points/{uuid}/count:
+  $ref: './alerts/alerts-access_points-uuid-count.yaml'
+
 # Time tracking
 /tt_export/configs/{uuid}:
   $ref: './time_tracking/tt_export-configs-uuid.yaml'

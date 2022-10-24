@@ -32,7 +32,7 @@ const STATE_COLORS_NAMES = {
 }
 const STATE_COLORS = {
   _ERROR: '#DC3545',
-  NORMAL: '#BEBEBE',
+  NORMAL: '#ffc107',
   GUARDED: '#17A2B8',
   BLOCKED: '#DC3545',
   BLOCKED_SIDE_A: '#DC3545',
@@ -41,7 +41,7 @@ const STATE_COLORS = {
 }
 const STATE_COLORS_RGB = {
   _ERROR: [220, 53, 69],
-  NORMAL: [190, 190, 190],
+  NORMAL: [255, 193, 7],
   GUARDED: [23, 162, 184],
   BLOCKED: [220, 53, 69],
   BLOCKED_SIDE_A: [220, 53, 69],

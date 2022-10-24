@@ -196,15 +196,15 @@ class AccessEventModel extends EventModel {
   /** @type {object} */
   get description_map() {
     const ret = {
-      time_string: 'Время',
-      date_string: 'Дата',
-      href: 'Куда',
-      staff_link: 'Сотрудник'
+      time_string: 'Время:',
+      date_string: 'Дата:',
+      href: 'Куда:',
+      staff_link: 'Сотрудник:'
     }
 
-    if (this.data_.card_code) { ret.card_link = 'По карте' }
-    if (this.data_.pin) { ret.pin_code = 'По пин коду' }
-    if (this.data_.car_number) { ret.car_number = 'По номеру авто' }
+    if (this.data_.card_code) { ret.card_link = 'По карте:' }
+    if (this.data_.pin) { ret.pin_code = 'По пин коду:' }
+    if (this.data_.car_number) { ret.car_number = 'По номеру авто:' }
 
     return ret
   }
@@ -212,11 +212,11 @@ class AccessEventModel extends EventModel {
   /** @type {object} */
   get export_map() {
     return {
-      type: 'Событие',
-      access_point_name_export: 'Точка прохода',
-      direction_travel_export: 'Направление прохода',
-      user_name: 'ФИО сотрудника',
-      card_export: 'Карта',
+      type: 'Событие:',
+      access_point_name_export: 'Точка прохода:',
+      direction_travel_export: 'Направление прохода:',
+      user_name: 'ФИО сотрудника:',
+      card_export: 'Карта:',
     }
   }
 

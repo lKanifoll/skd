@@ -30,6 +30,7 @@ class AuditEventModel extends EventModel {
    * @property {string} author_id   - event author id
    * @property {string} author_name - event author short description
    * @property {string} author_type - event author type
+   * @property {string} author_comment - event author comment
    */
 
   /**
@@ -60,8 +61,18 @@ class AuditEventModel extends EventModel {
   /** @type {string} */
   get author_name() { return this.data_.author_name || '' }
 
+  /** @type {string} */
+  get author_comment() { return this.data_.author_comment || '' }
+
   /** @type {object} */
-  get author_link() { return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.author_name) }
+  get author_link() {
+    if (this.data_.author_link) return m('a', { href: `/employee/${this.data_.author_link}`, oncreate: m.route.link }, this.author_name)
+    return m('a', { href: '/skd/auth_users', oncreate: m.route.link }, this.author_name)
+  }
+
+  get alert_description() {
+    return this.data_.alert_description || 'Данных по тревоге нет'
+  }
 
   /** @type {string} */
   get object_link() { return `/${this.data_.object_type}/${this.data_.object_id}` }
@@ -78,6 +89,9 @@ class AuditEventModel extends EventModel {
     switch (this.data_.object_type) {
       case 'staff':
         return m('a', { href: `/employee/${this.data_.object_id}`, oncreate: m.route.link }, this.object_name)
+      case 'alerts':
+        // return m('a', { href: `/employee/${this.data_.object_id}`, oncreate: m.route.link }, 'Принял тревогу')
+        return m('p', { style: { margin: '0px' } }, this.alert_description)
       case 'cards':
         return m('a', { href: `/card/${this.data_.object_id}`, oncreate: m.route.link }, this.object_name)
       case 'devices':
@@ -98,6 +112,8 @@ class AuditEventModel extends EventModel {
         return m('a', { href: '/reports/tt_report_configs', oncreate: m.route.link }, this.object_name)
       case 'access_points_automations':
         return m('a', { href: '/skd/access_points_automations', oncreate: m.route.link }, this.object_name)
+      case 'access_control_plans':
+        return m('a', { href: `/access_control_plan_viewer/${this.data_.object_id}`, oncreate: m.route.link }, this.object_name)
       default:
         return m(`a[href=${this.object_link}]`, { oncreate: m.route.link }, this.object_name)
     }
@@ -106,12 +122,13 @@ class AuditEventModel extends EventModel {
   /** @type {object} */
   get description_map() {
     const ret = {
-      time_string: 'Время',
-      date_string: 'Дата',
-      author_link: 'Кто изменил'
+      time_string: 'Время:',
+      date_string: 'Дата:',
+      author_link: 'Кто изменил:',
     }
 
-    ret.href = this.data_.object_type === 'staff' ? 'Кого изменил' : 'Что изменил'
+    ret.href = this.data_.object_type === 'staff' ? 'Кого изменил:' : 'Что изменил:'
+    ret.author_comment = 'Комментарий:'
 
     return ret
   }
@@ -119,9 +136,9 @@ class AuditEventModel extends EventModel {
   /** @type {object} */
   get export_map() {
     return {
-      type: 'Событие',
-      object_name: 'Что изменено',
-      author_name: 'Имя изменившего'
+      type: 'Событие:',
+      object_name: 'Что изменено:',
+      author_name: 'Имя изменившего:'
     }
   }
 

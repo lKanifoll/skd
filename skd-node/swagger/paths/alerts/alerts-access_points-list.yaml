@@ -1,0 +1,21 @@
+get:
+  tags:
+    - alerts
+  description: "Returns uuids of access points with alerts"
+  responses:
+    200:
+      description: "Successfully returned uuids of access points with alerts"
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+        description: Access points list
+    400:
+      description: "Invalid request"
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'

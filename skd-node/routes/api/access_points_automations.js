@@ -1,10 +1,9 @@
 const router = require('express').Router()
 const intel = require('intel')
 const validator = require('validator')
-const path = require('path')
-const AccessPointsAutomationModel = require(path.join(__dirname, '../../nosql/access-points-automation'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const AccessPointsAutomationModel = require('../../nosql/access-points-automation')
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
 
 const sendAuditEvent = (reason, auto, user) => {
   // Send audit event
@@ -14,7 +13,13 @@ const sendAuditEvent = (reason, auto, user) => {
     object_id: auto.uuid,
     object_name: `Автоматизация "${auto.name}"`,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: auto.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 

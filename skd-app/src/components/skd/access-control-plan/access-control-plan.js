@@ -1,6 +1,6 @@
 import m from 'mithril'
 import notification from '../../../services/notification'
-import listener from '../../../services/sse-listener'
+import sse from '../../../services/sse-listener'
 import NotificationEventModel from '../../../models/notification-event'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
@@ -17,6 +17,8 @@ import Droppable from '../../common/drag-n-drop/droppable'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import DeviceManagement from '../../../models/device-management'
 import DeviceModel from '../../../models/device'
+import AuthService from '../../../services/auth'
+import Util from '../../../utils/util'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -93,6 +95,8 @@ class AccessControlPlan extends BasicComponent {
 
     this.canvasElem_ = null
 
+    this.accessPointID = {}
+
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
   }
@@ -104,13 +108,15 @@ class AccessControlPlan extends BasicComponent {
       this.oninit()
       this.oncreate()
     }
+    this.checkAlertStatus()
   }
 
   oninit() {
     this.isLoading_ = true
     this.planUuid_ = m.route.param('uuid')
     super.oninit()
-    listener.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
   }
 
   oncreate() {
@@ -134,12 +140,41 @@ class AccessControlPlan extends BasicComponent {
         this.isLoading_ = false
         m.redraw()
       })
+
+    this.getAccessPointsWithAlertState()
   }
 
   onremove() {
     super.onremove()
     window.removeEventListener('resize', this.handleResize_)
-    listener.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.unsubscribe('alerts', this.sseAlertsHandler)
+  }
+
+  sseAlertsHandler(event) {
+    event = JSON.parse(event)
+    if (event.type === 'ALERT') this.accessPointID[event.access_point_uuid] = true
+    if (event.type === 'INFO') this.accessPointID[event.access_point_uuid] = false
+  }
+
+  checkAlertStatus() {
+    for (const id in this.accessPointID) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      if (this.accessPointID[id]) el.classList.add('access-control-plan-point_alert-state')
+      if (!this.accessPointID[id]) el.classList.remove('access-control-plan-point_alert-state')
+    }
+  }
+
+  getAccessPointsWithAlertState() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/access_points?alert_state=true',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => res.forEach(access_point => { this.accessPointID[access_point.uuid] = true }))
+      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
   }
 
   updateState() {
@@ -724,7 +759,7 @@ class AccessControlPlan extends BasicComponent {
     }
 
     return m(
-      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white`,
+      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white.access-control-plan-point`,
       {
         id: `${point.uuid}`,
         oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
@@ -737,6 +772,7 @@ class AccessControlPlan extends BasicComponent {
           : {}
       },
       [
+        m('div', { class: 'access-control-plan-point__alert' }),
         m(
           '.card.border-dark.z-index-100.w-100.h-100.px-2.py-1',
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
