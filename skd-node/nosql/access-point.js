@@ -312,6 +312,9 @@ class AccessPointModel {
       case 'single':
         devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
         break
+      case 'lift':
+        devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
+        break
       case 'double':
         devices.push(data.side_a_reader, data.side_b_reader, data.lock, data.open_sensor, data.remote_button)
         break
@@ -333,6 +336,9 @@ class AccessPointModel {
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
                      data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button
         )
+        break
+      case 'lift':
+        devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
         break
     }
 
@@ -384,6 +390,7 @@ class AccessPointModel {
    * @return {Promise}                                     empty promise or error
    */
   async update(data, source) {
+    console.log('update point', data)
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')

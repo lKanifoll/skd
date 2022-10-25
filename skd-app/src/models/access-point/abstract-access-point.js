@@ -36,7 +36,8 @@ class AbstractAccessPointModel {
       { type: 'turnstile', name: 'Турникет', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
       { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
       { type: 'mantrap', name: 'Шлюз', mode_list: [{ mode: 'default', name: 'Стандартный' }, { mode: '3_buttons', name: '3 кнопки' }, { mode: 'legacy', name: 'Устаревший' }] },
-      { type: 'barrier', name: 'Шлагбаум', mode_list: [{ mode: 'default', name: 'По умолчанию' }] }
+      { type: 'barrier', name: 'Шлагбаум', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'lift', name: 'Лифт', mode_list: [{ mode: 'default', name: 'По умолчанию' }] }
     ]
   }
 
@@ -180,6 +181,7 @@ class AbstractAccessPointModel {
    * @return {Promise} empty promise or error
    */
   save() {
+    console.log('data of point', this.data_)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',

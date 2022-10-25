@@ -17,6 +17,7 @@ module.exports = {
     sourceType: 'module'
   },
   rules: {
+    'linebreak-style': 0,
     'no-underscore-dangle': 'off',
     semi: ['error', 'never'],
     'arrow-parens': 'off',

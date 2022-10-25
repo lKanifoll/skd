@@ -119,6 +119,7 @@ router.post('/:uuid/state/:state', (req, res) => {
  */
 router.post('/:type', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
+  console.log(`req.body ${req.params.type}`, req.body)
 
   const uuid = req.body.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {

@@ -20,21 +20,24 @@ import TurnstileAccessPointModel from './turnstile-access-point'
 import MantrapAccessPointModel from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPointModel from './turnstile-with-card-box-access-point'
 import BarrierAccessPointModel from './barrier-access-point'
+import LiftAccessPoint from './lift-access-point'
 
 /**
  * Create new access point model instance depending on it's type
  * @param  {string} type - access point type: one of single, double, turnstile
  * @return {SingleAccessPointModel|DoubleAccessPointModel|TurnstileAccessPointModel|TurnstileWithCardBoxAccessPointModel}      new model instance
  */
+// eslint-disable-next-line consistent-return
 function createNew(point) {
+  // eslint-disable-next-line default-case
   switch (point.type) {
     case 'single': return new SingleAccessPointModel(point)
     case 'double': return new DoubleAccessPointModel(point)
     case 'turnstile': return new TurnstileAccessPointModel(point)
     case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel(point)
     case 'mantrap': return new MantrapAccessPointModel(point)
+    case 'lift': return new LiftAccessPoint(point)
     case 'barrier': return new BarrierAccessPointModel(point)
-    default: return new AbstractAccessPointModel(point)
   }
 }
 
@@ -93,6 +96,7 @@ class AccessPointsFactory {
       case 'turnstile_with_card_box': return new TurnstileWithCardBoxAccessPointModel()
       case 'mantrap': return new MantrapAccessPointModel()
       case 'barrier': return new BarrierAccessPointModel()
+      case 'lift': return new LiftAccessPoint()
       default: return new SingleAccessPointModel()
     }
   }

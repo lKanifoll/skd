@@ -63,7 +63,7 @@ class AbstractAccessPoint {
 
     this.readers_ = (vnode.attrs.readers || []).filter(checkDevice)
     this.inputs_ = (vnode.attrs.inputs || []).filter(checkDevice)
-    console.log(vnode, this.inputs_)
+    // console.log(vnode, this.inputs_)
     this.locks_ = (vnode.attrs.locks || []).filter(checkDevice)
 
     this.extParams_ = vnode.attrs.ext_params
@@ -395,7 +395,6 @@ class AbstractAccessPoint {
           const value = event.target.value
           event.target.classList.remove('is-invalid')
           this.point_.open_sensor = value
-          console.log(this.point_)
           this.setControllerFromDevice(value)
           supportedDevices.forEach(dev => {
             if (this.point_[dev] && dev !== 'open_sensor' && this.point_[dev] === this.point_.open_sensor) {

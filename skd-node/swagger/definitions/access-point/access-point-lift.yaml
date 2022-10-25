@@ -1,0 +1,143 @@
+type: object
+required:
+  - uuid
+  - type
+  - name
+  - privilege
+  - state
+  - remote_button
+  - reader
+  - button
+  - terra
+  - lock
+  - open_sensor
+  - identification_method
+properties:
+  uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  type:
+    type: string
+    enum: [lift]
+  name:
+    type: string
+    minLength: 1
+  privilege:
+    type: integer
+    minimum: 0
+  state:
+    type: string
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
+  remote_button:
+    $ref: './subdevice.yaml'
+  reader:
+    $ref: './subdevice.yaml'
+  button:
+    $ref: './subdevice.yaml'
+  terra:
+    type: string
+  lock:
+    $ref: './subdevice.yaml'
+  open_sensor:
+    $ref: './subdevice.yaml'
+  identification_method:
+    type: string
+    enum: [card, card_and_pin, card_or_pin, bio, multi_factor]
+  close_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point locks close timeout in seconds
+  remote_close_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  door_hold_timeout:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point door hold timeout in seconds
+  unclosed_sound_indication_timeout:
+    type: integer
+    minimum: 0
+    maximum: 1800
+    description: Timout for sound indication of unclosed door
+  pass_throug_min_time:
+    type: integer
+    minimum: 0
+    maximum: 30
+    description: Access point locks close timeout after been opened programmatically in seconds
+  reader_activation_sound:
+    type: boolean
+    description: Reader activation sound on or off
+  reader_activation_light:
+    type: boolean
+    description: Reader activation light on or off
+  minimal_privilage_to_skip_apb:
+    type: integer
+    description: Minimum card prevelege level to cancel APB check
+  out_of_schedule_access_terra:
+    type: string
+    description: Territory to which out of schedule access allowed
+  host_mode:
+    type: boolean
+    description: Turn on/off host mode
+  pin_code:
+    type: string
+    description: Access point pin code
+  open_sensor_nc:
+    type: boolean
+    description: Open sensor normally closed
+  apb_cancel_timeout:
+    type: integer
+    minimum: 1
+    description: Timeout to ignore zone control rules
+  max_forbidden_attempts:
+    type: integer
+    minimum: 0
+    description: Maximum number of access forbidden events in a row before door block
+  bruteforce_block_timeout_min:
+    type: integer
+    minimum: 1
+    description: Timeout of bruteforce prevention block in minutes
+  disposable_forbidden_on_side_a:
+    type: boolean
+    description: Access with disposable card forbidden on side a
+  disposable_forbidden_on_side_b:
+    type: boolean
+    description: Access with disposable card forbidden on side b
+  offline_exit:
+    type: boolean
+    description: Allow offline exit
+  offline_exit_from_side_a:
+    type: boolean
+    description: Exit side in offline mode is a
+  duress_access_forbidden:
+    type: 'boolean'
+    description: Do not allow access through access point under duress
+  access_multiplicity:
+    type: 'integer'
+    description: How many people needed at one time to get access on this access point
+  access_multiplicity_timeout_sec:
+    type: integer
+    description: Maximum time to wait for next user to accomplish mulitplicity access
+  external_access_confirmation:
+    type: boolean
+    description: Access must be granted by external system
+  external_access_confirmation_timeout_sec:
+    type: integer
+    description: External system access confirmation timeout in seconds
+  confirm_access_after_external_timeout:
+    type: boolean
+    description: Auto confirm access after external system response timeout expired
+  turnstile_block_timeout_ms:
+    type: integer
+    minimum: 0
+    description: Timeout before turnstile blocks after open sensor signal in milliseconds
+  low_privilege_access_confirmation:
+    type: boolean
+    description: Allow passage with confirmation when insufficient privilege level
+  pin_code_additional_privilege:
+    type: integer
+    description: Pin code additional privilege level

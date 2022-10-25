@@ -149,6 +149,7 @@ class AccessPointReader {
     let subdevices = []
     switch(point.type) {
       case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
+      case 'lift': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
       case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                       'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
