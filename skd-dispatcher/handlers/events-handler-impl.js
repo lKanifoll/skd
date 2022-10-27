@@ -56,12 +56,16 @@ class EventsHandlerImpl extends EventsHandler {
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
 
+    // Отправляет сообщения в журнал событий о "закрытии двери" только при взломе точки прохода
+    if(event.isAlert && !event.error_code) skipReplication = true
+
     if (!skipReplication) this.replicateEvent(type, event)
 
-    // Если событие в node red содержит свойство isAlert с положительным значением, создаем событие тревоги
+    // Если событие в NodeRed содержит свойство isAlert с положительным значением, создаем событие тревоги
     // В дальнейшем значение свойства isAlert можно использовать для маштабирования функцонала по разделению типа тревог
     if (event.isAlert) this.publishAlertEvent(event)
 
+    if(this.skipRecordDoorCloseEvent(event)) return
 
     return await new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
@@ -85,6 +89,17 @@ class EventsHandlerImpl extends EventsHandler {
    */
   replicateEvent(type, event) {
     replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
+  }
+
+  /**
+   * Skip door close event
+   * @param  {object}  event - event data
+   */
+  skipRecordDoorCloseEvent(event) {
+    // Относится к "Односторонней" и "Двусторонней" точках прохода
+    // Если в NodeRed в файле "Оповещение" тип INFO без error_code, то это срабатывание реле на то, что дверь закрылась
+    // которая не несет смысловой нагрузки для БД и будет его засорять, но важна, как команда по SSE для поддержания актуальности состояния точки тревоги через this.publishAlertEvent
+    if(event.type === 'INFO' && !event.error_code) return true
   }
 
   /**

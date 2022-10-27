@@ -19,8 +19,8 @@ process.env.TZ_OFFSET = DateTime.local().offset
 require('events').EventEmitter.defaultMaxListeners = 50
 
 // Configure logging
-require('./util/mqtt-handler/index') // инициализация mqtt обработчика (не удалять эту строку)
-const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
+require('./util/mqtt-handler/index') // подключение инициализации mqtt обработчика
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require('./util/mqtt-intel-handlers')
 intel.config({
   formatters: {
     console: {
@@ -63,14 +63,14 @@ intel.config({
 })
 
 // Models
-const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
-const ImageModel = require(path.join(__dirname, './nosql/image'))
-const PlanImageModel = require(path.join(__dirname, './nosql/access-control-plan-image'))
-const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
-const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
-const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
-const TtExportConfigModel = require(path.join(__dirname, './nosql/tt-export-config'))
-const TtReportConfigModel = require(path.join(__dirname, './nosql/tt-report-config'))
+const AuthUserModel = require('./nosql/auth-user')
+const ImageModel = require('./nosql/image')
+const PlanImageModel = require('./nosql/access-control-plan-image')
+const AuditEventModel = require('./nosql/audit-event')
+const AccessEventModel = require('./nosql/access-event')
+const NotificationEventModel = require('./nosql/notification-event')
+const TtExportConfigModel = require('./nosql/tt-export-config')
+const TtReportConfigModel = require('./nosql/tt-report-config')
 
 // Utility
 const [
@@ -80,7 +80,7 @@ const [
   'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
   'onvif/onvif-handler', 'swagger-builder'
-].map(utilPath => require(path.join(__dirname, './util/' + utilPath)))
+].map(utilPath => require('./util/' + utilPath))
 
 // Routes
 const [
@@ -100,7 +100,7 @@ const [
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
   'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts'
-].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
+].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
