@@ -10,11 +10,7 @@ import ComponentAlerts from './alerts'
 function checkCanLeave() {
   const cnf = document.getElementById('confirm_leave')
   // eslint-disable-next-line no-restricted-globals
-  if (cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?')) {
-    return false
-  }
-
-  return true
+  return !(cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?'))
 }
 
 export default class Navigation {
@@ -28,14 +24,16 @@ export default class Navigation {
 
     this.sseAlertsJurnal = {}
     this.alertsCounter = '10'
+
+    this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
   }
 
   seeSubscribe() {
-    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.subscribe('alerts', this.sseAlertsHandler)
   }
 
   seeUnsubscribe() {
-    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.unsubscribe('alerts', this.sseAlertsHandler)
   }
 
   sseAlertsHandler(event) {
@@ -70,6 +68,8 @@ export default class Navigation {
   }
 
   oncreate() {
+    this.setRoleRules(AuthService?.role)
+
     this.seeSubscribe()
     this.timer_ = setInterval(() => { this.loginExpire_ = AuthService.time_to_expire; m.redraw() }, 10000)
 
@@ -86,6 +86,43 @@ export default class Navigation {
   onremove() {
     clearInterval(this.timer_)
     this.seeUnsubscribe()
+  }
+
+  setRoleRules(role) {
+    switch (role) {
+      case 'installer':
+        this.setInstallerRule()
+        break
+      case 'manager':
+        this.setManagerRule()
+        break
+      default: this.setDefaultRuleSettings()
+    }
+  }
+
+  setInstallerRule() {
+    this.setDefaultRuleSettings()
+    const $showAlertsBtn = document.querySelector('#componentShowAlertBlockValue')
+    const $alerts = document.querySelectorAll('.alerts')
+
+    if ($showAlertsBtn) $showAlertsBtn.classList.add('alerts__role-installer')
+    $alerts.forEach(element => element.classList.add('alerts__role-installer'))
+  }
+
+  setManagerRule() {
+    this.setDefaultRuleSettings()
+    const $alerts = document.querySelectorAll('.alerts')
+
+    $alerts.forEach(element => element.classList.add('alerts__role-manager'))
+  }
+
+  setDefaultRuleSettings() {
+    const $showAlertsBtn = document.querySelector('#componentShowAlertBlockValue')
+    const $alerts = document.querySelectorAll('.alerts')
+
+    if ($showAlertsBtn) $showAlertsBtn.classList.remove('alerts__role-installer')
+    $alerts.forEach(element => element.classList.remove('alerts__role-installer'))
+    $alerts.forEach(element => element.classList.remove('alerts__role-manager'))
   }
 
   componentNavigationAlerts() {
@@ -119,6 +156,7 @@ export default class Navigation {
   }
 
   componentShowAlertBlock() {
+    if (AuthService?.role === 'installer') return ''
     return m('div', {
       id: 'componentShowAlertBlock',
       class: 'navigation__show-alert',
