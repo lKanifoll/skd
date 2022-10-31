@@ -22,6 +22,8 @@ export default class Navigation {
       subMenu: []
     }
 
+    this.topic = 'client_alerts'
+
     this.sseAlertsJurnal = {}
     this.alertsCounter = '10'
 
@@ -29,11 +31,11 @@ export default class Navigation {
   }
 
   seeSubscribe() {
-    sse.subscribe('alerts', this.sseAlertsHandler)
+    sse.subscribe(this.topic, this.sseAlertsHandler)
   }
 
   seeUnsubscribe() {
-    sse.unsubscribe('alerts', this.sseAlertsHandler)
+    sse.unsubscribe(this.topic, this.sseAlertsHandler)
   }
 
   sseAlertsHandler(event) {

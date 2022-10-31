@@ -6,7 +6,6 @@
  */
 
 const StaffModel = require('../nosql/staff')
-
 let passport = require('passport')
 
 const managerRights = [
@@ -28,8 +27,7 @@ const managerRights = [
   '/api/v1/tt_export',
   '/api/v1/tt_report',
   '/api/v1/access_confirmation',
-  '/sse',
-  '/alerts'
+  '/sse'
 ]
 
 const installerRights = [
@@ -70,6 +68,7 @@ function checkError(user, req, res) {
         req.method !== 'GET'
         && req.baseUrl.indexOf('/api/v1/access_confirmation') === -1
         && req.baseUrl.indexOf('/api/v1/access_points') === -1
+        && req.baseUrl.indexOf('/api/v1/alerts') === -1
       ) {
         res.status(403).json({success: false, message: 'Forbidden'})
         return true
