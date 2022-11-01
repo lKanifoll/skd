@@ -56,11 +56,16 @@ class EventsHandlerImpl extends EventsHandler {
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
 
+    if(event.isAlert) { this.publishAlertsForFrontEnd(event) }
+
     if (!skipReplication) this.replicateEventToAllControllers(event, type)
+
+    // Если это обычное событие закрытия двери без тревоги, то мы его игнорируем
+    if(this.checkCloseDoorEvent(event)) return
 
     // Если событие в NodeRed содержит свойство isAlert с положительным значением, создаем событие тревоги
     // В дальнейшем значение свойства isAlert можно использовать для маштабирования функцонала по разделению типа тревог
-    if (event.isAlert) this.publishAlertEvent(event)
+    if (event.isAlert) this.createAlertEvent(event)
 
     return await this.recordEventToRedis(event, type, replaceExistingEvent)
   }
@@ -90,6 +95,14 @@ class EventsHandlerImpl extends EventsHandler {
   /**
    * Resend event for all controllers
    * @param  {object}  event - event data
+   */
+  checkCloseDoorEvent(event) {
+    if(event.isAlert && !event.error_code) return true
+  }
+
+  /**
+   * Resend event for all controllers
+   * @param  {object}  event - event data
    * @param  {string}  type - event type
    */
   replicateEventToAllControllers(event, type) {
@@ -100,10 +113,19 @@ class EventsHandlerImpl extends EventsHandler {
    * Create alert event
    * @param  {object}  event - event data
    */
-  publishAlertEvent(event) {
+  createAlertEvent(event) {
     delete event.isAlert // Удаляем isAlert, чтобы избежать рекурсии в recordEvent
 
     const topic = `/${config.serial}${config.alerts_events_topic}`
+    const message = JSON.stringify(event)
+
+    this.mqtt.publish(topic, message, { qos: 2 }, err => {
+      if (err) { this.log_.error(`Error publishing message ${JSON.stringify(event)}: ${err}`) }
+    })
+  }
+
+  publishAlertsForFrontEnd(event) {
+    const topic = `/${config.serial}/client_alerts`
     const message = JSON.stringify(event)
 
     this.mqtt.publish(topic, message, { qos: 2 }, err => {
