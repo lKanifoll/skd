@@ -4962,8 +4962,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1310,
-        "y": 220,
+        "x": 1270,
+        "y": 280,
         "wires": [
             [
                 "f404d776.119718",
@@ -5238,7 +5238,8 @@
                 "f57895c3.bd8a48",
                 "24c3c7a6.1b6168",
                 "b4f6f6e8.d35e78",
-                "1dca0cc9.bfccd3"
+                "1dca0cc9.bfccd3",
+                "a52b6d87.33ee2"
             ]
         ]
     },
@@ -22273,5 +22274,30 @@
         "x": 505,
         "y": 120,
         "wires": []
+    },
+    {
+        "id": "a52b6d87.33ee2",
+        "type": "switch",
+        "z": "41c8a596.2cc53c",
+        "name": "Проезд по номеру",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "CAR NUMBER READ",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1170,
+        "y": 220,
+        "wires": [
+            [
+                "9b62920c.10401"
+            ]
+        ]
     }
 ]
