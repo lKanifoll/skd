@@ -227,7 +227,7 @@ class StaffModel {
    * Get name, surname and filter fields values for given UUIDs
    * @param  {string[]} uuids - given UUIDs
    * @param  {string[]} filterProps - filter properties
-   * @return {Promise<string[]>[]}     Fields values list
+   * @return {Promise<string[][]>}     promise with fields values list
    */
   static async readFieldsWithFilters(uuids, filterProps) {
     const promises = []
