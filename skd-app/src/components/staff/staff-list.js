@@ -705,7 +705,11 @@ class StaffList {
               })
             }, [
               m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
-              this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name)),
+              this.filters_.map(filter => m('option', {
+                value: filter.name,
+                selected: this.filterProp_ && this.filterProp_.name === filter.name,
+                hidden: this.filterProp2_ && this.filterProp2_.name === filter.name
+              }, filter.display_name)),
             ]),
 
             this.filterProp_
@@ -752,7 +756,11 @@ class StaffList {
               })
             }, [
               m('option', { value: '', selected: !!this.filterProp2_ }, 'Без фильтра'),
-              this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp2_ && this.filterProp2_.name === filter.name }, filter.display_name)),
+              this.filters_.map(filter => m('option', {
+                value: filter.name,
+                selected: this.filterProp2_ && this.filterProp2_.name === filter.name,
+                hidden: this.filterProp_ && this.filterProp_.name === filter.name
+              }, filter.display_name)),
             ]),
 
             this.filterProp2_
