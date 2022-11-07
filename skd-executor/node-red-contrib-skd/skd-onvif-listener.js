@@ -7,8 +7,8 @@ const genUuid = require('uuid/v1')
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
 const PULLING_TIMEOUT_IN_MILLISECONDS = 3000
 const XML_PULLING_TIMEOUT_IN_SECONDS = PULLING_TIMEOUT_IN_MILLISECONDS / 1000
-const MESSAGE_LIMIT = 10
-const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 20000
+const MESSAGE_LIMIT = 1
+const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 10000
 const RVI = 'RVI'
 
 let lastCarNumbers = {}
@@ -120,6 +120,15 @@ function onvifEventUuid(item){
     return uuid
   }
   return ''
+}
+
+function onvifEventSubtype(item){
+  if (Array.isArray(item)) {
+    const subtype = item.filter((i) => i.attributes.Name === 'subtype')
+    if (subtype.length) {
+      return subtype[0].attributes.Value
+    } else return ''
+  } else return ''
 }
 
 function getIdentificationMethod(device_uuid, access_point) {
@@ -441,7 +450,6 @@ class CarNumbersListener {
     if (!this.pullAddress_ || this.disconnect_ || this.pulling_) {
       return
     }
-
     this.pulling_ = true
     const xmlToPull = '\
       <?xml version="1.0" encoding="UTF-8"?>\
@@ -490,14 +498,15 @@ class CarNumbersListener {
       let carNumber
       let currentStamp = 0
       let uuid = ''
+      let eventSubtype = ''
       const PullMessagesResponse = data.Envelope.Body.PullMessagesResponse
       const currentTime = new Date(PullMessagesResponse.CurrentTime)
       const terminationTime = new Date(PullMessagesResponse.TerminationTime)
 
       if (currentTime && terminationTime && (terminationTime - currentTime > 0)) {
+        clearTimeout(this.renewTimer_)
         this.renewTimer_ = setTimeout(() => this.renewSubscriptionToPullPointEvents(this.log_, this.pullAddress_), terminationTime - currentTime)
       }
-
       if ('NotificationMessage' in PullMessagesResponse) {
         const notificationMessage = PullMessagesResponse.NotificationMessage
         if (Array.isArray(notificationMessage)) {
@@ -508,12 +517,19 @@ class CarNumbersListener {
               const Item = this.device_.type === RVI ? notificationMessage[i].Message.Message.Data.SimpleItem : notificationMessage[i].Message.Message.Data.ElementItem
               carNumber = carNumberItemHandler(Item, this.device_.type)
               uuid = onvifEventUuid(Item)
+              eventSubtype = onvifEventSubtype(Item)
             }
           }
         } else {
           const Item = this.device_.type === RVI ? notificationMessage.Message.Message.Data.SimpleItem : notificationMessage.Message.Message.Data.ElementItem
           carNumber = carNumberItemHandler(Item, this.device_.type)
           uuid = onvifEventUuid(Item)
+          eventSubtype = onvifEventSubtype(Item)
+        }
+
+        if (eventSubtype === 'completed') {
+            this.pulling_ = false
+            return
         }
 
         if(uuid.length && uuid === this.prevUuid_) {
