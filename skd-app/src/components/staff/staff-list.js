@@ -223,7 +223,7 @@ class StaffList {
     this.pages_ = []
     this.page_ = 1
 
-    this.searchMode_ = !!this.search_.trim() || !!this.filterProp_
+    this.searchMode_ = !!this.search_.trim() || !!this.filterProp_ || this.filterProp2_
 
     if (!this.searchMode_) {
       await this.loadStaff(1)
@@ -235,21 +235,12 @@ class StaffList {
 
     this.loading_ = true
     const [surname, name] = this.search_.trim().split(' ')
-    const search = { surname, name }
+    const search = { surname, name, filter: {} }
     if (this.filterProp_) {
-      search.filter = [{
-        staff_property_name: this.filterProp_.name,
-        staff_property_value: this.filterValue_
-      }]
+      search.filter[this.filterProp_.name] = this.filterValue_
     }
     if (this.filterProp2_) {
-      if (!search.filter) {
-        search.filter = []
-      }
-      search.filter.push({
-        staff_property_name: this.filterProp2_.name,
-        staff_property_value: this.filterValue2_
-      })
+      search.filter[this.filterProp2_.name] = this.filterValue2_
     }
 
     try {
@@ -276,22 +267,15 @@ class StaffList {
 
   async onSearch(page) {
     const [surname, name] = this.search_.split(' ')
-    const search = { surname, name, cursor: this.searchCursor_ }
+    const search = {
+      surname, name, cursor: this.searchCursor_, filter: {}
+    }
 
     if (this.filterProp_) {
-      search.filter = [{
-        staff_property_name: this.filterProp_.name,
-        staff_property_value: this.filterValue_
-      }]
+      search.filter[this.filterProp_.name] = this.filterValue_
     }
     if (this.filterProp2_) {
-      if (!search.filter) {
-        search.filter = []
-      }
-      search.filter.push({
-        staff_property_name: this.filterProp2_.name,
-        staff_property_value: this.filterValue2_
-      })
+      search.filter[this.filterProp2_.name] = this.filterValue2_
     }
 
     this.loading_ = true
