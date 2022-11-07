@@ -106,6 +106,36 @@ router.get('/search', (req, res) => {
   })
 })
 
+/**
+ * Search for staff
+ */
+ router.get('/multisearch', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.MULTISEARCH')
+
+  if (!req.query.surname && !req.query.name && !req.query.filter) {
+    log.error(`No search parameters in request query: ${JSON.stringify(req.query)}`)
+    res.status(400).json({
+      success: false,
+      message: 'At least one of search parameters (surname, name or filter) should be in request'
+    })
+    return
+  }
+
+  StaffModel.multiSearch(req.query)
+    .then(search => {
+      log.debug(`Found ${search.staff.length} employees`)
+      search.staff = search.staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      })
+      res.status(200).json(search)
+    }).catch(err => {
+    log.error(`Error searching for staff: ${err.message}`)
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
 
 /**
  * Get staff count

@@ -21,6 +21,8 @@
   $ref: './staff/staff-count.yaml'
 /staff/search:
   $ref: './staff/staff-search.yaml'
+/staff/multisearch:
+  $ref: './staff/staff-multisearch.yaml'
 /staff/{uuid}:
   $ref: './staff/staff-uuid.yaml'
 /staff/{uuid}/last_access:
