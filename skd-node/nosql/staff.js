@@ -36,11 +36,25 @@ async function readStaffProps() {
 
   throw lastError
 }
-readStaffProps().catch(err => log.error(`Error getting staff properties configuration: ${err.message}`))
+readStaffProps().catch((err) =>
+  log.error(`Error getting staff properties configuration: ${err.message}`)
+)
 
 function capFirst(string) {
-  if (!string) { return string }
-  return string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+  if (!string) {
+    return string
+  }
+  return (
+    string.charAt(0).toLocaleUpperCase() + string.slice(1).toLocaleLowerCase()
+  )
+}
+
+function checkSurnameOrName(name, surname, options) {
+  return name.startsWith(options.surname) || surname.startsWith(options.surname)
+}
+
+function checkSurnameAndName(name, surname, options) {
+  return name.startsWith(options.name) && surname.startsWith(options.surname)
 }
 
 /**
@@ -189,6 +203,206 @@ class StaffModel {
    */
   static async exists(uuid) {
     return await Util.exists(db, `staff:${uuid}`, StaffModel, 'employee')
+  }
+
+  /**
+   * Get UUIDs from database in range(from start to end value)
+   * @param  {number} start - start value
+   * @param  {number} end - end value
+   * @return {Promise<string[]>}     UUIDs list
+   */
+  static async readInRange(start, end) {
+    return new Promise((resolve, reject) => {
+      db.lrange('staff_all', start, end, (err, res) => {
+        if (err) {
+          return reject(new Error(`Error read staff in range: ${err}`))
+        }
+
+        resolve(res)
+      })
+    })
+  }
+
+  /**
+   * Get name, surname and filter fields values for given UUIDs
+   * @param  {string[]} uuids - given UUIDs
+   * @param  {string[]} filterProps - filter properties
+   * @return {Promise<string[][]>}     promise with fields values list
+   */
+  static async readFieldsWithFilters(uuids, filterProps) {
+    const promises = []
+    for (let i = 0; i < uuids.length; i++) {
+      const promise = new Promise((resolve, reject) => {
+        db.hmget(
+          `staff:${uuids[i]}`,
+          'name',
+          'surname',
+          ...filterProps,
+          (err, res) => {
+            if (err) {
+              return reject(new Error(`Error read staff fields: ${err}`))
+            }
+
+            resolve(res)
+          }
+        )
+      })
+
+      promises.push(promise)
+    }
+
+    return Promise.all(promises)
+  }
+
+  /**
+   * Search for staff by SNS
+   * @param {Object} options                         - search parameters
+   * @param {string} options.surname                 - employee surname prefix
+   * @param {string} options.name                    - employee name prefix
+   * @param {number} options.page_size               - search results page size
+   * @param {number} [options.cursor]                - search cursor
+   * @param {Object.<string, string>} [options.filter]        - search filters by staff property
+   * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
+   */
+  static async multiSearch(options) {
+    const { filter: filterParam } = options
+
+    const filterProps = filterParam ? Object.keys(filterParam) : []
+    const filterValues = filterParam ? Object.values(filterParam) : []
+
+    if (!options.surname) {
+      options.surname = options.name
+      options.name = ''
+    }
+
+    const compareFn = options.name ? checkSurnameAndName : checkSurnameOrName
+
+    if (options.cursor === undefined) {
+      let start = 0
+      let count = 0
+      const found = []
+      options.cursor = 0
+      for (;;) {
+        options.page_size - found.length
+        const uuids = await StaffModel.readInRange(
+          start,
+          start + StaffModel.SEARCH_CHUNK_SIZE
+        ).catch((err) => {
+          log.error(err.message)
+          throw new Error(err)
+        })
+        const fields = await StaffModel.readFieldsWithFilters(
+          uuids,
+          filterProps
+        ).catch((err) => {
+          log.error(err.message)
+          throw new Error(err)
+        })
+
+        fields.forEach(([name, surname, ...filters], index) => {
+          let compare
+          if (filterParam && options.surname) {
+            compare = filters.every(
+              (filter, i) =>
+                filter === filterValues[i] && compareFn(name, surname, options)
+            )
+          } else if (filterParam && !options.surname) {
+            compare = filters.every((filter, i) => filter === filterValues[i])
+          } else {
+            compare = compareFn(name, surname, options)
+          }
+
+          if (compare) {
+            count++
+
+            if (count <= options.page_size) {
+              found.push(uuids[index])
+              options.cursor = start + index + 1
+            }
+          }
+        })
+
+        start += uuids.length
+        if (!start || !uuids.length) {
+          break
+        } // no staff left to count
+      }
+
+      log.verbose(`Search by "${options.surname} ${options.name}", filter: ${JSON.stringify(options.filter)} count: ${count}, first results count: ${found.length}`)
+
+      return {
+        count,
+        cursor: count === found.length ? 0 : options.cursor,
+        staff: found.length ? await StaffModel.readList(found) : [],
+      }
+    }
+
+    const found = []
+    let count = 0
+    for (;;) {
+      const start = options.cursor
+      options.page_size - found.length
+      const uuids = await StaffModel.readInRange(
+        options.cursor,
+        options.cursor + StaffModel.SEARCH_CHUNK_SIZE
+      ).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+      const fields = await StaffModel.readFieldsWithFilters(uuids, filterProps).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      for (let index = 0; index < fields.length; index++) {
+        const [name, surname, ...filters] = fields[index]
+
+        let compare
+        if (filterParam && options.surname) {
+          compare = filters.every(
+            (filter, i) =>
+              filter === filterValues[i] && compareFn(name, surname, options)
+          )
+        } else if (filterParam && !options.surname) {
+          compare = filters.every((filter, i) => filter === filterValues[i])
+        } else {
+          compare = compareFn(name, surname, options)
+        }
+
+        if (compare) {
+          found.push(uuids[index])
+          count++
+
+          if (count >= options.page_size) {
+            options.cursor += index + 1
+            break
+          }
+        }
+      }
+
+      if (options.cursor === start) {
+        options.cursor = start + uuids.length
+      }
+
+      if (options.cursor >= (await StaffModel.count())) {
+        options.cursor = 0
+      }
+
+      if (
+        !options.cursor ||
+        found.length === options.page_size ||
+        !uuids.length
+      ) {
+        break
+      }
+    }
+
+    return {
+      cursor: options.cursor,
+      staff: found.length
+        ? await StaffModel.readStaffData(found.map((uuid) => `staff:${uuid}`))
+        : [],
+    }
   }
 
   /**
@@ -391,7 +605,12 @@ class StaffModel {
    * @return {Promise} empty promise
    */
   async readAccessToken() {
-    this.token_ = await Util.readModel(db, `token:${this.uuid}`, AccessTokenModel, 'access token')
+    this.token_ = await Util.readModel(
+      db,
+      `token:${this.uuid}`,
+      AccessTokenModel,
+      'access token'
+    )
   }
 
   /**
@@ -401,8 +620,10 @@ class StaffModel {
   async readImageHash() {
     return new Promise((resolve, reject) => {
       db.hget('image:' + this.uuid, 'hash', (err, res) => {
-        if (err) { return reject(new Error(`Error reading image hash: ${err}`)) }
-        resolve(this.data_.image_hash = res || '')
+        if (err) {
+          return reject(new Error(`Error reading image hash: ${err}`))
+        }
+        resolve((this.data_.image_hash = res || ''))
       })
     })
   }
@@ -411,29 +632,47 @@ class StaffModel {
    * @type {string}
    * @readonly
    */
-  get uuid() { return this.data_.uuid }
+  get uuid() {
+    return this.data_.uuid
+  }
   /** @type {string} */
-  get name() { return this.data_.name }
+  get name() {
+    return this.data_.name
+  }
   /** @type {string} */
-  get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
+  get full_name() {
+    return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}`
+  }
   /** @type {boolean} */
-  get data_modified() { return this.dataModified_ }
+  get data_modified() {
+    return this.dataModified_
+  }
   /** @type {boolean} */
-  get token_modified() { return this.token_.modified }
+  get token_modified() {
+    return this.token_.modified
+  }
   /** @type {number|string|undefined} */
-  get rev_id() { return this.token_.rev_id }
+  get rev_id() {
+    return this.token_.rev_id
+  }
   /** @type {string[]} */
-  get cards() { return this.token.cards }
+  get cards() {
+    return this.token.cards
+  }
 
   /** @type {boolean} @param {boolean} value */
-  set banned(value) { this.token.banned = value }
+  set banned(value) {
+    this.token.banned = value
+  }
 
   /**
    * Access token
    * @type {AccessTokenModel}
    * @see AccessTokenModel
    */
-  get token() { return this.token_ }
+  get token() {
+    return this.token_
+  }
 
   /**
    * Create new employee in database. Returns error if employee already exists
