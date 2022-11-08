@@ -287,12 +287,14 @@ class StaffModel {
         const uuids = await StaffModel.readInRange(
           start,
           start + StaffModel.SEARCH_CHUNK_SIZE
-        )
+        ).catch((err) => {
+          log.error(`Error read in range ${err.message}`)
+        })
         const fields = await StaffModel.readFieldsWithFilters(
           uuids,
           filterProps
         ).catch((err) => {
-          log.verbose(`Error read fields with filters ${err}`)
+          log.error(`Error read fields with filters ${err.message}`)
         })
 
         fields.forEach(([name, surname, ...filters], index) => {
@@ -341,9 +343,11 @@ class StaffModel {
       const uuids = await StaffModel.readInRange(
         options.cursor,
         options.cursor + StaffModel.SEARCH_CHUNK_SIZE
-      )
+      ).catch((err) => {
+        log.error(`Error read in range ${err.message}`)
+      })
       const fields = await StaffModel.readFieldsWithFilters(uuids, filterProps).catch((err) => {
-        log.verbose(`Error read fields with filters ${err}`)
+        log.error(`Error read fields with filters ${err.message}`)
       })
 
       for (let index = 0; index < fields.length; index++) {
