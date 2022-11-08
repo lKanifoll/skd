@@ -727,20 +727,7 @@ class StaffList {
                   selected: this.filterValue_ === dirValue
                 }, dirValue))
               ])
-              : null,
-
-            this.loading_
-              ? m('button.btn.btn-outline-success.mb-2', {
-                type: 'submit',
-                id: 'search_button',
-              }, m('.spinner-grow.spinner-grow-sm'))
-              : [
-                m('button.btn.btn-outline-success.mb-2.mr-4', {
-                  type: 'submit',
-                  id: 'search_button',
-                }, m('i.fa.fa-search')),
-                m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap; align-self: center' }, `Всего человек: ${this.staffCount_}`)
-              ]
+              : null
           ]),
 
           m('.form-row', [
@@ -778,7 +765,20 @@ class StaffList {
                   selected: this.filterValue2_ === dirValue
                 }, dirValue))
               ])
-              : null
+              : null,
+
+            this.loading_
+              ? m('button.btn.btn-outline-success.mb-2', {
+                type: 'submit',
+                id: 'search_button',
+              }, m('.spinner-grow.spinner-grow-sm'))
+              : [
+                m('button.btn.btn-outline-success.mb-2.mr-4', {
+                  type: 'submit',
+                  id: 'search_button',
+                }, m('i.fa.fa-search')),
+                m('span.font-weight-bold.mb-2.ml-2', { style: 'white-space: nowrap; align-self: center' }, `Всего человек: ${this.staffCount_}`)
+              ]
           ])
         ]),
       ]) // form
