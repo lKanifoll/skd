@@ -291,7 +291,9 @@ class StaffModel {
         const fields = await StaffModel.readFieldsWithFilters(
           uuids,
           filterProps
-        )
+        ).catch((err) => {
+          log.verbose(`Error read fields with filters ${err}`)
+        })
 
         fields.forEach(([name, surname, ...filters], index) => {
           let compare
@@ -340,7 +342,9 @@ class StaffModel {
         options.cursor,
         options.cursor + StaffModel.SEARCH_CHUNK_SIZE
       )
-      const fields = await StaffModel.readFieldsWithFilters(uuids, filterProps)
+      const fields = await StaffModel.readFieldsWithFilters(uuids, filterProps).catch((err) => {
+        log.verbose(`Error read fields with filters ${err}`)
+      })
 
       for (let index = 0; index < fields.length; index++) {
         const [name, surname, ...filters] = fields[index]
