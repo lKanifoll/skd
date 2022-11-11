@@ -7588,7 +7588,8 @@
             "a7e7035.cab1f",
             "b7592efa.7733b",
             "6bd2f73f.863ad8",
-            "e0304cf5.4a65d"
+            "e0304cf5.4a65d",
+            "24bb0512.e3cc2a"
         ],
         "x": 1515,
         "y": 600,
@@ -7887,6 +7888,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\n++point.ctx.session_id\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    return {\n        payload: {\n            access_execution: {\n                type: 'UNEXECUTED',\n                timestamp: Date.now(),\n                access_point_uuid: point.uuid\n            },\n            access_response: response\n        }\n    }\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2780,
         "y": 180,
         "wires": [
@@ -9082,6 +9086,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_b\n++point.ctx.session_id\ndelete point.ctx.access_response_b\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 3000,
         "y": 260,
         "wires": [
@@ -18945,7 +18952,7 @@
         "y": 260,
         "wires": [
             [
-                "15dbb72a.bac139"
+                "5e3809cf.cb1a78"
             ]
         ]
     },
@@ -18957,7 +18964,7 @@
         "links": [
             "916a3ff4.10be5"
         ],
-        "x": 615,
+        "x": 975,
         "y": 260,
         "wires": []
     },
@@ -18982,7 +18989,7 @@
         "type": "function",
         "z": "e773a2da.6b7bf",
         "name": "Выполнить комманду",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n\nmsg.delay = event.command.data.time\n    || point && point.close_timeout\n    || 5000\n    \nevent.command.data.time = event.command.data.time ? event.command.data.time : (point && point.close_timeout) || 5000\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n\nmsg.delay = event.command.data.time\n    || point && point.close_timeout\n    || 5000\n    \nevent.command.data.time = event.command.data.time ? event.command.data.time : (point && point.close_timeout*1000) || 5000\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18992,7 +18999,8 @@
         "y": 120,
         "wires": [
             [
-                "33346664.0b56ea"
+                "33346664.0b56ea",
+                "f86c2a9b.0ad1f8"
             ]
         ]
     },
@@ -22299,5 +22307,49 @@
                 "9b62920c.10401"
             ]
         ]
+    },
+    {
+        "id": "5e3809cf.cb1a78",
+        "type": "skd-access-point",
+        "z": "29c6be2a.8703a2",
+        "name": "Прочитать конфигурацию точки прохода",
+        "x": 760,
+        "y": 260,
+        "wires": [
+            [
+                "15dbb72a.bac139"
+            ]
+        ]
+    },
+    {
+        "id": "f86c2a9b.0ad1f8",
+        "type": "function",
+        "z": "e773a2da.6b7bf",
+        "name": "Регистрация прохода",
+        "func": "const point = msg.payload.access_point\nmsg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: point.uuid,\n    timestamp: Date.now(),\n    point\n}\nreturn msg\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 180,
+        "wires": [
+            [
+                "24bb0512.e3cc2a"
+            ]
+        ]
+    },
+    {
+        "id": "24bb0512.e3cc2a",
+        "type": "link out",
+        "z": "e773a2da.6b7bf",
+        "name": "",
+        "links": [
+            "1a5ffd18.0e5323"
+        ],
+        "x": 745,
+        "y": 180,
+        "wires": []
     }
 ]

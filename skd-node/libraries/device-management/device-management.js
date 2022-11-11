@@ -10,10 +10,26 @@ const intel = require('intel')
 
 const log = intel.getLogger('SERVER.LIBRARIES.DEVICE_MANAGEMENT')
 const client = mqtt.connect(config.mqtt_server)
-
+const cmdTopic = config.vpn_device_cmd
+const hardwareEventsTopic = '/' + config.serial + config.hardware_events_topic
 // Configure MQTT client
 client.on('connect', () => {
   log.info(`Successfully connected to MQTT server ${config.mqtt_server}`)
+  client.subscribe(cmdTopic, { qos: 2 }, err => {
+    if (err) {
+      log.error(`Error subscribing to device management events: ${err}`)
+    }
+  })
+  client.on('message', async (_topic, message) => {
+    try {
+      const msg = JSON.parse(message.toString())
+      if(msg.controller === config.serial) {
+        await DeviceManagement.sendCommand(msg)
+      }
+    } catch (err) {
+        log.error(`Error send device management command: ${err}`)
+    }
+  })
 })
 client.on('error', err => {
   log.error(`Bus error: ${err}`)
@@ -32,23 +48,21 @@ class DeviceManagement {
   /** Send device pass event */
   static sendPassEvent(params) {
     const passEventBody = this.getPassEventBody(params)
-    console.log('!!!passEventBody', passEventBody)
     return this.sendDeviceEvent(passEventBody)
   }
-  
+
   /** Send universal device event */
   static sendDeviceEvent(params) {
     const message = this.getDeviceEventBody(params)
     // this.sendEvent(config.events_topic, message)
-    return this.sendEvent('/events/hardware', message)
+    return this.sendEvent(message)
   }
-  
+
   /** Send universal device event with custom topic */
-  static sendEvent(topic, message) {
-    const fullTopic = '/' + config.serial + topic
+  static sendEvent(message) {
     const jsonMessage = JSON.stringify(message)
     return new Promise((resolve, reject) => {
-      client.publish(fullTopic, jsonMessage, { qos: 2 }, err => {
+      client.publish(config.vpn_device_cmd, jsonMessage, { qos: 2 }, err => {
         if (err) {
           log.error(`Error sending event "${jsonMessage}" to MQTT server: ${err}`)
           reject(`Error sending event "${jsonMessage}" to MQTT server: ${err}`)
@@ -57,7 +71,20 @@ class DeviceManagement {
       })
     })
   }
-  
+
+    static sendCommand(message) {
+        const jsonMessage = JSON.stringify(message)
+        return new Promise((resolve, reject) => {
+            client.publish(hardwareEventsTopic, jsonMessage, { qos: 2 }, err => {
+                if (err) {
+                    log.error(`Error sending event "${jsonMessage}" to MQTT server: ${err}`)
+                    reject(`Error sending event "${jsonMessage}" to MQTT server: ${err}`)
+                }
+                resolve()
+            })
+        })
+    }
+
   static getDeviceEventBody(params) {
     const data = params.data || {}
     return {
@@ -66,6 +93,7 @@ class DeviceManagement {
       subdev_addr: params.subdev_addr,
       subdev_type: params.subdev_type,
       timestamp: Date.now(),
+      controller: params.controller,
       command: {
         type: params.type,
         data: {
@@ -81,7 +109,7 @@ class DeviceManagement {
       }
     }
   }
-  
+
   static getPassEventBody(params) {
     const data = params.data || {}
     return {
@@ -96,6 +124,7 @@ class DeviceManagement {
       device_addr: params.device_addr,
       subdev_addr: params.subdev_addr,
       subdev_type: params.subdev_type,
+      controller: params.controller
     }
   }
 }
