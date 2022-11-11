@@ -68,6 +68,7 @@
   "biometry_update_cmd": "/biometry_update/commands",
   "biometry_update_events": "/biometry_update/events",
   "vpn_cmd": "/vpn/commands",
+  "vpn_device_cmd": "/vpn/commands/hardware",
   "vpn_events": "/vpn/events",
   "vpn_members_update": "/vpn/members/update",
   "access_point_state_topic": "/access_point_update",
