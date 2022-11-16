@@ -3,6 +3,7 @@ const http = require('http')
 const redis = require('redis')
 const mqtt = require('mqtt')
 const genUuid = require('uuid/v1')
+const crypto = require('crypto')
 
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
 const PULLING_TIMEOUT_IN_MILLISECONDS = 3000
@@ -288,6 +289,40 @@ class CarNumbersListener {
     this.subscribeAndPull()
   }
 
+  passwordDigest() {
+    const timestamp = (new Date((process.uptime() * 1000))).toISOString()
+    const nonce = Buffer.allocUnsafe(16);
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 0, 4)
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 4, 4)
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 8, 4)
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 12, 4)
+    const cryptoDigest = crypto.createHash('sha1')
+    cryptoDigest.update(Buffer.concat([nonce, Buffer.from(timestamp, 'ascii'), Buffer.from(this.device_.password, 'ascii')]))
+    const passdigest = cryptoDigest.digest('base64')
+
+    return {
+      nonce: nonce.toString('base64'),
+      passdigest,
+      timestamp
+    }
+  }
+
+  getSecuritySection () {
+    const { passdigest, nonce, timestamp } = this.passwordDigest()
+
+    return this.device_.login && this.device_.password ? '<Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">' +
+      '<UsernameToken>' +
+      '<Username>' + this.device_.login + '</Username>' +
+      '<Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">' +
+      passdigest + '</Password>' +
+      '<Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">' +
+      nonce + '</Nonce>' +
+      '<Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">' +
+      timestamp + '</Created>' +
+      '</UsernameToken>' +
+      '</Security>' : ''
+  }
+
   release() {
     this.disconnect_ = true
     clearInterval(this.errorCheckerTimer_)
@@ -363,6 +398,8 @@ class CarNumbersListener {
       '<wsnt:TopicExpression Dialect="http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet">tns1:RuleEngine/Recognition/LicensePlate</wsnt:TopicExpression>\
       <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:ElementItem[@Name="LicensePlateInfo"])</wsnt:MessageContent>' // ONVIF TODO testing in ONVIF camera !!!
 
+    const securitySection = this.getSecuritySection()
+
     const xmlToSubscribe = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -372,11 +409,12 @@ class CarNumbersListener {
         <SOAP-ENV:Header>\
           <wsa:Action>http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest</wsa:Action>\
           <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
-          <wsa:To>' + this.device_.onvif_url + '</wsa:To>\
+          <wsa:To>' + this.device_.onvif_url + `</wsa:To>\
+          ${securitySection}
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
           <tet:CreatePullPointSubscription>\
-            <tet:Filter>' + filter + '</tet:Filter>\
+            <tet:Filter>` + filter + '</tet:Filter>\
             <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</tet:InitialTerminationTime>\
           </tet:CreatePullPointSubscription>\
         </SOAP-ENV:Body>\
@@ -414,6 +452,8 @@ class CarNumbersListener {
       return
     }
 
+    const securitySection = this.getSecuritySection()
+
     const xmlToRenew = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -423,11 +463,12 @@ class CarNumbersListener {
         <SOAP-ENV:Header>\
           <wsa:Action>http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest</wsa:Action>\
           <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
-          <wsa:To>' + this.pullAddress_ + '</wsa:To>\
+          <wsa:To>' + this.pullAddress_ + `</wsa:To>\
+          ${securitySection}
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
           <wsnt:Renew>\
-            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</wsnt:TerminationTime>\
+            <wsnt:TerminationTime>PT` + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</wsnt:TerminationTime>\
           </wsnt:Renew>\
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
@@ -451,6 +492,9 @@ class CarNumbersListener {
       return
     }
     this.pulling_ = true
+
+    const securitySection = this.getSecuritySection()
+
     const xmlToPull = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -460,11 +504,12 @@ class CarNumbersListener {
         <SOAP-ENV:Header>\
           <wsa:Action>http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest</wsa:Action>\
           <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
-          <wsa:To>' + this.pullAddress_ + '</wsa:To>\
+          <wsa:To>' + this.pullAddress_ + `</wsa:To>\
+          ${securitySection}
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
         <tet:PullMessages>\
-          <tet:Timeout>PT' + XML_PULLING_TIMEOUT_IN_SECONDS + 'S</tet:Timeout>\
+          <tet:Timeout>PT` + XML_PULLING_TIMEOUT_IN_SECONDS + 'S</tet:Timeout>\
           <tet:MessageLimit>' + MESSAGE_LIMIT + '</tet:MessageLimit>\
         </tet:PullMessages>\
         </SOAP-ENV:Body>\
