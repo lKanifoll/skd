@@ -26,7 +26,9 @@ class LicensePlateRecognitionModel extends BasicModel {
       uuid: genUuid(),
       name: '',
       onvif_url: '',
-      type: 'RVI'
+      type: 'RVI',
+      password: '',
+      login: '',
     }
   }
 
@@ -38,6 +40,12 @@ class LicensePlateRecognitionModel extends BasicModel {
   get name() { return this.data_.name }
 
   /** @type {string} */
+  get login() { return this.data_.login }
+
+  /** @type {string} */
+  get password() { return this.data_.password }
+
+  /** @type {string} */
   get onvif_url() { return this.data_.onvif_url }
 
   /** @type {string} */
@@ -47,6 +55,12 @@ class LicensePlateRecognitionModel extends BasicModel {
   get link_to_access_point_uuid() { return this.data_.link_to_access_point_uuid }
 
   // Setters
+
+  /** @type {string} */
+  set login(value) { this.data_.login = value }
+
+  /** @type {string} */
+  set password(value) { this.data_.password = value }
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
