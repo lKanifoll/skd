@@ -136,6 +136,38 @@ uint32_t GetCardholderId(const uint8_t* data)
 } // namespace _35bit
 
 //-------------------------------------------------------------------------------------------------
+
+namespace _36bit
+{
+namespace C10202
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 32) | (static_cast<uint64_t>(data[1]) << 24) | (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 5;
+  res &= 0x00000003FFFFFFFF;
+  return res;
+}
+
+uint16_t GetFacilityCode(const uint8_t* data)
+{
+  uint16_t res = (data[2] << 8) | data[3];
+  res >>= 1;
+  res &= 0xFF;
+  return res;
+}
+
+uint32_t GetCardholderId(const uint8_t* data)
+{
+  uint32_t res = (data[2] << 16) | (data[3] << 8) | data[4];
+  res >>= 7;
+  res &= 0xFFFF;
+  return res;
+}
+} // namespace C10202
+} // namespace _36bit
+
+//-------------------------------------------------------------------------------------------------
 namespace _37bit
 {
 namespace H10302
@@ -182,6 +214,36 @@ uint32_t GetCardholderId(const uint8_t* data)
 }
 } // namespace H10304
 } // namespace _37bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _44bit
+{
+namespace PK2
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 40) | (static_cast<uint64_t>(data[1]) << 32) | (static_cast<uint64_t>(data[2]) << 24) | (data[3] << 16) | (data[4] << 8) | data[5];
+  res >>= 1;
+  res &= 0x000003FFFFFFFFFF;
+  return res;
+}
+} // namespace PK2
+} // namespace _44bit
+
+//-------------------------------------------------------------------------------------------------
+namespace _48bit
+{
+namespace corp1000
+{
+uint64_t GetFullCode(const uint8_t* data)
+{
+  uint64_t res = (static_cast<uint64_t>(data[0]) << 40) | (static_cast<uint64_t>(data[1]) << 32) | (static_cast<uint64_t>(data[2]) << 24) | (data[3] << 16) | (data[4] << 8) | data[5];
+  res >>= 2;
+  res &= 0x00001FFFFFFFFFFF;
+  return res;
+}
+} // namespace corp1000 (0, 1, 47 parity bits (HID))
+} // namespace _48bit
 
 //-------------------------------------------------------------------------------------------------
 namespace _56bit
