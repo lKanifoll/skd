@@ -109,7 +109,7 @@ router.get('/search', (req, res) => {
 /**
  * Search for staff
  */
- router.get('/multisearch', (req, res) => {
+router.get('/multisearch', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.MULTISEARCH')
 
   if (!req.query.surname && !req.query.name && !req.query.filter) {
@@ -456,8 +456,12 @@ router.put('/ban/:uuid', (req, res) => {
  */
 router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
   StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
-    HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
-    res.status(200).json({ success: true })
+    try {
+      HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
+      res.status(200).json({ success: true })
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message })
+    }
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
   })
