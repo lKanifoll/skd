@@ -614,13 +614,11 @@ router.delete('/:user_uuid/biometry', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   // TODO: Это всё запихнуть в StaffBioModel.deleteById
   // TODO: Проверять на типы считывателей
-  const zDeleteStatus = await ZKTecoPushServer.deleteUser(user_uuid).catch(e => e)
-  if (zDeleteStatus instanceof Error) {
-    return res.status(zDeleteStatus.status || 500).json({ success: false, message: zDeleteStatus.message })
-  }
-
-  if (HikVisionISAPI.selfDevices.length) {
-    await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+  try {
+      await ZKTecoPushServer.deleteUser(user_uuid)
+      await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, message: err.message })
   }
 
   StaffBioModel.deleteById(user_uuid)

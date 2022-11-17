@@ -520,7 +520,7 @@ class HikVisionISAPI extends EventEmitter {
       call: 'deleteUserFromHikDevices',
       user_uuid
     })
-    return this.#deleteUser(user_uuid).catch(e => e)
+    return this.#deleteUser(user_uuid)
   }
 
   sendError(error) {
