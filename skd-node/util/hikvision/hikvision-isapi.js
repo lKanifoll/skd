@@ -14,6 +14,22 @@ const { v1: genUuid } = require('uuid')
 const suppressUuid = (uuid) => uuid.replace(/-/g, '')
 const commandTransport = config.hikvision_transport_topic
 
+function hikError(err) {
+  try {
+    const error = JSON.parse(err.message)
+    switch (error.subStatusCode) {
+      case 'pupilDistanceTooSmall':
+        return Error('Невозможно использовать это фото для биометрии. Попробуйте другую фотографию. Используйте качественное фото анфас, где хорошо видно лицо')
+      case 'picFormatError':
+        return Error('Некорректное фото. Используйте фото человека анфас, где хорошо видно лицо')
+      default:
+        return err
+    }
+  } catch (e) {
+    return err
+  }
+}
+
 class HikVisionISAPI extends EventEmitter {
 
   static get #addUserMethod() {
@@ -234,19 +250,22 @@ class HikVisionISAPI extends EventEmitter {
       // TODO: аварийный таймер (пока так)
       const waitTimer = setTimeout(() => {
         delete this.#data_.commandUuids[data.command_uuid]
-        this.removeListener(`command_${data.command_uuid}`, () => {})
+        this.removeListener(`command_${data.command_uuid}`, () => {
+        })
         resolve(true)
       }, 5000)
       this.on(`command_${data.command_uuid}`, (event) => {
         if (event.type === 'error') {
           delete this.#data_.commandUuids[data.command_uuid]
-          this.removeListener(`command_${data.command_uuid}`, () => {})
+          this.removeListener(`command_${data.command_uuid}`, () => {
+          })
           clearTimeout(waitTimer)
           return reject(Error(event.error))
         }
         this.#data_.commandUuids[data.command_uuid].push(event.serial)
         if (this.#data_.commandUuids[data.command_uuid].length === this.bioControllers.length) {
-          this.removeListener(`command_${data.command_uuid}`, () => {})
+          this.removeListener(`command_${data.command_uuid}`, () => {
+          })
           clearTimeout(waitTimer)
           resolve(true)
         }
@@ -504,36 +523,42 @@ class HikVisionISAPI extends EventEmitter {
     const addUser = await this.#addUser(user).catch(e => e)
     if (addUser instanceof Error) {
       // Rollback
-      this.#deleteUser(user).catch(e => e)
-      return Promise.reject(addUser)
+      await this.#deleteUser(user.uuid)
+      return Promise.reject(hikError(addUser))
     }
 
     const addUserCard = await this.#addUserCard(user, card_code).catch(e => e)
     if (addUserCard instanceof Error) {
       // Rollback
-      this.#deleteUser(user).catch(e => e)
-      return Promise.reject(addUserCard)
+      await this.#deleteUser(user.uuid)
+      return Promise.reject(hikError(addUserCard))
     }
 
     const addBiometry = await this.#addBiometry(image, user).catch(e => e)
     if (addBiometry instanceof Error) {
       // Rollback
-      this.#deleteUser(user).catch(e => e)
-      return Promise.reject(addBiometry)
+      await this.#deleteUser(user.uuid)
+      return Promise.reject(hikError(addBiometry))
     }
 
-    // TODO: отоадка работы с несколькими разными считками, должен быть единый card_code
-    const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
-    if (!biometryExists) {
-      await new StaffBioModel({
-        uuid: user.uuid,
-        "Hikvision ISAPI": card_code
-      }).create()
-      await StaffBioModel.setCardCode(user.uuid, card_code)
-    } else {
-      biometryExists.update(Object.assign(biometryExists.json(), {
-        "Hikvision ISAPI": card_code
-      }))
+    try {
+      const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
+      if (!biometryExists) {
+        await new StaffBioModel({
+          uuid: user.uuid,
+          "Hikvision ISAPI": card_code
+        }).create()
+        await StaffBioModel.setCardCode(user.uuid, card_code)
+      } else {
+        if (biometryExists.json().card_code !== card_code) {
+          return Promise.reject('You must use only one card number for all biometry')
+        }
+        await biometryExists.update(Object.assign(biometryExists.json(), {
+          "Hikvision ISAPI": card_code
+        }))
+      }
+    } catch (err) {
+      return Promise.reject(err)
     }
     if (replica) {
       try {
