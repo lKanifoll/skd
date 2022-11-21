@@ -10,6 +10,7 @@ const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
 const sseEmitter = require('../../util/sse-emitter')
 const mqtt = require("mqtt")
+const { v1: genUuid } = require('uuid')
 const suppressUuid = (uuid) => uuid.replace(/-/g, '')
 const commandTransport = config.hikvision_transport_topic
 
@@ -126,6 +127,15 @@ class HikVisionISAPI extends EventEmitter {
     super()
     this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
     this.#clusterEventsListener()
+    this.#data_.commandUuids = {}
+  }
+
+  get bioControllers() {
+    return this.#data_.bioControllers
+  }
+
+  set #bioControllers(bioControllers) {
+    this.#data_.bioControllers = bioControllers
   }
 
   get selfDevices() {
@@ -153,7 +163,7 @@ class HikVisionISAPI extends EventEmitter {
           case commandTransport: {
             const data = JSON.parse(message)
             if (data.serial !== config.serial) {
-              this.#clusterCommandsHandler(message)
+              data.type === 'command' ? this.#clusterCommandsHandler(data) : this.#clusterResponseHandler(data)
             }
           }
         }
@@ -163,28 +173,111 @@ class HikVisionISAPI extends EventEmitter {
     })
   }
 
-  #clusterCommandsHandler(message) {
-    const data = JSON.parse(message.toString())
+  #clusterCommandsHandler(data) {
     switch (data.call) {
       case 'addUserOnHikDevices':
-        return this.addUserOnHikDevices(data.user_uuid, data.card_code, false)
+        try {
+          this.addUserOnHikDevices(data.user_uuid, data.card_code, false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
       case 'updateUserOnHikDevices':
-        return this.updateUserOnHikDevices(data.user_uuid, data.card_code, false)
+        try {
+          this.updateUserOnHikDevices(data.user_uuid, data.card_code, false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
       case 'addAllUsersOnHikDevices':
-        return this.addAllUsersOnHikDevices(false)
+        try {
+          this.addAllUsersOnHikDevices(false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
       case 'cleanUserDataFromDevices':
-        return this.cleanUserDataFromDevices(false)
+        try {
+          this.cleanUserDataFromDevices(false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
       case 'deleteUserFromHikDevices':
-        return this.deleteUserFromHikDevices(data.user_uuid, false)
+        try {
+          this.deleteUserFromHikDevices(data.user_uuid, false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
     }
   }
 
+  #clusterResponseHandler(data) {
+    this.emit(`command_${data.command_uuid}`, data)
+  }
+
   #clusterCommandsSender(data) {
+    return new Promise((resolve, reject) => {
+      if (!this.bioControllers.length) {
+        return resolve(true)
+      }
+      data.serial = config.serial
+      data.command_uuid = genUuid()
+      data.type = 'command'
+      this.#data_.commandUuids[data.command_uuid] = []
+      // TODO: аварийный таймер (пока так)
+      const waitTimer = setTimeout(() => {
+        delete this.#data_.commandUuids[data.command_uuid]
+        this.removeListener(`command_${data.command_uuid}`, () => {})
+        resolve(true)
+      }, 5000)
+      this.on(`command_${data.command_uuid}`, (event) => {
+        if (event.type === 'error') {
+          delete this.#data_.commandUuids[data.command_uuid]
+          this.removeListener(`command_${data.command_uuid}`, () => {})
+          clearTimeout(waitTimer)
+          return reject(Error(event.error))
+        }
+        this.#data_.commandUuids[data.command_uuid].push(event.serial)
+        if (this.#data_.commandUuids[data.command_uuid].length === this.bioControllers.length) {
+          this.removeListener(`command_${data.command_uuid}`, () => {})
+          clearTimeout(waitTimer)
+          resolve(true)
+        }
+      })
+      this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+    })
+  }
+
+  #clusterResponseSender(command_uuid) {
+    const data = {}
     data.serial = config.serial
+    data.type = 'response'
+    data.command_uuid = command_uuid
+    this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+  }
+
+  #clusterErrorSender(command_uuid, err) {
+    const data = {}
+    data.serial = config.serial
+    data.type = 'error'
+    data.command_uuid = command_uuid
+    data.error = err.message
     this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
   }
 
   async #readSelfDevices() {
+    // TODO: запилить отдельный метод чтония контроллеров с устройствами хик
+    const bioControllers = await BiometryModel.getBiometryControllers().then(items => items.filter((item) => item !== config.serial)).catch(e => e)
+    if (bioControllers instanceof Error) {
+      return this.sendError(bioControllers)
+    }
     const list = await BiometryModel.getBiometriesByController(config.serial).catch(e => e)
     if (list instanceof Error) {
       return this.sendError(list)
@@ -196,6 +289,7 @@ class HikVisionISAPI extends EventEmitter {
     }
 
     this.#selfDevices = devices.filter((device) => device.model.toLowerCase() === "hikvision isapi")
+    this.#bioControllers = bioControllers
   }
 
   async #addUser(user) {
@@ -388,11 +482,6 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async addUserOnHikDevices(user_uuid, card_code, replica = true) {
-    replica && this.#clusterCommandsSender({
-      call: 'addUserOnHikDevices',
-      user_uuid,
-      card_code
-    })
     await this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
     const ping = await this.testConnection().catch(e => e)
     if (ping instanceof Error) {
@@ -446,23 +535,37 @@ class HikVisionISAPI extends EventEmitter {
         "Hikvision ISAPI": card_code
       }))
     }
-    return 'HIKVISION APPLY'
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'addUserOnHikDevices',
+          user_uuid,
+          card_code
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
+    return Promise.resolve('HIKVISION APPLY')
   }
 
   async updateUserOnHikDevices(user_uuid, card_code, replica = true) {
-    replica && this.#clusterCommandsSender({
-      call: 'updateUserOnHikDevices',
-      user_uuid,
-      card_code
-    })
     await this.deleteUserFromHikDevices(user_uuid, false)
     await this.addUserOnHikDevices(user_uuid, card_code, false)
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'updateUserOnHikDevices',
+          user_uuid,
+          card_code
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
   }
 
   async addAllUsersOnHikDevices(replica = true) {
-    replica && this.#clusterCommandsSender({
-      call: 'addAllUsersOnHikDevices'
-    })
     try {
       await this.cleanUserDataFromDevices(false)
       const cardIds = await StaffBioModel.readAllIds()
@@ -495,12 +598,18 @@ class HikVisionISAPI extends EventEmitter {
       log.error(`Error call addAllUsersOnHikDevices: ${err.message}`)
       return Promise.reject(err)
     }
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'addAllUsersOnHikDevices'
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
   }
 
   async cleanUserDataFromDevices(replica = true) {
-    replica && this.#clusterCommandsSender({
-      call: 'cleanUserDataFromDevices'
-    })
     for (const device of this.selfDevices) {
       const users = await this.#fetchUsers(device).then(t => JSON.parse(t)).catch(e => e)
       if (users instanceof Error) {
@@ -513,14 +622,30 @@ class HikVisionISAPI extends EventEmitter {
         await this.sleep(10)
       }
     }
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'cleanUserDataFromDevices'
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
   }
 
-  deleteUserFromHikDevices(user_uuid, replica = true) {
-    replica && this.#clusterCommandsSender({
-      call: 'deleteUserFromHikDevices',
-      user_uuid
-    })
-    return this.#deleteUser(user_uuid)
+  async deleteUserFromHikDevices(user_uuid, replica = true) {
+    try {
+      await this.#deleteUser(user_uuid)
+      if (replica) {
+        await this.#clusterCommandsSender({
+          call: 'deleteUserFromHikDevices',
+          user_uuid
+        })
+      }
+      return Promise.resolve(true)
+    } catch (err) {
+      return err
+    }
   }
 
   sendError(error) {
@@ -536,7 +661,7 @@ class HikVisionISAPI extends EventEmitter {
     this.emit("message", message)
   }
 
-  sleep(time = 0){
+  sleep(time = 0) {
     return new Promise((resolve) => {
       setTimeout(() => {
         resolve(true)
