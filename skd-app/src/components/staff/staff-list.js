@@ -667,7 +667,8 @@ class StaffList {
           {
             class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
           }
-        ]
+        ],
+        itemCounter: { text: 'Всего человек', counter: this.staffCount_ }
       }),
       !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
     ])
@@ -678,7 +679,7 @@ class StaffList {
       m('form.form-row.mt-2.flex-grow-1', {
         onsubmit: event => { event.preventDefault(); this.onStartSearch() }
       }, [
-        m('.col-md-5', [
+        m('.col-md-4', [
           m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
             type: 'search',
             value: this.search_,
@@ -691,48 +692,49 @@ class StaffList {
         ]),
 
         // Filter select
-        m('.col-sm-7', [
-          m('.form-row', [
-            m('select.custom-select.mr-2.mb-2.ml-1', {
-              style: { width: 'auto' },
-              value: this.filterProp_ ? this.filterProp_.name : '',
+        m('.col-sm-8', [
+          m('select.custom-select.mr-2.mb-2.ml-1', {
+            style: { width: '150px' },
+            title: this.filterProp_ ? this.filterProp_.value_directory : '',
+            value: this.filterProp_ ? this.filterProp_.name : '',
+            oninput: m.withAttr('value', value => {
+              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
+              this.filterProp_ = this.filters_.find(filter => filter.name === value)
+              this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
+              this.filterValue_ = this.filterDirectory_.values[0]
+              if (!this.loading_) { this.onStartSearch() }
+            })
+          }, [
+            m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
+            this.filters_.map(filter => m('option', {
+              value: filter.name,
+              selected: this.filterProp_ && this.filterProp_.name === filter.name,
+              hidden: this.filterProp2_ && this.filterProp2_.name === filter.name
+            }, filter.display_name)),
+          ]),
+
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '150px' },
+              title: this.filterValue_,
+              value: this.filterValue_,
               oninput: m.withAttr('value', value => {
-                if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
-                this.filterProp_ = this.filters_.find(filter => filter.name === value)
-                this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
-                this.filterValue_ = this.filterDirectory_.values[0]
+                this.filterValue_ = value
                 if (!this.loading_) { this.onStartSearch() }
               })
             }, [
-              m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
-              this.filters_.map(filter => m('option', {
-                value: filter.name,
-                selected: this.filterProp_ && this.filterProp_.name === filter.name,
-                hidden: this.filterProp2_ && this.filterProp2_.name === filter.name
-              }, filter.display_name)),
-            ]),
+              m('option', { value: '', selected: this.filterValue_ === '' }, ''),
+              this.filterDirectory_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue_ === dirValue
+              }, dirValue))
+            ])
+            : null,
 
-            this.filterProp_
-              ? m('select.custom-select.mr-2.mb-2', {
-                style: { width: 'auto' },
-                value: this.filterValue_,
-                oninput: m.withAttr('value', value => {
-                  this.filterValue_ = value
-                  if (!this.loading_) { this.onStartSearch() }
-                })
-              }, [
-                m('option', { value: '', selected: this.filterValue_ === '' }, ''),
-                this.filterDirectory_.values.map(dirValue => m('option', {
-                  value: dirValue,
-                  selected: this.filterValue_ === dirValue
-                }, dirValue))
-              ])
-              : null
-          ]),
-
-          m('.form-row', [
-            m('select.custom-select.mr-2.mb-2.ml-1', {
-              style: { width: 'auto' },
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2.ml-1', {
+              style: { width: '150px' },
+              title: this.filterProp2_ ? this.filterProp2_.value_directory : '',
               value: this.filterProp2_ ? this.filterProp2_.name : '',
               oninput: m.withAttr('value', value => {
                 if (!value) { this.filterProp2_ = null; if (!this.loading_) { this.onStartSearch() } return }
@@ -748,38 +750,25 @@ class StaffList {
                 selected: this.filterProp2_ && this.filterProp2_.name === filter.name,
                 hidden: this.filterProp_ && this.filterProp_.name === filter.name
               }, filter.display_name)),
-            ]),
+            ]) : null,
 
-            this.filterProp2_
-              ? m('select.custom-select.mr-2.mb-2', {
-                style: { width: 'auto' },
-                value: this.filterValue2_,
-                oninput: m.withAttr('value', value => {
-                  this.filterValue2_ = value
-                  if (!this.loading_) { this.onStartSearch() }
-                })
-              }, [
-                m('option', { value: '', selected: this.filterValue2_ === '' }, ''),
-                this.filterDirectory2_.values.map(dirValue => m('option', {
-                  value: dirValue,
-                  selected: this.filterValue2_ === dirValue
-                }, dirValue))
-              ])
-              : null,
-
-            this.loading_
-              ? m('button.btn.btn-outline-success.mb-2', {
-                type: 'submit',
-                id: 'search_button',
-              }, m('.spinner-grow.spinner-grow-sm'))
-              : [
-                m('button.btn.btn-outline-success.mb-2.mr-4', {
-                  type: 'submit',
-                  id: 'search_button',
-                }, m('i.fa.fa-search')),
-                m('span.font-weight-bold.mb-2.ml-2', { style: 'white-space: nowrap; align-self: center' }, `Всего человек: ${this.staffCount_}`)
-              ]
-          ])
+          this.filterProp2_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '150px' },
+              title: this.filterValue2_,
+              value: this.filterValue2_,
+              oninput: m.withAttr('value', value => {
+                this.filterValue2_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue2_ === '' }, ''),
+              this.filterDirectory2_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue2_ === dirValue
+              }, dirValue))
+            ])
+            : null,
         ]),
       ]) // form
     ]) // navbar

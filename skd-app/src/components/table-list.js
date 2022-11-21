@@ -6,6 +6,7 @@ export default class TableList {
     this.dataRows_ = []
     this.buttonGroup_ = []
     this.loading_ = false
+    this.itemCounter_ = {}
   }
 
   oninit(vnode) {
@@ -13,6 +14,7 @@ export default class TableList {
     this.dataRows_ = vnode.attrs.data_rows || []
     this.buttonGroup_ = vnode.attrs.button_group || []
     this.loading_ = vnode.attrs.loading === undefined ? false : vnode.attrs.loading
+    this.itemCounter_ = vnode.attrs.itemCounter || {}
   }
 
   onupdate(vnode) {
@@ -56,7 +58,9 @@ export default class TableList {
           type: 'button',
           onclick: btn.onclick_func,
           title: btn.title
-        }, m(`i.fa${btn.icon}`)))
+        }, m(`i.fa${btn.icon}`))),
+        m('span.font-weight-bold.mb-2.mt-2', { style: 'white-space: nowrap; flex-grow: 1; text-align: right;' },
+          this.itemCounter_.text ? `${this.itemCounter_.text}: ${this.itemCounter_.counter}` : '')
       ]),
       m('.overflow-auto-x', m('table.table.table-hover.table-sm', [
         this.createTitleRow(this.dataTitle_),
