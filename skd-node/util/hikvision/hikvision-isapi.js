@@ -541,26 +541,27 @@ class HikVisionISAPI extends EventEmitter {
       return Promise.reject(hikError(addBiometry))
     }
 
-    try {
-      const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
-      if (!biometryExists) {
-        await new StaffBioModel({
-          uuid: user.uuid,
-          "Hikvision ISAPI": card_code
-        }).create()
-        await StaffBioModel.setCardCode(user.uuid, card_code)
-      } else {
-        if (biometryExists.json().card_code !== card_code) {
-          return Promise.reject('You must use only one card number for all biometry')
-        }
-        await biometryExists.update(Object.assign(biometryExists.json(), {
-          "Hikvision ISAPI": card_code
-        }))
-      }
-    } catch (err) {
-      return Promise.reject(err)
-    }
+
     if (replica) {
+      try {
+        const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
+        if (!biometryExists) {
+          await new StaffBioModel({
+            uuid: user.uuid,
+            "Hikvision ISAPI": card_code
+          }).create()
+          await StaffBioModel.setCardCode(user.uuid, card_code)
+        } else {
+          if (biometryExists.json().card_code !== card_code) {
+            return Promise.reject('You must use only one card number for all biometry')
+          }
+          await biometryExists.update(Object.assign(biometryExists.json(), {
+            "Hikvision ISAPI": card_code
+          }))
+        }
+      } catch (err) {
+        return Promise.reject(err)
+      }
       try {
         await this.#clusterCommandsSender({
           call: 'addUserOnHikDevices',
