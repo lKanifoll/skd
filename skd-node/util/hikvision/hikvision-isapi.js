@@ -189,11 +189,11 @@ class HikVisionISAPI extends EventEmitter {
     })
   }
 
-  #clusterCommandsHandler(data) {
+  async #clusterCommandsHandler(data) {
     switch (data.call) {
       case 'addUserOnHikDevices':
         try {
-          this.addUserOnHikDevices(data.user_uuid, data.card_code, false)
+          await this.addUserOnHikDevices(data.user_uuid, data.card_code, false)
           this.#clusterResponseSender(data.command_uuid)
         } catch (err) {
           this.#clusterErrorSender(data.command_uuid, err)
@@ -201,7 +201,7 @@ class HikVisionISAPI extends EventEmitter {
         break
       case 'updateUserOnHikDevices':
         try {
-          this.updateUserOnHikDevices(data.user_uuid, data.card_code, false)
+          await this.updateUserOnHikDevices(data.user_uuid, data.card_code, false)
           this.#clusterResponseSender(data.command_uuid)
         } catch (err) {
           this.#clusterErrorSender(data.command_uuid, err)
@@ -209,7 +209,7 @@ class HikVisionISAPI extends EventEmitter {
         break
       case 'addAllUsersOnHikDevices':
         try {
-          this.addAllUsersOnHikDevices(false)
+          await this.addAllUsersOnHikDevices(false)
           this.#clusterResponseSender(data.command_uuid)
         } catch (err) {
           this.#clusterErrorSender(data.command_uuid, err)
@@ -217,7 +217,7 @@ class HikVisionISAPI extends EventEmitter {
         break
       case 'cleanUserDataFromDevices':
         try {
-          this.cleanUserDataFromDevices(false)
+          await this.cleanUserDataFromDevices(false)
           this.#clusterResponseSender(data.command_uuid)
         } catch (err) {
           this.#clusterErrorSender(data.command_uuid, err)
@@ -225,7 +225,7 @@ class HikVisionISAPI extends EventEmitter {
         break
       case 'deleteUserFromHikDevices':
         try {
-          this.deleteUserFromHikDevices(data.user_uuid, false)
+          await this.deleteUserFromHikDevices(data.user_uuid, false)
           this.#clusterResponseSender(data.command_uuid)
         } catch (err) {
           this.#clusterErrorSender(data.command_uuid, err)
@@ -544,25 +544,6 @@ class HikVisionISAPI extends EventEmitter {
 
     if (replica) {
       try {
-        const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
-        if (!biometryExists) {
-          await new StaffBioModel({
-            uuid: user.uuid,
-            "Hikvision ISAPI": card_code
-          }).create()
-          await StaffBioModel.setCardCode(user.uuid, card_code)
-        } else {
-          if (biometryExists.json().card_code !== card_code) {
-            return Promise.reject('You must use only one card number for all biometry')
-          }
-          await biometryExists.update(Object.assign(biometryExists.json(), {
-            "Hikvision ISAPI": card_code
-          }))
-        }
-      } catch (err) {
-        return Promise.reject(err)
-      }
-      try {
         await this.#clusterCommandsSender({
           call: 'addUserOnHikDevices',
           user_uuid,
@@ -571,6 +552,25 @@ class HikVisionISAPI extends EventEmitter {
       } catch (err) {
         return Promise.reject(err)
       }
+    }
+    try {
+      const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
+      if (!biometryExists) {
+        await new StaffBioModel({
+          uuid: user.uuid,
+          "Hikvision ISAPI": card_code
+        }).create()
+        await StaffBioModel.setCardCode(user.uuid, card_code)
+      } else {
+        if (biometryExists.json().card_code !== card_code) {
+          return Promise.reject('You must use only one card number for all biometry')
+        }
+        await biometryExists.update(Object.assign(biometryExists.json(), {
+          "Hikvision ISAPI": card_code
+        }))
+      }
+    } catch (err) {
+      return Promise.reject(err)
     }
     return Promise.resolve('HIKVISION APPLY')
   }
