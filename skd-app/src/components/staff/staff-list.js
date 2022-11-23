@@ -752,7 +752,7 @@ class StaffList {
               }, filter.display_name)),
             ]) : null,
 
-          this.filterProp2_
+          this.filterProp2_ && this.filterProp_
             ? m('select.custom-select.mr-2.mb-2', {
               style: { width: '150px' },
               title: this.filterValue2_,
