@@ -769,6 +769,20 @@ class StaffList {
               }, dirValue))
             ])
             : null,
+
+          this.search_ || this.filterProp_ || this.filterProp2_ || this.filterValue_ || this.filterValue2_
+            ? m('button.btn.btn-outline-danger.mr-4.mb-2', {
+              onclick: m.withAttr('', () => {
+                this.search_ = ''
+                this.filterProp_ = null
+                this.filterValue_ = ''
+                this.filterProp2_ = null
+                this.filterValue2_ = ''
+              }),
+              disabled: false,
+              title: 'Очистить все фильтры'
+            }, m('i.fa.fa-times'))
+            : null
         ]),
       ]) // form
     ]) // navbar
