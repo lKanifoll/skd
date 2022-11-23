@@ -46,7 +46,16 @@ export default class TimeTracker {
       const dayData = ctx.track[day]
       if (!dayData) {
         ctx.track[day] = { first: dt, last: dt }
-      } else if (dt < dayData.first) { dayData.first = dt }
+      } else {
+        if (dt < dayData.first) { dayData.first = dt }
+        if (!dayData.passages) {
+          dayData.passages = []
+        }
+        dayData.passages.push({
+          type: this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones),
+          time: dt
+        })
+      }
     } else if (!this.staffPreloaded_) {
       ctx = { employee: await StaffModel.load(event.user_uuid), track: {}, count: 1 }
       const dt = DateTime.fromMillis(event.timestamp, { zone: event.tz_offset ? FixedOffsetZone.instance(event.tz_offset) : LocalZone.instance })
