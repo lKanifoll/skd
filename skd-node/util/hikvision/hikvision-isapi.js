@@ -550,6 +550,7 @@ class HikVisionISAPI extends EventEmitter {
           card_code
         })
       } catch (err) {
+        await this.#deleteUser(user.uuid)
         return Promise.reject(err)
       }
     }
