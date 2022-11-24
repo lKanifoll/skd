@@ -1,0 +1,62 @@
+get:
+  tags:
+    - staff
+  description: Returns staff page
+  parameters:
+    - in: query
+      name: page
+      type: integer
+      minimum: 1
+      description: Cards page id to load
+      required: true
+    - in: query
+      type: integer
+      name: page_size
+      minimum: 1
+      maximum: 150
+      description: Maximum number of cards in page
+      required: true
+    - in: query
+      type: string
+      name: direction
+      description: Direction of sorting ASC or DESC
+      required: true
+  responses:
+    200:
+      description: Successfully returned staff page
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/staff.yaml#/staff'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+post:
+  tags:
+    - staff
+  description: Add new employee to staff
+  parameters:
+    - in: body
+      name: staff
+      description: New employee data in staff database
+      required: true
+      schema:
+        $ref: '../../definitions/staff.yaml#/staff'
+  responses:
+    201:
+      description: Successfully added new employee to staff
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
