@@ -51,6 +51,8 @@ export default class PeriodTtReport {
     this.report_ = null
     this.showSubFilter_ = false
 
+    this.staffFilterEmptyWorktime_ = 0
+
     this.documentSize_ = 0
     this.onResize_ = () => {
       if ((this.documentSize_ < 1200 && document.documentElement.clientWidth > 1200)
@@ -294,14 +296,23 @@ export default class PeriodTtReport {
   subFilter() {
     const search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/, '').replace(/\s+/g, ' ').trim()
     this.staffArrayFiltered_ = []
+    const filterEmptyWorktimeMode = this.staffFilterEmptyWorktime_
     this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
       let surname_name = `${staff.employee.surname} ${staff.employee.name}`
       let name_surname = `${staff.employee.name} ${staff.employee.surname}`
+      const track = staff.track
 
       surname_name = surname_name.toLowerCase()
       name_surname = name_surname.toLowerCase()
 
-      return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
+      switch (filterEmptyWorktimeMode) {
+        case '1': // with worktime
+          return ((surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str))) && Object.entries(track).length !== 0)
+        case '2': // worktime is empty
+          return ((surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str))) && Object.entries(track).length === 0)
+        default:
+          return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
+      }
     })
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
     this.onNewPageSize()
@@ -610,6 +621,18 @@ export default class PeriodTtReport {
             name: 'фильтр по фамилии и имени',
             type: 'search'
           })),
+          m('.col-xl-auto.mb-2.mb-xl-0', [
+            m('.input-group.with-prepend', [
+              m('.input-group-prepend', m('.input-group-text', 'Показывать сотрудников')),
+              m('select.custom-select', {
+                value: this.staffFilterEmptyWorktime_,
+                onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
+              },
+              ['Все сотрудники', 'С рабочим временем', 'Без рабочего временем'].map(
+                (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
+              ))
+            ])
+          ]),
           m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
         ]) : null,
       ]),
