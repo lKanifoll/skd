@@ -47,30 +47,40 @@ class EventsHandlerImpl extends EventsHandler {
   /**
    * Record event to data base
    * @param  {object}  event                    - event data
-   * @param  {boolean} [replaceExisting=false]   - replace event with the same UUID
+   * @param  {boolean} [replaceExistingEvent=false]   - replace event with the same UUID
    * @param  {boolean} [skipReplication=false]  - event got from replication flag
    * @return {Promise}                     empty promise
    */
-  async recordEvent(event, replaceExisting = false, skipReplication = false) {
+  async recordEvent(event, replaceExistingEvent = false, skipReplication = false) {
 
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
 
-    // Отправляет сообщения в журнал событий о "закрытии двери" только при взломе точки прохода
-    if(event.isAlert && !event.error_code) skipReplication = true
+    if(event.isAlert) { this.publishAlertsForFrontEnd(event) }
 
-    if (!skipReplication) this.replicateEvent(type, event)
+    if (!skipReplication) this.replicateEventToAllControllers(event, type)
+
+    // Если это обычное событие закрытия двери без тревоги, то мы его игнорируем
+    if(this.checkCloseDoorEvent(event)) return
 
     // Если событие в NodeRed содержит свойство isAlert с положительным значением, создаем событие тревоги
     // В дальнейшем значение свойства isAlert можно использовать для маштабирования функцонала по разделению типа тревог
-    if (event.isAlert) this.publishAlertEvent(event)
+    if (event.isAlert) this.createAlertEvent(event)
 
-    if(this.skipRecordDoorCloseEvent(event)) return
+    return await this.recordEventToRedis(event, type, replaceExistingEvent)
+  }
 
-    return await new Promise(resolve => {
+  /**
+   * Record event
+   * @param  {object}  event - event data
+   * @param  {string}  type - event type
+   * @param  {boolean}  [replaceExistingEvent=false] - replace event with the same UUID
+   */
+  recordEventToRedis(event, type, replaceExistingEvent) {
+    return new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
       if (sha) {
-        this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), replaceExisting ? 'r': '', (err, res) => {
+        this.journalDb_.evalsha(sha, 1, event.uuid, type, JSON.stringify(event), replaceExistingEvent ? 'r': '', (err, res) => {
           if (err) { this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return resolve(false) }
           if (!res) { this.log_.warn(`${type} event ${event.uuid} already exists`) }
           resolve(true)
@@ -84,32 +94,38 @@ class EventsHandlerImpl extends EventsHandler {
 
   /**
    * Resend event for all controllers
-   * @param  {string}  type - event type
    * @param  {object}  event - event data
    */
-  replicateEvent(type, event) {
-    replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
+  checkCloseDoorEvent(event) {
+    if(event.isAlert && !event.error_code) return true
   }
 
   /**
-   * Skip door close event
+   * Resend event for all controllers
    * @param  {object}  event - event data
+   * @param  {string}  type - event type
    */
-  skipRecordDoorCloseEvent(event) {
-    // Относится к "Односторонней" и "Двусторонней" точках прохода
-    // Если в NodeRed в файле "Оповещение" тип INFO без error_code, то это срабатывание реле на то, что дверь закрылась
-    // которая не несет смысловой нагрузки для БД и будет его засорять, но важна, как команда по SSE для поддержания актуальности состояния точки тревоги через this.publishAlertEvent
-    if(event.type === 'INFO' && !event.error_code) return true
+  replicateEventToAllControllers(event, type) {
+    replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
   }
 
   /**
    * Create alert event
    * @param  {object}  event - event data
    */
-  publishAlertEvent(event) {
+  createAlertEvent(event) {
     delete event.isAlert // Удаляем isAlert, чтобы избежать рекурсии в recordEvent
 
     const topic = `/${config.serial}${config.alerts_events_topic}`
+    const message = JSON.stringify(event)
+
+    this.mqtt.publish(topic, message, { qos: 2 }, err => {
+      if (err) { this.log_.error(`Error publishing message ${JSON.stringify(event)}: ${err}`) }
+    })
+  }
+
+  publishAlertsForFrontEnd(event) {
+    const topic = `/${config.serial}/client_alerts`
     const message = JSON.stringify(event)
 
     this.mqtt.publish(topic, message, { qos: 2 }, err => {

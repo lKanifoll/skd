@@ -1203,7 +1203,8 @@ class AccessControlPlan extends BasicComponent {
                   DeviceManagement.sendPassEvent({
                     subdev_type: lockDeviceModel.type,
                     device_addr: lockDeviceModel.device.address,
-                    subdev_addr: lockDeviceModel.address
+                    subdev_addr: lockDeviceModel.address,
+                    controller: lockDeviceModel.device.controller
                   })
                     .catch(this.onError)
                   this.closeContextMenu()

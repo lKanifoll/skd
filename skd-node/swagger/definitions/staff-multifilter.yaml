@@ -1,0 +1,4 @@
+type: object
+description: Filters staff by staff properties
+additionalProperties:
+  type: string

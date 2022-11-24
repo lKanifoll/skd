@@ -24,8 +24,11 @@ class StaffList {
     this.directories_ = []
     this.filters_ = []
     this.filterProp_ = null
+    this.filterProp2_ = null
     this.filterDirectory_ = null
+    this.filterDirectory2_ = null
     this.filterValue_ = ''
+    this.filterValue2_ = ''
 
     this.pages_ = []
     this.prev_ = []
@@ -220,7 +223,7 @@ class StaffList {
     this.pages_ = []
     this.page_ = 1
 
-    this.searchMode_ = !!this.search_.trim() || !!this.filterProp_
+    this.searchMode_ = !!this.search_.trim() || !!this.filterProp_ || this.filterProp2_
 
     if (!this.searchMode_) {
       await this.loadStaff(1)
@@ -232,16 +235,16 @@ class StaffList {
 
     this.loading_ = true
     const [surname, name] = this.search_.trim().split(' ')
-    const search = { surname, name }
+    const search = { surname, name, filter: {} }
     if (this.filterProp_) {
-      search.filter = {
-        staff_property_name: this.filterProp_.name,
-        staff_property_value: this.filterValue_
-      }
+      search.filter[this.filterProp_.name] = this.filterValue_
+    }
+    if (this.filterProp2_) {
+      search.filter[this.filterProp2_.name] = this.filterValue2_
     }
 
     try {
-      const res = await StaffModel.search(search, this.maxShowItems_)
+      const res = await StaffModel.multiSearch(search, this.maxShowItems_)
       this.staff_ = res.staff.slice(0)
       this.staffCount_ = res.count
       this.searchCursor_ = res.cursor
@@ -264,18 +267,20 @@ class StaffList {
 
   async onSearch(page) {
     const [surname, name] = this.search_.split(' ')
-    const search = { surname, name, cursor: this.searchCursor_ }
+    const search = {
+      surname, name, cursor: this.searchCursor_, filter: {}
+    }
 
     if (this.filterProp_) {
-      search.filter = {
-        staff_property_name: this.filterProp_.name,
-        staff_property_value: this.filterValue_
-      }
+      search.filter[this.filterProp_.name] = this.filterValue_
+    }
+    if (this.filterProp2_) {
+      search.filter[this.filterProp2_.name] = this.filterValue2_
     }
 
     this.loading_ = true
     m.redraw()
-    const res = await StaffModel.search(search, this.maxShowItems_)
+    const res = await StaffModel.multiSearch(search, this.maxShowItems_)
     this.pages_[page] = res.staff
     this.searchCursor_ = res.cursor
 
@@ -662,7 +667,8 @@ class StaffList {
           {
             class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
           }
-        ]
+        ],
+        itemCounter: { text: 'Всего человек', counter: this.staffCount_ }
       }),
       !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
     ])
@@ -673,7 +679,7 @@ class StaffList {
       m('form.form-row.mt-2.flex-grow-1', {
         onsubmit: event => { event.preventDefault(); this.onStartSearch() }
       }, [
-        m('.col-md-5', [
+        m('.col-md-4', [
           m('input.form-control#fio_search_input.flex-grow-1.mb-2', {
             type: 'search',
             value: this.search_,
@@ -686,9 +692,10 @@ class StaffList {
         ]),
 
         // Filter select
-        m('.col-sm-7', [
-          m('select.custom-select.mr-2.mb-2', {
-            style: { width: 'auto' },
+        m('.col-sm-8', [
+          m('select.custom-select.mr-2.mb-2.ml-1', {
+            style: { width: '150px' },
+            title: this.filterProp_ ? this.filterProp_.value_directory : '',
             value: this.filterProp_ ? this.filterProp_.name : '',
             oninput: m.withAttr('value', value => {
               if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
@@ -699,12 +706,17 @@ class StaffList {
             })
           }, [
             m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
-            this.filters_.map(filter => m('option', { value: filter.name, selected: this.filterProp_ && this.filterProp_.name === filter.name }, filter.display_name)),
+            this.filters_.map(filter => m('option', {
+              value: filter.name,
+              selected: this.filterProp_ && this.filterProp_.name === filter.name,
+              hidden: this.filterProp2_ && this.filterProp2_.name === filter.name
+            }, filter.display_name)),
           ]),
 
           this.filterProp_
             ? m('select.custom-select.mr-2.mb-2', {
-              style: { width: 'auto' },
+              style: { width: '150px' },
+              title: this.filterValue_,
               value: this.filterValue_,
               oninput: m.withAttr('value', value => {
                 this.filterValue_ = value
@@ -719,18 +731,44 @@ class StaffList {
             ])
             : null,
 
-          this.loading_
-            ? m('button.btn.btn-outline-success.mb-2', {
-              type: 'submit',
-              id: 'search_button',
-            }, m('.spinner-grow.spinner-grow-sm'))
-            : [
-              m('button.btn.btn-outline-success.mb-2.mr-4', {
-                type: 'submit',
-                id: 'search_button',
-              }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего человек: ${this.staffCount_}`)
-            ]
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2.ml-1', {
+              style: { width: '150px' },
+              title: this.filterProp2_ ? this.filterProp2_.value_directory : '',
+              value: this.filterProp2_ ? this.filterProp2_.name : '',
+              oninput: m.withAttr('value', value => {
+                if (!value) { this.filterProp2_ = null; if (!this.loading_) { this.onStartSearch() } return }
+                this.filterProp2_ = this.filters_.find(filter => filter.name === value)
+                this.filterDirectory2_ = this.directories_.find(dir => dir.name === this.filterProp2_.value_directory)
+                this.filterValue2_ = this.filterDirectory2_.values[0]
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: !!this.filterProp2_ }, 'Без фильтра'),
+              this.filters_.map(filter => m('option', {
+                value: filter.name,
+                selected: this.filterProp2_ && this.filterProp2_.name === filter.name,
+                hidden: this.filterProp_ && this.filterProp_.name === filter.name
+              }, filter.display_name)),
+            ]) : null,
+
+          this.filterProp2_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '150px' },
+              title: this.filterValue2_,
+              value: this.filterValue2_,
+              oninput: m.withAttr('value', value => {
+                this.filterValue2_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue2_ === '' }, ''),
+              this.filterDirectory2_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue2_ === dirValue
+              }, dirValue))
+            ])
+            : null,
         ]),
       ]) // form
     ]) // navbar

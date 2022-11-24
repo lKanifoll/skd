@@ -139,6 +139,38 @@ class StaffModel {
   }
 
   /**
+   * Multisearch for staff with one or two filters
+   * @param  {object} options - search parameters
+   * @param  {number} set_page_size
+   * @return {Promise<StaffModel[]>}         array of found employees
+   */
+  static multiSearch(options, set_page_size = StaffModel.PAGE_SIZE) {
+    const query = {
+      surname: options.surname,
+      page_size: set_page_size
+    }
+    if (options.name) { query.name = options.name }
+    if (options.cursor) { query.cursor = options.cursor }
+    if (options.filter) { query.filter = options.filter }
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/staff/multisearch',
+        timeout: 600000,
+        data: query,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(res => {
+          res.staff = res.staff.map(employee => new StaffModel(employee))
+          resolve(res)
+        })
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
    * Get currently loaded staff
    * @return {array<StaffModel>} loaded staff list
    */

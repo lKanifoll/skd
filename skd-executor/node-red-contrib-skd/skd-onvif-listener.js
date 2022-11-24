@@ -3,12 +3,13 @@ const http = require('http')
 const redis = require('redis')
 const mqtt = require('mqtt')
 const genUuid = require('uuid/v1')
+const crypto = require('crypto')
 
 const SUBSCRIPTION_TIME_IN_MINUTES = 60
 const PULLING_TIMEOUT_IN_MILLISECONDS = 3000
 const XML_PULLING_TIMEOUT_IN_SECONDS = PULLING_TIMEOUT_IN_MILLISECONDS / 1000
-const MESSAGE_LIMIT = 10
-const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 20000
+const MESSAGE_LIMIT = 1
+const LAST_CAR_NUMBER_STORAGE_TIME_IN_MILLISECONDS = 10000
 const RVI = 'RVI'
 
 let lastCarNumbers = {}
@@ -112,6 +113,23 @@ function carNumberItemHandler(Item, deviceType) {
   } else {
     throw new Error(`Got ${deviceType} pull response do not contained expected value of car number`)
   }
+}
+
+function onvifEventUuid(item){
+  if (Array.isArray(item)) {
+    const [uuid] = item.filter((i) => i.attributes.Name === 'uuid').map((i) => i.attributes.Value)
+    return uuid
+  }
+  return ''
+}
+
+function onvifEventSubtype(item){
+  if (Array.isArray(item)) {
+    const subtype = item.filter((i) => i.attributes.Name === 'subtype')
+    if (subtype.length) {
+      return subtype[0].attributes.Value
+    } else return ''
+  } else return ''
 }
 
 function getIdentificationMethod(device_uuid, access_point) {
@@ -262,12 +280,47 @@ class CarNumbersListener {
     this.errorCheckerTimer_ = null
     this.renewTimer_ = null
     this.pullTimer_ = null
+    this.prevUuid_ = ''
   }
 
   init() {
     this.disconnect_ = false
     this.errorCheckerTimer_ = setInterval(() => this.checkErrors(), 1000)
     this.subscribeAndPull()
+  }
+
+  passwordDigest() {
+    const timestamp = (new Date((process.uptime() * 1000))).toISOString()
+    const nonce = Buffer.allocUnsafe(16);
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 0, 4)
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 4, 4)
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 8, 4)
+    nonce.writeUIntLE(Math.ceil(Math.random() * 0x100000000), 12, 4)
+    const cryptoDigest = crypto.createHash('sha1')
+    cryptoDigest.update(Buffer.concat([nonce, Buffer.from(timestamp, 'ascii'), Buffer.from(this.device_.password, 'ascii')]))
+    const passdigest = cryptoDigest.digest('base64')
+
+    return {
+      nonce: nonce.toString('base64'),
+      passdigest,
+      timestamp
+    }
+  }
+
+  getSecuritySection () {
+    const { passdigest, nonce, timestamp } = this.passwordDigest()
+
+    return this.device_.login && this.device_.password ? '<Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">' +
+      '<UsernameToken>' +
+      '<Username>' + this.device_.login + '</Username>' +
+      '<Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">' +
+      passdigest + '</Password>' +
+      '<Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">' +
+      nonce + '</Nonce>' +
+      '<Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">' +
+      timestamp + '</Created>' +
+      '</UsernameToken>' +
+      '</Security>' : ''
   }
 
   release() {
@@ -321,8 +374,9 @@ class CarNumbersListener {
         return
       }
 
+      clearInterval(this.pullTimer_)
       this.pullTimer_ = setInterval(() => this.getCarNumbers(), PULLING_TIMEOUT_IN_MILLISECONDS)
-      this.getCarNumbers()
+      // this.getCarNumbers()
     } catch (err) {
       this.log_.error(`Error subscribing to pull point of ${this.device_.name}: ${err.message}`)
       this.resubsribeTimer_ = setTimeout(() => this.subscribeAndPull(), 3000)
@@ -344,6 +398,8 @@ class CarNumbersListener {
       '<wsnt:TopicExpression Dialect="http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet">tns1:RuleEngine/Recognition/LicensePlate</wsnt:TopicExpression>\
       <wsnt:MessageContent Dialect="http://www.onvif.org/ver10/tev/messageContentFilter/ItemFilter">boolean(//tt:ElementItem[@Name="LicensePlateInfo"])</wsnt:MessageContent>' // ONVIF TODO testing in ONVIF camera !!!
 
+    const securitySection = this.getSecuritySection()
+
     const xmlToSubscribe = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -353,11 +409,12 @@ class CarNumbersListener {
         <SOAP-ENV:Header>\
           <wsa:Action>http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest</wsa:Action>\
           <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
-          <wsa:To>' + this.device_.onvif_url + '</wsa:To>\
+          <wsa:To>' + this.device_.onvif_url + `</wsa:To>\
+          ${securitySection}
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
           <tet:CreatePullPointSubscription>\
-            <tet:Filter>' + filter + '</tet:Filter>\
+            <tet:Filter>` + filter + '</tet:Filter>\
             <tet:InitialTerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</tet:InitialTerminationTime>\
           </tet:CreatePullPointSubscription>\
         </SOAP-ENV:Body>\
@@ -385,6 +442,7 @@ class CarNumbersListener {
     })
 
     this.pullAddress_ = data.Envelope.Body.CreatePullPointSubscriptionResponse.SubscriptionReference.Address // for RVI and ONVIF is the same
+    clearInterval(this.renewTimer_)
     this.renewTimer_ = setInterval(() => this.renewSubscriptionToPullPointEvents(), SUBSCRIPTION_TIME_IN_MINUTES * 60 * 1000)
     this.subErrors_ = 0
   }
@@ -393,6 +451,8 @@ class CarNumbersListener {
     if (!this.pullAddress_ || this.disconnect_) {
       return
     }
+
+    const securitySection = this.getSecuritySection()
 
     const xmlToRenew = '\
       <?xml version="1.0" encoding="UTF-8"?>\
@@ -403,11 +463,12 @@ class CarNumbersListener {
         <SOAP-ENV:Header>\
           <wsa:Action>http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest</wsa:Action>\
           <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
-          <wsa:To>' + this.pullAddress_ + '</wsa:To>\
+          <wsa:To>' + this.pullAddress_ + `</wsa:To>\
+          ${securitySection}
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
           <wsnt:Renew>\
-            <wsnt:TerminationTime>PT' + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</wsnt:TerminationTime>\
+            <wsnt:TerminationTime>PT` + SUBSCRIPTION_TIME_IN_MINUTES + 1 + 'M</wsnt:TerminationTime>\
           </wsnt:Renew>\
         </SOAP-ENV:Body>\
       </SOAP-ENV:Envelope>'
@@ -430,8 +491,10 @@ class CarNumbersListener {
     if (!this.pullAddress_ || this.disconnect_ || this.pulling_) {
       return
     }
-
     this.pulling_ = true
+
+    const securitySection = this.getSecuritySection()
+
     const xmlToPull = '\
       <?xml version="1.0" encoding="UTF-8"?>\
       <SOAP-ENV:Envelope\
@@ -441,11 +504,12 @@ class CarNumbersListener {
         <SOAP-ENV:Header>\
           <wsa:Action>http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest</wsa:Action>\
           <wsa:MessageID>uuid:' + genUuid() + '</wsa:MessageID>\
-          <wsa:To>' + this.pullAddress_ + '</wsa:To>\
+          <wsa:To>' + this.pullAddress_ + `</wsa:To>\
+          ${securitySection}
         </SOAP-ENV:Header>\
         <SOAP-ENV:Body>\
         <tet:PullMessages>\
-          <tet:Timeout>PT' + XML_PULLING_TIMEOUT_IN_SECONDS + 'S</tet:Timeout>\
+          <tet:Timeout>PT` + XML_PULLING_TIMEOUT_IN_SECONDS + 'S</tet:Timeout>\
           <tet:MessageLimit>' + MESSAGE_LIMIT + '</tet:MessageLimit>\
         </tet:PullMessages>\
         </SOAP-ENV:Body>\
@@ -478,15 +542,16 @@ class CarNumbersListener {
 
       let carNumber
       let currentStamp = 0
-
+      let uuid = ''
+      let eventSubtype = ''
       const PullMessagesResponse = data.Envelope.Body.PullMessagesResponse
       const currentTime = new Date(PullMessagesResponse.CurrentTime)
       const terminationTime = new Date(PullMessagesResponse.TerminationTime)
 
       if (currentTime && terminationTime && (terminationTime - currentTime > 0)) {
+        clearTimeout(this.renewTimer_)
         this.renewTimer_ = setTimeout(() => this.renewSubscriptionToPullPointEvents(this.log_, this.pullAddress_), terminationTime - currentTime)
       }
-
       if ('NotificationMessage' in PullMessagesResponse) {
         const notificationMessage = PullMessagesResponse.NotificationMessage
         if (Array.isArray(notificationMessage)) {
@@ -496,11 +561,27 @@ class CarNumbersListener {
               currentStamp = notificationTime
               const Item = this.device_.type === RVI ? notificationMessage[i].Message.Message.Data.SimpleItem : notificationMessage[i].Message.Message.Data.ElementItem
               carNumber = carNumberItemHandler(Item, this.device_.type)
+              uuid = onvifEventUuid(Item)
+              eventSubtype = onvifEventSubtype(Item)
             }
           }
         } else {
           const Item = this.device_.type === RVI ? notificationMessage.Message.Message.Data.SimpleItem : notificationMessage.Message.Message.Data.ElementItem
           carNumber = carNumberItemHandler(Item, this.device_.type)
+          uuid = onvifEventUuid(Item)
+          eventSubtype = onvifEventSubtype(Item)
+        }
+
+        if (eventSubtype === 'completed') {
+            this.pulling_ = false
+            return
+        }
+
+        if(uuid.length && uuid === this.prevUuid_) {
+          this.pulling_ = false
+          return
+        } else {
+          this.prevUuid_ = uuid
         }
 
         const onvif_url = this.device_.onvif_url

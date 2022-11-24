@@ -9,6 +9,10 @@ export default class Alerts {
     this.sseAlertsJurnal = {}
     this.pointsAlertState = {}
     this.comments = {}
+
+    this.topic = 'client_alerts'
+
+    this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
   }
 
   oncreate() {
@@ -27,11 +31,11 @@ export default class Alerts {
   }
 
   seeSubscribe() {
-    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.subscribe(this.topic, this.sseAlertsHandler)
   }
 
   seeUnsubscribe() {
-    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.unsubscribe(this.topic, this.sseAlertsHandler)
   }
 
   sseAlertsHandler(event) {
