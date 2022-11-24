@@ -53,7 +53,9 @@ export default class TimeTracker {
         }
         dayData.passages.push({
           type: this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones),
-          time: dt
+          time: dt,
+          from: event.from,
+          to: event.to
         })
       }
     } else if (!this.staffPreloaded_) {
