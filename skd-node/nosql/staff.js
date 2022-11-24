@@ -182,6 +182,75 @@ class StaffModel {
   }
 
   /**
+   * Read sorted by surname page of employees of full staff list
+   * @param  {number}  id                      - page id
+   * @param  {number}  size                    - page size
+   * @param  {'ASC' | 'DESC'}  direction       - sorting direction
+   * @return {Promise<StaffModel[]>}      promise with read models array
+   */
+  static async readSortedPage(id, size, direction) {
+    const start = (id - 1)*size
+    const end = id*size - 1
+    const params = ['indexes:staff:surname', start, end]
+    if(direction === 'DESC'){
+      params.push('REV')
+    }
+
+    const staff = await new Promise((resolve, reject) => {
+      db.zrange(...params, (err, results) => {
+        if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
+        else { resolve(results) }
+      })
+    }).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+
+    const uuids = staff.map(uuid => StaffModel.findById(uuid.split(':')[1]))
+    const sortedStaff = await Promise.all(uuids).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+
+    return sortedStaff
+  }
+
+  /**
+   * Initializes non-existing indexes for indexes:staff:surname zset
+   */
+  static async initSurnameIndexes() {
+    const sha = LuaLoader.getScriptSha('staff/init-surname-indexes.lua')
+    if (!sha) { throw new Error(`'staff/init-surname-indexes.lua' script is not present in db`) }
+
+    let start = 0
+    for(;;){
+      const uuids = await StaffModel.readInRange(
+        start,
+        start + StaffModel.SEARCH_CHUNK_SIZE
+      ).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      const uuidsStr = JSON.stringify(uuids)
+      await new Promise((resolve, reject) => {
+        db.evalsha(sha, 1, uuidsStr, (err, res) => {
+          if (err) { return reject(new Error(`Error executing init-surname-indexes script: ${err}`)) }
+          resolve(res)
+        })
+      }).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      start += uuids.length
+      if (!start || !uuids.length) {
+        break
+      }
+    }
+  }
+
+  /**
    * Find employee with specified UUID from staff
    * @param  {string} uuid - employee's UUID
    * @returns {Promise<StaffModel|null>}      found employee or null

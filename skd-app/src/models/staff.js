@@ -107,6 +107,25 @@ class StaffModel {
   }
 
   /**
+   * Load sorted staff by page from server
+   * @return {Promise<StaffModel[]>} Promise with staff array or error
+   */
+  static loadSortedPage(page, direction, set_page_size = StaffModel.PAGE_SIZE) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/staff/sort',
+        timeout: 600000,
+        data: { page, page_size: set_page_size, direction },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(data.map(employee => new StaffModel(employee))))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
    * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
    * @param  {number} set_page_size

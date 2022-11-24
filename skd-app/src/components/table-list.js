@@ -25,7 +25,8 @@ export default class TableList {
   createTitleRow(row) {
     return m('tr.thead-dark', [
       row.map(item => m('th', {
-        class: item.setClass || '',
+        class: item.setClass || item.class || '',
+        onclick: item.onclick_func || (() => {}),
         ...item.setAttr
       }, item.display_name))
     ])

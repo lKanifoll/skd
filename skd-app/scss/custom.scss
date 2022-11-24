@@ -1054,3 +1054,31 @@
 .z-index-1040 {
   z-index: 1040;
 }
+
+.sort-by {
+  user-select: none;
+	padding-right: 18px;
+	position: relative;
+  cursor: pointer;
+
+  &-asc:before, &-desc:after {
+    border: 4px solid transparent;
+    content: "";
+    display: block;
+    height: 0;
+    left: 50px;
+    top: 50%;
+    position: absolute;
+    width: 0;
+  }
+
+  &-asc:before {
+    border-bottom-color: rgb(255, 255, 255);
+    margin-top: -9px;
+  }
+
+  &-desc:after {
+    border-top-color: rgb(255, 255, 255);
+    margin-top: 1px;
+  }
+}
