@@ -694,11 +694,22 @@ class StaffList {
         // Filter select
         m('.col-sm-8', [
           m('select.custom-select.mr-2.mb-2.ml-1', {
-            style: { width: '150px' },
+            style: { width: '140px' },
             title: this.filterProp_ ? this.filterProp_.value_directory : '',
             value: this.filterProp_ ? this.filterProp_.name : '',
             oninput: m.withAttr('value', value => {
-              if (!value) { this.filterProp_ = null; if (!this.loading_) { this.onStartSearch() } return }
+              if (!value) {
+                if (this.filterProp2_) {
+                  this.filterProp_ = this.filterProp2_
+                  this.filterProp2_ = null
+                  this.filterDirectory_ = this.filterDirectory2_
+                  this.filterValue_ = this.filterValue2_
+                } else { this.filterProp_ = null }
+                if (!this.loading_) {
+                  this.onStartSearch()
+                }
+                return
+              }
               this.filterProp_ = this.filters_.find(filter => filter.name === value)
               this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
               this.filterValue_ = this.filterDirectory_.values[0]
@@ -715,7 +726,7 @@ class StaffList {
 
           this.filterProp_
             ? m('select.custom-select.mr-2.mb-2', {
-              style: { width: '150px' },
+              style: { width: '140px' },
               title: this.filterValue_,
               value: this.filterValue_,
               oninput: m.withAttr('value', value => {
@@ -733,7 +744,7 @@ class StaffList {
 
           this.filterProp_
             ? m('select.custom-select.mr-2.mb-2.ml-1', {
-              style: { width: '150px' },
+              style: { width: '140px' },
               title: this.filterProp2_ ? this.filterProp2_.value_directory : '',
               value: this.filterProp2_ ? this.filterProp2_.name : '',
               oninput: m.withAttr('value', value => {
@@ -752,9 +763,9 @@ class StaffList {
               }, filter.display_name)),
             ]) : null,
 
-          this.filterProp2_
+          this.filterProp2_ && this.filterProp_
             ? m('select.custom-select.mr-2.mb-2', {
-              style: { width: '150px' },
+              style: { width: '140px' },
               title: this.filterValue2_,
               value: this.filterValue2_,
               oninput: m.withAttr('value', value => {
@@ -769,6 +780,20 @@ class StaffList {
               }, dirValue))
             ])
             : null,
+
+          this.search_ || this.filterProp_ || this.filterProp2_ || this.filterValue_ || this.filterValue2_
+            ? m('button.btn.btn-outline-danger.mr-4.mb-2', {
+              onclick: m.withAttr('', () => {
+                this.search_ = ''
+                this.filterProp_ = null
+                this.filterValue_ = ''
+                this.filterProp2_ = null
+                this.filterValue2_ = ''
+              }),
+              disabled: false,
+              title: 'Сбросить все фильтры'
+            }, m('i.fa.fa-times'))
+            : null
         ]),
       ]) // form
     ]) // navbar
