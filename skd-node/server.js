@@ -284,6 +284,8 @@ async function startServer() {
 
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
+
+  // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
 
   // Onvif HTTP server
