@@ -55,7 +55,7 @@ class StaffList {
     this.deleteDialog_ = null
     this.stopDelete_ = false
 
-    this.directionId_ = 0
+    this.directionId_ = +localStorage.getItem('sortId')
   }
 
   oninit() {
@@ -622,9 +622,10 @@ class StaffList {
           : 'sort-by-desc sort-by-asc'}`,
         onclick_func: !this.searchMode_ && (async () => {
           if (this.directionId_ === 2) {
+            localStorage.setItem('sortId', '0')
             this.directionId_ = 0
           } else {
-            this.directionId_++
+            localStorage.setItem('sortId', ++this.directionId_)
           }
 
           await this.initSorting(this.page_)
