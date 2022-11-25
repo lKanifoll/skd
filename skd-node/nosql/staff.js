@@ -191,13 +191,10 @@ class StaffModel {
   static async readSortedPage(id, size, direction) {
     const start = (id - 1)*size
     const end = id*size - 1
-    const params = ['indexes:staff:surname', start, end]
-    if(direction === 'DESC'){
-      params.push('REV')
-    }
+    const commandName = direction === 'DESC' ? 'zrevrange': 'zrange'
 
     const staff = await new Promise((resolve, reject) => {
-      db.zrange(...params, (err, results) => {
+      db[commandName]('indexes:staff:surname', start, end, (err, results) => {
         if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
         else { resolve(results) }
       })
