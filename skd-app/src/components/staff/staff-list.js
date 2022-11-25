@@ -10,6 +10,7 @@ import CustomDialog from '../common/custom-dialog'
 import StaffFloatingImage from './staff-floating-image'
 
 const MAX_PAGES = 7
+const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
 
 class StaffList {
   constructor() {
@@ -53,6 +54,8 @@ class StaffList {
     this.navPages_ = []
     this.deleteDialog_ = null
     this.stopDelete_ = false
+
+    this.directionId_ = +localStorage.getItem('sortId')
   }
 
   oninit() {
@@ -132,7 +135,9 @@ class StaffList {
       this.status_.clear()
       if (page === 1 || this.staffCount_ === 0) { await this.loadStaffCount() }
 
-      this.pages_[page] = await StaffModel.loadPage(page, this.maxShowItems_)
+      this.pages_[page] = this.directionId_
+        ? await StaffModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], this.maxShowItems_)
+        : await StaffModel.loadPage(page, this.maxShowItems_)
 
       this.loading_ = false
       m.redraw()
@@ -145,6 +150,25 @@ class StaffList {
     }
 
     this.updatePages()
+  }
+
+  async initSorting(page) {
+    this.pages_ = []
+    this.prev_ = []
+    this.next_ = []
+
+    await this.loadStaff(page)
+    this.staff_ = this.pages_[page].slice(0)
+
+    if (this.page_ > 1) {
+      await this.loadStaff(this.page_ - 1)
+      this.prev_ = this.pages_[this.page_ - 1].slice(0)
+    }
+
+    if (this.page_ < this.pagesCount_) {
+      await this.loadStaff(this.page_ + 1)
+      this.next_ = this.pages_[this.page_ + 1].slice(0)
+    }
   }
 
   updatePages() {
@@ -590,7 +614,23 @@ class StaffList {
           }), m('label.custom-control-label', { for: 'staff_all_check' }))
       },
       { name: '_idx', display_name: '#' },
-      { name: 'full_name', display_name: 'ФИО' },
+      {
+        name: 'full_name',
+        display_name: 'ФИО',
+        class: !this.searchMode_ && `sort-by ${this.directionId_
+          ? `sort-by-${SORTING_DIRECTIONS[this.directionId_].toLowerCase()}`
+          : 'sort-by-desc sort-by-asc'}`,
+        onclick_func: !this.searchMode_ && (async () => {
+          if (this.directionId_ === 2) {
+            localStorage.setItem('sortId', '0')
+            this.directionId_ = 0
+          } else {
+            localStorage.setItem('sortId', ++this.directionId_)
+          }
+
+          await this.initSorting(this.page_)
+        })
+      },
       { name: 'access_profile', display_name: 'Профиль доступа' }
     ].concat(this.tableProps_.map(prop => ({ name: prop.name, display_name: prop.display_name })))
 

@@ -71,6 +71,7 @@ const AccessEventModel = require('./nosql/access-event')
 const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
+const StaffModel = require('./nosql/staff')
 
 // Utility
 const [
@@ -283,6 +284,9 @@ async function startServer() {
 
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
+
+  // Initializes non-existing indexes for indexes:staff:surname zset
+  StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
 
   // Onvif HTTP server
   const onvifApp = express()

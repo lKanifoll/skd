@@ -154,6 +154,26 @@ router.get('/count', (req, res) => {
 })
 
 /**
+ * Get sorted by surname staff by pages
+ */
+ router.get('/sort', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.GET.SORT')
+
+  StaffModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction)
+    .then(staff => {
+      res.status(200).json(staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      }))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Get employee by UUID
  */
 router.get('/:uuid', (req, res) => {
