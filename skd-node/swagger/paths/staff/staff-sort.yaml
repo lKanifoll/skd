@@ -1,7 +1,7 @@
 get:
   tags:
     - staff
-  description: Returns staff page
+  description: Returns sorted by surname staff page
   parameters:
     - in: query
       name: page
