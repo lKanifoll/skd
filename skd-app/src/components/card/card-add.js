@@ -375,7 +375,7 @@ class CardAdd {
           this.operationSuccess_ ? m('#operation_success') : null,
           m('.row', [
             m('.col-xl-10.mb-2', this.createCardForm(this.manualCard_)),
-            this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card)))
+            this.newCards_.map(card => m('.col-lg-9.mb-2', { key: card.code }, this.createCardForm(card)))
           ])]),
       ])
     ])
