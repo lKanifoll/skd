@@ -363,18 +363,18 @@ class CardAdd {
   }
 
   view() {
-    return m('#card_add_component', [
+    return m('#card_add_component.row', [
       m('#card_add_status_container'),
 
       m('.row.mb-4', [
-        m('.col-lg-11.col-xl-6', this.createApInteractive()),
+        m('.col-lg-11.col-xl-10', this.createApInteractive()),
       ]),
 
       m('.row.mb-4', [
         m('.col-lg-11', [
           this.operationSuccess_ ? m('#operation_success') : null,
           m('.row', [
-            m('.col-xl-4.mb-2', this.createCardForm(this.manualCard_)),
+            m('.col-xl-10.mb-2', this.createCardForm(this.manualCard_)),
             this.newCards_.map(card => m('.col-lg-4.mb-2', { key: card.code }, this.createCardForm(card)))
           ])]),
       ])
