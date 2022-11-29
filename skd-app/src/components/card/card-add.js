@@ -366,11 +366,11 @@ class CardAdd {
     return m('#card_add_component.row', [
       m('#card_add_status_container'),
 
-      m('.row.mb-4', [
-        m('.col-lg-11.col-xl-10', this.createApInteractive()),
+      m('.row.mb-4.col-xl-6', [
+        m('.col-lg-11.col-xl-13', this.createApInteractive()),
       ]),
 
-      m('.row.mb-4', [
+      m('.row.mb-4.col-xl-8', [
         m('.col-lg-11', [
           this.operationSuccess_ ? m('#operation_success') : null,
           m('.row', [
