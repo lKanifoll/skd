@@ -15,7 +15,7 @@ export default class TimeTracker {
     }
   }
 
-  async handleAccess(event, fMode = false) {
+  async handleAccess(event, fMode = false) { // flag fMode is true - no check config zone, false - check config zone, default - false
     if (!event.user_uuid) { return }
     if (this.onlyExecuted_ && event.event_type !== 'EXECUTED') { return }
 

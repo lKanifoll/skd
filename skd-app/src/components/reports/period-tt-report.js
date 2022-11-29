@@ -219,6 +219,8 @@ export default class PeriodTtReport {
       this.stage_ = 'Обработка журнала событий'
       const tracker = new TimeTracker({ config: this.config_, staff: this.staff_ })
 
+      const calcModeByZone = !(this.config_.inner_zones.length && this.config_.outer_zones.length)
+
       // Calculate overall events count
       this.eventsCount_ = await AccessEvent.count(this.from_.toJSDate(), this.to_.toJSDate())
 
@@ -227,7 +229,7 @@ export default class PeriodTtReport {
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
-          await tracker.handleAccess(event, true)
+          await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
         }
 
         processed += res.events.length
@@ -238,6 +240,9 @@ export default class PeriodTtReport {
 
       this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
+      this.stage_ = 'Определение пар проходов'
+      await this.calculatePairsPassages()
+      this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -290,7 +295,66 @@ export default class PeriodTtReport {
 
     this.staffArrayFiltered_ = this.staffArray_
 
-    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+    // this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+  }
+
+  async calculatePairsPassages() {
+    const ids = Object.keys(this.staffArrayFiltered_)
+
+    await new Promise(resolve => window.setTimeout(() => {
+      for (let i = 0; i < ids.length; i++) {
+        const ctx = this.staffArrayFiltered_[ids[i]]
+        for (const date in ctx.track) {
+          const dayData = ctx.track[date]
+          let pairsCounter = 0
+          if (dayData.passages) {
+            for (let j = dayData.passages.length - 1; j >= 0; j--) {
+              if (!dayData.pairsPassages) {
+                dayData.pairsPassages = []
+              }
+              if (dayData.pairsPassages.length === 0) {
+                if (dayData.passages[j].type === 'ENTRANCE') {
+                  dayData.pairsPassages.push({
+                    enterance: dayData.passages[j],
+                  })
+                  pairsCounter++
+                }
+              } else {
+                switch (dayData.passages[j].type) {
+                  case 'EXIT':
+                    if (dayData.pairsPassages[pairsCounter - 1].enterance && !dayData.pairsPassages[pairsCounter - 1].exit) {
+                      dayData.pairsPassages[pairsCounter - 1].exit = dayData.passages[j]
+                    } else {
+                      dayData.pairsPassages.push({
+                        exit: dayData.passages[j],
+                      })
+                      pairsCounter++
+                    }
+                    break
+                  case 'ENTRANCE':
+                    dayData.pairsPassages.push({
+                      enterance: dayData.passages[j],
+                    })
+                    pairsCounter++
+                    break
+                  default:
+                    break
+                }
+              }
+            }
+            if (dayData.pairsPassages) {
+              for (let y = 0; y < dayData.pairsPassages.length; y++) {
+                const pair = dayData.pairsPassages[y]
+                if (pair.exit && pair.enterance) {
+                  pair.lengthPair = pair.exit.time.diff(pair.enterance.time)
+                }
+              }
+            }
+          }
+        }
+      }
+      resolve()
+    }, 3))
   }
 
   subFilter() {
