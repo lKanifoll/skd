@@ -78,6 +78,6 @@
   "ext_hook_res_topic": "/access_ext_hook/res",
   "check_access_request_topic": "/check_access/request",
   "check_access_response_topic": "/check_access/response",
-  "zkteco_transport_topic": "/zkteco/commands",
-  "hikvision_transport_topic": "/hikvision/commands"
+  "zkteco_transport_topic": "/replica/zkteco/commands",
+  "hikvision_transport_topic": "/replica/hikvision/commands"
 }

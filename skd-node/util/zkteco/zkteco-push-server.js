@@ -294,12 +294,20 @@ class ZKTecoPushServer extends EventEmitter {
     this.commandQueue(addBioPhotoCmd, replica)
     this.commandQueue(setUserTimeZoneCmd, replica)
     log.debug(`Add user exec ${addUserCmd}`)
-    if (!await StaffBioModel.findById(user.uuid)) {
+    const biouser = await StaffBioModel.findById(user.uuid)
+    if (!biouser) {
       await new StaffBioModel({
         uuid: user.uuid,
         "ZKTeco 3.x": card.code
       }).create()
       await StaffBioModel.setCardCode(user.uuid, card.code)
+    } else {
+      if (biouser.json().card_code !== card_code) {
+        return Promise.reject('You must use only one card number for all biometry')
+      }
+      biouser.update(Object.assign(biouser.json(), {
+        "ZKTeco 3.x": card_code
+      }))
     }
     return Promise.resolve()
   }
@@ -332,7 +340,6 @@ class ZKTecoPushServer extends EventEmitter {
       .replace("{pin}", card)
     const deleteUserCmd = ZKTecoPushServer.deleteUserCommandTemplate
       .replace("{pin}", card)
-    await StaffBioModel.deleteById(user_uuid)
     this.commandQueue(deleteBioPhotoCmd, replica)
     this.commandQueue(deleteUserCmd, replica)
     log.debug(`Delete user exec ${deleteUserCmd}`)

@@ -109,7 +109,7 @@ router.get('/search', (req, res) => {
 /**
  * Search for staff
  */
- router.get('/multisearch', (req, res) => {
+router.get('/multisearch', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.MULTISEARCH')
 
   if (!req.query.surname && !req.query.name && !req.query.filter) {
@@ -150,6 +150,26 @@ router.get('/count', (req, res) => {
       const message = `Error getting staff count: ${err.message}`
       log.error(message)
       res.status(500).json({ success: false, message })
+    })
+})
+
+/**
+ * Get sorted by surname staff by pages
+ */
+ router.get('/sort', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.GET.SORT')
+
+  StaffModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction)
+    .then(staff => {
+      res.status(200).json(staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      }))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
 
@@ -456,8 +476,12 @@ router.put('/ban/:uuid', (req, res) => {
  */
 router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
   StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
-    HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
-    res.status(200).json({ success: true })
+    try {
+      HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
+      res.status(200).json({ success: true })
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message })
+    }
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
   })
@@ -610,13 +634,11 @@ router.delete('/:user_uuid/biometry', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   // TODO: Это всё запихнуть в StaffBioModel.deleteById
   // TODO: Проверять на типы считывателей
-  const zDeleteStatus = await ZKTecoPushServer.deleteUser(user_uuid).catch(e => e)
-  if (zDeleteStatus instanceof Error) {
-    return res.status(zDeleteStatus.status || 500).json({ success: false, message: zDeleteStatus.message })
-  }
-
-  if (HikVisionISAPI.selfDevices.length) {
+  try {
+    await ZKTecoPushServer.deleteUser(user_uuid)
     await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, message: err.message })
   }
 
   StaffBioModel.deleteById(user_uuid)
@@ -633,10 +655,16 @@ router.delete('/:user_uuid/biometry', async (req, res) => {
 router.delete('/:user_uuid/biometry/:biometry_model', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   const biometry_model = req.params.biometry_model
-  // TODO: Это всё запихнуть в StaffBioModel.deleteBioDataByModel
-  if (biometry_model.toLowerCase().includes("zkteco")) {
-    await ZKTecoPushServer.deleteUser(user_uuid)
-    return res.status(200).json({ success: true, message: 'OK' })
+  // TODO: Это всё запихнуть в StaffBioModel.deleteBioDataByModel (?)
+  try {
+    if (biometry_model.toLowerCase().includes("zkteco")) {
+      await ZKTecoPushServer.deleteUser(user_uuid)
+    }
+    if (biometry_model.toLowerCase().includes("hikvision isapi")) {
+      await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+    }
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message })
   }
   StaffBioModel.deleteBioDataByModel(user_uuid, biometry_model).then(() => {
     res.status(200).json({ success: true, message: 'OK' })

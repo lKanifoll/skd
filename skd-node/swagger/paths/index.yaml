@@ -1,6 +1,8 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/sort:
+  $ref: './staff/staff-sort.yaml'
 /staff/biometry:
   $ref: './staff/staff-biometry.yaml'
 /staff/biometry/status:

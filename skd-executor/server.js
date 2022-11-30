@@ -149,6 +149,7 @@ const settings = {
   userDir: opt.options.path,
   flowFilePretty: true,
   functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config, LuaLoader },
+  // TODO: привязать авторизацию админа из системы
   adminAuth: {
     sessionExpiryTime: 36000,
     type: 'credentials',
