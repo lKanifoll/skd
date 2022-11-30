@@ -15,6 +15,7 @@ import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
 import CustomDialog from '../common/custom-dialog'
 import PdfCreate from './util/pdf-create'
+import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
 const MAX_PAGES = 7
 
@@ -396,6 +397,9 @@ export default class PeriodTtReport {
 
     this.report_ = this.reportBuilder_.build(start, end, this.props_.selectedProps_ || null)
     m.redraw()
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popoverList = [...popoverTriggerList].map(item => new Popover(item))
   }
 
   onNewPageSize() {

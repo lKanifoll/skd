@@ -6,6 +6,7 @@ export default class ReportBuilder {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
+    this.modalDialog_ = null
   }
 
   build(start, end, addProps = null) {
@@ -51,16 +52,37 @@ export default class ReportBuilder {
       if (month === dt.month && this.from_ <= dt && dt <= this.to_) {
         const data = track[dt.toFormat('dd.MM.yyyy')]
         let duration = ['0', '00'], first, last
+        let popoverText = ''
+        const pairs = []
         if (data) {
           duration = data.last.diff(data.first).toFormat('h:mm').split(':')
           first = data.first.toFormat('HH:mm').split(':')
           last = data.last.toFormat('HH:mm').split(':')
+          for (const item in data.pairsPassages) {
+            pairs.push({
+              enter: data.pairsPassages[item].enterance ? data.pairsPassages[item].enterance.time.toFormat('HH:mm') : '??:??',
+              exit: data.pairsPassages[item].exit ? data.pairsPassages[item].exit.time.toFormat('HH:mm') : '??:??',
+              duration: data.pairsPassages[item].lengthPair ? data.pairsPassages[item].lengthPair.toFormat('h:mm') : '??:??'
+            })
+            popoverText += `${pairs[item].enter} - ${pairs[item].exit} = ${pairs[item].duration}<br>`
+          }
         }
 
         days.push(m('.day-info', { class: dt.weekday === 7 ? 'sunday' : '' }, [
           m('.day-info-center', [
             m('.span.day-num', { class: data && data.have_violations ? 'text-danger' : '' }, dt.toFormat('dd')),
-            m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1]))
+            m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1])),
+            popoverText ? m('a.text-info', {
+              'data-toggle': 'popover',
+              'data-content': popoverText,
+              'data-html': 'true',
+              title: 'Проходы',
+            }, m('i.fa.fa-clock', {
+              style: {
+                'font-weight': 500,
+                cursor: 'pointer'
+              }
+            })) : null,
           ]),
           m('.day-info-bottom', [
             first
@@ -82,7 +104,6 @@ export default class ReportBuilder {
 
       dt = dt.plus({ days: 1 })
     }
-
     return m('.week-block', days)
   }
 
