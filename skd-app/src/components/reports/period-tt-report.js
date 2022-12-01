@@ -1,7 +1,7 @@
 import m from 'mithril'
 import { DateTime, Duration, Interval } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
-import SelectInput from '../common/controls/select-input'
+import SelectInput from './select-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
@@ -42,7 +42,7 @@ export default class PeriodTtReport {
     this.configs_ = []
     this.config_ = null
 
-    this.selectedProps_ = null
+    this.selectedProps_ = []
 
     this.loading_ = false
     this.status_ = new Status()
@@ -69,6 +69,8 @@ export default class PeriodTtReport {
     this.delimeter_ = ';'
 
     this.modalDialog_ = null
+
+    this.selectedAdditionalFields_ = []
   }
 
   oninit() {
@@ -395,7 +397,7 @@ export default class PeriodTtReport {
     let end = (this.page_) * this.pageSize_
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
-    this.report_ = this.reportBuilder_.build(start, end, this.props_.selectedProps_ || null)
+    this.report_ = this.reportBuilder_.build(start, end, this.selectedAdditionalFields_ || [])
     m.redraw()
     const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
     // eslint-disable-next-line no-unused-vars
@@ -585,6 +587,10 @@ export default class PeriodTtReport {
     }
   }
 
+  onRemoveAdditionalField(index) {
+    this.selectedAdditionalFields_.splice(index, 1)
+  }
+
   view() {
     return m('period_tt_report', [
       m('#period_tt_report_status'),
@@ -593,7 +599,7 @@ export default class PeriodTtReport {
         // Form
         m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
           m('.row', [
-            m('.col', m('.form-row', [
+            m('.col', [m('.form-row', [
               m('.col-xl-auto.mb-2.mb-xl-0', [
                 // Configs select
                 m('.input-group', [
@@ -621,7 +627,35 @@ export default class PeriodTtReport {
                   m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
                 ]),
               ]),
-              m('.col-xl-2', [
+              m('.col-xl-auto.mb-2.mb-xl-0', [
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
+                  m('select.custom-select', {
+                    value: this.pageSize_,
+                    onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
+                  }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
+                ])
+              ]),
+            ]),
+            m('.form-row.mt-2',
+              m('.form-inline', [
+                this.selectedAdditionalFields_.map((select, index) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', select.name, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveAdditionalField.bind(this, index) }))))
+              ]),
+              m('.col-lg-auto', [
+                this.selectedAdditionalFields_.length < 10 && this.props_.selectedProps_
+                  ? m('button.btn.btn-outline-success', {
+                    onclick: (event) => {
+                      event.preventDefault()
+                      if (this.selectedAdditionalFields_.length < 10
+                        && !this.selectedAdditionalFields_.find(item => item.value === this.props_.selectedProps_.value)
+                        && this.props_.selectedProps_.value !== 'null') {
+                        this.selectedAdditionalFields_.push(this.props_.selectedProps_)
+                      }
+                    },
+                    disabled: this.loading_ || !this.config_
+                  }, m('i.fas.fa-plus')) : null,
+              ]),
+              m('.col-lg-auto', [
                 m(SelectInput, {
                   name: 'Доп. поле',
                   model: this.props_,
@@ -632,21 +666,11 @@ export default class PeriodTtReport {
                       name: prop_item.display_name
                     }))
                   ),
-                }),
-              ]),
-              m('.col-xl-auto.mb-2.mb-xl-0', [
-                m('.input-group.with-prepend', [
-                  m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
-                  m('select.custom-select', {
-                    value: this.pageSize_,
-                    onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
-                  }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
-                ])
+                })
               ]),
               m('.col-lg-auto', [
-                m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
-              ])
-            ])),
+                m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+              ]))]),
           ]),
         ]), // Form
         this.staffArray_.length ? m('.form-row.mt-2', [

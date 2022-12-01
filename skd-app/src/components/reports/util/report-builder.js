@@ -9,7 +9,7 @@ export default class ReportBuilder {
     this.modalDialog_ = null
   }
 
-  build(start, end, addProps = null) {
+  build(start, end, addProps = []) {
     const report = []
 
     while (start < end) {
@@ -19,7 +19,12 @@ export default class ReportBuilder {
           ctx.employee.full_name,
           addProps ? [
             m('.w-100'),
-            m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13', ctx.employee.data_[addProps])
+            addProps.map((item) => {
+              if (ctx.employee.data_[item.value]) {
+                return m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctx.employee.data_[item.value])
+              }
+              return null
+            })
           ] : null
         ]),
         m('.calendar-grid', this.createMonths(ctx.track))
