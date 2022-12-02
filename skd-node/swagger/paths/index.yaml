@@ -65,12 +65,15 @@
   $ref: './devices/devices-find.yaml'
 /devices/{uuid}:
   $ref: './devices/devices-uuid.yaml'
+/devices/action:
+  $ref: './devices/action.yaml'
 /device_search/status:
   $ref: './devices/device_search-status.yaml'
 /device_search:
   $ref: './devices/device_search.yaml'
 /device_search/save:
   $ref: './devices/device_search-save.yaml'
+
 
 # Access points
 /access_points:
