@@ -2,35 +2,58 @@ import m from 'mithril'
 import { Duration } from 'luxon'
 
 export default class ReportBuilder {
-  constructor(from, to, staff) {
+  constructor(from, to, staff, staffGrouped) {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
+    this.staffGrouped_ = staffGrouped || {}
     this.modalDialog_ = null
   }
 
-  build(start, end, addProps = []) {
+  build(start, end, addProps = [], isGrouped = false, page = 0) {
     const report = []
-
-    while (start < end) {
-      const ctx = this.staffArray_[start++]
-      report.push(m('.tt-report-table', [
-        m('.staff-col', [
-          ctx.employee.full_name,
-          addProps ? [
-            m('.w-100'),
-            addProps.map((item) => {
-              if (ctx.employee.data_[item.value]) {
-                return m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctx.employee.data_[item.value])
-              }
-              return null
-            })
-          ] : null
-        ]),
-        m('.calendar-grid', this.createMonths(ctx.track))
-      ]))
+    if (isGrouped) {
+      const ctx = this.staffGrouped_[page - 1]
+      report.push(
+        m('details', [
+          m('summary', ctx.groupName),
+          ctx.items.map((ctxItem) => m('.tt-report-table', [
+            m('.staff-col', [
+              ctxItem.employee.full_name,
+              addProps ? [
+                m('.w-100'),
+                addProps.map((item) => {
+                  if (ctxItem.employee.data_[item.value]) {
+                    return m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctxItem.employee.data_[item.value])
+                  }
+                  return null
+                })
+              ] : null
+            ]),
+            m('.calendar-grid', this.createMonths(ctxItem.track))
+          ]))
+        ])
+      )
+    } else {
+      while (start < end) {
+        const ctx = this.staffArray_[start++]
+        report.push(m('.tt-report-table', [
+          m('.staff-col', [
+            ctx.employee.full_name,
+            addProps ? [
+              m('.w-100'),
+              addProps.map((item) => {
+                if (ctx.employee.data_[item.value]) {
+                  return m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctx.employee.data_[item.value])
+                }
+                return null
+              })
+            ] : null
+          ]),
+          m('.calendar-grid', this.createMonths(ctx.track))
+        ]))
+      }
     }
-
     return report
   }
 
