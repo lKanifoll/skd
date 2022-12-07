@@ -1,0 +1,26 @@
+  post:
+    tags:
+      - devices
+    description: Simulate hardware events
+    parameters:
+      - in: body
+        name: action
+        schema:
+          oneOf:
+            - $ref: '../../definitions/device-action-card.yaml'
+            - $ref: '../../definitions/device-action-input.yaml'
+            - $ref: '../../definitions/device-action-status.yaml'
+        required: true
+    responses:
+      200:
+        description: Successfully simulated hardware event
+        schema:
+          $ref: '../../definitions/status.yaml'
+      400:
+        description: Bad parameters
+        schema:
+          $ref: '../../definitions/status.yaml'
+      500:
+        description: Server error
+        schema:
+          $ref: '../../definitions/status.yaml'
