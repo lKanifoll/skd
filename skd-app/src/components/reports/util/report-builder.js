@@ -24,7 +24,7 @@ export default class ReportBuilder {
                 m('.w-100'),
                 addProps.map((item) => {
                   if (ctxItem.employee.data_[item.value]) {
-                    return m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctxItem.employee.data_[item.value])
+                    return m('span.d-inline-block.bg-info.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctxItem.employee.data_[item.value])
                   }
                   return null
                 })
@@ -44,7 +44,7 @@ export default class ReportBuilder {
               m('.w-100'),
               addProps.map((item) => {
                 if (ctx.employee.data_[item.value]) {
-                  return m('span.d-inline-block.bg-secondary.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctx.employee.data_[item.value])
+                  return m('span.d-inline-block.bg-info.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctx.employee.data_[item.value])
                 }
                 return null
               })
@@ -98,9 +98,25 @@ export default class ReportBuilder {
 
         days.push(m('.day-info', { class: dt.weekday === 7 ? 'sunday' : '' }, [
           m('.day-info-center', [
-            m('.span.day-num', { class: data && data.have_violations ? 'text-danger' : '' }, dt.toFormat('dd')),
-            m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : '' }, m('span.hh', duration[0]), m('span.mm', duration[1])),
-            popoverText ? m('a.text-info', {
+            m('.span.day-num', dt.toFormat('dd')),
+            // eslint-disable-next-line eqeqeq
+            duration[0] != '0' && duration[1] != '00'
+              ? [m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : 'text-success' }, m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
+              : [m('.span.result-time.empty-result-time ', m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
+          ]),
+          m('.day-info-bottom', [
+            first
+              ? [
+                m('span', { class: data && data.start_violation ? 'text-danger' : 'text-success' }, m('span', first[0], ':', first[1])),
+                m('span', '-'),
+                m('span', { class: data && data.end_violation ? 'text-danger' : 'text-success' }, m('span', last[0], ':', last[1]))
+              ]
+              : [
+                m('span', ''),
+                m('span', m.trust('&nbsp;')),
+                m('span', '')
+              ],
+            popoverText ? m('a.text-info.clock-btn', {
               'data-toggle': 'popover',
               'data-content': popoverText,
               'data-html': 'true',
@@ -111,19 +127,6 @@ export default class ReportBuilder {
                 cursor: 'pointer'
               }
             })) : null,
-          ]),
-          m('.day-info-bottom', [
-            first
-              ? [
-                m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('sapn.hh', first[0]), m('span.mm', first[1])),
-                m('span', '-'),
-                m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('sapn.hh', last[0]), m('span.mm', last[1]))
-              ]
-              : [
-                m('span', ''),
-                m('span', m.trust('&nbsp;')),
-                m('span', '')
-              ]
           ])
         ]))
       } else {
