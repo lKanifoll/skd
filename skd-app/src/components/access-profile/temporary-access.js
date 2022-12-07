@@ -61,6 +61,14 @@ class TemporaryAccess extends BasicComponent {
       })
   }
 
+  onremove() {
+    /* TODO: обнаруживается накопительная проблема производительности, связанная с этим разделом
+    пока костыльное решение обновлять страницу при выходе из раздела
+    задержка возникает при вызове StaffModel.load(tmpAccess.user_uuid) в методе addAccessCards
+    */
+    window.location.reload()
+  }
+
   onUpdateAccessCard(accessCard) {
     try {
       accessCard.model.save()
