@@ -1,0 +1,60 @@
+put:
+  tags:
+    - events
+  description: Update specified user defined notification data
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    - in: body
+      name: notification
+      required: true
+      schema:
+        $ref: '../../definitions/event/user-notification-event.yaml'
+  responses:
+    200:
+      description: Successfully update user defined notification data
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined notification does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - events
+  description: Delete specified user defined notification
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  responses:
+    200:
+      description: Successfully deleted user defined notification
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined notification does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

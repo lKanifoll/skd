@@ -1,0 +1,44 @@
+type: object
+required:
+- timestamp
+- type
+- reason
+- object_type
+- object_id
+- object_name
+- author_id
+- author_name
+properties:
+  uuid:
+    type: string
+    description: Audit event id
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  timestamp:
+    type: integer
+    format: int64
+    description: Event UNIX timestamp in milliseconds
+  type:
+    type: string
+    minLength: 1
+    description: Audit event type
+  reason:
+    type: string
+    minLength: 1
+    description: Audit event type reason
+  object_type:
+    type: string
+    minLength: 1
+  object_id:
+    type: string
+    minLength: 1
+    description: Object on which event was triggered
+  object_name:
+    type: string
+    minLength: 1
+  author_id:
+    type: string
+    minLength: 1
+    description: Author of event
+  author_name:
+    type: string
+    minLength: 1
