@@ -356,6 +356,8 @@ export default class PeriodTtReport {
                 const pair = dayData.pairsPassages[y]
                 if (pair.exit && pair.enterance) {
                   pair.lengthPair = pair.exit.time.diff(pair.enterance.time)
+                } else {
+                  dayData.isWithoutPair = true
                 }
               }
             }

@@ -30,7 +30,7 @@ export default class ReportBuilder {
                 })
               ] : null
             ]),
-            m('.calendar-grid', this.createMonths(ctxItem.track))
+            m('.calendar-grid', this.createNameOfWeekDay(), this.createMonths(ctxItem.track))
           ]))
         ])
       )
@@ -50,7 +50,7 @@ export default class ReportBuilder {
               })
             ] : null
           ]),
-          m('.calendar-grid', this.createMonths(ctx.track))
+          m('.calendar-grid', this.createNameOfWeekDay(), this.createMonths(ctx.track))
         ]))
       }
     }
@@ -81,18 +81,20 @@ export default class ReportBuilder {
         const data = track[dt.toFormat('dd.MM.yyyy')]
         let duration = ['0', '00'], first, last
         let popoverText = ''
+        let isWithoutPair = false
         const pairs = []
         if (data) {
           duration = data.last.diff(data.first).toFormat('h:mm').split(':')
           first = data.first.toFormat('HH:mm').split(':')
           last = data.last.toFormat('HH:mm').split(':')
+          isWithoutPair = data.isWithoutPair
           for (const item in data.pairsPassages) {
             pairs.push({
               enter: data.pairsPassages[item].enterance ? data.pairsPassages[item].enterance.time.toFormat('HH:mm') : '??:??',
               exit: data.pairsPassages[item].exit ? data.pairsPassages[item].exit.time.toFormat('HH:mm') : '??:??',
               duration: data.pairsPassages[item].lengthPair ? data.pairsPassages[item].lengthPair.toFormat('h:mm') : '??:??'
             })
-            popoverText += `${pairs[item].enter} - ${pairs[item].exit} = ${pairs[item].duration}<br>`
+            popoverText += `<span class="${pairs[item].duration === '??:??' ? 'text-danger' : ''}">${pairs[item].enter} - ${pairs[item].exit} = ${pairs[item].duration}</span><br>`
           }
         }
 
@@ -127,6 +129,10 @@ export default class ReportBuilder {
                 cursor: 'pointer'
               }
             })) : null,
+            isWithoutPair ? m('i.fa.fa-exclamation.text-warning', {
+              style: { 'font-size': '12px', 'line-height': '200%', 'padding-left': '5px' },
+              title: 'Не все проходы имеют пару'
+            }) : null
           ])
         ]))
       } else {
@@ -171,5 +177,18 @@ export default class ReportBuilder {
     }
 
     return months
+  }
+
+  createNameOfWeekDay() {
+    return m('.week-day-names', [
+      m('span.day-name', 'ПН'),
+      m('span.day-name', 'ВТ'),
+      m('span.day-name', 'СР'),
+      m('span.day-name', 'ЧТ'),
+      m('span.day-name', 'ПТ'),
+      m('span.day-name', 'СБ'),
+      m('span.day-name', 'ВС'),
+      m('span.statistic-col')
+    ])
   }
 }
