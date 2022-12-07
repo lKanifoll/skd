@@ -53,7 +53,7 @@ export default class PeriodTtReport {
     this.report_ = null
     this.showSubFilter_ = false
 
-    this.staffFilterEmptyWorktime_ = 0
+    this.staffFilterEmptyWorktime_ = '0'
 
     this.documentSize_ = 0
     this.onResize_ = () => {
@@ -677,9 +677,9 @@ export default class PeriodTtReport {
               m('.form-inline', [
                 this.selectedAdditionalFields_.map((select, index) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', select.name, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveAdditionalField.bind(this, index) }))))
               ]),
-              m('.col-lg-auto', [
-                this.selectedAdditionalFields_.length < 10 && this.props_.selectedProps_
-                  ? m('button.btn.btn-outline-success', {
+              m('.col-lg-auto', { style: 'display: flex;' }, [
+                this.selectedAdditionalFields_.length < 10
+                  ? m('button.btn.btn-outline-success.mr-1', {
                     onclick: (event) => {
                       event.preventDefault()
                       if (this.selectedAdditionalFields_.length < 10
@@ -690,8 +690,6 @@ export default class PeriodTtReport {
                     },
                     disabled: this.loading_ || !this.config_
                   }, m('i.fas.fa-plus')) : null,
-              ]),
-              m('.col-lg-auto', [
                 m(SelectInput, {
                   name: 'Доп. поле',
                   model: this.props_,
@@ -703,12 +701,39 @@ export default class PeriodTtReport {
                     }))
                   ),
                 })
-              ]),
-              m('.col-lg-auto', [
-                m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
-              ]))]),
+              ])),
+            m('.form-row.mt-2', m('.col-lg-auto', [
+              m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+            ]))]),
           ]),
         ]), // Form
+        this.staffArray_.length
+          ? m('.form-row.mt-2', m('.col-lg-auto', m('details', [
+            m('summary', ['Фильтры ',
+              this.staffFilterEmptyWorktime_ !== '0' || this.filterName_
+                ? m('i.fa.fa-filter.text-primary', { style: 'font-size: 12px;' }) : null]),
+            this.staffArray_.length ? m('#subFilterRow.form-row.mt-2', [
+              m('.col-lg-7.mb-2', m(TextInput, {
+                model: this,
+                model_prop: 'filterName_',
+                name: 'Фильтр по фамилии и имени',
+                type: 'search'
+              })),
+              m('.col-xl-auto.mb-2', [
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'Показывать сотрудников')),
+                  m('select.custom-select', {
+                    value: this.staffFilterEmptyWorktime_,
+                    onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
+                  },
+                  ['Все сотрудники', 'С рабочим временем', 'Без рабочего временем'].map(
+                    (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
+                  ))
+                ])
+              ]),
+              m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
+            ]) : null,
+          ]))) : null,
         this.staffArray_.length ? m('.form-row.mt-2', [
           m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
             value: this.format_,
@@ -730,38 +755,6 @@ export default class PeriodTtReport {
           m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
             onclick: () => this.onExport()
           }, 'скачать')),
-          m('.col-lg-auto', m('a.btn.btn-outline-dark',
-            {
-              role: 'button',
-              'data-toggle': 'collapse',
-              href: '#subFilterRow',
-              disabled: this.loading_ || !this.config_,
-              'aria-expanded': false,
-              'aria-controls': 'subFilterRow',
-              onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
-            },
-            this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))),
-        ]) : null,
-        this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
-          m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
-            model: this,
-            model_prop: 'filterName_',
-            name: 'фильтр по фамилии и имени',
-            type: 'search'
-          })),
-          m('.col-xl-auto.mb-2.mb-xl-0', [
-            m('.input-group.with-prepend', [
-              m('.input-group-prepend', m('.input-group-text', 'Показывать сотрудников')),
-              m('select.custom-select', {
-                value: this.staffFilterEmptyWorktime_,
-                onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
-              },
-              ['Все сотрудники', 'С рабочим временем', 'Без рабочего временем'].map(
-                (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
-              ))
-            ])
-          ]),
-          m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
         ]) : null,
       ]),
 
