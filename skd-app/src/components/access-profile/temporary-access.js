@@ -162,7 +162,7 @@ class TemporaryAccess extends BasicComponent {
   }
 
   async addAccessCards(models) {
-    models.forEach(async tmpAccess => {
+    for (const tmpAccess of models) {
       const accessCard = {
         model: tmpAccess,
         accessPoints: this.accessPointsList_
@@ -176,7 +176,7 @@ class TemporaryAccess extends BasicComponent {
       const emp = await StaffModel.load(tmpAccess.user_uuid)
       accessCard.employeeName = emp.full_name
       await this.setPhoto(accessCard)
-    })
+    }
   }
 
   async setPhoto(accessCard) {
