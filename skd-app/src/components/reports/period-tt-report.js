@@ -715,25 +715,23 @@ export default class PeriodTtReport {
               this.staffFilterEmptyWorktime_ !== '0' || this.filterName_
                 ? m('i.fa.fa-filter.text-primary', { style: 'font-size: 12px;' }) : null]),
             this.staffArray_.length ? m('#subFilterRow.form-row.mt-2', [
-              m('.col-lg-7.mb-2', m(TextInput, {
+              m('.col-lg-5', m(TextInput, {
                 model: this,
                 model_prop: 'filterName_',
                 name: 'Фильтр по фамилии и имени',
                 type: 'search'
               })),
-              m('.col-xl-auto.mb-2', [
-                m('.input-group.with-prepend', [
-                  m('.input-group-prepend', m('.input-group-text', 'Показывать сотрудников')),
-                  m('select.custom-select', {
-                    value: this.staffFilterEmptyWorktime_,
-                    onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
-                  },
-                  ['Все сотрудники', 'С рабочим временем', 'Без рабочего временем'].map(
-                    (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
-                  ))
-                ])
-              ]),
-              m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
+              m('.col-lg-5', m('.input-group.with-prepend', [
+                m('.input-group-prepend', m('.input-group-text', 'Показывать сотрудников')),
+                m('select.custom-select', {
+                  value: this.staffFilterEmptyWorktime_,
+                  onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
+                },
+                ['Все сотрудники', 'С рабочим временем', 'Без рабочего временем'].map(
+                  (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
+                ))
+              ])),
+              m('.col-lg-2', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
             ]) : null,
           ]))) : null,
         this.staffArray_.length ? m('.form-row.mt-2', [
