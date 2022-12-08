@@ -160,6 +160,8 @@ export default class ReportBuilder {
 
   createMonths(track) {
     let cursor = this.from_.startOf('day')
+    const endDay = this.to_.endOf('day')
+    let cursorEnd = cursor.endOf('month')
     const end = this.to_.endOf('month')
 
     const months = []
@@ -168,12 +170,13 @@ export default class ReportBuilder {
       months.push(m('.month', [
         m('.month-grid', this.createMonth(cursor, track)),
         m('.statistic-col', [
-          m('.month-title', cursor.monthLong),
+          m('.month-title', `${cursor.monthLong} (${cursor.toFormat('dd.MM.yyyy')} - ${endDay.diff(cursorEnd).values.milliseconds <= 0 ? endDay.toFormat('dd.MM.yyyy') : cursorEnd.toFormat('dd.MM.yyyy')})`),
           m('.total-val', this.total(cursor, track))
         ])
       ]))
       if (cursor !== cursor.startOf('month')) cursor = cursor.startOf('month')
       cursor = cursor.plus({ months: 1 })
+      cursorEnd = cursorEnd.plus({ months: 1 })
     }
 
     return months
