@@ -850,7 +850,7 @@
 
       &.event-executed:before, &.event-forbidden:before, &.event-request:before {
         box-shadow: 1px 1px 2px inset rgba(0, 0, 0, .75);
-        
+
       }
 
       &.event-executed {
@@ -904,7 +904,7 @@
       color: #721c24;
       background: #f8d7da;
       border: 1px solid #721c24;
-      
+
       &:hover, &:focus {
         color: #f8d7da;
         background: #721c24;
@@ -926,7 +926,7 @@
     @extend .btn-opacity-outline;
     color: #6c757d;
     border-color: #6c757d;
-  
+
     &:hover {
       opacity: 1;
     }
@@ -1055,10 +1055,14 @@
   z-index: 1040;
 }
 
+.card_container {
+  flex-wrap: nowrap;
+}
+
 .sort-by {
   user-select: none;
-	padding-right: 18px;
-	position: relative;
+  padding-right: 18px;
+  position: relative;
   cursor: pointer;
 
   &-asc:before, &-desc:after {

@@ -1,0 +1,85 @@
+type: object
+required:
+  - timestamp
+  - type
+  - reason
+  - user_type
+  - user_uuid
+  - user_name
+  - user_terra
+  - card_code
+  - access_point_uuid
+  - access_point_name
+  - access_point_privilege
+  - from
+  - to
+  - from_side
+  - tz_offset
+properties:
+  uuid:
+    type: string
+    description: Audit event id
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  timestamp:
+    type: integer
+    format: int64
+    description: Event UNIX timestamp in milliseconds
+  type:
+    type: string
+    minLength: 1
+    description: Access event type
+  reason:
+    type: string
+    minLength: 1
+    description: Access event type reason
+  user_uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    description: User UUID - who tried to pass some access point
+  user_name:
+    type: string
+    minLength: 3
+    description: "User \\\x3csurname\x3e\\\x3cname\x3e\\\x3csecond_name\x3e"
+  user_terra:
+    type: string
+    description: User zone when event occurred
+  card_code:
+    type: string
+    description: 'User card code'
+  access_point_uuid:
+    type: string
+    pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  access_point_name:
+    type: string
+    minLength: 1
+  from:
+    type: string
+    description: Name of the territory from which transition occurred
+  to:
+    type: string
+    description: Name of the territory to which transition occurred
+  from_side:
+    type: string
+    enum: [a, b]
+    description: Side from which access occurred
+  tz_offset:
+    type: integer
+    description: Event time zone offset in minutes
+  car_number:
+    type: string
+    description: User car number from license plates recognition analytics from ONVIF device
+  pin:
+    type: string
+    enum: [ACCEPTED, REJECTED, DURESS]
+    description: If present, indicates that pin code was entered while access
+  request_ts:
+    type: integer
+    format: int64
+    description: Access request UNIX timestamp in milliseconds
+  response_ts:
+    type: integer
+    format: int64
+    description: Access response UNIX timestamp in milliseconds
+  access_point_privilege:
+    type: number
+    description: Access point privilege

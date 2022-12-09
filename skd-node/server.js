@@ -92,7 +92,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts
+  device_management, alerts, user_defined_event
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -100,7 +100,8 @@ const [
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
-  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts'
+  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts',
+  'user_defined_event'
 ].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
@@ -210,10 +211,13 @@ async function startServer() {
   app.use('/api/v1/devices', AuthCheck.checkFunc, devices)
   app.use('/api/v1/access_points', AuthCheck.checkFunc, access_points)
   app.use('/api/v1/access_profiles', AuthCheck.checkFunc, access_profiles)
+  app.use('/api/v1/audit_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = AuditEventModel; next() }, user_defined_event)
   app.use('/api/v1/audit_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+  app.use('/api/v1/access_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = AccessEventModel; next() }, user_defined_event)
   app.use('/api/v1/access_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
   app.use('/api/v1/notification_events/user_defined_notifications', AuthCheck.checkFunc, user_defined_notifications)
   app.use('/api/v1/notification_events/error_codes', AuthCheck.checkFunc, error_codes)
+  app.use('/api/v1/notification_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = NotificationEventModel; next() }, user_defined_event)
   app.use('/api/v1/notification_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
   app.use('/api/v1/schedules', AuthCheck.checkFunc, schedules)
   app.use('/api/v1/info', AuthCheck.checkFunc, info)
