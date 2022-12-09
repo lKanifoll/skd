@@ -251,7 +251,8 @@ export default class PeriodTtReport {
       if (this.groupBy_ && this.groupBy_ !== 'null') {
         this.groupingByProp(this.groupBy_)
       }
-      this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_, this.staffArrayGrouped_)
+      this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
+        this.staffArrayFiltered_, this.staffArrayGrouped_, this.config_.lunch_break_mode, this.config_.lunch_break)
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -405,7 +406,8 @@ export default class PeriodTtReport {
           return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
       }
     })
-    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_, this.staffArrayGrouped_)
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
+      this.staffArrayFiltered_, this.staffArrayGrouped_, this.config_.lunch_break_mode, this.config_.lunch_break)
     this.onNewPageSize()
   }
 

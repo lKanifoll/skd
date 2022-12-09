@@ -10,6 +10,7 @@ import DateTimeInput from '../date-time/date-time-input'
 import DurationInput from '../date-time/duration-input'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
+import NumberInput from '../common/controls/number-input'
 
 const PERIODS = [
   { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
@@ -180,6 +181,28 @@ export default class TtReportConfigCard {
           on_error: this.onError.bind(this),
           on_change: filter => { this.config_.staff_filter = filter }
         }),
+
+        m('h5.card-title.mt-4', 'Настройка расчетов'),
+        m('.switch', [
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
+            model_prop: 'lunch_break_mode',
+            type: 'checkbox',
+            checked: this.config_.lunch_break_mode,
+            id: 'lunch_break_toggle',
+            onchange: event => {
+              this.config_.lunch_break_mode = event.target.checked
+            }
+          }),
+          m('label', { for: 'lunch_break_toggle', style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')]),
+
+          this.config_.lunch_break_mode ? m(NumberInput, {
+            model: this.config_,
+            model_prop: 'lunch_break',
+            css_class: 'mb-1',
+            name: 'Длительность обеденного перерыва в минутах',
+          }) : null,
+        ]),
 
         !this.createForm_
           ? m('button.btn.btn-outline-success.btn-block.mt-4', {

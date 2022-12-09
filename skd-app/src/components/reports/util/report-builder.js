@@ -2,12 +2,14 @@ import m from 'mithril'
 import { Duration } from 'luxon'
 
 export default class ReportBuilder {
-  constructor(from, to, staff, staffGrouped) {
+  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength) {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
     this.staffGrouped_ = staffGrouped || {}
     this.modalDialog_ = null
+    this.lunchBreakMode_ = lunchBreakMode || false
+    this.lunchBreakLength_ = lunchBreakLength || null
   }
 
   build(start, end, addProps = [], isGrouped = false, page = 0) {
@@ -64,7 +66,11 @@ export default class ReportBuilder {
 
     while (cursor <= end) {
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
-        sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+        if (this.lunchBreakMode_) {
+          sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first)).minus({ minutes: this.lunchBreakLength_ })
+        } else {
+          sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+        }
       }
       cursor = cursor.plus({ day: 1 })
     }
@@ -84,7 +90,11 @@ export default class ReportBuilder {
         let isWithoutPair = false
         const pairs = []
         if (data) {
-          duration = data.last.diff(data.first).toFormat('h:mm').split(':')
+          if (this.lunchBreakMode_) {
+            duration = data.last.diff(data.first).minus({ minutes: this.lunchBreakLength_ }).toFormat('h:mm').split(':')
+          } else {
+            duration = data.last.diff(data.first).toFormat('h:mm').split(':')
+          }
           first = data.first.toFormat('HH:mm').split(':')
           last = data.last.toFormat('HH:mm').split(':')
           isWithoutPair = data.isWithoutPair
