@@ -81,8 +81,8 @@ class TemporaryAccess extends BasicComponent {
 
   onSaveAccessCard(accessCard) {
     try {
+      accessCard.model.data_.access_points = accessCard.accessPoints.map(i => i.val)
       accessCard.model.create()
-
       const cardClone = { ...accessCard }
       cardClone.isNew = false
       cardClone.accessPoints = JSON.parse(JSON.stringify(accessCard.accessPoints))
