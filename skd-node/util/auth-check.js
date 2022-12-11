@@ -120,6 +120,18 @@ function checkUser(req, res, next) {
   })(req, res, next)
 }
 
+function checkAdmin(req, res, next) {
+  passport.authenticate('jwt', { session: false }, (err, user) => {
+    if (user.role !== 'admin') {
+      res.status(403).json({ success: false, message: 'Forbidden' });
+      return
+    }
+
+  })(req, res, next)
+
+  checkUser(req, res, next)
+}
+
 /**
  * @class AuthCheck represents authorization user privilege checker
  * @alias AuthCheck
@@ -130,6 +142,8 @@ class AuthCheck {
    * @return {function}      role checker function
    */
   static get checkFunc() { return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser }
+
+  static get checkAdminFunc() { return checkAdmin}
 
   static set passport(value) { passport = value }
 

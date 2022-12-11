@@ -1,6 +1,8 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/sort:
+  $ref: './staff/staff-sort.yaml'
 /staff/biometry:
   $ref: './staff/staff-biometry.yaml'
 /staff/biometry/status:
@@ -66,7 +68,7 @@
 /devices/{uuid}:
   $ref: './devices/devices-uuid.yaml'
 /devices/action:
-  $ref: './devices/action.yaml'
+  $ref: './devices/devices-action.yaml'
 /device_search/status:
   $ref: './devices/device_search-status.yaml'
 /device_search:
@@ -134,6 +136,10 @@
   $ref: './events/events_count.yaml'
 /audit_events/{uuid}:
   $ref: './events/audit_events-uuid.yaml'
+/audit_events/user_defined/{uuid}:
+  $ref: './events/audit_events-user_events-uuid.yaml'
+/audit_events/user_defined/:
+  $ref: './events/audit_events-user_events.yaml'
 /access_events/:
   $ref: './events/access_events.yaml'
 /access_events/types:
@@ -142,6 +148,10 @@
   $ref: './events/events_count.yaml'
 /access_events/{uuid}:
   $ref: './events/access_events-uuid.yaml'
+/access_events/user_defined/{uuid}:
+  $ref: './events/access_events-user_events-uuid.yaml'
+/access_events/user_defined/:
+  $ref: './events/access_events-user_events.yaml'
 /notification_events/:
   $ref: './events/notification_events.yaml'
 /notification_events/error_codes:
@@ -156,6 +166,10 @@
   $ref: './events/events_types.yaml'
 /notification_events/{uuid}:
   $ref: './events/notification_events-uuid.yaml'
+/notification_events/user_defined/{uuid}:
+  $ref: './events/notification_events-user_events-uuid.yaml'
+/notification_events/user_defined/:
+  $ref: './events/notification_events-user_events.yaml'
 
 # Alerts
 /alerts:

@@ -1,0 +1,60 @@
+put:
+  tags:
+    - events
+  description: Update specified user defined audit data
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    - in: body
+      name: audit
+      required: true
+      schema:
+        $ref: '../../definitions/event/user-audit.yaml'
+  responses:
+    200:
+      description: Successfully update user defined audit data
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined audit does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - events
+  description: Delete specified user defined audit
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  responses:
+    200:
+      description: Successfully deleted user defined audit
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined audit does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

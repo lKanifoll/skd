@@ -521,7 +521,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         break
       case 'BLOCKED_SIDE_B':
         if (accessPoint.type === 'single') {
-          if (event.type === 'BUTTON PRESSED') {
+          if (event.reason === 'BUTTON PRESSED') {
             return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' }
           }
         } else {

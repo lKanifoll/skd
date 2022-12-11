@@ -96,10 +96,17 @@ end
 
 -- Record staff data
 local args = {}
-for k, v in pairs(cjson.decode(ARGV[2])) do
+local employeeParamets = cjson.decode(ARGV[2])
+for k, v in pairs(employeeParamets) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
+-- Surname indexes update
+local surname = redis.call('hget', staffKey, 'surname')
+redis.call('zrem', 'indexes:staff:surname', surname..':'..uuid)
+redis.call('zadd', 'indexes:staff:surname', 0, employeeParamets.surname..':'..uuid)
+
 redis.call('del', staffKey)
 redis.call('hmset', staffKey, unpack(args))
 

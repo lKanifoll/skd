@@ -61,6 +61,14 @@ class TemporaryAccess extends BasicComponent {
       })
   }
 
+  onremove() {
+    /* TODO: обнаруживается накопительная проблема производительности, связанная с этим разделом
+    пока костыльное решение обновлять страницу при выходе из раздела
+    задержка возникает при вызове StaffModel.load(tmpAccess.user_uuid) в методе addAccessCards
+    */
+    window.location.reload()
+  }
+
   onUpdateAccessCard(accessCard) {
     try {
       accessCard.model.save()
@@ -162,7 +170,7 @@ class TemporaryAccess extends BasicComponent {
   }
 
   async addAccessCards(models) {
-    models.forEach(async tmpAccess => {
+    for (const tmpAccess of models) {
       const accessCard = {
         model: tmpAccess,
         accessPoints: this.accessPointsList_
@@ -176,7 +184,7 @@ class TemporaryAccess extends BasicComponent {
       const emp = await StaffModel.load(tmpAccess.user_uuid)
       accessCard.employeeName = emp.full_name
       await this.setPhoto(accessCard)
-    })
+    }
   }
 
   async setPhoto(accessCard) {

@@ -20,7 +20,8 @@ local staffExists, tokenExists = redis.call('exists', staffKey, tokenKey)
 if staffExists ~= 0 then return nil end
 
 local staffArgs = {}
-for k, v in pairs(cjson.decode(ARGV[1])) do
+local employeeData = cjson.decode(ARGV[1])
+for k, v in pairs(employeeData) do
   table.insert(staffArgs, k)
   table.insert(staffArgs, v)
 end
@@ -80,5 +81,6 @@ end
 redis.call('rpush', 'staff_all', uuid)
 redis.call('hmset', staffKey, unpack(staffArgs))
 redis.call('hmset', tokenKey, unpack(tokenArgs))
+redis.call('zadd', 'indexes:staff:surname', 0, employeeData.surname..':'..uuid)
 
 return 'ok'
