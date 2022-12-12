@@ -182,6 +182,27 @@ class StaffModel {
   }
 
   /**
+   * Read sorted staff from zset
+   * @param  {number} start - start value
+   * @param  {number} end - end value
+   * @param  {'ASC' | 'DESC'}  direction - sorting direction
+   * @return {Promise<StaffModel[]>}   promise with read models array
+   */
+  static async readSortedStaff(start, end, direction){
+    const commandName = direction === 'DESC' ? 'zrevrange': 'zrange'
+
+    return new Promise((resolve, reject) => {
+      db[commandName]('indexes:staff:surname', start, end, (err, results) => {
+        if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
+        else { resolve(results) }
+      })
+    }).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+  }
+
+   /**
    * Read sorted by surname page of employees of full staff list
    * @param  {number}  id                      - page id
    * @param  {number}  size                    - page size
@@ -191,19 +212,10 @@ class StaffModel {
   static async readSortedPage(id, size, direction) {
     const start = (id - 1)*size
     const end = id*size - 1
-    const commandName = direction === 'DESC' ? 'zrevrange': 'zrange'
 
-    const staff = await new Promise((resolve, reject) => {
-      db[commandName]('indexes:staff:surname', start, end, (err, results) => {
-        if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
-        else { resolve(results) }
-      })
-    }).catch((err) => {
-      log.error(err.message)
-      throw new Error(err)
-    })
-
+    const staff = await StaffModel.readSortedStaff(start, end, direction)
     const uuids = staff.map(uuid => StaffModel.findById(uuid.split(':')[1]))
+
     const sortedStaff = await Promise.all(uuids).catch((err) => {
       log.error(err.message)
       throw new Error(err)
@@ -331,7 +343,7 @@ class StaffModel {
    * @return {Promise<StaffModel[]>}         promise with found StaffModel array or error
    */
   static async multiSearch(options) {
-    const { filter: filterParam } = options
+    const { filter: filterParam, direction } = options
 
     const filterProps = filterParam ? Object.keys(filterParam) : []
     const filterValues = filterParam ? Object.values(filterParam) : []
@@ -346,17 +358,32 @@ class StaffModel {
     if (options.cursor === undefined) {
       let start = 0
       let count = 0
+      let uuids
       const found = []
       options.cursor = 0
       for (;;) {
         options.page_size - found.length
-        const uuids = await StaffModel.readInRange(
-          start,
-          start + StaffModel.SEARCH_CHUNK_SIZE
-        ).catch((err) => {
+
+        if(direction){
+          const staff = await StaffModel.readSortedStaff(
+            start,
+            start + StaffModel.SEARCH_CHUNK_SIZE,
+            direction
+          ).catch((err) => {
+            log.error(err.message)
+            throw new Error(err)
+          })
+          uuids = staff.map((uuid) => uuid.split(':')[1])
+        } else {
+          uuids = await StaffModel.readInRange(
+            start,
+            start + StaffModel.SEARCH_CHUNK_SIZE,
+          ).catch((err) => {
           log.error(err.message)
           throw new Error(err)
         })
+        }
+
         const fields = await StaffModel.readFieldsWithFilters(
           uuids,
           filterProps
@@ -405,16 +432,29 @@ class StaffModel {
 
     const found = []
     let count = 0
+    let uuids
     for (;;) {
       const start = options.cursor
       options.page_size - found.length
-      const uuids = await StaffModel.readInRange(
-        options.cursor,
-        options.cursor + StaffModel.SEARCH_CHUNK_SIZE
-      ).catch((err) => {
+      if(direction){
+        const staff = await StaffModel.readSortedStaff(
+          start,
+          start + StaffModel.SEARCH_CHUNK_SIZE,
+          direction
+        ).catch((err) => {
+          log.error(err.message)
+          throw new Error(err)
+        })
+        uuids = staff.map((uuid) => uuid.split(':')[1])
+      } else {
+        uuids = await StaffModel.readInRange(
+          start,
+          start + StaffModel.SEARCH_CHUNK_SIZE,
+        ).catch((err) => {
         log.error(err.message)
         throw new Error(err)
       })
+      }
       const fields = await StaffModel.readFieldsWithFilters(uuids, filterProps).catch((err) => {
         log.error(err.message)
         throw new Error(err)
