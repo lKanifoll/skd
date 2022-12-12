@@ -76,7 +76,6 @@
 /device_search/save:
   $ref: './devices/device_search-save.yaml'
 
-
 # Access points
 /access_points:
   $ref: './access_points/access_points.yaml'
