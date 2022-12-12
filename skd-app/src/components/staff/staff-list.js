@@ -153,21 +153,24 @@ class StaffList {
   }
 
   async initSorting(page) {
-    this.pages_ = []
-    this.prev_ = []
-    this.next_ = []
+    if (this.searchMode_) {
+      await this.onStartSearch()
+    } else {
+      this.pages_ = []
+      this.prev_ = []
+      this.next_ = []
+      await this.loadStaff(page)
+      this.staff_ = this.pages_[page].slice(0)
 
-    await this.loadStaff(page)
-    this.staff_ = this.pages_[page].slice(0)
+      if (this.page_ > 1) {
+        await this.loadStaff(this.page_ - 1)
+        this.prev_ = this.pages_[this.page_ - 1].slice(0)
+      }
 
-    if (this.page_ > 1) {
-      await this.loadStaff(this.page_ - 1)
-      this.prev_ = this.pages_[this.page_ - 1].slice(0)
-    }
-
-    if (this.page_ < this.pagesCount_) {
-      await this.loadStaff(this.page_ + 1)
-      this.next_ = this.pages_[this.page_ + 1].slice(0)
+      if (this.page_ < this.pagesCount_) {
+        await this.loadStaff(this.page_ + 1)
+        this.next_ = this.pages_[this.page_ + 1].slice(0)
+      }
     }
   }
 
@@ -248,7 +251,6 @@ class StaffList {
     this.page_ = 1
 
     this.searchMode_ = !!this.search_.trim() || !!this.filterProp_ || this.filterProp2_
-
     if (!this.searchMode_) {
       await this.loadStaff(1)
       this.staff_ = this.pages_[1].slice(0) || []
@@ -259,12 +261,17 @@ class StaffList {
 
     this.loading_ = true
     const [surname, name] = this.search_.trim().split(' ')
-    const search = { surname, name, filter: {} }
+    const search = {
+      surname, name, filter: {}, direction: ''
+    }
     if (this.filterProp_) {
       search.filter[this.filterProp_.name] = this.filterValue_
     }
     if (this.filterProp2_) {
       search.filter[this.filterProp2_.name] = this.filterValue2_
+    }
+    if (this.directionId_) {
+      search.direction = SORTING_DIRECTIONS[this.directionId_]
     }
 
     try {
@@ -292,7 +299,11 @@ class StaffList {
   async onSearch(page) {
     const [surname, name] = this.search_.split(' ')
     const search = {
-      surname, name, cursor: this.searchCursor_, filter: {}
+      surname,
+      name,
+      cursor: this.searchCursor_,
+      filter: {},
+      direction: ''
     }
 
     if (this.filterProp_) {
@@ -301,13 +312,15 @@ class StaffList {
     if (this.filterProp2_) {
       search.filter[this.filterProp2_.name] = this.filterValue2_
     }
+    if (this.directionId_) {
+      search.direction = SORTING_DIRECTIONS[this.directionId_]
+    }
 
     this.loading_ = true
     m.redraw()
     const res = await StaffModel.multiSearch(search, this.maxShowItems_)
     this.pages_[page] = res.staff
     this.searchCursor_ = res.cursor
-
     this.loading_ = false
     m.redraw()
   }
@@ -617,10 +630,10 @@ class StaffList {
       {
         name: 'full_name',
         display_name: 'ФИО',
-        class: !this.searchMode_ && `sort-by ${this.directionId_
+        class: `sort-by ${this.directionId_
           ? `sort-by-${SORTING_DIRECTIONS[this.directionId_].toLowerCase()}`
           : 'sort-by-desc sort-by-asc'}`,
-        onclick_func: !this.searchMode_ && (async () => {
+        onclick_func: async () => {
           if (this.directionId_ === 2) {
             localStorage.setItem('sortId', '0')
             this.directionId_ = 0
@@ -629,7 +642,7 @@ class StaffList {
           }
 
           await this.initSorting(this.page_)
-        })
+        }
       },
       { name: 'access_profile', display_name: 'Профиль доступа' }
     ].concat(this.tableProps_.map(prop => ({ name: prop.name, display_name: prop.display_name })))

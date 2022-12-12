@@ -171,6 +171,7 @@ class StaffModel {
     if (options.name) { query.name = options.name }
     if (options.cursor) { query.cursor = options.cursor }
     if (options.filter) { query.filter = options.filter }
+    if (options.direction) { query.direction = options.direction }
 
     return new Promise((resolve, reject) => {
       m.request({

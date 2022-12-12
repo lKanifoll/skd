@@ -30,6 +30,11 @@ get:
       schema:
         $ref: '../../definitions/staff-multifilter.yaml'
       required: false
+    - in: query
+      type: string
+      name: direction
+      description: Direction of sorting ASC, DESC or empty string for no sort search
+      required: false
   responses:
     200:
       description: Successfully returned list of staff
