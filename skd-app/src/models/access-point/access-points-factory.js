@@ -7,7 +7,7 @@
  * @see DoubleAccessPointModel
  * @see TurnstileAccessPointModel
  * @see TurnstileWithCardBoxAccessPointModel
- * @see BarrierAccessPointModel
+ * @see BarrierAccessPointModel`
  */
 
 import m from 'mithril'

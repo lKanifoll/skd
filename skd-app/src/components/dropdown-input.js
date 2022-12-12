@@ -4,6 +4,7 @@ import jquery from 'jquery'
 
 export default class DropdownInput {
   constructor() {
+    console.log('DropdownInput this', this)
     this.values_ = []
     this.value_ = ''
     this.filtered_ = []

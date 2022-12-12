@@ -5,12 +5,9 @@ required:
   - name
   - privilege
   - state
-  - remote_button
   - reader
-  - button
+  - access_confirmed_relay
   - terra
-  - lock
-  - open_sensor
   - identification_method
 properties:
   uuid:
@@ -28,18 +25,12 @@ properties:
   state:
     type: string
     enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
-  remote_button:
-    $ref: './subdevice.yaml'
   reader:
     $ref: './subdevice.yaml'
-  button:
+  access_confirmed_relay:
     $ref: './subdevice.yaml'
   terra:
     type: string
-  lock:
-    $ref: './subdevice.yaml'
-  open_sensor:
-    $ref: './subdevice.yaml'
   identification_method:
     type: string
     enum: [card, card_and_pin, card_or_pin, bio, multi_factor]

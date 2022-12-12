@@ -11,14 +11,14 @@ const redis = require('redis')
 const config = require('config')
 const path = require('path')
 const mqtt = require('mqtt')
-const Util = require(path.join(__dirname, './util'))
-const RequestError = require(path.join(__dirname, '../util/request-error'))
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const replicator  = require(path.join(__dirname, '../util/replicator'))
-const configurator = require(path.join(__dirname, '../util/configurator'))
-const Notifier = require(path.join(__dirname, '../util/notifier'))
-const dbManager = require(path.join(__dirname, '../util/redis-manager'))
-const EventSender = require(path.join(__dirname, '../util/event-sender'))
+const Util = require('./util')
+const RequestError = require('../util/request-error')
+const LuaLoader = require('../util/lua-loader')
+const replicator  = require('../util/replicator')
+const configurator = require('../util/configurator')
+const Notifier = require('../util/notifier')
+const dbManager = require('../util/redis-manager')
+const EventSender = require('../util/event-sender')
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -308,11 +308,24 @@ class AccessPointModel {
   getDevicesList() {
     const devices = []
     const data = this.data_
+
+    const liftDevices = []
+    if (this.data_.type === 'lift') {
+      const devices = {'busy_indication_relay': true, 'button': true}
+      console.log('getDevicesList this.data_', this.data_)
+      const floors = JSON.parse(this.data_.floors)
+      console.log('floors', floors)
+      for (const floor in floors) {
+        console.log(floor)
+        for (const key in floors[floor]) {
+          console.log(key)
+          if(devices[key]) liftDevices.push(floors[floor][key])
+        }
+      }
+      console.log('getDevicesList lift', liftDevices)
+    }
     switch (this.data_.type) {
       case 'single':
-        devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
-        break
-      case 'lift':
         devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
         break
       case 'double':
@@ -334,11 +347,10 @@ class AccessPointModel {
         break
       case 'barrier':
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
-                     data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button
-        )
+                     data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button)
         break
       case 'lift':
-        devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
+        devices.push(data.reader, data.access_confirmed_relay, ...liftDevices)
         break
     }
 
@@ -390,12 +402,13 @@ class AccessPointModel {
    * @return {Promise}                                     empty promise or error
    */
   async update(data, source) {
-    console.log('update point', data)
+    console.log('update point method', data)
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
         const update = new AccessPointModel(data)
+        console.log('update if sha', update)
         // Handle ext params
         EXT_PARAMS.forEach(param => {
           const value = data[param.name]
@@ -406,6 +419,10 @@ class AccessPointModel {
 
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
+        console.log('devListStr', devListStr)
+        console.log('oldDevListStr', oldDevListStr)
+        console.log('update', update)
+        console.log('this', this)
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
@@ -442,12 +459,18 @@ class AccessPointModel {
       const sha = LuaLoader.getScriptSha('access-point/delete.lua')
       if (sha) {
         const devices = this.getDevicesList()
+        //
+        const devListStr = JSON.stringify(devices)
+        console.log('devices', devices)
+        console.log('devListStr', devListStr)
+        console.log('this', this)
+        //
         log.info(`Clearing devices: ${JSON.stringify(devices)}`)
-        db.evalsha(sha, 1, this.uuid, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, devListStr, (err, res) => {
           if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              replicator.replicate('access-point/delete.lua', [this.uuid], [])
+              replicator.replicate('access-point/delete.lua', [this.uuid], [devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })

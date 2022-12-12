@@ -3,6 +3,7 @@
 --------------------------------------------------------------------------------
 -- Deletes specified access point. KEYS expected as strings
 -- KEYS[1] - access point UUID
+-- ARGV[1] - device list
 -- Returns nil if access point does not exist, otherwise 'ok'
 --------------------------------------------------------------------------------
 
@@ -31,6 +32,11 @@ local function getDevicesList()
       redis.call('hget', key, 'lock'),
       redis.call('hget', key, 'open_sensor'),
       redis.call('hget', key, 'remote_button')
+    }
+  elseif type == 'lift' then
+    devices = {
+      redis.call('hget', key, 'reader'),
+      redis.call('hget', key, 'access_confirmed_relay'),
     }
   elseif type == 'turnstile' then
     devices = {
@@ -100,8 +106,18 @@ local function getDevicesList()
   return ret
 end
 
+-- Получение типа точки для исключение по лифту
+redis.call('select', 0)
+local pointType = redis.call('hget', key, 'type')
+--
+
 -- Detach devices
+-- Исключение для лифта, потому что у него динамическое добавление устройств, котороые мы храним в floors
 local devices = getDevicesList()
+if pointType == 'lift' then
+  devices = cjson.decode(ARGV[1])
+end
+
 redis.call('select', 1)
 for i, v in ipairs(devices) do
   if v ~= false and v ~= nil then

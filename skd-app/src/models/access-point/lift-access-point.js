@@ -10,7 +10,7 @@ function parseFloor(terra) {
   return floor
 }
 
-class SingleAccessPointModel extends AbstractAccessPointModel {
+class LiftAccessPointModel extends AbstractAccessPointModel {
   constructor(data) {
     super(data)
     if (!data) {
@@ -84,4 +84,4 @@ class SingleAccessPointModel extends AbstractAccessPointModel {
   set identification_method(value) { this.data_.identification_method = value }
 }
 
-export default SingleAccessPointModel
+export default LiftAccessPointModel

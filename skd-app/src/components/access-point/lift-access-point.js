@@ -11,6 +11,7 @@ export default class LiftAccessPoint extends AbstractAccessPoint {
     this.zone_ = split[0] || ''
     this.floor_ = split[1] || ''
     this.building_ = split[2] || ''
+    console.log('hello init', vnode)
   }
 
   validate() {
@@ -72,6 +73,56 @@ export default class LiftAccessPoint extends AbstractAccessPoint {
     } catch (err) { /**/ }
 
     this.onClone_(point)
+  }
+
+  componentCreateFloorBtn() {
+    return m('div', {
+      class: 'btn btn-outline-success access-point-lift_btn-create',
+      onclick: () => {
+        console.log('this.point_.button', this.point_.button)
+        console.log('this.inputs_', this.inputs_)
+      }
+    }, 'Добавить этаж')
+  }
+
+  componentFloor() {
+
+  }
+
+  componentSelectButton() {
+    m('.input-group.mb-1', [
+      m('.input-group-prepend', m('span.input-group-text', 'Кнопка')),
+      m('select.custom-select', {
+        id: `${this.point_.uuid}_button_select`,
+        class: this.point_.button && this.inputs_.find(input => input.id === this.point_.button) === undefined ? 'is-invalid' : '',
+        value: this.point_.button,
+        onchange: event => {
+          const value = event.target.value
+          event.target.classList.remove('is-invalid')
+
+          this.point_.button = value
+          this.setControllerFromDevice(value)
+          // Remove collisions with remote button and open sensor
+          if (this.point_.remote_button && this.point_.button === this.point_.remote_button) {
+            this.point_.remote_button = ''
+          }
+          if (this.point_.open_sensor && this.point_.button === this.point_.open_sensor) {
+            this.point_.open_sensor = ''
+          }
+        }
+      }, [
+        m('option', { value: '', selected: this.point_.button === '' }, ''),
+        this.inputs_.map(input => {
+          if (this.controller_ && input.controller !== this.controller_) { return null }
+          return m('option', {
+            key: input.id,
+            value: input.id,
+            selected: this.point_.button === input.id
+          }, input.description)
+        })
+      ]),
+      m('.invalid-feedback', 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!')
+    ])
   }
 
   createInputs() {
@@ -203,7 +254,7 @@ export default class LiftAccessPoint extends AbstractAccessPoint {
       this.createLockAndSensorInputs(),
 
       m('.mt-1', this.createRemoteButtonSelect()),
-        m('.skd', 'hello world')
+      this.componentCreateFloorBtn()
     ]) // div
   }
 }

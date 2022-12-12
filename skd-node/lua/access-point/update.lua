@@ -140,13 +140,20 @@ end
 -- Check subpplied new devices haven't been already attached to another access point
 redis.call('select', 1)
 for i, v in ipairs(newDevices) do
-  local ret = checkDevice(v)
+      local ret = checkDevice(v)
   if ret ~= 'ok' then return ret end
 end
 
 -- Detach old readers
+-- Исключение для лифта, потому что у него динамическое добавление устройств, которое мы получаем с клиента
+redis.call('select', 0)
+local pointType = redis.call('hget', key, 'type')
+redis.call('select', 1)
+
 local oldDevices
 if replica then
+  oldDevices = cjson.decode(ARGV[3])
+elseif pointType == 'lift' then
   oldDevices = cjson.decode(ARGV[3])
 else
   redis.call('select', 0)
