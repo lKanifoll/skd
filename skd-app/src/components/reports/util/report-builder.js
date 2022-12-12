@@ -2,7 +2,7 @@ import m from 'mithril'
 import { Duration } from 'luxon'
 
 export default class ReportBuilder {
-  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength) {
+  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode) {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
@@ -10,6 +10,7 @@ export default class ReportBuilder {
     this.modalDialog_ = null
     this.lunchBreakMode_ = lunchBreakMode || false
     this.lunchBreakLength_ = lunchBreakLength || null
+    this.countTimeMode = countTimeMode || false
   }
 
   build(start, end, addProps = [], isGrouped = false, page = 0) {
@@ -66,10 +67,15 @@ export default class ReportBuilder {
 
     while (cursor <= end) {
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
-        if (this.lunchBreakMode_) {
-          sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first)).minus({ minutes: this.lunchBreakLength_ })
+        if (this.countTimeMode) {
+          if (track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs) {
+            sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
+          }
         } else {
           sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+        }
+        if (this.lunchBreakMode_) {
+          sum = sum.minus({ minutes: this.lunchBreakLength_ })
         }
       }
       cursor = cursor.plus({ day: 1 })
@@ -90,10 +96,18 @@ export default class ReportBuilder {
         let isWithoutPair = false
         const pairs = []
         if (data) {
-          if (this.lunchBreakMode_) {
-            duration = data.last.diff(data.first).minus({ minutes: this.lunchBreakLength_ }).toFormat('h:mm').split(':')
+          if (this.countTimeMode) {
+            duration = data.durationWithPairs
           } else {
-            duration = data.last.diff(data.first).toFormat('h:mm').split(':')
+            duration = data.last.diff(data.first)
+          }
+          if (this.lunchBreakMode_) {
+            duration = duration.minus({ minutes: this.lunchBreakLength_ })
+          }
+          if (duration) {
+            duration = duration.toFormat('h:mm').split(':')
+          } else {
+            duration = ['0', '00']
           }
           first = data.first.toFormat('HH:mm').split(':')
           last = data.last.toFormat('HH:mm').split(':')
@@ -112,8 +126,8 @@ export default class ReportBuilder {
           m('.day-info-center', [
             m('.span.day-num', dt.toFormat('dd')),
             // eslint-disable-next-line eqeqeq
-            duration[0] != '0' && duration[1] != '00'
-              ? [m('.span.result-time', { class: data && data.length_violation ? 'text-danger' : 'text-success' }, m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
+            duration[0] !== 0 && duration[1] != '00'
+              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode)) ? 'text-danger' : 'text-success' }, m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
               : [m('.span.result-time.empty-result-time ', m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
           ]),
           m('.day-info-bottom', [

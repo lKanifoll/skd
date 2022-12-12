@@ -245,14 +245,20 @@ export default class PeriodTtReport {
 
       this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
-      this.stage_ = 'Определение пар проходов'
-      await this.calculatePairsPassages()
+
+      this.config_.count_time_mode = true
+      if (this.config_.count_time_mode) {
+        this.stage_ = 'Определение пар проходов'
+        await this.calculatePairsPassages()
+      }
+
       this.staffArrayGrouped_ = []
       if (this.groupBy_ && this.groupBy_ !== 'null') {
         this.groupingByProp(this.groupBy_)
       }
       this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
-        this.staffArrayFiltered_, this.staffArrayGrouped_, this.config_.lunch_break_mode, this.config_.lunch_break)
+        this.staffArrayFiltered_, this.staffArrayGrouped_,
+        this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -357,9 +363,14 @@ export default class PeriodTtReport {
                 const pair = dayData.pairsPassages[y]
                 if (pair.exit && pair.enterance) {
                   pair.lengthPair = pair.exit.time.diff(pair.enterance.time)
+                  if (dayData.durationWithPairs) {
+                    dayData.durationWithPairs = dayData.durationWithPairs.plus(pair.lengthPair)
+                  } else { dayData.durationWithPairs = pair.lengthPair }
                 } else {
                   dayData.isWithoutPair = true
                 }
+                const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+                dayData.hasViolationsWithPairs = dayData.durationWithPairs < dayLength
               }
             }
           }
@@ -407,7 +418,8 @@ export default class PeriodTtReport {
       }
     })
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
-      this.staffArrayFiltered_, this.staffArrayGrouped_, this.config_.lunch_break_mode, this.config_.lunch_break)
+      this.staffArrayFiltered_, this.staffArrayGrouped_,
+      this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
     this.onNewPageSize()
   }
 

@@ -186,6 +186,30 @@ export default class TtReportConfigCard {
         m('.switch', [
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,
+            model_prop: 'count_time_mode',
+            type: 'radio',
+            checked: !this.config_.count_time_mode,
+            id: 'first_last_count',
+            onchange: event => {
+              this.config_.count_time_mode = !event.target.checked
+            }
+          }),
+          m('label', { for: 'first_last_count', style: 'margin-bottom: 0' }, 'Первый вход - последний выход')]),
+
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
+            model_prop: 'count_time_mode',
+            type: 'radio',
+            checked: this.config_.count_time_mode,
+            id: 'pairs_count',
+            onchange: event => {
+              this.config_.count_time_mode = event.target.checked
+            }
+          }),
+          m('label', { for: 'pairs_count', style: 'margin-bottom: 0' }, 'Учитывать пары "вход-выход"')]),
+
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
             model_prop: 'lunch_break_mode',
             type: 'checkbox',
             checked: this.config_.lunch_break_mode,
