@@ -10,7 +10,7 @@ export default class Alerts {
     this.pointsAlertState = {}
     this.comments = {}
 
-    this.topic = 'client_alerts'
+    this.topic = 'alerts'
 
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
   }

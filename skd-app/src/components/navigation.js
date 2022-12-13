@@ -22,7 +22,7 @@ export default class Navigation {
       subMenu: []
     }
 
-    this.topic = 'client_alerts'
+    this.topic = 'alerts'
 
     this.sseAlertsJurnal = {}
     this.alertsCounter = '10'

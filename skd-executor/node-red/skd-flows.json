@@ -715,7 +715,6 @@
         "wires": [
             [
                 "5ada0893.a1d798",
-                "dc0e6f58.5efbd",
                 "eede526d.77b8e"
             ]
         ]
@@ -777,8 +776,7 @@
         "wires": [
             [
                 "c72e1b9e.201e68",
-                "59dbccb8.5f7914",
-                "584221d9.089f6"
+                "59dbccb8.5f7914"
             ]
         ]
     },
@@ -2621,9 +2619,12 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\nctx.hold = false\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\n// ctx.hold = false - ошибочно обнуляло удержание двери\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1500,
         "y": 1060,
         "wires": [
@@ -2679,9 +2680,12 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.hold = false\nctx.state = 'CLOSED'\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\n// ctx.hold = false - ошибочно обнуляло удержание двери\nctx.state = 'CLOSED'\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1420,
         "y": 980,
         "wires": [
@@ -7055,10 +7059,11 @@
         "repair": false,
         "outputs": 1,
         "x": 1890,
-        "y": 660,
+        "y": 600,
         "wires": [
             [
-                "1792862d.3f01da"
+                "1792862d.3f01da",
+                "dc0e6f58.5efbd"
             ]
         ]
     },
@@ -7294,7 +7299,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1980,
+        "x": 2180,
         "y": 600,
         "wires": [
             [
@@ -7310,7 +7315,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2115,
+        "x": 2315,
         "y": 600,
         "wires": []
     },
@@ -7319,13 +7324,13 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n// Если error_code без ошибки, значит это обычное закрытие двери\n// при завершении логической цепочки действий отправим сигнал\n// что точка прохода не в состоянии тревоги, если произошло удержание и т.д.\nlet error_code = ''\n\nif(msg.payload.after_hold || msg.payload.after_door_break) {\n    error_code = msg.payload.after_hold ? 5001 : 5002\n}\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\nlet error_code = ''\n\nif(msg.payload.after_hold || msg.payload.after_door_break) {\n    error_code = msg.payload.after_hold ? 5001 : 5002\n}\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    isAlert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2060,
+        "x": 2260,
         "y": 420,
         "wires": [
             [
@@ -7341,7 +7346,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2195,
+        "x": 2395,
         "y": 420,
         "wires": []
     },
@@ -13897,10 +13902,11 @@
         "repair": false,
         "outputs": 1,
         "x": 1970,
-        "y": 480,
+        "y": 420,
         "wires": [
             [
-                "8eed5133.99e43"
+                "8eed5133.99e43",
+                "584221d9.089f6"
             ]
         ]
     },
