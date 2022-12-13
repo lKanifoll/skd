@@ -56,15 +56,16 @@ class EventsHandlerImpl extends EventsHandler {
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
 
+    console.log('event', event)
+
     if(event.isAlert) { this.publishAlertsForFrontEnd(event) }
 
     if (!skipReplication) this.replicateEventToAllControllers(event, type)
 
-    // Если это обычное событие закрытия двери без тревоги, то мы его игнорируем
-    if(this.checkCloseDoorEvent(event)) return
+    // Если событие типа INFO, но относится к тревогам, оно означает окончание тревоги и необходимо только для команды завершения тревоги на клиенте
+    if (event.isAlertFinished) return
 
     // Если событие в NodeRed содержит свойство isAlert с положительным значением, создаем событие тревоги
-    // В дальнейшем значение свойства isAlert можно использовать для маштабирования функцонала по разделению типа тревог
     if (event.isAlert) this.createAlertEvent(event)
 
     return await this.recordEventToRedis(event, type, replaceExistingEvent)
@@ -95,14 +96,6 @@ class EventsHandlerImpl extends EventsHandler {
   /**
    * Resend event for all controllers
    * @param  {object}  event - event data
-   */
-  checkCloseDoorEvent(event) {
-    if(event.isAlert && !event.error_code) return true
-  }
-
-  /**
-   * Resend event for all controllers
-   * @param  {object}  event - event data
    * @param  {string}  type - event type
    */
   replicateEventToAllControllers(event, type) {
@@ -125,7 +118,7 @@ class EventsHandlerImpl extends EventsHandler {
   }
 
   publishAlertsForFrontEnd(event) {
-    const topic = `/${config.serial}/client_alerts`
+    const topic = `/${config.serial}/alerts`
     const message = JSON.stringify(event)
 
     this.mqtt.publish(topic, message, { qos: 2 }, err => {
