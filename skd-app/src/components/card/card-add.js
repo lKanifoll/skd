@@ -367,18 +367,21 @@ class CardAdd {
       m('#card_add_status_container'),
 
       m('.row.card_container', [
-        m('.row.mb-4.col-xl-6', [
-          m('.col-lg-11.col-xl-13', this.createApInteractive()),
+        m('.row.mb-4.col-xl-7', [
+          m('.col-lg-11.col-xl-13.pr-5', this.createApInteractive()),
         ]),
 
-        m('.row.mb-4.col-xl-8', [
+        m('.row.mb-4.col-xl-7', [
           m('.col-lg-11', [
             this.operationSuccess_ ? m('#operation_success') : null,
             m('.row', [
               m('.col-xl-10.mb-2', this.createCardForm(this.manualCard_)),
-              this.newCards_.map(card => m('.col-lg-9.mb-2', { key: card.code }, this.createCardForm(card)))
             ])]),
-        ])
+        ]),
+      ]),
+
+      m('.row', [
+        this.newCards_.map(card => m('.col-xl-6.mb-4', { key: card.code }, this.createCardForm(card)))
       ])
     ])
   }
