@@ -475,4 +475,59 @@ describe('staff', () => {
       done()
     })
   })
+
+  it('should multisearch for staff by surname /api/v1/staff/multisearch', done => {
+    chai.request(server)
+    .get('/api/v1/staff/multisearch')
+    .query({ surname: 'Сидо', page_size: 10 })
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      done()
+    })
+  })
+
+  it('should sorted multisearch for staff by surname /api/v1/staff/multisearch', done => {
+    chai.request(server)
+    .get('/api/v1/staff/multisearch')
+    .query({ surname: 'Сидо', page_size: 10, direction: 'ASC'})
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      done()
+    })
+  })
+
+  it('should sorted multisearch for staff by surname /api/v1/staff/multisearch', done => {
+    chai.request(server)
+    .get('/api/v1/staff/multisearch')
+    .query({ surname: 'Сидо', page_size: 10, direction: 'DESC'})
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      done()
+    })
+  })
+
+  it('should get sorted employee on /api/v1/staff/<uuid> GET', done => {
+    chai.request(server).get('/api/v1/staff/sort')
+    .query({  page: 1, page_size: 10, direction: 'ASC'})
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('array')
+      done()
+    })
+  })
 })
