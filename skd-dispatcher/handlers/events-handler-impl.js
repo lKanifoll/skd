@@ -56,8 +56,6 @@ class EventsHandlerImpl extends EventsHandler {
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
 
-    console.log('event', event)
-
     if(event.isAlert) { this.publishAlertsForFrontEnd(event) }
 
     if (!skipReplication) this.replicateEventToAllControllers(event, type)

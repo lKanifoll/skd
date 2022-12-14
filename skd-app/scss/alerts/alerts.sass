@@ -104,6 +104,9 @@
     .alerts__access-point__accept
       display: flex
 
+    .alerts__access-point__more-alerts
+      display: flex
+
   &.alerts__set-alert-state
     .alerts__access-point-header__icon-status
       color: $red
@@ -117,6 +120,7 @@
   padding: 0.5rem 0.5rem
   border-radius: 4px
   transition: 300ms ease
+  user-select: none
 
   &:hover
     background-color: rgba(0, 0, 0, 0.075)
@@ -191,7 +195,6 @@
   display: flex
 
 .alerts__access-point-list__form
-  //display: none
   flex-flow: column
   padding: 16px 8px
   gap: 10px
@@ -264,8 +267,27 @@
   border-radius: 4px
 
   &:hover
-    //background-color: $green-hover
     background-color: rgba(0, 0, 0, 0.075)
+
+.alerts__access-point__more-alerts
+  display: none
+  justify-content: space-around
+
+.alerts__access-point__show-more-btn
+  padding: 4px 20px 6px
+  border: 0px
+  cursor: pointer
+  background-color: $lightblue
+  transition: 300ms ease
+  text-align: center
+  border-radius: 4px
+  color: white
+  opacity: 0.9
+  user-select: none
+
+  &:hover
+    background-color: $lightblue-hover
+
 .alerts__access-point__accept-form
   display: none
   flex-flow: column
@@ -273,7 +295,6 @@
 
 .alerts__access-point__accept-textarea
   width: 100%
-  //max-width: 480px
   min-height: 120px
   padding: 10px
   border-radius: 4px
