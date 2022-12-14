@@ -188,43 +188,52 @@ export default class TtReportConfigCard {
             model: this.config_,
             model_prop: 'count_time_mode',
             type: 'radio',
-            checked: !this.config_.count_time_mode,
-            id: 'first_last_count',
+            checked: this.config_.count_time_mode !== 'PAIRS',
+            id: `first_last_count_${this.config_.uuid}`,
             onchange: event => {
-              this.config_.count_time_mode = !event.target.checked
+              if (event.target.checked) {
+                this.config_.count_time_mode = 'FIRST_LAST'
+              }
             }
           }),
-          m('label', { for: 'first_last_count', style: 'margin-bottom: 0' }, 'Первый вход - последний выход')]),
+          m('label', { for: `first_last_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Первый вход - последний выход')]),
 
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,
             model_prop: 'count_time_mode',
             type: 'radio',
-            checked: this.config_.count_time_mode,
-            id: 'pairs_count',
+            checked: this.config_.count_time_mode === 'PAIRS',
+            id: `pairs_count_${this.config_.uuid}`,
             onchange: event => {
-              this.config_.count_time_mode = event.target.checked
+              if (event.target.checked) {
+                this.config_.count_time_mode = 'PAIRS'
+              }
             }
           }),
-          m('label', { for: 'pairs_count', style: 'margin-bottom: 0' }, 'Учитывать пары "вход-выход"')]),
+          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать пары "вход-выход"')]),
 
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,
             model_prop: 'lunch_break_mode',
             type: 'checkbox',
-            checked: this.config_.lunch_break_mode,
-            id: 'lunch_break_toggle',
+            checked: this.config_.lunch_break_mode === 'BREAK',
+            id: `lunch_break_toggle_${this.config_.uuid}`,
             onchange: event => {
-              this.config_.lunch_break_mode = event.target.checked
+              if (event.target.checked) {
+                this.config_.lunch_break_mode = 'BREAK'
+              } else {
+                this.config_.lunch_break_mode = ''
+              }
             }
           }),
-          m('label', { for: 'lunch_break_toggle', style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')]),
+          m('label', { for: `lunch_break_toggle_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')]),
 
           this.config_.lunch_break_mode ? m(NumberInput, {
             model: this.config_,
             model_prop: 'lunch_break',
             css_class: 'mb-1',
-            name: 'Длительность обеденного перерыва в минутах',
+            name: 'Длительность обеденного перерыва',
+            placeholder: 'мин'
           }) : null,
         ]),
 

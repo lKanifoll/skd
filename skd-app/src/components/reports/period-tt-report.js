@@ -246,8 +246,7 @@ export default class PeriodTtReport {
       this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
 
-      this.config_.count_time_mode = true
-      if (this.config_.count_time_mode) {
+      if (this.config_.count_time_mode === 'PAIRS') {
         this.stage_ = 'Определение пар проходов'
         await this.calculatePairsPassages()
       }
