@@ -1,5 +1,5 @@
 {
-  "serial": "00001123",
+  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
 
   "https": true,
   "ca_password": "test",
@@ -53,6 +53,7 @@
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
   "events_topic": "/events/audit",
+  "audit_events_topic": "/events/audit",
   "hardware_commands_topic": "/commands/hardware",
   "hardware_events_topic": "/events/hardware",
   "notification_events_topic": "/events/notification",
@@ -67,6 +68,7 @@
   "biometry_update_cmd": "/biometry_update/commands",
   "biometry_update_events": "/biometry_update/events",
   "vpn_cmd": "/vpn/commands",
+  "vpn_device_cmd": "/vpn/commands/hardware",
   "vpn_events": "/vpn/events",
   "vpn_members_update": "/vpn/members/update",
   "access_point_state_topic": "/access_point_update",
@@ -76,6 +78,6 @@
   "ext_hook_res_topic": "/access_ext_hook/res",
   "check_access_request_topic": "/check_access/request",
   "check_access_response_topic": "/check_access/response",
-  "zkteco_transport_topic": "/zkteco/commands",
-  "hikvision_transport_topic": "/zkteco/commands"
+  "zkteco_transport_topic": "/replica/zkteco/commands",
+  "hikvision_transport_topic": "/replica/hikvision/commands"
 }
