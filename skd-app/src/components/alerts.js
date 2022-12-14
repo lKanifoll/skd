@@ -12,6 +12,9 @@ export default class Alerts {
 
     this.topic = 'alerts'
 
+    this.defaulAlertstLimit = 20
+    this.alertsLimitByAccessPoint = {}
+
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
   }
 
@@ -111,6 +114,10 @@ export default class Alerts {
     return count
   }
 
+  clearPointAlertsLimits(uuid) {
+    this.alertsLimitByAccessPoint[uuid] = this.defaulAlertstLimit
+  }
+
   getAccessPointsWithAlertState() {
     m.request({
       method: 'GET',
@@ -167,6 +174,7 @@ export default class Alerts {
       onclick: event => {
         const header = event.target.closest('.alerts__access-point-header')
         if (header) header.closest('.alerts__access-point').classList.toggle('toggle')
+        this.clearPointAlertsLimits(accessPointAlerts[0].access_point_uuid)
       }
     }, [
       m('div', { class: 'alerts__access-point-header__box' }, [
@@ -223,6 +231,43 @@ export default class Alerts {
     return m('div', { class: 'alerts__access-point__alerts-list' }, accessPointAlerts.map(alert => this.componentAccessPointAlert(alert)))
   }
 
+  componentShowMoreAlerts(accessPointAlerts, that) {
+    const alert = accessPointAlerts[0]
+    const uuid = alert.access_point_uuid
+    if (that.alertsLimitByAccessPoint[uuid] >= accessPointAlerts.length) return
+    // eslint-disable-next-line consistent-return
+    return m('div', { class: 'alerts__access-point__more-alerts' }, [
+      m('p', {
+        class: 'alerts__access-point__show-more-btn',
+        onclick() {
+          that.alertsLimitByAccessPoint[uuid] += that.defaulAlertstLimit
+        }
+      }, 'Показать ещё тревоги', m('i', { class: 'fas fa-cloud-upload-alt', style: 'margin-left: 10px;' })),
+    ])
+  }
+
+  componentShowAllAlerts(accessPointAlerts, that) {
+    const alert = accessPointAlerts[0]
+    const uuid = alert.access_point_uuid
+    if (that.alertsLimitByAccessPoint[uuid] >= accessPointAlerts.length) return
+    // eslint-disable-next-line consistent-return
+    return m('div', { class: 'alerts__access-point__more-alerts alerts__access-point__more-alerts-dark' }, [
+      m('p', {
+        class: 'alerts__access-point__show-more-btn alerts__access-point__show-more-btn-dark',
+        onclick() {
+          that.alertsLimitByAccessPoint[uuid] = accessPointAlerts.length
+        }
+      }, 'Показать все тревоги'),
+    ])
+  }
+
+  componentShowBtns(accessPointAlerts, that) {
+    return m('.alerts__access-point__more', [
+      this.componentShowMoreAlerts(accessPointAlerts, that),
+      this.componentShowAllAlerts(accessPointAlerts, that)
+    ])
+  }
+
   componentAcceptAccessPoint(alert, that) {
     return m('div', { class: 'alerts__access-point__accept' }, [
       m('p', {
@@ -256,13 +301,19 @@ export default class Alerts {
   }
 
   componentAccessPoint(accessPointAlerts) {
-    const firstAlert = accessPointAlerts[0] // Получения данных о точке прохода из любой тревоги
-    if (!firstAlert) return
+    const alert = accessPointAlerts[0] // Получения данных о точке прохода из любой тревоги
+    if (!alert) return
+
+    if (!this.alertsLimitByAccessPoint[alert.access_point_uuid]) this.alertsLimitByAccessPoint[alert.access_point_uuid] = this.defaulAlertstLimit
+    const limit = this.alertsLimitByAccessPoint[alert.access_point_uuid] // Лимит отображаеммых тревог
+    const limitAlerts = accessPointAlerts.slice(-limit).reverse() // Берем тревоги с конца (последние события)
+
     // eslint-disable-next-line consistent-return
-    return m('div', { class: 'alerts__access-point', 'data-access-point-uuid-status': firstAlert.access_point_uuid }, [
+    return m('div', { class: 'alerts__access-point', 'data-access-point-uuid-status': alert.access_point_uuid }, [
       this.componentAccessPointHeader(accessPointAlerts),
-      this.componentAccessPointAlertsList(accessPointAlerts),
-      this.componentAcceptAccessPoint(firstAlert, this)
+      this.componentAccessPointAlertsList(limitAlerts),
+      this.componentShowBtns(accessPointAlerts, this),
+      this.componentAcceptAccessPoint(alert, this)
     ])
   }
 
