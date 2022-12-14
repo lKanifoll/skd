@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 // eslint-disable-next-line import/no-unresolved
 import 'jspdf-autotable'
 // import { DateTime, Duration } from 'luxon'
-import { Interval, Duration } from 'luxon'
+import { Interval, Duration, DateTime } from 'luxon'
 import '../../../../fonts/PTSans-Regular-normal'
 import '../../../../fonts/PTSans-Bold-bold'
 
@@ -15,6 +15,7 @@ class pdf {
     this.countDay_ = 0
     this.tableHeader_ = []
     this.tableBody_ = []
+    this.additional_fields_ = data.additional_fields
 
     this.setHeader_ = data.field || []
     this.setBody_ = [
@@ -104,13 +105,23 @@ class pdf {
         const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
         const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
         const dataMonth = this.createMounthTable(start_, end_, item.track)
+        const addProps = this.additional_fields_.map(field => {
+          if (item.employee.data_[field.value]) {
+            return item.employee.data_[field.value]
+          }
+          return ' '
+        })
 
         doc.setFontSize(14)
         doc.text(item.employee.full_name, 15, finalY)
         doc.setFontSize(10)
-        doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 5)
+        doc.setTextColor(100)
+        doc.text(addProps.join(', '), 15, finalY + 5)
+        doc.setTextColor(0, 0, 0)
+        doc.setFontSize(10)
+        doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 10)
         doc.autoTable({
-          startY: finalY + 10,
+          startY: finalY + 15,
           startX: 0,
           styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
           columnStyles: {
@@ -154,10 +165,10 @@ class pdf {
             { dataKey: 'SdData' },
           ]
         })
-        finalY = doc.lastAutoTable.finalY + 20
+        finalY = doc.lastAutoTable.finalY + 25
       }
     })
     this.countDay_ = Math.round(Interval.fromDateTimes(this.from_, this.to_).toDuration('days').days)
-    doc.save('1.pdf')
+    doc.save(`tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
   }
 } export default pdf

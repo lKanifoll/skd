@@ -546,7 +546,11 @@ export default class PeriodTtReport {
     this.staffArrayFiltered_.forEach(item => {
       result.push({
         full_name: item.employee.full_name,
-        track: item.track
+        track: item.track,
+        additional_fields: this.selectedAdditionalFields_.map(field => {
+          const addProp = field.value
+          return { [addProp]: item.employee.data_[addProp] }
+        })
       })
     })
     return JSON.stringify(result)
@@ -592,7 +596,8 @@ export default class PeriodTtReport {
           const data = {
             from: this.from_,
             to: this.to_,
-            staff: this.staffArrayFiltered_
+            staff: this.staffArrayFiltered_,
+            additional_fields: this.selectedAdditionalFields_
           }
           const pdf = new PdfCreate(data)
           file = pdf.createPdf()
