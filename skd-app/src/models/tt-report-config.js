@@ -21,7 +21,10 @@ class TtReportConfigModel extends BasicModel {
         staff_filter: [],
         work_start_time: '09:00',
         work_end_time: '17:00',
-        work_day_length_min: 8 * 60
+        work_day_length_min: 8 * 60,
+        lunch_break_mode: '',
+        lunch_break: '',
+        count_time_mode: 'FIRST_LAST'
       }
     }
 
@@ -61,6 +64,15 @@ class TtReportConfigModel extends BasicModel {
   /** @type {number} */
   get work_day_length_min() { return this.data_.work_day_length_min }
 
+  /** @type {string} */
+  get lunch_break_mode() { return this.data_.lunch_break_mode }
+
+  /** @type {string} */
+  get lunch_break() { return this.data_.lunch_break }
+
+  /** @type {string} */
+  get count_time_mode() { return this.data_.count_time_mode }
+
   // Setters
 
   /** @type {string} */
@@ -80,6 +92,15 @@ class TtReportConfigModel extends BasicModel {
 
   /** @type {number} */
   set work_day_length_min(value) { this.data_.work_day_length_min = value }
+
+  /** @type {string} */
+  set lunch_break_mode(value) { this.data_.lunch_break_mode = value }
+
+  /** @type {string} */
+  set lunch_break(value) { this.data_.lunch_break = value }
+
+  /** @type {string} */
+  set count_time_mode(value) { this.data_.count_time_mode = value }
 }
 
 export default TtReportConfigModel
