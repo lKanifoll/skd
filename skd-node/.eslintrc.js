@@ -15,7 +15,7 @@ module.exports = {
     "SharedArrayBuffer": "readonly"
   },
   "parserOptions": {
-    "ecmaVersion": 2022
+    "ecmaVersion": 2020
   },
   "rules": {
     "no-unused-vars": ["error", { "argsIgnorePattern": "_" }],
