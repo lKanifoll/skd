@@ -267,22 +267,23 @@ class AuthUserModel extends BasicModelImpl {
   get staff() { return this.data_.staff || {} }
   /** @type {string} */
   get author_uuid() { // аналог get user()
-    return this.data_.staff.uuid || ''
+    return this.data_.staff?.uuid || ''
   }
+  // this.data_.staff? - проверка из-за того, что "Профиль входа" может быть без привязки "Сотрудника" и при логировании будет вылетать ошибка, что не позволить сделать запись в журнал
   /** @type {string} */
-  get author_name() { return this.data_.staff.name || this.data_.login }
+  get author_name() { return this.data_.staff?.name || this.data_.login }
   /** @type {string} */
-  get author_second_name() { return this.data_.staff.second_name || '' }
+  get author_second_name() { return this.data_.staff?.second_name || '' }
   /** @type {string} */
-  get author_surname() { return this.data_.staff.surname || '' }
+  get author_surname() { return this.data_.staff?.surname || '' }
   /** @type {string} */
-  get author_full_name() { return (this.data_.staff.name || this.data_.staff.second_name || this.data_.staff.surname) ? `${this.data_.staff.surname} ${this.data_.staff.name} ${this.data_.staff.second_name}` : this.data_.login }
+  get author_full_name() { return (this.data_.staff?.name || this.data_.staff?.second_name || this.data_.staff?.surname) ? `${this.data_.staff?.surname} ${this.data_.staff?.name} ${this.data_.staff?.second_name}` : this.data_.login }
   /** @type {string} */
-  get author_link() { return this.data_.staff.uuid || this.data_.user || '' }
+  get author_link() { return this.data_.staff?.uuid || this.data_.user || '' }
   /** @type {string} */
-  get author_image() { return this.data_.staff.image_hash || '' }
+  get author_image() { return this.data_.staff?.image_hash || '' }
   /** @type {object} */
-  get author_biometry() { return this.data_.staff.biometry || {} }
+  get author_biometry() { return this.data_.staff?.biometry || {} }
 
   /** @type {string} */
   set id(value) { this.data_.login = value }

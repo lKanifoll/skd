@@ -7,11 +7,10 @@
 const mqtt = require('mqtt')
 const intel = require('intel')
 const config = require('config')
-const path = require('path')
-const DataTypes = require(path.join(__dirname, '../nosql/data-types'))
-const replicator = require(path.join(__dirname, './replicator'))
-const Notifier = require(path.join(__dirname, './notifier'))
-const dbManager = require(path.join(__dirname, './redis-manager'))
+const DataTypes = require('../nosql/data-types')
+const replicator = require('./replicator')
+const Notifier = require('./notifier')
+const dbManager = require('./redis-manager')
 
 const log = intel.getLogger('REST.DATA_SYNC.MASTER')
 const cmdTopic = config.data_sync_cmd
