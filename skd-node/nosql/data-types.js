@@ -1,29 +1,29 @@
-const path = require('path')
-const CardModel = require(path.join(__dirname,  './card'))
-const DirectoryModel = require(path.join(__dirname, './directory'))
-const AuthUserModel = require(path.join(__dirname, './auth-user'))
-const DeviceModel = require(path.join(__dirname, './device'))
-const ScheduleModel = require(path.join(__dirname, './schedule'))
-const AccessPointModel = require(path.join(__dirname, './access-point'))
-const AccessProfileModel = require(path.join(__dirname, './access-profile'))
-const StaffPropertyModel = require(path.join(__dirname, './staff-property'))
-const ImageModel = require(path.join(__dirname, './image'))
-const StaffBioModel = require(path.join(__dirname, './staff-bio'))
-const StaffModel = require(path.join(__dirname, './staff'))
-const AuditEvent = require(path.join(__dirname, './audit-event'))
-const AccessEvent = require(path.join(__dirname, './access-event'))
-const NotificationEvent = require(path.join(__dirname, './notification-event'))
-const UserNotificationModel = require(path.join(__dirname, './user-notification'))
-const AccessPointsAutomationModel = require(path.join(__dirname, './access-points-automation'))
-const TtExportConfigModel = require(path.join(__dirname, './tt-export-config'))
-const TtReportConfigModel = require(path.join(__dirname, './tt-report-config'))
-const TmpAccessModel = require(path.join(__dirname, './tmp-access'))
-const LicensePlateRecognition = require(path.join(__dirname, './license_plate_recognition'))
-const Biometry = require(path.join(__dirname, './biometry'))
-const R3IntegrationModel = require(path.join(__dirname, './r3-integration'))
-const OsdpLinesBackup = require(path.join(__dirname, './osdp-lines-backup'))
-const AccessControlPlanModel = require(path.join(__dirname, './access-control-plan'))
-const PlanImageModel = require(path.join(__dirname, './access-control-plan-image'))
+const CardModel = require('./card')
+const DirectoryModel = require('./directory')
+const AuthUserModel = require('./auth-user')
+const DeviceModel = require('./device')
+const ScheduleModel = require('./schedule')
+const AccessPointModel = require('./access-point')
+const AccessProfileModel = require('./access-profile')
+const StaffPropertyModel = require('./staff-property')
+const ImageModel = require('./image')
+const StaffBioModel = require('./staff-bio')
+const StaffModel = require('./staff')
+const AuditEvent = require('./audit-event')
+const AccessEvent = require('./access-event')
+const NotificationEvent = require('./notification-event')
+const AlertsEvent = require('./alerts-event')
+const UserNotificationModel = require('./user-notification')
+const AccessPointsAutomationModel = require('./access-points-automation')
+const TtExportConfigModel = require('./tt-export-config')
+const TtReportConfigModel = require('./tt-report-config')
+const TmpAccessModel = require('./tmp-access')
+const LicensePlateRecognition = require('./license_plate_recognition')
+const Biometry = require('./biometry')
+const R3IntegrationModel = require('./r3-integration')
+const OsdpLinesBackup = require('./osdp-lines-backup')
+const AccessControlPlanModel = require('./access-control-plan')
+const PlanImageModel = require('./access-control-plan-image')
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
@@ -33,7 +33,7 @@ const models = [
   Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel
 ]
 
-const eventsModels = [AuditEvent, AccessEvent, NotificationEvent]
+const eventsModels = [AuditEvent, AccessEvent, NotificationEvent, AlertsEvent]
 const staffModels = [CardModel, DirectoryModel, StaffPropertyModel, StaffModel, ImageModel, StaffBioModel]
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [

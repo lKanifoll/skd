@@ -56,13 +56,9 @@ class EventsHandlerImpl extends EventsHandler {
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
 
-    console.log('event', event)
-
-    if(event.isAlert) { this.publishAlertsForFrontEnd(event) }
-
     if (!skipReplication) this.replicateEventToAllControllers(event, type)
 
-    // Если событие типа INFO, но относится к тревогам, оно означает окончание тревоги и необходимо только для команды завершения тревоги на клиенте
+    // Если событие типа INFO, но относится к тревогам, оно означает окончание тревоги и необходимо только для команды завершения тревоги на клиенте (без записи в БД)
     if (event.isAlertFinished) return
 
     // Если событие в NodeRed содержит свойство isAlert с положительным значением, создаем событие тревоги
@@ -107,18 +103,9 @@ class EventsHandlerImpl extends EventsHandler {
    * @param  {object}  event - event data
    */
   createAlertEvent(event) {
-    delete event.isAlert // Удаляем isAlert, чтобы избежать рекурсии в recordEvent
+    event.isAlert = '' // Очищаем isAlert, чтобы избежать рекурсии в recordEvent
 
     const topic = `/${config.serial}${config.alerts_events_topic}`
-    const message = JSON.stringify(event)
-
-    this.mqtt.publish(topic, message, { qos: 2 }, err => {
-      if (err) { this.log_.error(`Error publishing message ${JSON.stringify(event)}: ${err}`) }
-    })
-  }
-
-  publishAlertsForFrontEnd(event) {
-    const topic = `/${config.serial}/alerts`
     const message = JSON.stringify(event)
 
     this.mqtt.publish(topic, message, { qos: 2 }, err => {
