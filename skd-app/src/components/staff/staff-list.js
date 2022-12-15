@@ -842,6 +842,7 @@ class StaffList {
                 this.filterValue_ = ''
                 this.filterProp2_ = null
                 this.filterValue2_ = ''
+                if (!this.loading_) { this.onStartSearch() }
               }),
               disabled: false,
               title: 'Сбросить все фильтры'
