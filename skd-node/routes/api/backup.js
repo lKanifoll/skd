@@ -164,7 +164,7 @@ async function calculateBackupObjects(models) {
       const key = currentModel.TYPE
       if (key === 'images' || key === 'r3' || key === 'osdp_lines_backup') { continue }
 
-      if (key === 'audit' || key === 'access' || key === 'notification') {
+      if (key === 'audit' || key === 'access' || key === 'notification' | key === 'alerts') {
         multi.select(config.redis_journal.db)
         multi.zcount(key, '-inf', '+inf')
       } else if (key === 'devices') {
@@ -339,7 +339,7 @@ router.post('/pack', async (req, res) => {
     for (const key in jsonContent) {
       if (!(key in importClasses)) { continue }
 
-      const isEvent = key === 'audit' || key === 'access' || key === 'notification'
+      const isEvent = key === 'audit' || key === 'access' || key === 'notification' || key === 'alerts'
       const objects = jsonContent[key]
 
       log.debug(`Importing ${objects.length} objects of type ${key}`)
