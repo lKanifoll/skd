@@ -15,7 +15,7 @@ function sendAuditEvent(reason, object, author) {
     reason: reason,
     object_type: object.type,
     object_id: object.id,
-    object_name: object.plan.name,
+    object_name: author.author_full_name || object.plan.name,
     author_id: author.login,
 
     object_uuid: object.id,
