@@ -556,7 +556,14 @@ export default class PeriodTtReport {
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     let counter = 0
     this.staffArrayFiltered_.forEach(item => {
+      const additionalFields = []
       rows.push(`${item.employee.full_name}\n`)
+      if (this.selectedAdditionalFields_.length) {
+        this.selectedAdditionalFields_.forEach(i => {
+          additionalFields.push(item.employee.data_[i.value])
+        })
+        rows.push(`${additionalFields.join(', ')}\n`)
+      }
       rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
 
       let day = this.from_
