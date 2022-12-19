@@ -13,14 +13,51 @@ export default class ReportBuilder {
     this.countTimeMode_ = countTimeMode || 'FIRST_LAST'
   }
 
-  build(start, end, addProps = [], isGrouped = false, page = 0) {
+  build(start, end, addProps = [], isGrouped = false, groupBy) {
     const report = []
+    let groupName = null
+    let group = []
     if (isGrouped) {
-      const ctx = this.staffGrouped_[page - 1]
+      while (start < end) {
+        const ctx = this.staffGrouped_[start++]
+        if (groupName) {
+          if (groupName.findIndex(item => item === ctx.employee.data_[groupBy]) === -1) {
+            report.push(
+              m('details', { open: 'open' }, [
+                m('summary', groupName[groupName.length - 1]),
+                group.map((ctxItem) => m('.tt-report-table', [
+                  m('.staff-col', [
+                    ctxItem.employee.full_name,
+                    addProps ? [
+                      m('.w-100'),
+                      addProps.map((item) => {
+                        if (ctxItem.employee.data_[item.value]) {
+                          return m('span.d-inline-block.bg-info.text-white.rounded-pill.px-2.font-size-13.mr-2.mb-2', ctxItem.employee.data_[item.value])
+                        }
+                        return null
+                      })
+                    ] : null
+                  ]),
+                  m('.calendar-grid', this.createNameOfWeekDay(), this.createMonths(ctxItem.track))
+                ]))
+              ])
+            )
+            groupName.push(ctx.employee.data_[groupBy])
+            group = []
+            group.push(ctx)
+          } else {
+            group.push(ctx)
+          }
+        } else {
+          groupName = []
+          groupName.push(ctx.employee.data_[groupBy])
+          group.push(ctx)
+        }
+      }
       report.push(
-        m('details', [
-          m('summary', ctx.groupName),
-          ctx.items.map((ctxItem) => m('.tt-report-table', [
+        m('details', { open: 'open' }, [
+          m('summary', groupName[groupName.length - 1]),
+          group.map((ctxItem) => m('.tt-report-table', [
             m('.staff-col', [
               ctxItem.employee.full_name,
               addProps ? [

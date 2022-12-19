@@ -251,12 +251,12 @@ export default class PeriodTtReport {
         await this.calculatePairsPassages()
       }
 
-      this.staffArrayGrouped_ = []
+      this.staffArraySorted_ = []
       if (this.groupBy_ && this.groupBy_ !== 'null') {
         this.groupingByProp(this.groupBy_)
       }
       this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
-        this.staffArrayFiltered_, this.staffArrayGrouped_,
+        this.staffArrayFiltered_, this.staffArraySorted_,
         this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
       this.onNewPageSize()
     } catch (err) {
@@ -387,11 +387,10 @@ export default class PeriodTtReport {
         groups[item.employee.data_[prop]] = group
         return groups
       }, {})
-      // this.staffArrayGrouped_ = groupsArr
-      for (const key in groupsArr) {
-        this.staffArrayGrouped_.push({ groupName: key, items: groupsArr[key] })
-        // groupsArr[key].map(item => this.staffArrayGrouped_.push(item))
-      }
+      this.staffArrayGrouped_ = groupsArr
+      this.staffArraySorted_ = []
+      this.staffArrayGrouped_ = Object.values(this.staffArrayGrouped_)
+      this.staffArrayGrouped_.map(item => item.map(elem => this.staffArraySorted_.push(elem)))
     }
   }
 
@@ -417,7 +416,7 @@ export default class PeriodTtReport {
       }
     })
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
-      this.staffArrayFiltered_, this.staffArrayGrouped_,
+      this.staffArrayFiltered_, this.staffArraySorted_,
       this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
     this.onNewPageSize()
   }
@@ -429,14 +428,11 @@ export default class PeriodTtReport {
     if (!this.reportBuilder_) { return }
 
     const start = (this.page_ - 1) * this.pageSize_
-    if (!(this.groupBy_ && this.groupBy_ !== 'null')) {
-      if (start >= this.staffArrayFiltered_.length) { m.redraw(); return }
-    }
 
     let end = (this.page_) * this.pageSize_
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
-    this.report_ = this.reportBuilder_.build(start, end, this.selectedAdditionalFields_ || [], this.groupBy_ && this.groupBy_ !== 'null', this.page_)
+    this.report_ = this.reportBuilder_.build(start, end, this.selectedAdditionalFields_ || [], this.groupBy_ && this.groupBy_ !== 'null', this.groupBy_)
     m.redraw()
     const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
     // eslint-disable-next-line no-unused-vars
@@ -446,7 +442,6 @@ export default class PeriodTtReport {
   onNewPageSize() {
     this.pages_ = Math.floor(this.staffArrayFiltered_.length / this.pageSize_)
     if (this.staffArrayFiltered_.length % this.pageSize_) { ++this.pages_ }
-    if (this.groupBy_ && this.groupBy_ !== 'null') { this.pages_ = this.staffArrayGrouped_.length }
     this.page_ = 1
     this.createReport()
   }
@@ -676,7 +671,6 @@ export default class PeriodTtReport {
                 m('.input-group.with-prepend', [
                   m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
                   m('select.custom-select', {
-                    disabled: !this.groupBy_ === 'null' || (!!this.groupBy_ && this.groupBy_ !== 'null'),
                     value: this.pageSize_,
                     onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
                   }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
