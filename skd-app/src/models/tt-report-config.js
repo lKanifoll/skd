@@ -22,9 +22,9 @@ class TtReportConfigModel extends BasicModel {
         work_start_time: '09:00',
         work_end_time: '17:00',
         work_day_length_min: 8 * 60,
-        lunch_break_mode: '',
+        lunch_break_mode: false,
         lunch_break: '',
-        count_time_mode: 'FIRST_LAST'
+        count_time_mode: false
       }
     }
 

@@ -8,9 +8,9 @@ export default class ReportBuilder {
     this.staffArray_ = staff
     this.staffGrouped_ = staffGrouped || {}
     this.modalDialog_ = null
-    this.lunchBreakMode_ = lunchBreakMode || ''
-    this.lunchBreakLength_ = lunchBreakLength || null
-    this.countTimeMode_ = countTimeMode || 'FIRST_LAST'
+    this.lunchBreakMode_ = lunchBreakMode || false
+    this.lunchBreakLength_ = lunchBreakLength || ''
+    this.countTimeMode_ = countTimeMode || false
   }
 
   build(start, end, addProps = [], isGrouped = false, groupBy) {
@@ -104,14 +104,14 @@ export default class ReportBuilder {
 
     while (cursor <= end) {
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
-        if (this.countTimeMode_ === 'PAIRS') {
+        if (this.countTimeMode_) {
           if (track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs) {
             sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
           }
         } else {
           sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
         }
-        if (this.lunchBreakMode_ === 'BREAK') {
+        if (this.lunchBreakMode_) {
           sum = sum.minus({ minutes: this.lunchBreakLength_ })
         }
       }
@@ -133,12 +133,12 @@ export default class ReportBuilder {
         let isWithoutPair = false
         const pairs = []
         if (data) {
-          if (this.countTimeMode_ === 'PAIRS') {
+          if (this.countTimeMode_) {
             duration = data.durationWithPairs
           } else {
             duration = data.last.diff(data.first)
           }
-          if (this.lunchBreakMode_ === 'BREAK' && duration) {
+          if (this.lunchBreakMode_ && duration) {
             duration = duration.minus({ minutes: this.lunchBreakLength_ })
           }
           if (duration) {
@@ -164,7 +164,7 @@ export default class ReportBuilder {
             m('.span.day-num', dt.toFormat('dd')),
             // eslint-disable-next-line eqeqeq
             duration[0] !== 0 && duration[1] != '00'
-              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_ === 'PAIRS')) ? 'text-danger' : 'text-success' }, m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
+              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : 'text-success' }, m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
               : [m('.span.result-time.empty-result-time ', m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
           ]),
           m('.day-info-bottom', [
