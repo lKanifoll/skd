@@ -564,17 +564,47 @@ export default class PeriodTtReport {
         })
         rows.push(`${additionalFields.join(', ')}\n`)
       }
-      rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
-
+      if (this.config_.count_time_mode) {
+        rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность;Пары проходов\n')
+      } else {
+        rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
+      }
       let day = this.from_
       while (day.ts < this.to_.ts) {
         counter++
         const data = item.track[day.toFormat('dd.MM.yyyy')]
         const first = data ? data.first.toFormat('HH:mm') : ''
         const last = data ? data.last.toFormat('HH:mm') : ''
-        const duration = data ? data.last.diff(data.first).toFormat('h:mm') : ''
+        let duration = ''
+        const pairs = []
+        let pairsText = ''
 
-        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}`
+        if (this.config_.count_time_mode) {
+          duration = data ? data.durationWithPairs : null
+          if (data) {
+            for (const pair in data.pairsPassages) {
+              pairs.push({
+                enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
+                exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
+                duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
+              })
+              pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration} | `
+            }
+          }
+        } else {
+          duration = data ? data.last.diff(data.first) : ''
+        }
+        if (this.config_.lunch_break_mode && duration) {
+          duration = duration.minus({ minutes: this.config_.lunch_break })
+        }
+        if (duration) {
+          duration = duration.toFormat('h:mm')
+        } else {
+          duration = ''
+        }
+
+        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}${this.delimeter_}${pairsText}`
+
         rows.push(
           `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
         )
@@ -599,7 +629,10 @@ export default class PeriodTtReport {
             from: this.from_,
             to: this.to_,
             staff: this.staffArrayFiltered_,
-            additional_fields: this.selectedAdditionalFields_
+            additional_fields: this.selectedAdditionalFields_,
+            count_time_mode: this.config_.count_time_mode,
+            lunch_break_mode_: this.config_.lunch_break_mode,
+            lunch_break_length_: this.config_.lunch_break
           }
           const pdf = new PdfCreate(data)
           file = pdf.createPdf()

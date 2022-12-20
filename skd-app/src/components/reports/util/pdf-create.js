@@ -16,6 +16,9 @@ class pdf {
     this.tableHeader_ = []
     this.tableBody_ = []
     this.additional_fields_ = data.additional_fields
+    this.countTimeMode_ = data.count_time_mode
+    this.lunchBreakMode_ = data.lunch_break_mode_
+    this.lunchBreakLength_ = data.lunch_break_length_
 
     this.setHeader_ = data.field || []
     this.setBody_ = [
@@ -45,7 +48,16 @@ class pdf {
 
     while (cursor <= end) {
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
-        sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+        if (this.countTimeMode_) {
+          if (track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs) {
+            sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
+          }
+        } else {
+          sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+        }
+        if (this.lunchBreakMode_) {
+          sum = sum.minus({ minutes: this.lunchBreakLength_ })
+        }
       }
       cursor = cursor.plus({ day: 1 })
     }
@@ -63,15 +75,27 @@ class pdf {
     for (let i = 0; i < 7; i++) {
       if (current_day.weekday === i + 1 && endM.ts - current_day > 0) {
         const data = track[current_day.toFormat('dd.MM.yyyy')]
-        let first, last
+        let first, last, duration
         if (data) {
-          // duration = data.last.diff(data.first).toFormat('h:mm').split(':')
+          if (this.countTimeMode_) {
+            duration = data.durationWithPairs
+          } else {
+            duration = data.last.diff(data.first)
+          }
+          if (this.lunchBreakMode_ && duration) {
+            duration = duration.minus({ minutes: this.lunchBreakLength_ })
+          }
+          if (duration) {
+            duration = duration.toFormat('h:mm')
+          } else {
+            duration = '0:00'
+          }
           first = data.first.toFormat('HH:mm')
           last = data.last.toFormat('HH:mm')
         }
 
         week[basicWeek[i]] = current_day.day
-        week[`${basicWeek[i]}Data`] = (first && last) ? `${first} -\n${last}` : '----\n----'
+        week[`${basicWeek[i]}Data`] = (first && last) ? `${first} -\n${last}\n\n${duration}` : '----\n----'
         current_day = current_day.plus({ days: 1 })
       } else {
         week[basicWeek[i]] = ''
