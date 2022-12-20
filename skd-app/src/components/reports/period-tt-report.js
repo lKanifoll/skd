@@ -206,6 +206,8 @@ export default class PeriodTtReport {
 
   async onMakeReport() {
     try {
+      this.staffFilterEmptyWorktime_ = '0'
+      this.filterName_ = ''
       this.report_ = []
       this.status_.clear()
       this.loading_ = true
@@ -415,6 +417,7 @@ export default class PeriodTtReport {
           return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
       }
     })
+    this.groupingByProp(this.groupBy_)
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
       this.staffArrayFiltered_, this.staffArraySorted_,
       this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
