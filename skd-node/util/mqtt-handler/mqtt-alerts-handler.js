@@ -22,7 +22,9 @@ class MqttAlertsHandler {
                 const data = point.data_
                 data.alert_state = 1 // Любое положительное значение для проверки на true/false
                 log.debug(`Updating access point ${event.access_point_uuid} with: ${JSON.stringify(event)}`)
-                return point.update(data)
+                // После обновления данных "point.update" в точке прохода запускается флоу с type -> "ACCESS POINT STATE CHANGED"
+                // Передаем в source -> 'alerts', чтобы предотвратить запуск флоу в replicator.js
+                return point.update(data, 'alerts')
             }
         }).catch(err => log.error(`Error MQTT setAlertStateForAccessPoint: ${err.message}`))
     }
