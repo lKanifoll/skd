@@ -32,6 +32,7 @@ export default class DailyTtReport {
     this.addProps_name_ = undefined
     this.addProps_displayName_ = undefined
     this.dirs_ = []
+    this.groupBy_ = null
   }
 
   async onCreateReport() {
@@ -78,6 +79,7 @@ export default class DailyTtReport {
     }
 
     this.onApplyFilter(this.nameFilter_)
+    this.groupingByProp(this.groupBy_)
     this.loading_ = false
     m.redraw()
   }
@@ -146,6 +148,21 @@ export default class DailyTtReport {
     info.length_violation = this.dayDuration_ > length ? this.dayDuration_.minus(length) : null
   }
 
+  groupingByProp(prop) {
+    if (prop) {
+      const groupsArr = this.filtered_.reduce((groups, item) => {
+        const group = (groups[item.employee.data_[prop]] || [])
+        group.push(item)
+        groups[item.employee.data_[prop]] = group
+        return groups
+      }, {})
+
+      const staffArrayGrouped_ = Object.values(groupsArr)
+      this.filtered_ = []
+      staffArrayGrouped_.map(item => item.map(elem => this.filtered_.push(elem)))
+    }
+  }
+
   view() {
     return m('daily_tt_report', [
       m('#daily_apb_status'),
@@ -181,7 +198,7 @@ export default class DailyTtReport {
         m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
           m('.form-row', [
             // Name filter
-            m('.col-xl-3',
+            m('.col-xl-4',
               m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'Фильтр по имени')),
                 m('input.form-control', {
@@ -192,7 +209,7 @@ export default class DailyTtReport {
                 })
               ])),
             // sub filter
-            m('.col-xl-3', [
+            m('.col-xl-4', [
               m(SelectInput, {
                 name: 'Доп. поле',
                 model: this.props_,
@@ -205,24 +222,37 @@ export default class DailyTtReport {
                 ),
               }),
             ]),
+            m('.col-md-4', [
+              m('.input-group.with-prepend', [
+                m('.input-group-prepend', m('.input-group-text', 'Группировать по')),
+                m('select.custom-select', {
+                  value: this.groupBy_,
+                  onchange: m.withAttr('value', value => {
+                    this.groupBy_ = value
+                    this.groupingByProp(this.groupBy_)
+                  })
+                },
+                [{ name: null, display_name: 'Без группировки' }].concat(this.props_).map(item => m('option', { key: item.name, value: item.name, selected: item.name === this.groupBy_ }, item.display_name)))
+              ])
+            ]),
             // Work day specs
-            m('.col-md-4.col-xl',
+            m('.col-md-3',
               m('.input-group.with-prepend.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'Начало')),
                 m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } })
               ])),
-            m('.col-md-4.col-xl',
+            m('.col-md-3',
               m('.input-group.with-prepend.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
                 m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => { this.endDt_ = dt } })
               ])),
             // Day length
-            m('.col-md-4.col-xl',
+            m('.col-md-3',
               m('.input-group.with-prepend.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
                 m(DurationInput, { duration: this.dayDuration_, on_change: duration => { this.dayDuration_ = duration } }),
               ])),
-            m('.col-md-4.col-xl-auto', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить'))
+            m('.col-md-3', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить'))
           ]),
         ]) // form
       ]),
