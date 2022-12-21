@@ -558,6 +558,9 @@ export default class PeriodTtReport {
     const rows = ['\uFEFF']
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     let counter = 0
+    rows.push(`Режим расчета рабочего времени: ${this.config_.count_time_mode ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'}`)
+    rows.push(`Учет перерыва на обед: ${this.config_.lunch_break_mode ? 'да\n' : 'нет\n'}`)
+    rows.push('\n')
     this.staffArrayFiltered_.forEach(item => {
       const additionalFields = []
       rows.push(`${item.employee.full_name}\n`)
