@@ -33,6 +33,13 @@ export default class DailyTtReport {
     this.addProps_displayName_ = undefined
     this.dirs_ = []
     this.groupBy_ = null
+    this.exporting_ = false
+    this.format_ = 'CSV'
+    this.delimeter_ = ';'
+
+    this.countMode_ = false
+    this.lunchBreakMode_ = false
+    this.lunchBreak_ = 60
   }
 
   async onCreateReport() {
@@ -70,7 +77,11 @@ export default class DailyTtReport {
 
       // Calculate interval
       this.apb_.forEach(info => {
-        info.duration = info.last.diff(info.first)
+        if (this.lunchBreakMode_) {
+          info.duration = info.last.diff(info.first).minus({ minutes: this.lunchBreak_ })
+        } else {
+          info.duration = info.last.diff(info.first)
+        }
         this.calculateViolations(info)
       })
     } catch (err) {
@@ -144,8 +155,7 @@ export default class DailyTtReport {
   calculateViolations(info) {
     info.start_violation = info.first > this.startDt_ ? info.first.diff(this.startDt_) : null
     info.end_violation = info.last < this.endDt_ ? this.endDt_.diff(info.last) : null
-    const length = info.last.diff(info.first)
-    info.length_violation = this.dayDuration_ > length ? this.dayDuration_.minus(length) : null
+    info.length_violation = this.dayDuration_ > info.duration ? this.dayDuration_.minus(info.duration) : null
   }
 
   groupingByProp(prop) {
@@ -163,6 +173,66 @@ export default class DailyTtReport {
     }
   }
 
+  async generateJSON() {
+    const result = []
+    this.filtered_.forEach(item => {
+      result.push({
+        full_name: item.employee.full_name,
+        additional_field: item.employee.data_[this.addProps_name_],
+        first: item.first,
+        last: item.last,
+        duration: item.duration,
+        start_violation: item.start_violation,
+        end_violation: item.end_violation,
+        length_violation: item.length_violation,
+        passages: [],
+        pairs_of_passages: []
+      })
+    })
+    return JSON.stringify(result)
+  }
+
+  async generateCSV() {
+    const rows = ['\uFEFF']
+
+    return rows
+  }
+
+  async onExport() {
+    this.exporting_ = true
+
+    try {
+      let file
+      if (this.format_ === 'PDF') {
+        // const data
+      } else {
+        if (this.format_ === 'JSON') {
+          this.stage_ = 'Генерация JSON'
+          file = new Blob([await this.generateJSON()])
+        } else {
+          this.stage_ = 'Генерация CSV'
+          const rows = await this.generateCSV()
+          file = new Blob(rows, { endings: 'native', type: 'binary' })
+        }
+
+        const url = window.URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        const ext = this.format_ === 'JSON' ? '.json' : '.csv'
+        link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+        document.body.append(link)
+        link.click()
+        window.setImmediate(() => {
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+        })
+      }
+    } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
+      this.status_.error = `Ошибка во время экспорта: ${err.message}`
+    }
+  }
+
   view() {
     return m('daily_tt_report', [
       m('#daily_apb_status'),
@@ -170,13 +240,13 @@ export default class DailyTtReport {
         m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onCreateReport() } }, [
           m('.form-row',
             // Date
-            m('.col-xl-4',
+            m('.col-xl-6',
               m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'За')),
                 m(DateTimeInput, { mode: 'date', date_time: this.dt_, on_change: dt => this.onDateSelected(dt) })
               ])),
             // Events
-            m('.col-xl-4',
+            m('.col-xl-6',
               m('.input-group.mb-1', [
                 m('select.custom-select', {
                   value: this.allEvents_,
@@ -186,7 +256,32 @@ export default class DailyTtReport {
                   m('option', { value: 'false', selected: !this.allEvents_ }, 'Учитывать только совершённые проходы')
                 ])
               ])),
-            m('.col-xl-auto',
+            m('.col-xl-3',
+              m('.input-group.mb-1', { style: 'margin-top: 0.5rem;' }, [m('input.mr-1', {
+                type: 'checkbox',
+                checked: this.lunchBreakMode_,
+                id: 'lunch_break_toggle',
+                onchange: event => {
+                  if (event.target.checked) {
+                    this.lunchBreakMode_ = true
+                  } else {
+                    this.lunchBreakMode_ = false
+                  }
+                }
+              }),
+              m('label', { for: 'lunch_break_toggle', style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')])),
+            this.lunchBreakMode_ ? m('.col-xl-3',
+              m('.input-group.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Длительность перерыва')),
+                m('input.form-control', {
+                  type: 'text',
+                  value: this.lunchBreak_,
+                  disabled: this.loading_,
+                  placeholder: 'мин',
+                  oninput: m.withAttr('value', value => { this.lunchBreak_ = value })
+                })
+              ])) : null,
+            m('.col-xl-3',
               m('button.btn.btn-outline-danger', {
                 type: 'submit',
                 disabled: this.loading_
@@ -254,7 +349,29 @@ export default class DailyTtReport {
               ])),
             m('.col-md-3', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить'))
           ]),
-        ]) // form
+          this.filtered_.length ? m('.form-row.mt-2', [
+            m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+              value: this.format_,
+              onchange: m.withAttr('value', value => { this.format_ = value })
+            }, [
+              m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
+              m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON'),
+              m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF')
+            ])),
+            // Delimeter
+            this.format_ === 'CSV' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+              value: this.delimeter_,
+              oninput: m.withAttr('value', value => { this.delimeter_ = value })
+            }, [
+              m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
+              m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
+              m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
+            ])) : null,
+            m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
+              onclick: () => this.onExport()
+            }, 'скачать')),
+          ]) : null,
+        ]), // form
       ]),
 
       // Report table
