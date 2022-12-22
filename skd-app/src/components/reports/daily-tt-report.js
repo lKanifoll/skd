@@ -25,6 +25,7 @@ export default class DailyTtReport {
     this.apb_ = []
     this.status_ = new Status()
     this.filtered_ = []
+    this.filteredGrouped_ = {}
     this.nameFilter_ = ''
     this.allEvents_ = true
 
@@ -32,7 +33,7 @@ export default class DailyTtReport {
     this.addProps_name_ = undefined
     this.addProps_displayName_ = undefined
     this.dirs_ = []
-    this.groupBy_ = null
+    this.groupBy_ = 'null'
     this.exporting_ = false
     this.format_ = 'CSV'
     this.delimeter_ = ';'
@@ -167,9 +168,7 @@ export default class DailyTtReport {
         return groups
       }, {})
 
-      const staffArrayGrouped_ = Object.values(groupsArr)
-      this.filtered_ = []
-      staffArrayGrouped_.map(item => item.map(elem => this.filtered_.push(elem)))
+      this.filteredGrouped_ = groupsArr
     }
   }
 
@@ -375,24 +374,59 @@ export default class DailyTtReport {
       ]),
 
       // Report table
-      m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
-        this.addProps_name_
-          ? m('thead', m('tr', ['#', 'ФИО', this.addProps_displayName_, 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item))))
-          : m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item)))),
-        m('tbody', [
-          this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
-            m('td', m('strong', idx + 1)),
-            m('td', m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
-            this.addProps_name_ ? m('td', info.employee.data_[this.addProps_name_]) : null,
-            m('td', { class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
-            m('td.text-danger', info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
-            m('td', { class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),
-            m('td.text-danger', info.end_violation ? info.end_violation.toFormat('h:mm') : ''),
-            m('td', { class: info.length_violation ? 'table-danger' : '' }, info.duration.toFormat('h:mm')),
-            m('td.text-danger', info.length_violation ? info.length_violation.toFormat('h:mm') : '')
-          ]))
-        ])
-      ]))
+      this.groupBy_ !== 'null'
+        ? m('div', m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
+          this.addProps_name_
+            ? m('thead', m('tr', [['#', 5],
+              ['ФИО', 15],
+              [this.addProps_displayName_, 10],
+              ['Приход', 10],
+              ['Опоздание', 10],
+              ['Уход', 10],
+              ['Уход раньше', 10],
+              ['Отработано', 10],
+              ['Пропущено', 10]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))
+            : m('thead', m('tr', [['#', 5],
+              ['ФИО', 15],
+              ['Приход', 10],
+              ['Опоздание', 10],
+              ['Уход', 10],
+              ['Уход раньше', 10],
+              ['Отработано', 10],
+              ['Пропущено', 10]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))])),
+        Object.entries(this.filteredGrouped_).map(item => m('details', { open: 'open' }, [
+          m('summary', item[0] && item[0] !== 'undefined' ? item[0] : 'Не указанно'),
+          m('table.table.table-sm.table-hover',
+            m('tbody', [item[1].map((info, idx) => m('tr', { key: info.employee.uuid }, [
+              m('td', { style: 'width: 5%;' }, m('strong', idx + 1)),
+              m('td', { style: 'width: 15%;' }, m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
+              this.addProps_name_ ? m('td', { style: 'width: 10%;' }, info.employee.data_[this.addProps_name_]) : null,
+              m('td', { style: 'width: 10%;', class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
+              m('td.text-danger', { style: 'width: 10%;' }, info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
+              m('td', { style: 'width: 10%;', class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),
+              m('td.text-danger', { style: 'width: 10%;' }, info.end_violation ? info.end_violation.toFormat('h:mm') : ''),
+              m('td', { style: 'width: 10%;', class: info.length_violation ? 'table-danger' : '' }, info.duration.toFormat('h:mm')),
+              m('td.text-danger', { style: 'width: 10%;' }, info.length_violation ? info.length_violation.toFormat('h:mm') : '')
+            ]))]))
+        ])))
+        : m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
+          this.addProps_name_
+            ? m('thead', m('tr', ['#', 'ФИО', this.addProps_displayName_, 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item))))
+            : m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item)))),
+          m('tbody', [
+            this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
+              m('td', m('strong', idx + 1)),
+              m('td', m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
+              this.addProps_name_ ? m('td', info.employee.data_[this.addProps_name_]) : null,
+              m('td', { class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
+              m('td.text-danger', info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
+              m('td', { class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),
+              m('td.text-danger', info.end_violation ? info.end_violation.toFormat('h:mm') : ''),
+              m('td', { class: info.length_violation ? 'table-danger' : '' }, info.duration.toFormat('h:mm')),
+              m('td.text-danger', info.length_violation ? info.length_violation.toFormat('h:mm') : '')
+            ]))
+          ])
+        ]))
     ]) // daily_tt_report
   }
 }
