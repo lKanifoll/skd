@@ -13,13 +13,17 @@ import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
 import Status from '../status'
 import DurationInput from '../date-time/duration-input'
+import ZonesSelect from './zones-select'
+import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import DirectionFilter from './util/direction-filter'
+import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
 export default class DailyTtReport {
   constructor() {
     this.dt_ = DateTime.local()
     this.startDt_ = DateTime.local().set({ hour: 9, minute: 0 })
     this.endDt_ = DateTime.local().set({ hour: 18, minute: 0 })
-    this.dayDuration_ = Duration.fromObject({ hours: 9 })
+    this.dayDuration_ = Duration.fromObject({ hours: 9, minutes: 0 })
     this.loading_ = false
     this.staffMap_ = {}
     this.apb_ = []
@@ -41,12 +45,20 @@ export default class DailyTtReport {
     this.countMode_ = false
     this.lunchBreakMode_ = false
     this.lunchBreak_ = 60
+    this.countTimeMode_ = false
+    this.unused_terras = []
+    this.outer_zones = []
+    this.inner_zones = []
   }
 
   async onCreateReport() {
     this.loading_ = true
     this.staffMap_ = {}
     this.apb_ = []
+    this.showPairsPopovers = this.countTimeMode_ && this.inner_zones && this.outer_zones
+    if (this.countTimeMode_ && this.inner_zones && this.outer_zones) {
+      this.classifyDirection_ = DirectionFilter.getClassificationFunc(this.inner_zones, this.outer_zones)
+    }
 
     try {
       const from = this.dt_.startOf('day').toJSDate()
@@ -84,6 +96,20 @@ export default class DailyTtReport {
           info.duration = info.last.diff(info.first)
         }
         this.calculateViolations(info)
+        if (this.countTimeMode_) {
+          this.calculatePassagesPairs(info)
+          const pairs = []
+          let popoverText = ''
+          for (const item in info.pairsPassages) {
+            pairs.push({
+              enter: info.pairsPassages[item].enterance ? info.pairsPassages[item].enterance.time.toFormat('HH:mm') : '??:??',
+              exit: info.pairsPassages[item].exit ? info.pairsPassages[item].exit.time.toFormat('HH:mm') : '??:??',
+              duration: info.pairsPassages[item].lengthPair ? info.pairsPassages[item].lengthPair.toFormat('h:mm') : '??:??'
+            })
+            popoverText += `<span class="${pairs[item].duration === '??:??' ? 'text-danger' : ''}">${pairs[item].enter} - ${pairs[item].exit} = ${pairs[item].duration}</span><br>`
+          }
+          info.popoverText = popoverText
+        }
       })
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
@@ -94,6 +120,9 @@ export default class DailyTtReport {
     this.groupingByProp(this.groupBy_)
     this.loading_ = false
     m.redraw()
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popoverList = [...popoverTriggerList].map(item => new Popover(item))
   }
 
   handleEvent(event) {
@@ -105,6 +134,75 @@ export default class DailyTtReport {
 
     if (!info.first) { info.first = dt }
     if (!info.last) { info.last = dt } else if (info.first > dt) { info.first = dt }
+    if (this.countTimeMode_ && this.inner_zones && this.outer_zones) {
+      if (!info.passages) {
+        info.passages = []
+      }
+      info.passages.push({
+        type: this.classifyDirection_(event, this.inner_zones, this.outer_zones),
+        time: dt,
+        from: event.from,
+        to: event.to
+      })
+    }
+  }
+
+  calculatePassagesPairs(info) {
+    let pairsCounter = 0
+    if (info.passages) {
+      for (let j = info.passages.length - 1; j >= 0; j--) {
+        if (!info.pairsPassages) {
+          info.pairsPassages = []
+        }
+        if (info.pairsPassages.length === 0) {
+          if (info.passages[j].type === 'ENTRANCE') {
+            info.pairsPassages.push({
+              enterance: info.passages[j],
+            })
+            pairsCounter++
+          }
+        } else {
+          switch (info.passages[j].type) {
+            case 'EXIT':
+              if (info.pairsPassages[pairsCounter - 1].enterance && !info.pairsPassages[pairsCounter - 1].exit) {
+                info.pairsPassages[pairsCounter - 1].exit = info.passages[j]
+              } else {
+                info.pairsPassages.push({
+                  exit: info.passages[j],
+                })
+                pairsCounter++
+              }
+              break
+            case 'ENTRANCE':
+              info.pairsPassages.push({
+                enterance: info.passages[j],
+              })
+              pairsCounter++
+              break
+            default:
+              break
+          }
+        }
+      }
+      if (info.pairsPassages) {
+        for (let y = 0; y < info.pairsPassages.length; y++) {
+          const pair = info.pairsPassages[y]
+          if (pair.exit && pair.enterance) {
+            pair.lengthPair = pair.exit.time.diff(pair.enterance.time)
+            if (info.durationWithPairs) {
+              info.durationWithPairs = info.durationWithPairs.plus(pair.lengthPair)
+            } else { info.durationWithPairs = pair.lengthPair }
+          } else {
+            info.isWithoutPair = true
+          }
+          info.hasViolationsWithPairs = info.durationWithPairs < this.dayDuration_
+        }
+        if (this.lunchBreakMode_ && info.durationWithPairs) {
+          info.durationWithPairs = info.durationWithPairs.minus({ minutes: this.lunchBreak_ })
+          info.hasViolationsWithPairs = info.durationWithPairs < this.dayDuration_
+        }
+      }
+    }
   }
 
   oninit() {
@@ -115,6 +213,12 @@ export default class DailyTtReport {
       })
       .then(dirs => {
         this.dirs_ = dirs.sort()
+        return AccessPointsFactory.loadAll()
+      })
+      .then(points => {
+        points.forEach(point => point.tags.forEach(tag => {
+          if (!this.unused_terras.find(terra => terra === tag)) { this.unused_terras.push(tag) }
+        }))
       })
       .catch(() => {})
   }
@@ -184,8 +288,9 @@ export default class DailyTtReport {
         start_violation: item.start_violation,
         end_violation: item.end_violation,
         length_violation: item.length_violation,
-        passages: [],
-        pairs_of_passages: []
+        passages: item.passages,
+        pairs_of_passages: item.pairsPassages,
+        duration_with_pairs: item.durationWithPairs
       })
     })
     return JSON.stringify(result)
@@ -269,7 +374,7 @@ export default class DailyTtReport {
                 }
               }),
               m('label', { for: 'lunch_break_toggle', style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')])),
-            this.lunchBreakMode_ ? m('.col-xl-3',
+            this.lunchBreakMode_ ? m('.col-xl-9',
               m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'Длительность перерыва')),
                 m('input.form-control', {
@@ -280,12 +385,31 @@ export default class DailyTtReport {
                   oninput: m.withAttr('value', value => { this.lunchBreak_ = value })
                 })
               ])) : null,
-            m('.col-xl-3',
+            m('.col-xl-4',
+              m('.input-group.mb-1', { style: 'margin-top: 0.5rem;' }, [m('input.mr-1', {
+                type: 'checkbox',
+                checked: this.countTimeMode_,
+                id: 'count_time_toggle',
+                onchange: event => {
+                  if (event.target.checked) {
+                    this.countTimeMode_ = true
+                  } else {
+                    this.countTimeMode_ = false
+                  }
+                }
+              }),
+              m('label', { for: 'count_time_toggle', style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')])),
+            this.countTimeMode_ ? m('col-xl-4',
+              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны' })),
+              m('.mb-4', m(ZonesSelect, { items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны' })),)
+              : null,
+            m('.col-xl-12',
               m('button.btn.btn-outline-danger', {
                 type: 'submit',
                 disabled: this.loading_
               }, this.loading_ ? m('.spinner-grow.spinner-grow-sm') : 'Сформировать отчёт')))
-        ]), // form
+        ]),
+        m('.form-row',) // form
       ]), // nav
 
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
@@ -385,7 +509,8 @@ export default class DailyTtReport {
               ['Уход', 10],
               ['Уход раньше', 10],
               ['Отработано', 10],
-              ['Пропущено', 10]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))
+              ['Пропущено', 10],
+              ['', 2]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))
             : m('thead', m('tr', [['#', 5],
               ['ФИО', 15],
               ['Приход', 10],
@@ -393,7 +518,8 @@ export default class DailyTtReport {
               ['Уход', 10],
               ['Уход раньше', 10],
               ['Отработано', 10],
-              ['Пропущено', 10]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))])),
+              ['Пропущено', 10],
+              ['', 2]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))])),
         Object.entries(this.filteredGrouped_).map(item => m('details', { open: 'open' }, [
           m('summary', item[0] && item[0] !== 'undefined' ? item[0] : 'Не указанно'),
           m('table.table.table-sm.table-hover',
@@ -401,29 +527,78 @@ export default class DailyTtReport {
               m('td', { style: 'width: 5%;' }, m('strong', idx + 1)),
               m('td', { style: 'width: 15%;' }, m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
               this.addProps_name_ ? m('td', { style: 'width: 10%;' }, info.employee.data_[this.addProps_name_]) : null,
-              m('td', { style: 'width: 10%;', class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
+              m('td', { style: 'width: 10%;', class: info.start_violation ? 'text-danger' : '' }, info.first.toFormat('HH:mm')),
               m('td.text-danger', { style: 'width: 10%;' }, info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
-              m('td', { style: 'width: 10%;', class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),
+              m('td', { style: 'width: 10%;', class: info.end_violation ? 'text-danger' : '' }, info.last.toFormat('HH:mm')),
               m('td.text-danger', { style: 'width: 10%;' }, info.end_violation ? info.end_violation.toFormat('h:mm') : ''),
-              m('td', { style: 'width: 10%;', class: info.length_violation ? 'table-danger' : '' }, info.duration.toFormat('h:mm')),
-              m('td.text-danger', { style: 'width: 10%;' }, info.length_violation ? info.length_violation.toFormat('h:mm') : '')
+              m('td', { style: 'width: 10%;', class: info.length_violation || info.hasViolationsWithPairs ? 'text-danger' : '' },
+              // eslint-disable-next-line no-nested-ternary
+                this.showPairsPopovers
+                  ? (info.durationWithPairs ? info.durationWithPairs.toFormat('h:mm') : '0:00') : info.duration.toFormat('h:mm')),
+              m('td.text-danger', { style: 'width: 10%;' },
+              // eslint-disable-next-line no-nested-ternary
+                this.showPairsPopovers
+                  // eslint-disable-next-line no-nested-ternary
+                  ? info.hasViolationsWithPairs ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm')
+                    : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
+                  : info.length_violation ? info.length_violation.toFormat('h:mm') : ''),
+              m('td', { style: 'width: 2%;' }, this.showPairsPopovers ? m('a.text-info.clock-btn', {
+                'data-toggle': 'popover',
+                'data-content': info.popoverText,
+                'data-html': 'true',
+                title: 'Проходы',
+              }, m('i.fa.fa-clock', {
+                style: {
+                  'font-weight': 500,
+                  cursor: 'pointer'
+                }
+              })) : '',
+              info.isWithoutPair ? m('i.fa.fa-exclamation.text-warning', {
+                style: { 'font-size': '12px', 'line-height': '200%', 'padding-left': '5px' },
+                title: 'Не все проходы имеют пару'
+              }) : '')
             ]))]))
         ])))
         : m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
           this.addProps_name_
-            ? m('thead', m('tr', ['#', 'ФИО', this.addProps_displayName_, 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item))))
-            : m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено'].map(item => m('th', item)))),
+            ? m('thead', m('tr', ['#', 'ФИО', this.addProps_displayName_, 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено', ''].map(item => m('th', item))))
+            : m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено', ''].map(item => m('th', item)))),
           m('tbody', [
             this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
               m('td', m('strong', idx + 1)),
               m('td', m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
               this.addProps_name_ ? m('td', info.employee.data_[this.addProps_name_]) : null,
-              m('td', { class: info.start_violation ? 'table-danger' : '' }, info.first.toFormat('HH:mm')),
+              m('td', { class: info.start_violation ? 'text-danger' : '' }, info.first.toFormat('HH:mm')),
               m('td.text-danger', info.start_violation ? info.start_violation.toFormat('h:mm') : ''),
-              m('td', { class: info.end_violation ? 'table-danger' : '' }, info.last.toFormat('HH:mm')),
+              m('td', { class: info.end_violation ? 'text-danger' : '' }, info.last.toFormat('HH:mm')),
               m('td.text-danger', info.end_violation ? info.end_violation.toFormat('h:mm') : ''),
-              m('td', { class: info.length_violation ? 'table-danger' : '' }, info.duration.toFormat('h:mm')),
-              m('td.text-danger', info.length_violation ? info.length_violation.toFormat('h:mm') : '')
+              m('td', { class: info.length_violation || info.hasViolationsWithPairs ? 'text-danger' : '' },
+                // eslint-disable-next-line no-nested-ternary
+                this.showPairsPopovers
+                  ? (info.durationWithPairs ? info.durationWithPairs.toFormat('h:mm') : '0:00')
+                  : info.duration.toFormat('h:mm')),
+              m('td.text-danger',
+              // eslint-disable-next-line no-nested-ternary
+                this.showPairsPopovers
+                  // eslint-disable-next-line no-nested-ternary
+                  ? info.hasViolationsWithPairs ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm')
+                    : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
+                  : info.length_violation ? info.length_violation.toFormat('h:mm') : ''),
+              m('td', this.showPairsPopovers ? m('a.text-info.clock-btn', {
+                'data-toggle': 'popover',
+                'data-content': info.popoverText,
+                'data-html': 'true',
+                title: 'Проходы',
+              }, m('i.fa.fa-clock', {
+                style: {
+                  'font-weight': 500,
+                  cursor: 'pointer'
+                }
+              })) : '',
+              info.isWithoutPair ? m('i.fa.fa-exclamation.text-warning', {
+                style: { 'font-size': '12px', 'line-height': '200%', 'padding-left': '5px' },
+                title: 'Не все проходы имеют пару'
+              }) : '')
             ]))
           ])
         ]))
