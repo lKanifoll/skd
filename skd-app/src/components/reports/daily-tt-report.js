@@ -298,7 +298,39 @@ export default class DailyTtReport {
 
   async generateCSV() {
     const rows = ['\uFEFF']
-
+    rows.push(`Режим расчета рабочего времени: ${this.countTimeMode_ ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'}`)
+    rows.push(`Учет перерыва на обед: ${this.lunchBreakMode_ ? 'да\n' : 'нет\n'}`)
+    rows.push('\n')
+    rows.push(`ФИО${this.delimeter_}${this.addProps_name_ ? this.addProps_displayName_ + this.delimeter_ : ''}Приход${this.delimeter_}Опоздание${this.delimeter_}Уход${this.delimeter_}Уход раньше${this.delimeter_}Отработано${this.delimeter_}Пропущено${this.countTimeMode_ ? `${this.delimeter_}Пары проходов\n` : '\n'}`)
+    this.filtered_.forEach(item => {
+      const name = item.employee.full_name
+      const field = this.addProps_name_ ? item.employee.data_[this.addProps_name_] : ''
+      const first = item.first.toFormat('HH:mm')
+      const start_violation = item.start_violation ? item.start_violation.toFormat('h:mm') : ''
+      const last = item.last.toFormat('HH:mm')
+      const end_violation = item.end_violation ? item.end_violation.toFormat('h:mm') : ''
+      // eslint-disable-next-line no-nested-ternary
+      const duration = this.showPairsPopovers
+        ? (item.durationWithPairs ? item.durationWithPairs.toFormat('h:mm') : '0:00')
+        : item.duration.toFormat('h:mm')
+      // eslint-disable-next-line no-nested-ternary
+      const length_violation = this.showPairsPopovers
+      // eslint-disable-next-line no-nested-ternary
+        ? item.hasViolationsWithPairs ? this.dayDuration_.minus(item.durationWithPairs).toFormat('h:mm')
+          : item.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
+        : item.length_violation ? item.length_violation.toFormat('h:mm') : ''
+      let pairsText = ''
+      const pairs = []
+      for (const i in item.pairsPassages) {
+        pairs.push({
+          enter: item.pairsPassages[i].enterance ? item.pairsPassages[i].enterance.time.toFormat('HH:mm') : '??:??',
+          exit: item.pairsPassages[i].exit ? item.pairsPassages[i].exit.time.toFormat('HH:mm') : '??:??',
+          duration: item.pairsPassages[i].lengthPair ? item.pairsPassages[i].lengthPair.toFormat('h:mm') : '??:??'
+        })
+        pairsText += `${pairs[i].enter} - ${pairs[i].exit} = ${pairs[i].duration} | `
+      }
+      rows.push(`${name}${this.delimeter_}${this.addProps_name_ ? field + this.delimeter_ : ''}${first}${this.delimeter_}${start_violation}${this.delimeter_}${last}${this.delimeter_}${end_violation}${this.delimeter_}${duration}${this.delimeter_}${length_violation}${this.countTimeMode_ ? `${this.delimeter_}${pairsText}\n` : '\n'}`)
+    })
     return rows
   }
 
