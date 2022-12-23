@@ -5,6 +5,8 @@ import {
   FixedOffsetZone,
   LocalZone
 } from 'luxon'
+import { jsPDF } from 'jspdf'
+import 'jspdf-autotable'
 import DateTimeInput from '../date-time/date-time-input'
 import SelectInput from '../common/controls/select-input'
 import StaffPropertyModel from '../../models/staff-property'
@@ -302,7 +304,24 @@ export default class DailyTtReport {
     rows.push(`Учет перерыва на обед: ${this.lunchBreakMode_ ? 'да\n' : 'нет\n'}`)
     rows.push('\n')
     rows.push(`ФИО${this.delimeter_}${this.addProps_name_ ? this.addProps_displayName_ + this.delimeter_ : ''}Приход${this.delimeter_}Опоздание${this.delimeter_}Уход${this.delimeter_}Уход раньше${this.delimeter_}Отработано${this.delimeter_}Пропущено${this.countTimeMode_ ? `${this.delimeter_}Пары проходов\n` : '\n'}`)
-    this.filtered_.forEach(item => {
+    const dataTable = this.generateDataForExport()
+    if (this.showPairsPopovers) {
+      dataTable.forEach(row => {
+        let pairsText = ''
+        row[row.length - 1].forEach(item => {
+          pairsText += `${item.enter} - ${item.exit} = ${item.duration} | `
+        })
+        row[row.length - 1] = pairsText
+      })
+    }
+    dataTable.forEach(row => {
+      rows.push(`${row[0]}${this.delimeter_}${this.addProps_name_ ? row[1] + this.delimeter_ : ''}${row[2]}${this.delimeter_}${row[3]}${this.delimeter_}${row[4]}${this.delimeter_}${row[5]}${this.delimeter_}${row[6]}${this.delimeter_}${row[7]}${this.countTimeMode_ ? `${this.delimeter_}${row[8]}\n` : '\n'}`)
+    })
+    return rows
+  }
+
+  generateDataForExport() {
+    return this.filtered_.map(item => {
       const name = item.employee.full_name
       const field = this.addProps_name_ ? item.employee.data_[this.addProps_name_] : ''
       const first = item.first.toFormat('HH:mm')
@@ -319,7 +338,6 @@ export default class DailyTtReport {
         ? item.hasViolationsWithPairs ? this.dayDuration_.minus(item.durationWithPairs).toFormat('h:mm')
           : item.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
         : item.length_violation ? item.length_violation.toFormat('h:mm') : ''
-      let pairsText = ''
       const pairs = []
       for (const i in item.pairsPassages) {
         pairs.push({
@@ -327,11 +345,69 @@ export default class DailyTtReport {
           exit: item.pairsPassages[i].exit ? item.pairsPassages[i].exit.time.toFormat('HH:mm') : '??:??',
           duration: item.pairsPassages[i].lengthPair ? item.pairsPassages[i].lengthPair.toFormat('h:mm') : '??:??'
         })
-        pairsText += `${pairs[i].enter} - ${pairs[i].exit} = ${pairs[i].duration} | `
       }
-      rows.push(`${name}${this.delimeter_}${this.addProps_name_ ? field + this.delimeter_ : ''}${first}${this.delimeter_}${start_violation}${this.delimeter_}${last}${this.delimeter_}${end_violation}${this.delimeter_}${duration}${this.delimeter_}${length_violation}${this.countTimeMode_ ? `${this.delimeter_}${pairsText}\n` : '\n'}`)
+      return [
+        name,
+        field,
+        first,
+        start_violation,
+        last,
+        end_violation,
+        duration,
+        length_violation,
+        pairs
+      ]
     })
-    return rows
+  }
+
+  generatePDF() {
+    // eslint-disable-next-line new-cap
+    const doc = new jsPDF({ putOnlyUsedFonts: true, orientation: 'landscape' })
+    doc.setFont('PTSans-Regular') // set font
+    let finalY = 5
+
+    doc.setFontSize(14)
+    doc.setTextColor(0, 0, 0)
+    doc.text(`Дневной отчет за ${this.dt_.toFormat('dd.MM.yyyy')}`, 15, finalY + 5)
+    doc.setFontSize(12)
+    doc.setTextColor(100)
+    doc.text(`Режим расчета рабочего времени: ${this.countTimeMode_ ? 'учет проходов в течении дня' : 'первый проход - последний проход'}`, 15, finalY + 15)
+    doc.text(`Учет перерыва на обед: ${this.lunchBreakMode_ ? 'да' : 'нет'}`, 15, finalY + 20)
+
+    doc.setTextColor(0, 0, 0)
+
+    const rows = this.generateDataForExport()
+    if (this.showPairsPopovers) {
+      rows.forEach(row => {
+        let pairsText = ''
+        row[row.length - 1].forEach(item => {
+          pairsText += `${item.enter} - ${item.exit} = ${item.duration}\n`
+        })
+        row[row.length - 1] = pairsText
+      })
+    }
+
+    const headers = [
+      'ФИО',
+      this.addProps_displayName_,
+      'Приход',
+      'Опоздание',
+      'Уход',
+      'Уход раньше',
+      'Отработано',
+      'Пропущено',
+      this.showPairsPopovers ? 'Пары проходов' : ''
+    ]
+
+    doc.autoTable({
+      startY: finalY + 25,
+      styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
+      head: [headers],
+      body: rows
+    })
+    finalY = doc.lastAutoTable.finalY
+
+    doc.save(`day_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
   }
 
   async onExport() {
@@ -340,7 +416,7 @@ export default class DailyTtReport {
     try {
       let file
       if (this.format_ === 'PDF') {
-        // const data
+        this.generatePDF()
       } else {
         if (this.format_ === 'JSON') {
           this.stage_ = 'Генерация JSON'
