@@ -67,10 +67,10 @@ export default class StaffCardsSelect {
 
   async loadCards() {
     if (this.searching_) { return }
-
     this.searching_ = true
     try {
       const count = await CardModel.count()
+      if (!count) this.searching_ = false
       const pages = Math.ceil(count / CardModel.PAGE_SIZE)
       if (!pages) { return }
       if (pages < 2) { this.cards_ = await CardModel.loadPage(1) } else {
