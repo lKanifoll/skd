@@ -105,12 +105,57 @@ class pdf {
     return week
   }
 
+  createWeekRowPairs(startW, endM, track) {
+    let current_day = startW
+    const week = {
+      week: startW.weekNumber
+    }
+    const basicWeek = ['Mn', 'Tu', 'We', 'Th', 'Fr', 'St', 'Sd']
+    for (let i = 0; i < 7; i++) {
+      if (current_day.weekday === i + 1 && endM.ts - current_day > 0) {
+        const data = track[current_day.toFormat('dd.MM.yyyy')]
+        let pairsText = ''
+        const pairs = []
+        if (data && data.pairsPassages) {
+          for (const item in data.pairsPassages) {
+            pairs.push({
+              enter: data.pairsPassages[item].enterance ? data.pairsPassages[item].enterance.time.toFormat('HH:mm') : '??:??',
+              exit: data.pairsPassages[item].exit ? data.pairsPassages[item].exit.time.toFormat('HH:mm') : '??:??',
+              duration: data.pairsPassages[item].lengthPair ? data.pairsPassages[item].lengthPair.toFormat('h:mm') : '??:??'
+            })
+            pairsText += `${pairs[item].enter} - ${pairs[item].exit} = ${pairs[item].duration}\n`
+          }
+        }
+
+        week[basicWeek[i]] = current_day.day
+        week[`${basicWeek[i]}Data`] = data && data.pairsPassages ? `${pairsText}` : '----'
+        current_day = current_day.plus({ days: 1 })
+      } else {
+        week[basicWeek[i]] = ''
+        week[`${basicWeek[i]}Data`] = ''
+      }
+    }
+    return week
+  }
+
   createMounthTable(startM, endM, track) {
     let current_data = startM
     let weekN = 1
     const table = []
     while (current_data.month === startM.month && endM.ts - current_data.ts > 0) {
       table.push(this.createWeekRow(current_data, endM, track))
+      current_data = startM.plus({ weeks: weekN }).startOf('week')
+      weekN++
+    }
+    return table
+  }
+
+  createMounthTablePairs(startM, endM, track) {
+    let current_data = startM
+    let weekN = 1
+    const table = []
+    while (current_data.month === startM.month && endM.ts - current_data.ts > 0) {
+      table.push(this.createWeekRowPairs(current_data, endM, track))
       current_data = startM.plus({ weeks: weekN }).startOf('week')
       weekN++
     }
@@ -132,7 +177,11 @@ class pdf {
       for (let i = 0; i < this.countMounth_; i++) {
         const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
         const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
-        const dataMonth = this.createMounthTable(start_, end_, item.track, doc)
+        const dataMonth = this.createMounthTable(start_, end_, item.track)
+        let dataMonthPairs = ''
+        if (this.countTimeMode_) {
+          dataMonthPairs = this.createMounthTablePairs(start_, end_, item.track)
+        }
         const addProps = this.additional_fields_.map(field => {
           if (item.employee.data_[field.value]) {
             return item.employee.data_[field.value]
@@ -195,6 +244,57 @@ class pdf {
           ]
         })
         finalY = doc.lastAutoTable.finalY
+
+        if (this.countTimeMode_) {
+          doc.text('Пары проходов в течении дня', 15, finalY + 10)
+          doc.autoTable({
+            startY: finalY + 15,
+            startX: 0,
+            styles: { font: 'PTSans-Regular', fontStyle: 'normal', fontSize: 7 },
+            theme: 'grid',
+            columnStyles: {
+              0: { fontSize: 10 },
+              1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+            },
+            head: [
+              [
+                { id: 'week', content: 'Неделя' },
+                { id: 'Mn', content: 'Пн', colSpan: 1 },
+                { id: 'Tu', content: 'Вт', colSpan: 1 },
+                { id: 'We', content: 'Ср', colSpan: 1 },
+                { id: 'Th', content: 'Чт', colSpan: 1 },
+                { id: 'Fr', content: 'Пт', colSpan: 1 },
+                { id: 'St', content: 'Сб', colSpan: 1 },
+                { id: 'Sd', content: 'Вс', colSpan: 1 },
+              ]
+            ],
+            body: dataMonthPairs,
+            columns: [
+              { dataKey: 'week' },
+              { dataKey: 'Mn' },
+              { dataKey: 'MnData' },
+              { dataKey: 'Tu' },
+              { dataKey: 'TuData' },
+              { dataKey: 'We' },
+              { dataKey: 'WeData' },
+              { dataKey: 'Th' },
+              { dataKey: 'ThData' },
+              { dataKey: 'Fr' },
+              { dataKey: 'FrData' },
+              { dataKey: 'St' },
+              { dataKey: 'StData' },
+              { dataKey: 'Sd' },
+              { dataKey: 'SdData' },
+            ]
+          })
+          finalY = doc.lastAutoTable.finalY
+        }
       }
     })
     this.countDay_ = Math.round(Interval.fromDateTimes(this.from_, this.to_).toDuration('days').days)
