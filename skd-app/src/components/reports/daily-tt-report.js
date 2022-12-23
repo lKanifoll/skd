@@ -42,7 +42,6 @@ export default class DailyTtReport {
     this.format_ = 'CSV'
     this.delimeter_ = ';'
 
-    this.countMode_ = false
     this.lunchBreakMode_ = false
     this.lunchBreak_ = 60
     this.countTimeMode_ = false
@@ -55,8 +54,8 @@ export default class DailyTtReport {
     this.loading_ = true
     this.staffMap_ = {}
     this.apb_ = []
-    this.showPairsPopovers = this.countTimeMode_ && this.inner_zones && this.outer_zones
-    if (this.countTimeMode_ && this.inner_zones && this.outer_zones) {
+    this.showPairsPopovers = this.countTimeMode_ && this.inner_zones.length && this.outer_zones.length
+    if (this.countTimeMode_ && this.inner_zones.length && this.outer_zones.length) {
       this.classifyDirection_ = DirectionFilter.getClassificationFunc(this.inner_zones, this.outer_zones)
     }
 
@@ -134,7 +133,7 @@ export default class DailyTtReport {
 
     if (!info.first) { info.first = dt }
     if (!info.last) { info.last = dt } else if (info.first > dt) { info.first = dt }
-    if (this.countTimeMode_ && this.inner_zones && this.outer_zones) {
+    if (this.countTimeMode_ && this.inner_zones.length && this.outer_zones.length) {
       if (!info.passages) {
         info.passages = []
       }
@@ -240,21 +239,22 @@ export default class DailyTtReport {
     this.nameFilter_ = value.toLocaleLowerCase()
     if (!value) {
       this.filtered_ = this.apb_
+      if (this.groupBy_ !== 'null') {
+        this.groupingByProp(this.groupBy_)
+      }
       return
     }
 
     this.filtered_ = this.apb_.filter(info => info.employee.full_name.toLocaleLowerCase().indexOf(this.nameFilter_) !== -1)
+    if (this.groupBy_ !== 'null') {
+      this.groupingByProp(this.groupBy_)
+    }
   }
 
   onDateSelected(dt) {
     this.dt_ = dt
     this.startDt_ = this.startDt_.set({ day: dt.day, month: dt.month, year: dt.year })
     this.endDt_ = this.endDt_.set({ day: dt.day, month: dt.month, year: dt.year })
-  }
-
-  onUpdateParams() {
-    // Recalculate
-    this.apb_.forEach(info => this.calculateViolations(info))
   }
 
   calculateViolations(info) {
@@ -344,10 +344,27 @@ export default class DailyTtReport {
         m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onCreateReport() } }, [
           m('.form-row',
             // Date
-            m('.col-xl-6',
+            m('.col-xl-3',
               m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'За')),
                 m(DateTimeInput, { mode: 'date', date_time: this.dt_, on_change: dt => this.onDateSelected(dt) })
+              ])),
+            // Work day specs
+            m('.col-md-3',
+              m('.input-group.with-prepend.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Начало')),
+                m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } })
+              ])),
+            m('.col-md-3',
+              m('.input-group.with-prepend.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
+                m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => { this.endDt_ = dt } })
+              ])),
+            // Day length
+            m('.col-md-3',
+              m('.input-group.with-prepend.mb-1', [
+                m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
+                m(DurationInput, { duration: this.dayDuration_, on_change: duration => { this.dayDuration_ = duration } }),
               ])),
             // Events
             m('.col-xl-6',
@@ -374,7 +391,7 @@ export default class DailyTtReport {
                 }
               }),
               m('label', { for: 'lunch_break_toggle', style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')])),
-            this.lunchBreakMode_ ? m('.col-xl-9',
+            this.lunchBreakMode_ ? m('.col-xl-3',
               m('.input-group.mb-1', [
                 m('.input-group-prepend', m('span.input-group-text', 'Длительность перерыва')),
                 m('input.form-control', {
@@ -385,7 +402,7 @@ export default class DailyTtReport {
                   oninput: m.withAttr('value', value => { this.lunchBreak_ = value })
                 })
               ])) : null,
-            m('.col-xl-4',
+            m('.col-xl-12.mb-2',
               m('.input-group.mb-1', { style: 'margin-top: 0.5rem;' }, [m('input.mr-1', {
                 type: 'checkbox',
                 checked: this.countTimeMode_,
@@ -399,9 +416,11 @@ export default class DailyTtReport {
                 }
               }),
               m('label', { for: 'count_time_toggle', style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')])),
-            this.countTimeMode_ ? m('col-xl-4',
-              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны' })),
-              m('.mb-4', m(ZonesSelect, { items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны' })),)
+            this.countTimeMode_ ? m('.col-xl-6',
+              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны' })),)
+              : null,
+            this.countTimeMode_ ? m('.col-xl-6',
+              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны' })),)
               : null,
             m('.col-xl-12',
               m('button.btn.btn-outline-danger', {
@@ -412,8 +431,8 @@ export default class DailyTtReport {
         m('.form-row',) // form
       ]), // nav
 
-      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
-        m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault(); this.onUpdateParams() } }, [
+      m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
+        m('form.w-100.px-2.pb-1', { onsubmit: event => { event.preventDefault() } }, [
           m('.form-row', [
             // Name filter
             m('.col-xl-4',
@@ -453,26 +472,12 @@ export default class DailyTtReport {
                 [{ name: null, display_name: 'Без группировки' }].concat(this.props_).map(item => m('option', { key: item.name, value: item.name, selected: item.name === this.groupBy_ }, item.display_name)))
               ])
             ]),
-            // Work day specs
-            m('.col-md-3',
-              m('.input-group.with-prepend.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Начало')),
-                m(DateTimeInput, { mode: 'time', date_time: this.startDt_, on_change: dt => { this.startDt_ = dt } })
-              ])),
-            m('.col-md-3',
-              m('.input-group.with-prepend.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Окончание')),
-                m(DateTimeInput, { mode: 'time', date_time: this.endDt_, on_change: dt => { this.endDt_ = dt } })
-              ])),
-            // Day length
-            m('.col-md-3',
-              m('.input-group.with-prepend.mb-1', [
-                m('.input-group-prepend', m('span.input-group-text', 'Рабочий день')),
-                m(DurationInput, { duration: this.dayDuration_, on_change: duration => { this.dayDuration_ = duration } }),
-              ])),
-            m('.col-md-3', m('button.btn.btn-outline-dark.mb-1', { type: 'submit' }, 'Применить'))
           ]),
-          this.filtered_.length ? m('.form-row.mt-2', [
+        ]),
+      ]), // form
+      this.filtered_.length
+        ? m('nav.navbar.navbar-expand-lg.navbar-light.bg-light.mb-4', [
+          m('form.w-100.px-2.pb-1', m('.form-row', [
             m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
               value: this.format_,
               onchange: m.withAttr('value', value => { this.format_ = value })
@@ -493,10 +498,7 @@ export default class DailyTtReport {
             m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
               onclick: () => this.onExport()
             }, 'скачать')),
-          ]) : null,
-        ]), // form
-      ]),
-
+          ]))]) : null,
       // Report table
       this.groupBy_ !== 'null'
         ? m('div', m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
