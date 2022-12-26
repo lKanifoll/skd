@@ -604,7 +604,12 @@ export default class PeriodTtReport {
           duration = duration.minus({ minutes: this.config_.lunch_break })
         }
         if (duration) {
-          duration = duration.toFormat('h:mm')
+          const temp = duration.toFormat('h:mm').split(':')
+          if (temp[0] >= 0 && temp[1] >= 0) {
+            duration = duration.toFormat('h:mm')
+          } else {
+            duration = '0:00'
+          }
         } else {
           duration = ''
         }

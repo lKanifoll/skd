@@ -103,16 +103,24 @@ export default class ReportBuilder {
     const end = dt.endOf('month') < this.to_.endOf('month') ? dt.endOf('month') : this.to_.endOf('month')
 
     while (cursor <= end) {
+      let temp = Duration.fromObject({ milliseconds: 0 })
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
         if (this.countTimeMode_) {
           if (track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs) {
             sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
+            temp = track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs
           }
         } else {
           sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+          temp = track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first)
         }
         if (this.lunchBreakMode_) {
-          sum = sum.minus({ minutes: this.lunchBreakLength_ })
+          const temp1 = temp.toFormat('mm')
+          if (parseInt(temp1, 10) > parseInt(this.lunchBreakLength_, 10)) {
+            sum = sum.minus({ minutes: this.lunchBreakLength_ })
+          } else {
+            sum = sum.minus(temp)
+          }
         }
       }
       cursor = cursor.plus({ day: 1 })
@@ -164,8 +172,8 @@ export default class ReportBuilder {
             m('.span.day-num', dt.toFormat('dd')),
             // eslint-disable-next-line eqeqeq
             duration[0] !== 0 && duration[1] != '00'
-              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : 'text-success' }, m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
-              : [m('.span.result-time.empty-result-time ', m('span.hh', duration[0]), m('span', ':'), m('span.hh', duration[1]))]
+              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : 'text-success' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
+              : [m('.span.result-time.empty-result-time ', { class: data ? 'text-danger' : '' }, m('span.hh', `${duration[0]}:${duration[1]}`))]
           ]),
           m('.day-info-bottom', [
             first

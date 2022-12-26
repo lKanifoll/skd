@@ -47,16 +47,24 @@ class pdf {
     const end = month.endOf('month') < this.to_.endOf('month') ? month.endOf('month') : this.to_.endOf('month')
 
     while (cursor <= end) {
+      let temp = Duration.fromObject({ milliseconds: 0 })
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
         if (this.countTimeMode_) {
           if (track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs) {
             sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
+            temp = track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs
           }
         } else {
           sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
+          temp = track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first)
         }
         if (this.lunchBreakMode_) {
-          sum = sum.minus({ minutes: this.lunchBreakLength_ })
+          const temp1 = temp.toFormat('mm')
+          if (parseInt(temp1, 10) > parseInt(this.lunchBreakLength_, 10)) {
+            sum = sum.minus({ minutes: this.lunchBreakLength_ })
+          } else {
+            sum = sum.minus(temp)
+          }
         }
       }
       cursor = cursor.plus({ day: 1 })
@@ -86,7 +94,12 @@ class pdf {
             duration = duration.minus({ minutes: this.lunchBreakLength_ })
           }
           if (duration) {
-            duration = duration.toFormat('h:mm')
+            const temp = duration.toFormat('h:mm').split(':')
+            if (temp[0] >= 0 && temp[1] >= 0) {
+              duration = duration.toFormat('h:mm')
+            } else {
+              duration = '0:00'
+            }
           } else {
             duration = '0:00'
           }

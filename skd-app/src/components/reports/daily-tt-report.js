@@ -322,22 +322,51 @@ export default class DailyTtReport {
 
   generateDataForExport() {
     return this.filtered_.map(item => {
+      let duration = '', length_violation = ''
       const name = item.employee.full_name
       const field = this.addProps_name_ ? item.employee.data_[this.addProps_name_] : ''
       const first = item.first.toFormat('HH:mm')
       const start_violation = item.start_violation ? item.start_violation.toFormat('h:mm') : ''
       const last = item.last.toFormat('HH:mm')
       const end_violation = item.end_violation ? item.end_violation.toFormat('h:mm') : ''
-      // eslint-disable-next-line no-nested-ternary
-      const duration = this.showPairsPopovers
-        ? (item.durationWithPairs ? item.durationWithPairs.toFormat('h:mm') : '0:00')
-        : item.duration.toFormat('h:mm')
-      // eslint-disable-next-line no-nested-ternary
-      const length_violation = this.showPairsPopovers
-      // eslint-disable-next-line no-nested-ternary
-        ? item.hasViolationsWithPairs ? this.dayDuration_.minus(item.durationWithPairs).toFormat('h:mm')
-          : item.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
-        : item.length_violation ? item.length_violation.toFormat('h:mm') : ''
+      if (this.showPairsPopovers) {
+        if (item.durationWithPairs) {
+          const temp = item.durationWithPairs.toFormat('h:mm').split(':')
+          if (temp[0] >= 0 && temp[1] >= 0) {
+            duration = item.durationWithPairs.toFormat('h:mm')
+          } else {
+            duration = '0:00'
+          }
+        } else {
+          duration = '0:00'
+        }
+      } else {
+        const temp = item.durationWithPairs.toFormat('h:mm').split(':')
+        if (temp[0] >= 0 && temp[1] >= 0) {
+          duration = item.duration.toFormat('h:mm')
+        } else {
+          duration = '0:00'
+        }
+      }
+
+      if (this.showPairsPopovers) {
+        if (item.hasViolationsWithPairs) {
+          const temp1 = item.durationWithPairs.toFormat('h:mm').split(':')
+          if (temp1[0] >= 0 && temp1[1] >= 0) {
+            length_violation = this.dayDuration_.minus(item.durationWithPairs).toFormat('h:mm')
+          } else {
+            length_violation = this.dayDuration_.toFormat('h:mm')
+          }
+        } else if (item.durationWithPairs) {
+          length_violation = ''
+        } else {
+          length_violation = this.dayDuration_.toFormat('h:mm')
+        }
+      } else if (item.length_violation) {
+        length_violation = item.length_violation.toFormat('h:mm')
+      } else {
+        length_violation = ''
+      }
       const pairs = []
       for (const i in item.pairsPassages) {
         pairs.push({
@@ -644,12 +673,20 @@ export default class DailyTtReport {
               m('td', { style: 'width: 10%;', class: info.length_violation || info.hasViolationsWithPairs ? 'text-danger' : '' },
               // eslint-disable-next-line no-nested-ternary
                 this.showPairsPopovers
-                  ? (info.durationWithPairs ? info.durationWithPairs.toFormat('h:mm') : '0:00') : info.duration.toFormat('h:mm')),
+                // eslint-disable-next-line no-nested-ternary
+                  ? info.durationWithPairs
+                    ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
+                      ? info.durationWithPairs.toFormat('h:mm')
+                      : '0:00'
+                    : '0:00'
+                  : info.duration.toFormat('h:mm')),
               m('td.text-danger', { style: 'width: 10%;' },
               // eslint-disable-next-line no-nested-ternary
                 this.showPairsPopovers
-                  // eslint-disable-next-line no-nested-ternary
-                  ? info.hasViolationsWithPairs ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm')
+                // eslint-disable-next-line no-nested-ternary
+                  ? info.hasViolationsWithPairs
+                    ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
+                      ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm') : this.dayDuration_.toFormat('h:mm')
                     : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
                   : info.length_violation ? info.length_violation.toFormat('h:mm') : ''),
               m('td', { style: 'width: 2%;' }, this.showPairsPopovers ? m('a.text-info.clock-btn', {
@@ -685,13 +722,20 @@ export default class DailyTtReport {
               m('td', { class: info.length_violation || info.hasViolationsWithPairs ? 'text-danger' : '' },
                 // eslint-disable-next-line no-nested-ternary
                 this.showPairsPopovers
-                  ? (info.durationWithPairs ? info.durationWithPairs.toFormat('h:mm') : '0:00')
+                  // eslint-disable-next-line no-nested-ternary
+                  ? info.durationWithPairs
+                    ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
+                      ? info.durationWithPairs.toFormat('h:mm')
+                      : '0:00'
+                    : '0:00'
                   : info.duration.toFormat('h:mm')),
               m('td.text-danger',
               // eslint-disable-next-line no-nested-ternary
                 this.showPairsPopovers
                   // eslint-disable-next-line no-nested-ternary
-                  ? info.hasViolationsWithPairs ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm')
+                  ? info.hasViolationsWithPairs
+                    ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
+                      ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm') : this.dayDuration_.toFormat('h:mm')
                     : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
                   : info.length_violation ? info.length_violation.toFormat('h:mm') : ''),
               m('td', this.showPairsPopovers ? m('a.text-info.clock-btn', {
