@@ -19,10 +19,15 @@ class WebTurnstile {
         "if2": { "baudrates": [115200], "start_addr": 0, "stop_addr": 32 }
       }
       let interval = 0
+      const errorTimeout = setTimeout(() => {
+        log.error('Preconfig boot timeout')
+        reject('Preconfig boot timeout')
+      }, 60000)
       const client = mqtt.connect(config.mqtt_server)
       client.on('connect', () => {
         client.subscribe(eventsTopic, err => {
           if (err) {
+            clearTimeout(errorTimeout)
             reject(err)
           }
         })
@@ -33,12 +38,14 @@ class WebTurnstile {
         const m = JSON.parse(message.toString())
         if (m.if1?.status === "STOPPED" || m.if2?.status === "STOPPED") {
           clearInterval(interval)
+          clearTimeout(errorTimeout)
           client.end()
           return resolve(true)
         }
       })
 
       client.on('error', err => {
+        clearTimeout(errorTimeout)
         reject(Error(`MQTT error: ${err.message}`))
       })
       try {
@@ -52,6 +59,8 @@ class WebTurnstile {
         })
       } catch (err) {
         log.error(`Device search error ${err.message}`)
+        clearTimeout(errorTimeout)
+        reject(err)
       }
     })
   }
@@ -75,11 +84,13 @@ class WebTurnstile {
         .replace(new RegExp("{TURNSTILE_NAME}", 'g'), TURNSTILE_NAME)
         .replace(new RegExp("{SERIAL}", 'g'), config.serial)
     )
+    // TODO: Очистка при ошибках
     for (const device of restoreData.devices) {
       try {
         await new DeviceModel(device).create()
       } catch (err) {
         log.error(`Device create error ${err.message}`)
+        return err
       }
     }
     for (const accessPoint of restoreData.access_points) {
@@ -87,6 +98,7 @@ class WebTurnstile {
         await new AccessPointModel(accessPoint).create()
       } catch (err) {
         log.error(`Access point create error ${err.message}`)
+        return err
       }
     }
   }
