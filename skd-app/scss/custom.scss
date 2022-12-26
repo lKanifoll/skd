@@ -293,14 +293,17 @@
   .week-day-names {
     display: flex;
     width: 100%;
-      
+    
     .day-name {
       width:14.285%;
       font-size: 12px;
       text-align: center;
       border-left: 1px solid #a0a0a0;
-      // margin-left: -1px;
-      margin-right: -1px;
+      margin: 0 -1px;
+    }
+
+    .day-name:first-child {
+      margin-left: 0;
     }
 
     .statistic-col {
