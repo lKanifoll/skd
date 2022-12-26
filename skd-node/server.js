@@ -330,7 +330,7 @@ async function startServer() {
       } catch (err) {
         log.error(`Preconfig loader read error: ${err.message}`)
       }
-      await loader.main().catch(err => {
+      await loader.main(manifest.preconfig).catch(err => {
         log.error(`Preconfig main execution error: ${err.message}`)
       })
     }
