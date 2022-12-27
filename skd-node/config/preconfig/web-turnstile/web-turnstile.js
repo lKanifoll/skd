@@ -3,7 +3,7 @@ const intel = require('intel')
 const log = intel.getLogger('REST.LOAD_PRECONFIG.TURNSTILE')
 const DeviceModel = require('../../../nosql/device')
 const AccessPointModel = require('../../../nosql/access-point')
-const { v1: genUuid } = require('uuid')
+const {v1: genUuid} = require('uuid')
 const mqtt = require('mqtt')
 const DeviceSearchModel = require('../../../nosql/device-search')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
@@ -15,8 +15,8 @@ class WebTurnstile {
     return new Promise((resolve, reject) => {
       const command = {
         "type": "START",
-        "if1": { "baudrates": [115200], "start_addr": 0, "stop_addr": 32 },
-        "if2": { "baudrates": [115200], "start_addr": 0, "stop_addr": 32 }
+        "if1": {"baudrates": [115200], "start_addr": 0, "stop_addr": 32},
+        "if2": {"baudrates": [115200], "start_addr": 0, "stop_addr": 32}
       }
       let interval = 0
       const errorTimeout = setTimeout(() => {
@@ -50,9 +50,9 @@ class WebTurnstile {
       })
       try {
         DeviceSearchModel.clearSearch(Date.now()).then(() => {
-          client.publish(cmdTopic, JSON.stringify(command), { qos: 2 })
+          client.publish(cmdTopic, JSON.stringify(command), {qos: 2})
           interval = setInterval(() => {
-            client.publish(cmdTopic, JSON.stringify({ type: "STATUS" }), { qos: 2 })
+            client.publish(cmdTopic, JSON.stringify({type: "STATUS"}), {qos: 2})
           }, 1000)
         }).catch(err => {
           throw err
@@ -66,7 +66,8 @@ class WebTurnstile {
   }
 
   async main(preconfig) {
-    await this.deviceSearch()
+    const addresses = (await DeviceModel.findByController(config.serial)).map(device => device.address)
+    // await this.deviceSearch()
     const
       CONTROLLER_HW_UUID = genUuid(),
       CONTROLLER_UUID = genUuid(),
@@ -86,11 +87,13 @@ class WebTurnstile {
     )
     // TODO: Очистка при ошибках
     for (const device of restoreData.devices) {
-      try {
-        await new DeviceModel(device).create()
-      } catch (err) {
-        log.error(`Device create error ${err.message}`)
-        return err
+      if (!addresses.includes(device.address)) {
+        try {
+          await new DeviceModel(device).create()
+        } catch (err) {
+          log.error(`Device create error ${err.message}`)
+          return err
+        }
       }
     }
     for (const accessPoint of restoreData.access_points) {
