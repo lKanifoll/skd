@@ -21455,7 +21455,7 @@
         "y": 420,
         "wires": [
             [
-                "f2ad1d05.dfd9a"
+                "12683885.1db1a7"
             ]
         ]
     },
@@ -21467,7 +21467,7 @@
         "links": [
             "508fe526.2d675c"
         ],
-        "x": 2375,
+        "x": 2575,
         "y": 420,
         "wires": []
     },
@@ -22357,5 +22357,30 @@
         "x": 745,
         "y": 180,
         "wires": []
+    },
+    {
+        "id": "12683885.1db1a7",
+        "type": "switch",
+        "z": "42a6776b.1a15e8",
+        "name": "NOT REQUEST",
+        "property": "payload.access_response.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "neq",
+                "v": "REQUEST",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 2440,
+        "y": 420,
+        "wires": [
+            [
+                "f2ad1d05.dfd9a"
+            ]
+        ]
     }
 ]
