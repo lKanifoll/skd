@@ -13,7 +13,7 @@ export default class AccessProfilePointsEdit {
     this.points_ = []
     this.addedPoints_ = []
     this.notAddedPoints_ = []
-    this.selectedPointUuid_ = {}
+    this.selectedPointUuid_ = null
     this.selectedPointFloorUuid_ = {}
     this.notAddedFloors_ = {}
     this.addedFloors_ = []
