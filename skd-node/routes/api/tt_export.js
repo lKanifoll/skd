@@ -14,10 +14,22 @@ function utilWrapper(func, arg) {
   }
 }
 
+// Need to store boolean params to redis as strings. Because put route update data as raw req.body.
+const booleanParamsToString = (req, _res, next) => {
+  if(req.body.lunch_break_mode !== undefined) {
+    req.body.lunch_break_mode = String(req.body.lunch_break_mode)
+  }
+  if(req.body.count_time_mode !== undefined) {
+    req.body.count_time_mode = String(req.body.count_time_mode)
+  }
+
+  next()
+}
+
 router.get('/configs/', utilWrapper(ApiUtil.defaultModelsGet))
 router.get('/configs/:id', utilWrapper(ApiUtil.uuidValidator), utilWrapper(ApiUtil.defaultModelGet))
 router.post('/configs/', utilWrapper(ApiUtil.defaultModelPost))
-router.put('/configs/:id', utilWrapper(ApiUtil.uuidValidator, true), utilWrapper(ApiUtil.defaultModelPut))
+router.put('/configs/:id', utilWrapper(ApiUtil.uuidValidator, true), booleanParamsToString, utilWrapper(ApiUtil.defaultModelPut))
 
 
 router.delete('/configs/:id', utilWrapper(ApiUtil.uuidValidator), (req, res) => {

@@ -47,6 +47,15 @@ properties:
           type: array
           items:
             type: string
+  count_time_mode:
+    type: boolean
+    description: "True means: first entry - last exit scheme, false means: enter - exit scheme"
+  lunch_break:
+    type: string
+    description: "Whether to take into account the lunch break"
+  lunch_break_mode:
+    type: boolean
+    description: "Lunch break duration in format: HH:mm"
   work_start_time:
     type: string
     description: "Work start time in format: HH:mm"

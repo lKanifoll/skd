@@ -166,6 +166,13 @@ class TtExportConfigModel extends BasicModelImpl {
     if (Array.isArray(data.staff_filter)) {
       this.data_.staff_filter = JSON.stringify(data.staff_filter)
     }
+
+    if(data.lunch_break_mode !== undefined) {
+      this.data_.lunch_break_mode = String(data.lunch_break_mode)
+    }
+    if(data.count_time_mode !== undefined) {
+      this.data_.count_time_mode = String(data.count_time_mode)
+    }
   }
 
   /** @type {string} */

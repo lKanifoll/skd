@@ -263,8 +263,9 @@
   .staff-col {
     width: 100%;
     padding-left: 15px; padding-right: 15px;
+    padding-top: 5px;
+    padding-bottom: 5px;
     border: 1px solid #a0a0a0;
-    border-right: none;
   }
   .statistic-col {
     width: 100%;
@@ -289,6 +290,30 @@
       padding-bottom: 1px;
     }
   }
+  .week-day-names {
+    display: flex;
+    width: 100%;
+    
+    .day-name {
+      width:14.285%;
+      font-size: 12px;
+      text-align: center;
+      border-left: 1px solid #a0a0a0;
+      margin: 0 -1px;
+    }
+
+    .day-name:first-child {
+      margin-left: 0;
+    }
+
+    .statistic-col {
+      border: none;
+      border-right: 1px solid #a0a0a0;
+      border-left: 1px solid #a0a0a0;
+      margin-left: -1px;
+      // margin-right: -1px;
+    }
+  }
   .week-block {
     display: flex;
     width: 100%;
@@ -303,73 +328,76 @@
       margin: 0 -1px;
       background: #fff;
 
-      &.empty {
-        position: relative;
-        &:before {
-          position: absolute;
-          display: block; content: '';
-          left: 12.5%; bottom: 17px;
-          width: 75%; height: 1px;
-          background: #c4c4c4;
-        }
-      }
-
       .weekDay, .day-info-top {
         border-bottom: 1px solid #a0a0a0;
         text-align: center;
         font-size: 10px;
       }
+      .day-info-center {
+        display: flex;
+        justify-content: space-between;
+      }
       .day-info-bottom {
         display: flex;
-        background: #f8f9fa;
+        padding: 5px 10px;
 
         span {
-          line-height: 14px;
+          line-height: 200%;
           text-align: center;
           flex-grow: 1;
+          font-size: 12px;
+          display: flex;
         }
+
+        .clock-btn {
+          flex-grow: 7;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          font-size: 14px;
+        }
+        .clock-btn:hover {
+          text-decoration: none;
+        }
+        
       }
 
       &.sunday {
         background: #f0f0f0;
-
-        .day-info-bottom {
-          background: #e0e0e0;
-        }
       }
 
       .day-num {
         position: relative;
         display: inline-block;
-        width: 39px; height: 25px;
+        height: 25px;
+        width: 40px;
         padding-left: 5px;
-        font-size: 16px; font-weight: bold;
-
-        &:before, &:after {
-          position: absolute;
-          display: block; content: '';
-          background: #a0a0a0;
-        }
-        &:before {
-          top: 0; right: 0;
-          width: 1px; height: 28px;
-          transform: rotate(30deg);
-          transform-origin: left top;
-        }
-        &:after {
-          bottom: 0; left: 0;
-          width: 25px; height: 1px;
-        }
+        padding-right: 5px;
+        font-size: 12px; 
+        border-bottom: 1px solid #a0a0a0;
+        border-right: 1px solid #a0a0a0;
+        line-height: 2;
+        text-align: center;
       }
 
       .result-time {
-        display: inline-block;
-        line-height: 14px;
+        line-height: 150%;
+        font-weight: bold;
+        font-size: 18px;
+        display: flex;
+        width: -webkit-fill-available;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      .empty-result-time {
+       color: #a0a0a0;
       }
 
       .hh {
         padding: 0 2px 0 1px;
-        font-size: 13px;
+        font-size: 16px;
+        font-weight: bold;
       }
       .mm {
         font-size: 10px;
@@ -382,13 +410,13 @@
 @media (min-width: 720px) {
   .tt-report-table {
     .calendar-grid {
-      width: calc(100% - 200px);
+      width: 100%;
     }
     .staff-col {
       width: 100%;
     }
     .statistic-col {
-      width: 200px;
+      width: 150px;
     }
   }
 }
@@ -396,7 +424,7 @@
 @media (min-width: 1360px) {
   .tt-report-table {
     .week-block {
-      width: calc(50% + 1px);
+      // width: calc(50% + 1px);
       .day-info {
         .day-info-bottom {
           span {
@@ -410,14 +438,14 @@
 @media (min-width: 1600px) {
   .tt-report-table {
     .calendar-grid {
-      width: calc(100% - 230px);
+      width: 100%;
     }
     .staff-col {
-      width: 230px;
+      width: 100%;
       margin-bottom: -1px;
     }
     .statistic-col {
-      width: 300px;
+      width: 150px;
     }
   }
 }

@@ -15,7 +15,7 @@ export default class TimeTracker {
     }
   }
 
-  async handleAccess(event, fMode = false) {
+  async handleAccess(event, fMode = false) { // flag fMode is true - no check config zone, false - check config zone, default - false
     if (!event.user_uuid) { return }
     if (this.onlyExecuted_ && event.event_type !== 'EXECUTED') { return }
 
@@ -46,7 +46,18 @@ export default class TimeTracker {
       const dayData = ctx.track[day]
       if (!dayData) {
         ctx.track[day] = { first: dt, last: dt }
-      } else if (dt < dayData.first) { dayData.first = dt }
+      } else {
+        if (dt < dayData.first) { dayData.first = dt }
+        if (!dayData.passages) {
+          dayData.passages = []
+        }
+        dayData.passages.push({
+          type: this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones),
+          time: dt,
+          from: event.from,
+          to: event.to
+        })
+      }
     } else if (!this.staffPreloaded_) {
       ctx = { employee: await StaffModel.load(event.user_uuid), track: {}, count: 1 }
       const dt = DateTime.fromMillis(event.timestamp, { zone: event.tz_offset ? FixedOffsetZone.instance(event.tz_offset) : LocalZone.instance })
