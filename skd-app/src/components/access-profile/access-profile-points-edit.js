@@ -36,19 +36,19 @@ export default class AccessProfilePointsEdit {
       const pointFloors = { ...point.data_.floors }
       const pointFloorsData = extractData(pointFloors)
 
-      const controlledPoints = []
-      const notControlledPoints = []
+      const controlledFloors = []
+      const notControlledFloors = []
       pointFloorsData.forEach(dataItem => {
         const [, floorData] = dataItem
         if (+floorData.split(':')[1]) {
-          controlledPoints.push(dataItem)
+          controlledFloors.push(dataItem)
         } else {
-          notControlledPoints.push(dataItem)
+          notControlledFloors.push(dataItem)
         }
       })
 
-      this.notControlledPointsFloors_[point.uuid] = notControlledPoints
-      this.pointsFloors_[point.uuid] = controlledPoints
+      this.notControlledPointsFloors_[point.uuid] = notControlledFloors
+      this.pointsFloors_[point.uuid] = controlledFloors
 
       const found = this.addedPointsSchedules_.find(ap => ap.uuid === point.uuid)
       if (found) {
