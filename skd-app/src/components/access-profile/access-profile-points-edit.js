@@ -17,7 +17,7 @@ export default class AccessProfilePointsEdit {
     this.selectedPointFloorUuid_ = {}
     this.notAddedFloors_ = {}
     this.addedFloors_ = []
-    this.pointsFloors_ = {}
+    this.controlledPointsFloors_ = {}
     this.notControlledPointsFloors_ = {}
     this.mPointsSchedules_ = {}
     this.init(vnode)
@@ -48,7 +48,7 @@ export default class AccessProfilePointsEdit {
       })
 
       this.notControlledPointsFloors_[point.uuid] = notControlledFloors
-      this.pointsFloors_[point.uuid] = controlledFloors
+      this.controlledPointsFloors_[point.uuid] = controlledFloors
 
       const found = this.addedPointsSchedules_.find(ap => ap.uuid === point.uuid)
       if (found) {
@@ -92,7 +92,7 @@ export default class AccessProfilePointsEdit {
       const point = this.notAddedPoints_.find(item => item.uuid === this.selectedPointUuid_)
       this.notAddedPoints_ = this.notAddedPoints_.filter(item => item.uuid !== this.selectedPointUuid_)
 
-      this.notAddedFloors_[point.uuid] = this.pointsFloors_[point.uuid]
+      this.notAddedFloors_[point.uuid] = this.controlledPointsFloors_[point.uuid]
 
       this.mPointsSchedules_[point.uuid] = {
         uuid: point.schedule_uuid ? point.schedule_uuid : '',
