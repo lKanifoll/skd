@@ -34,11 +34,11 @@ export default class AccessProfilePointsEdit {
     this.notAddedPoints_ = []
     this.points_.forEach(point => {
       const pointFloors = { ...point.data_.floors }
-      const pointsFloorsData = extractData(pointFloors)
+      const pointFloorsData = extractData(pointFloors)
 
       const controlledPoints = []
       const notControlledPoints = []
-      pointsFloorsData.forEach(dataItem => {
+      pointFloorsData.forEach(dataItem => {
         const [, floorData] = dataItem
         if (+floorData.split(':')[1]) {
           controlledPoints.push(dataItem)
