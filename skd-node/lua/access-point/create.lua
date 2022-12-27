@@ -78,12 +78,9 @@ end
 
 if params.self_point ~= nil then
     local self_point = {}
-    table.insert(self_point, 'controller')
-    table.insert(self_point, params.self_point)
-    redis.call('hmset', 'access_point_self:'..uuid, unpack(self_point))
+    redis.call('hmset', 'access_point_self:'..uuid, 'controller', params.self_point)
     redis.call('rpush', 'access_point_self_all', uuid)
-    table.insert(args, 'self_point')
-    table.insert(args, nil)
+    args['self_point'] = nil
 end
 redis.call('rpush', 'access_points_all', uuid)
 redis.call('hmset', key, unpack(args))
