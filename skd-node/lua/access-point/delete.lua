@@ -147,6 +147,7 @@ redis.call('lrem', 'access_points_all', 1, uuid)
 local profiles = redis.call('lrange', 'access_profiles_all', 0, -1)
 for i, v in ipairs(profiles) do
   redis.call('hdel', 'access_profile_points:'..v, uuid)
+  redis.call('del', 'access_profile_points:'..v..':floors:'..uuid)
 end
 
 return 'ok'

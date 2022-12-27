@@ -494,6 +494,7 @@ class AccessPointModel {
    */
   json() {
     const ret = { ...this.data_ }
+    if(ret.floors) ret.floors = JSON.parse(ret.floors)
     delete ret.rev_id
     return ret
   }

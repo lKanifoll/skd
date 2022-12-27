@@ -13,7 +13,14 @@ redis.call('select', 0)
 
 if redis.call('exists', key) == 0 then return nil end
 
-redis.call('del', key, 'access_profile_points:'..uuid)
+local pointsUuid = 'access_profile_points:'..uuid
+
+local points = redis.call('hgetall', pointsUuid)
+for i, v in ipairs(points) do
+  redis.call('del', pointsUuid..':floors:'..v)
+end
+
+redis.call('del', key, pointsUuid)
 redis.call('lrem', 'access_profiles_all', 1, uuid)
 
 return 'ok'
