@@ -2,12 +2,23 @@ import m from 'mithril'
 import SelectByName from '../select-by-name'
 import ScheduleModel from '../../models/schedule'
 
+// Access points floors are arrays with floors data arrays example: [uuid, floorNumber:controlFlag]
+const extractData = floors => Object.values(floors)
+  .map(({ floor, control, uuid }) => [uuid, `${floor}:${control ? '1' : '0'}`])
+
+const getFormatLabel = floorData => `Этаж ${floorData.split(':')[0]}`
+
 export default class AccessProfilePointsEdit {
   constructor(vnode) {
     this.points_ = []
     this.addedPoints_ = []
     this.notAddedPoints_ = []
-    this.selectedPointUuid_ = null
+    this.selectedPointUuid_ = {}
+    this.selectedPointFloorUuid_ = {}
+    this.notAddedFloors_ = {}
+    this.addedFloors_ = []
+    this.pointsFloors_ = {}
+    this.notControlledPointsFloors_ = {}
     this.mPointsSchedules_ = {}
     this.init(vnode)
   }
@@ -22,14 +33,40 @@ export default class AccessProfilePointsEdit {
     this.addedPoints_ = []
     this.notAddedPoints_ = []
     this.points_.forEach(point => {
+      const pointFloors = point.data_.floors
+      const pointsData = extractData(pointFloors)
+      this.pointsFloors_[point.uuid] = pointsData
+        .filter(([, floorData]) => +floorData.split(':')[1])
+
+      this.notControlledPointsFloors_[point.uuid] = pointsData
+        .filter(([, floorData]) => !+floorData.split(':')[1])
+
       const found = this.addedPointsSchedules_.find(ap => ap.uuid === point.uuid)
       if (found) {
-        this.mPointsSchedules_[point.uuid] = found.schedule_uuid
+        const foundedFloors = Object.entries(found.floors)
+        this.mPointsSchedules_[point.uuid] = {
+          uuid: found.schedule_uuid,
+          floors: foundedFloors
+        }
+
+        foundedFloors.forEach(([foundedUuid]) => {
+          delete pointFloors[foundedUuid]
+        })
+
+        this.notAddedFloors_[point.uuid] = extractData(pointFloors)
+
         this.addedPoints_.push(point)
       } else {
         this.notAddedPoints_.push(point)
       }
     })
+
+    Object.entries(this.notAddedFloors_).forEach(([pointUuid, points]) => {
+      if (this.notAddedFloors_[pointUuid].length) {
+        this.selectedPointFloorUuid_[pointUuid] = points[0][0]
+      }
+    })
+
     if (this.notAddedPoints_.length) {
       this.selectedPointUuid_ = this.notAddedPoints_[0].uuid
     }
@@ -44,13 +81,48 @@ export default class AccessProfilePointsEdit {
   addAccessPoint() {
     if (this.selectedPointUuid_) {
       const point = this.notAddedPoints_.find(item => item.uuid === this.selectedPointUuid_)
-      this.mPointsSchedules_[this.selectedPointUuid_] = ''
       this.notAddedPoints_ = this.notAddedPoints_.filter(item => item.uuid !== this.selectedPointUuid_)
+
+      this.notAddedFloors_[point.uuid] = this.pointsFloors_[point.uuid]
+
+      this.mPointsSchedules_[point.uuid] = {
+        uuid: point.schedule_uuid ? point.schedule_uuid : '',
+        floors: this.notControlledPointsFloors_[point.uuid]
+      }
+
       this.addedPoints_.push(point)
       if (this.notAddedPoints_.length) {
         this.selectedPointUuid_ = this.notAddedPoints_[0].uuid
       } else {
         this.selectedPointUuid_ = null
+      }
+
+      if (this.notAddedFloors_[point.uuid].length) {
+        this.selectedPointFloorUuid_[point.uuid] = this.notAddedFloors_[point.uuid][0][0]
+      } else {
+        this.selectedPointFloorUuid_[point.uuid] = null
+      }
+
+      this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
+    }
+  }
+
+  addFloor(point) {
+    if (this.selectedPointFloorUuid_[point.uuid]) {
+      const pointFloors = this.notAddedFloors_[point.uuid]
+      const floor = pointFloors
+        .find(([uuid]) => uuid === this.selectedPointFloorUuid_[point.uuid])
+      this.notAddedFloors_[point.uuid] = pointFloors
+        .filter(([uuid]) => uuid !== this.selectedPointFloorUuid_[point.uuid])
+
+      if (this.notAddedFloors_[point.uuid].length) {
+        this.selectedPointFloorUuid_[point.uuid] = this.notAddedFloors_[point.uuid][0][0]
+      } else {
+        this.selectedPointFloorUuid_[point.uuid] = null
+      }
+
+      if (floor) {
+        this.mPointsSchedules_[point.uuid].floors.push(floor)
       }
 
       this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
@@ -66,32 +138,60 @@ export default class AccessProfilePointsEdit {
     this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
   }
 
+  removeFloor(point, floor) {
+    this.mPointsSchedules_[point.uuid].floors = this.mPointsSchedules_[point.uuid].floors.filter(([uuid]) => uuid !== floor[0])
+    this.notAddedFloors_[point.uuid].push(floor)
+    this.selectedPointFloorUuid_[point.uuid] = this.notAddedFloors_[point.uuid][0][0]
+
+    this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
+  }
+
   view() {
     return m('access_profile_points_edit', [
       this.addedPoints_.length ? m('.list-group.scroling-list.overflow-auto', [
         this.addedPoints_.map(point => m('.list-group-item', { key: point.uuid }, [
-          m('.input-group', [
-            m('button.btn.btn-outline-danger.mr-3', {
+          m('.list-group-item', [
+            m('.input-group', [
+              m('button.btn.btn-outline-danger.mr-3', {
+                type: 'button',
+                onclick: () => { this.removeAccessPoint(point) }
+              }, m('i.fas.fa-trash-alt')),
+              m(SelectByName, {
+                Model: ScheduleModel,
+                models: this.schedules_,
+                empty_option: 'Доступ круглосуточно',
+                on_select_cb: schedule => {
+                  if (schedule) {
+                    this.mPointsSchedules_[point.uuid].uuid = schedule.uuid
+                  } else {
+                    this.mPointsSchedules_[point.uuid].uuid = ''
+                  }
+                  this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
+                },
+                on_error_cb: err => { this.error = err.message },
+                selected_uuid: this.mPointsSchedules_[point.uuid].uuid ? this.mPointsSchedules_[point.uuid].uuid : '',
+                invalid_feedback: 'Установлено несуществующее расписание',
+                label: `${point.name}`
+              })],
+            m('.input-group.mt-2',
+              m('button.btn.btn-outline-success', { type: 'button', onclick: () => this.addFloor(point) }, m('i.fa.fa-plus')),
+              m('select.custom-select', {
+                id: 'profile_floors',
+                oninput: m.withAttr('value', value => { this.selectedPointFloorUuid_[point.uuid] = value })
+              }, [
+                this.notAddedFloors_[point.uuid].map(([uuid, floorData]) => m('option', {
+                  key: uuid,
+                  selected: this.selectedPointFloorUuid_[point.uuid] ? uuid === this.selectedPointFloorUuid_[point.uuid] : false,
+                  value: uuid
+                }, getFormatLabel(floorData)))
+              ]))),
+            this.mPointsSchedules_[point.uuid].floors.map((floor) => m('.input-group.mt-2', m('button.btn.btn-outline-danger.mr-3', {
               type: 'button',
-              onclick: () => { this.removeAccessPoint(point) }
-            }, m('i.fas.fa-trash-alt')),
-            m(SelectByName, {
-              Model: ScheduleModel,
-              models: this.schedules_,
-              empty_option: 'Доступ круглосуточно',
-              on_select_cb: schedule => {
-                if (schedule) {
-                  this.mPointsSchedules_[point.uuid] = schedule.uuid
-                } else {
-                  this.mPointsSchedules_[point.uuid] = ''
-                }
-                this.onAddedPointsChangeCallback_(this.mPointsSchedules_)
-              },
-              on_error_cb: err => { this.error = err.message },
-              selected_uuid: this.mPointsSchedules_[point.uuid] ? this.mPointsSchedules_[point.uuid] : '',
-              invalid_feedback: 'Установлено несуществующее расписание',
-              label: `${point.name}`
-            })
+              disabled: !+floor[1].split(':')[1],
+              onclick: () => {
+                this.removeFloor(point, floor)
+              }
+            }, m('i.fas.fa-trash-alt')), m('.col-form-label', !+floor[1].split(':')[1] ? { style: 'color: gray' } : {}, getFormatLabel(floor[1])))),
           ]),
         ])),
       ]) : null, // input-group

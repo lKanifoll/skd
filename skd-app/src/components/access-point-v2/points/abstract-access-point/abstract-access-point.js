@@ -82,10 +82,10 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     }
     this.vnode = {}
 
-    if (this.point.type === 'lift') {
-      // floors уникальное свойство, где хранятся динамические данные по этажам лифта в формате JSON в БД и объектом на клиенте (преобразование из объекта в JSON происходит на сервере)
-      this.point?.floors ? this.point.floors = JSON.parse(this.point.floors) : this.point.floors = {}
-    }
+    // if (this.point.type === 'lift') {
+    //   // floors уникальное свойство, где хранятся динамические данные по этажам лифта в формате JSON в БД и объектом на клиенте (преобразование из объекта в JSON происходит на сервере)
+    //   this.point?.floors ? this.point.floors = JSON.parse(this.point.floors) : this.point.floors = {}
+    // }
 
     console.log(this.point)
 

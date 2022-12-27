@@ -223,6 +223,27 @@ for k, v in pairs(params) do
 end
 redis.call('hmset', key, unpack(args))
 
+-- Update all access profiles points floors
+if params.type == 'lift' then
+  local floorsParams = cjson.decode(params.floors)
+  local profiles = redis.call('lrange', 'access_profiles_all', 0, -1)
+  for i, v in ipairs(profiles) do
+    local floorKey =  'access_profile_points:'..v..':floors:'..uuid
+    local floors = redis.call('hgetall', floorKey)
+    for floorV, floorK in pairs(floors) do
+      for key, value in pairs(floorsParams) do
+        if floorK == key then
+          if value.control == true then
+            redis.call('hset', floorKey, floorK, value.floor..':'..'1')
+          else
+            redis.call('hset', floorKey, floorK, value.floor..':'..'0')
+          end
+        end
+      end
+    end
+  end
+end
+
 if replica and not exists then
   redis.call('rpush', 'access_points_all', uuid)
 end
