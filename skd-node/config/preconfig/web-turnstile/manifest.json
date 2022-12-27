@@ -189,7 +189,8 @@
         "state": "NORMAL",
         "side_b_open_sensor": "{MODULE_UUID}:/input/5",
         "side_a_lock": "{MODULE_UUID}:/output/0",
-        "rev_id": "0"
+        "rev_id": "0",
+        "self_point": "{SERIAL}"
       }
     ]
   }
