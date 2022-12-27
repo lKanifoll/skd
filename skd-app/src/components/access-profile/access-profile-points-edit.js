@@ -6,7 +6,7 @@ import ScheduleModel from '../../models/schedule'
 const extractData = floors => Object.values(floors)
   .map(({ floor, control, uuid }) => [uuid, `${floor}:${control ? '1' : '0'}`])
 
-const getFormatLabel = floorData => `Этаж ${floorData.split(':')[0]}`
+const getFormattedLabel = floorData => `Этаж ${floorData.split(':')[0]}`
 
 export default class AccessProfilePointsEdit {
   constructor(vnode) {
@@ -183,7 +183,7 @@ export default class AccessProfilePointsEdit {
                   key: uuid,
                   selected: this.selectedPointFloorUuid_[point.uuid] ? uuid === this.selectedPointFloorUuid_[point.uuid] : false,
                   value: uuid
-                }, getFormatLabel(floorData)))
+                }, getFormattedLabel(floorData)))
               ]))),
             this.mPointsSchedules_[point.uuid].floors.map((floor) => m('.input-group.mt-2', m('button.btn.btn-outline-danger.mr-3', {
               type: 'button',
@@ -191,7 +191,7 @@ export default class AccessProfilePointsEdit {
               onclick: () => {
                 this.removeFloor(point, floor)
               }
-            }, m('i.fas.fa-trash-alt')), m('.col-form-label', !+floor[1].split(':')[1] ? { style: 'color: gray' } : {}, getFormatLabel(floor[1])))),
+            }, m('i.fas.fa-trash-alt')), m('.col-form-label', !+floor[1].split(':')[1] ? { style: 'color: gray' } : {}, getFormattedLabel(floor[1])))),
           ]),
         ])),
       ]) : null, // input-group
