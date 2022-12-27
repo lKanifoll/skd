@@ -174,7 +174,7 @@ export default class AccessProfileEdit {
     return m('form.card.card-profile-point', {
       key: this.profile_.uuid,
       id: `card_${this.profile_.uuid}`,
-      onsubmit: () => { if (this.onCreatedCb_) { console.log('create'); this.createProfile() } else { this.saveProfile() } return false }
+      onsubmit: () => { if (this.onCreatedCb_) { this.createProfile() } else { this.saveProfile() } return false }
     }, [
       m('.card-header', [
         m('.row.align-items-center', [
