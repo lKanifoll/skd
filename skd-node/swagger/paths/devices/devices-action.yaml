@@ -6,6 +6,7 @@
       - in: body
         name: action
         schema:
+          # TODO: Разбить на методы для каждого типа девайса или перевести на open-api 3
           oneOf:
             - $ref: '../../definitions/device-action-card.yaml'
             - $ref: '../../definitions/device-action-input.yaml'
