@@ -26,12 +26,96 @@ properties:
     description: Event UNIX timestamp in milliseconds
   type:
     type: string
-    minLength: 1
-    description: Access event type
+    enum:
+      [REQUEST, ALLOWED, EXECUTED, PARTIALLY EXECUTED, UNEXECUTED, FORBIDDEN]
+    description: >
+      Тип события (полный список типов и причин доступен по get запросу /access_events/types):
+        *`REQUEST` - Запрос на проход или доступ
+        *`ALLOWED` - Разрешен проход
+        *`PARTIALLY EXECUTED` - Частично совершен проход
+        *`UNEXECUTED` - Запрос на доступ через точку прохода
+        *`FORBIDDEN` - Доступ запрещен (причина в поле reason)
   reason:
     type: string
-    minLength: 1
-    description: Access event type reason
+    enum:
+      [
+        ACCESS REQUEST,
+        BUTTON PRESSED,
+        REMOTE BUTTON PRESSED,
+        ACCESS POINT,
+        ACCESS PROFILE,
+        BUTTON PRESSED,
+        ACCESS POINT UNBLOCKED,
+        DURESS PIN CODE,
+        TEMPORARY ACCESS,
+        EXTERNAL RESOLUTION,
+        PIN CODE,
+
+        BY SECURITY,
+        BANNED,
+        NO ACCESS POINT,
+        REQUEST TIMEOUT,
+        NO PROFILE,
+        APB,
+        NOT IN PROFILE,
+        NO SCHEDULE,
+        NOT IN SCHEDULE,
+        NO CARD USER,
+        UNKNOWN CARD,
+        LOW CARD PRIVILEGE,
+        CARD EXPIRED,
+        WRONG PIN CODE,
+        ACCESS POINT BLOCKED,
+        ACCESS POINT SIDE BLOCKED,
+        DISPOSABLE CARDS FORBIDDEN,
+        DURESS PIN CODE,
+        INSUFFICIENT MULTIPLICITY,
+        ACCESS POINT GUARDED,
+        EXTERNAL RESOLUTION,
+        EXTERNAL RESOLUTION TIMEOUT,
+        AMBIGUOUS IDENTIFIER,
+        USER MISMATCH,
+        MANTRAP BUSY,
+        UNKNOWN CAR NUMBER,
+        DIFFERENT USER,
+      ]
+    description: >
+      Причина события (полный список типов и причин доступен по get запросу /access_events/types):
+        *`ACCESS REQUEST` - Запрос на доступ через точку прохода
+        *`BUTTON PRESSED` - Проход по нажатию кнопки
+        *`REMOTE BUTTON PRESSED` - Проход по нажатию кнопки удалённого открытия
+        *`ACCESS POINT` - Проход через личную точку прохода
+        *`ACCESS PROFILE` - Проход по профилю доступа
+        *`PIN CODE` - Проход по пин коду
+        *`DURESS PIN CODE` - Проход по пин коду под принуждением
+        *`TEMPORARY ACCESS` - Проход по временному пропуску
+        *`EXTERNAL RESOLUTION` - Проход по разрешению внешней системы
+        *`BY SECURITY` - Доступ запрещён охраной
+        *`BANNED` - Доступ запрещён: пользователь заблокирован
+        *`ACCESS POINT` - Доступ запрещён: не удалось идентифицировать точку прохода
+        *`REQUEST TIMEOUT` - Доступ запрещён из-за долгой обработки запроса
+        *`NO PROFILE` - Доступ запрещён из-за отсутствия профиля доступ
+        *`APB` - Доступ запрещён из-за нарушения правил зонального контроля
+        *`NOT IN PROFILE` - Доступ запрещён из-за нехватки прав доступа
+        *`SCHEDULE` - Доступ запрещён из-за отсутствия расписания
+        *`NOT IN SCHEDULE` - Доступ запрещён из-за попытки прохода вне расписания
+        *`NO CARD USER` - Доступ запрещён для карты не привязанной к пользователю
+        *`UNKNOWN CARD` - Доступ запрещён из-за низких привилегий карты
+        *`CARD EXPIRED` - Доступ запрещён из-за окончания срока действия карты'
+        *`WRONG PIN CODE` - Доступ запрещён из-за неверного пин кода
+        *`ACCESS POINT BLOCKED` - Доступ запрещён: точка прохода заблокирована
+        *`ACCESS POINT SIDE BLOCKED` - Доступ запрещён: точка прохода частично заблокирована
+        *`DISPOSABLE CARDS FORBIDDEN` - Доступ по разовым картам запрещён
+        *`DURESS PIN CODE` - Доступ запрещён: попытка доступа по пин-коду под принуждением
+        *`INSUFFICIENT MULTIPLICITY` - Доступ запрещён: недостаточное кол-во людей для прохода
+        *`ACCESS POINT GUARDED` - Доступ запрещён: точка прохода на охране
+        *`EXTERNAL RESOLUTION` - Доступ запрещён внешней системой
+        *`EXTERNAL RESOLUTION TIMEOUT` - Доступ запрещён: время ожидания подтверждения внешней системой истекло
+        *`AMBIGUOUS IDENTIFIER` - Доступ запрещён: невозможно однозначно идентифицировать пользователя
+        *`USER MISMATCH` - Доступ запрещён: несовпадение пользователя при верификации
+        *`MANTRAP BUSY` - Доступ запрещён: шлюз занят
+        *`UNKNOWN CAR NUMBER` - Доступ запрещён для неизвестного автомобильного номера
+        *`DIFFERENT USER` - Доступ запрещён: карта или пин принадлежат другому пользователю
   user_uuid:
     type: string
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'

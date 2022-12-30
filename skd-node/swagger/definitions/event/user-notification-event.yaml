@@ -12,11 +12,15 @@ properties:
     format: int64
     description: Event UNIX timestamp in milliseconds
   type:
-    description: Notification type
     type: string
     enum: [INFO, WARN, ALERT]
+    description: >
+      Тип события (полный список типов и причин доступен по get запросу /notification_events/types):
+        *`INFO` - Информационное сообщение
+        *`WARN` - Предупреждение
+        *`ALERT EXECUTED` - Тревога
   reason:
-    description: Event description
+    description: Причина события (всегда пустая строка)
     type: string
   controller:
     description: Event producer
