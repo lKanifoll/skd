@@ -447,19 +447,24 @@
         },
         {
           "hw_uuid": "9a519cd5-1a0c-4b9f-a48b-5cd20cb44fdd",
-          "model": 2,
+          "model": 5,
           "version": [
             1,
             2,
             3
           ],
-          "name": "OSDP LOCK",
+          "name": "OSDP Magnet lock",
           "config": {
-            "subdevices": [    
+            "subdevices": [
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "IN 1"
+              },    
               {
                 "address": "/output/0",
                 "type": "lock",
-                "name": "Lock"
+                "name": "MLOCK"
               },
               {
                 "address": "/tamper",
