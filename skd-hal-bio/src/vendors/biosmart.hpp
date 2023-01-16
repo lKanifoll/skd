@@ -628,8 +628,8 @@ public:
 
   virtual void InitSystemParameters(const HDevice& hdev) override
   {
-    hdev.SetSystemParamaters({{BSQ_SYS_KEY_WIEGAND_OUT_MODE, BSQ_WIEGAND_OUT_MODE_W32},
-                              {BSQ_SYS_KEY_WIEGAND_OUT_TYPE, BSQ_WIEGAND_OUT_TYPE_CARD}});
+    //hdev.SetSystemParamaters({{BSQ_SYS_KEY_WIEGAND_OUT_MODE, BSQ_WIEGAND_OUT_MODE_W32},
+    //                          {BSQ_SYS_KEY_WIEGAND_OUT_TYPE, BSQ_WIEGAND_OUT_TYPE_CARD}});
   }
 
   virtual bool isAccessDeniedEvent(const DSDK_LOG_RECORD& e) override
