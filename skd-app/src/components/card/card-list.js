@@ -345,7 +345,7 @@ class CardList {
 
     try {
       this.searching_ = true
-      const res = await CardModel.search(this.searchQuery_, this.searchCursor_, this.maxShowItems_)
+      const res = await CardModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
       await this.loadUsers(res.cards)
       if ('count' in res) {
         this.cardsCount_ = res.count
