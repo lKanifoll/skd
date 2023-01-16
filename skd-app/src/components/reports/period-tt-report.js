@@ -1,7 +1,7 @@
 import m from 'mithril'
 import { DateTime, Duration, Interval } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
-import SelectInput from '../common/controls/select-input'
+import SelectInput from './select-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
@@ -15,6 +15,7 @@ import ReportBuilder from './util/report-builder'
 import TextInput from '../common/controls/text-input'
 import CustomDialog from '../common/custom-dialog'
 import PdfCreate from './util/pdf-create'
+import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
 const MAX_PAGES = 7
 
@@ -26,6 +27,7 @@ export default class PeriodTtReport {
     this.staff_ = {}
     this.staffArray_ = []
     this.staffArrayFiltered_ = []
+    this.staffArrayGrouped_ = []
     this.progress_ = 0
     this.stage_ = ''
     this.filterName_ = ''
@@ -41,7 +43,7 @@ export default class PeriodTtReport {
     this.configs_ = []
     this.config_ = null
 
-    this.selectedProps_ = null
+    this.selectedProps_ = []
 
     this.loading_ = false
     this.status_ = new Status()
@@ -50,6 +52,8 @@ export default class PeriodTtReport {
     this.reportBuilder_ = null
     this.report_ = null
     this.showSubFilter_ = false
+
+    this.staffFilterEmptyWorktime_ = '0'
 
     this.documentSize_ = 0
     this.onResize_ = () => {
@@ -64,8 +68,12 @@ export default class PeriodTtReport {
     this.exporting_ = false
     this.format_ = 'CSV'
     this.delimeter_ = ';'
+    this.pdfExportPairs_ = '0'
 
     this.modalDialog_ = null
+
+    this.selectedAdditionalFields_ = []
+    this.groupBy_ = null
   }
 
   oninit() {
@@ -199,6 +207,8 @@ export default class PeriodTtReport {
 
   async onMakeReport() {
     try {
+      this.staffFilterEmptyWorktime_ = '0'
+      this.filterName_ = ''
       this.report_ = []
       this.status_.clear()
       this.loading_ = true
@@ -217,6 +227,8 @@ export default class PeriodTtReport {
       this.stage_ = 'Обработка журнала событий'
       const tracker = new TimeTracker({ config: this.config_, staff: this.staff_ })
 
+      const calcModeByZone = !(this.config_.inner_zones.length && this.config_.outer_zones.length)
+
       // Calculate overall events count
       this.eventsCount_ = await AccessEvent.count(this.from_.toJSDate(), this.to_.toJSDate())
 
@@ -225,7 +237,7 @@ export default class PeriodTtReport {
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
-          await tracker.handleAccess(event, true)
+          await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
         }
 
         processed += res.events.length
@@ -236,6 +248,19 @@ export default class PeriodTtReport {
 
       this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
+
+      if (this.config_.count_time_mode) {
+        this.stage_ = 'Определение пар проходов'
+        await this.calculatePairsPassages()
+      }
+
+      this.staffArraySorted_ = []
+      if (this.groupBy_ && this.groupBy_ !== 'null') {
+        this.groupingByProp(this.groupBy_)
+      }
+      this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
+        this.staffArrayFiltered_, this.staffArraySorted_,
+        this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -288,22 +313,115 @@ export default class PeriodTtReport {
 
     this.staffArrayFiltered_ = this.staffArray_
 
-    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+    // this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+  }
+
+  async calculatePairsPassages() {
+    const ids = Object.keys(this.staffArrayFiltered_)
+
+    await new Promise(resolve => window.setTimeout(() => {
+      for (let i = 0; i < ids.length; i++) {
+        const ctx = this.staffArrayFiltered_[ids[i]]
+        for (const date in ctx.track) {
+          const dayData = ctx.track[date]
+          let pairsCounter = 0
+          if (dayData.passages) {
+            for (let j = dayData.passages.length - 1; j >= 0; j--) {
+              if (!dayData.pairsPassages) {
+                dayData.pairsPassages = []
+              }
+              if (dayData.pairsPassages.length === 0) {
+                if (dayData.passages[j].type === 'ENTRANCE') {
+                  dayData.pairsPassages.push({
+                    enterance: dayData.passages[j],
+                  })
+                  pairsCounter++
+                }
+              } else {
+                switch (dayData.passages[j].type) {
+                  case 'EXIT':
+                    if (dayData.pairsPassages[pairsCounter - 1].enterance && !dayData.pairsPassages[pairsCounter - 1].exit) {
+                      dayData.pairsPassages[pairsCounter - 1].exit = dayData.passages[j]
+                    } else {
+                      dayData.pairsPassages.push({
+                        exit: dayData.passages[j],
+                      })
+                      pairsCounter++
+                    }
+                    break
+                  case 'ENTRANCE':
+                    dayData.pairsPassages.push({
+                      enterance: dayData.passages[j],
+                    })
+                    pairsCounter++
+                    break
+                  default:
+                    break
+                }
+              }
+            }
+            if (dayData.pairsPassages) {
+              for (let y = 0; y < dayData.pairsPassages.length; y++) {
+                const pair = dayData.pairsPassages[y]
+                if (pair.exit && pair.enterance) {
+                  pair.lengthPair = pair.exit.time.diff(pair.enterance.time)
+                  if (dayData.durationWithPairs) {
+                    dayData.durationWithPairs = dayData.durationWithPairs.plus(pair.lengthPair)
+                  } else { dayData.durationWithPairs = pair.lengthPair }
+                } else {
+                  dayData.isWithoutPair = true
+                }
+                const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+                dayData.hasViolationsWithPairs = dayData.durationWithPairs < dayLength
+              }
+            }
+          }
+        }
+      }
+      resolve()
+    }, 3))
+  }
+
+  groupingByProp(prop) {
+    if (prop) {
+      const groupsArr = this.staffArrayFiltered_.reduce((groups, item) => {
+        const group = (groups[item.employee.data_[prop]] || [])
+        group.push(item)
+        groups[item.employee.data_[prop]] = group
+        return groups
+      }, {})
+      this.staffArrayGrouped_ = groupsArr
+      this.staffArraySorted_ = []
+      this.staffArrayGrouped_ = Object.values(this.staffArrayGrouped_)
+      this.staffArrayGrouped_.map(item => item.map(elem => this.staffArraySorted_.push(elem)))
+    }
   }
 
   subFilter() {
     const search_str = this.filterName_.toLowerCase().replace(/[^\s0-9A-Za-zА-Яа-яЁё-]/, '').replace(/\s+/g, ' ').trim()
     this.staffArrayFiltered_ = []
+    const filterEmptyWorktimeMode = this.staffFilterEmptyWorktime_
     this.staffArrayFiltered_ = this.staffArray_.filter((staff) => {
       let surname_name = `${staff.employee.surname} ${staff.employee.name}`
       let name_surname = `${staff.employee.name} ${staff.employee.surname}`
+      const track = staff.track
 
       surname_name = surname_name.toLowerCase()
       name_surname = name_surname.toLowerCase()
 
-      return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
+      switch (filterEmptyWorktimeMode) {
+        case '1': // with worktime
+          return ((surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str))) && Object.entries(track).length !== 0)
+        case '2': // worktime is empty
+          return ((surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str))) && Object.entries(track).length === 0)
+        default:
+          return (surname_name.match(new RegExp(search_str)) || name_surname.match(new RegExp(search_str)))
+      }
     })
-    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_, this.staffArrayFiltered_)
+    this.groupingByProp(this.groupBy_)
+    this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
+      this.staffArrayFiltered_, this.staffArraySorted_,
+      this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
     this.onNewPageSize()
   }
 
@@ -314,13 +432,15 @@ export default class PeriodTtReport {
     if (!this.reportBuilder_) { return }
 
     const start = (this.page_ - 1) * this.pageSize_
-    if (start >= this.staffArrayFiltered_.length) { m.redraw(); return }
 
     let end = (this.page_) * this.pageSize_
     if (end > this.staffArrayFiltered_.length) { end = this.staffArrayFiltered_.length }
 
-    this.report_ = this.reportBuilder_.build(start, end, this.props_.selectedProps_ || null)
+    this.report_ = this.reportBuilder_.build(start, end, this.selectedAdditionalFields_ || [], this.groupBy_ && this.groupBy_ !== 'null', this.groupBy_)
     m.redraw()
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popoverList = [...popoverTriggerList].map(item => new Popover(item))
   }
 
   onNewPageSize() {
@@ -425,7 +545,11 @@ export default class PeriodTtReport {
     this.staffArrayFiltered_.forEach(item => {
       result.push({
         full_name: item.employee.full_name,
-        track: item.track
+        track: item.track,
+        additional_fields: this.selectedAdditionalFields_.map(field => {
+          const addProp = field.value
+          return { [addProp]: item.employee.data_[addProp] }
+        })
       })
     })
     return JSON.stringify(result)
@@ -435,19 +559,64 @@ export default class PeriodTtReport {
     const rows = ['\uFEFF']
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     let counter = 0
+    rows.push(`Режим расчета рабочего времени: ${this.config_.count_time_mode ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'}`)
+    rows.push(`Учет перерыва на обед: ${this.config_.lunch_break_mode ? 'да\n' : 'нет\n'}`)
+    rows.push('\n')
     this.staffArrayFiltered_.forEach(item => {
+      const additionalFields = []
       rows.push(`${item.employee.full_name}\n`)
-      rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
-
+      if (this.selectedAdditionalFields_.length) {
+        this.selectedAdditionalFields_.forEach(i => {
+          additionalFields.push(item.employee.data_[i.value])
+        })
+        rows.push(`${additionalFields.join(', ')}\n`)
+      }
+      if (this.config_.count_time_mode) {
+        rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность;Пары проходов\n')
+      } else {
+        rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
+      }
       let day = this.from_
       while (day.ts < this.to_.ts) {
         counter++
         const data = item.track[day.toFormat('dd.MM.yyyy')]
         const first = data ? data.first.toFormat('HH:mm') : ''
         const last = data ? data.last.toFormat('HH:mm') : ''
-        const duration = data ? data.last.diff(data.first).toFormat('h:mm') : ''
+        let duration = ''
+        const pairs = []
+        let pairsText = ''
 
-        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}`
+        if (this.config_.count_time_mode) {
+          duration = data ? data.durationWithPairs : null
+          if (data) {
+            for (const pair in data.pairsPassages) {
+              pairs.push({
+                enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
+                exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
+                duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
+              })
+              pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration} | `
+            }
+          }
+        } else {
+          duration = data ? data.last.diff(data.first) : ''
+        }
+        if (this.config_.lunch_break_mode && duration) {
+          duration = duration.minus({ minutes: this.config_.lunch_break })
+        }
+        if (duration) {
+          const temp = duration.toFormat('h:mm').split(':')
+          if (temp[0] >= 0 && temp[1] >= 0) {
+            duration = duration.toFormat('h:mm')
+          } else {
+            duration = '0:00'
+          }
+        } else {
+          duration = ''
+        }
+
+        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}${this.delimeter_}${pairsText}`
+
         rows.push(
           `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
         )
@@ -471,7 +640,12 @@ export default class PeriodTtReport {
           const data = {
             from: this.from_,
             to: this.to_,
-            staff: this.staffArrayFiltered_
+            staff: this.staffArrayFiltered_,
+            additional_fields: this.selectedAdditionalFields_,
+            count_time_mode: this.config_.count_time_mode,
+            lunch_break_mode_: this.config_.lunch_break_mode,
+            lunch_break_length_: this.config_.lunch_break,
+            export_pairs_: this.pdfExportPairs_
           }
           const pdf = new PdfCreate(data)
           file = pdf.createPdf()
@@ -506,6 +680,10 @@ export default class PeriodTtReport {
     }
   }
 
+  onRemoveAdditionalField(index) {
+    this.selectedAdditionalFields_.splice(index, 1)
+  }
+
   view() {
     return m('period_tt_report', [
       m('#period_tt_report_status'),
@@ -514,7 +692,7 @@ export default class PeriodTtReport {
         // Form
         m('form', { onsubmit: e => { e.preventDefault(); this.onMakeReport() } }, [
           m('.row', [
-            m('.col', m('.form-row', [
+            m('.col', [m('.form-row', [
               m('.col-xl-auto.mb-2.mb-xl-0', [
                 // Configs select
                 m('.input-group', [
@@ -542,7 +720,43 @@ export default class PeriodTtReport {
                   m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
                 ]),
               ]),
-              m('.col-xl-2', [
+              m('.col-xl-auto.mb-2.mb-xl-0', [
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
+                  m('select.custom-select', {
+                    value: this.pageSize_,
+                    onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
+                  }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
+                ])
+              ]),
+              m('.col-xl-auto.mb-2.mb-xl-0', [
+                m('.input-group.with-prepend', [
+                  m('.input-group-prepend', m('.input-group-text', 'Группировать по')),
+                  m('select.custom-select', {
+                    value: this.groupBy_,
+                    onchange: m.withAttr('value', value => { this.groupBy_ = value })
+                  },
+                  [{ name: null, display_name: 'Без группировки' }].concat(this.props_).map(item => m('option', { key: item.name, value: item.name, selected: item.name === this.groupBy_ }, item.display_name)))
+                ])
+              ]),
+            ]),
+            m('.form-row.mt-2',
+              m('.form-inline', [
+                this.selectedAdditionalFields_.map((select, index) => m('h5.mx-1.my-1', m('.badge.badge-primary.badge-pill.font-weight-normal.px-3', select.name, m('i.fas.fa-times.ml-2', { onclick: this.onRemoveAdditionalField.bind(this, index) }))))
+              ]),
+              m('.col-lg-auto', { style: 'display: flex;' }, [
+                this.selectedAdditionalFields_.length < 10
+                  ? m('button.btn.btn-outline-success.mr-1', {
+                    onclick: (event) => {
+                      event.preventDefault()
+                      if (this.selectedAdditionalFields_.length < 10
+                        && !this.selectedAdditionalFields_.find(item => item.value === this.props_.selectedProps_.value)
+                        && this.props_.selectedProps_.value !== 'null') {
+                        this.selectedAdditionalFields_.push(this.props_.selectedProps_)
+                      }
+                    },
+                    disabled: this.loading_ || !this.config_
+                  }, m('i.fas.fa-plus')) : null,
                 m(SelectInput, {
                   name: 'Доп. поле',
                   model: this.props_,
@@ -553,25 +767,40 @@ export default class PeriodTtReport {
                       name: prop_item.display_name
                     }))
                   ),
-                }),
-              ]),
-              m('.col-xl-auto.mb-2.mb-xl-0', [
-                m('.input-group.with-prepend', [
-                  m('.input-group-prepend', m('.input-group-text', 'Сотрудников на странице')),
-                  m('select.custom-select', {
-                    value: this.pageSize_,
-                    onchange: m.withAttr('value', value => { this.pageSize_ = +value; this.onNewPageSize() })
-                  }, [1, 5, 10, 15, 20, 25].map(num => m('option', { key: num, value: num, selected: num === this.pageSize_ }, num)))
-                ])
-              ]),
-              m('.col-lg-auto', [
-                m('button.btn.btn-outline-dark.mr-2', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
-              ])
-            ])),
+                })
+              ])),
+            m('.form-row.mt-2', m('.col-lg-auto', [
+              m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+            ]))]),
           ]),
         ]), // Form
+        this.staffArray_.length
+          ? m('.form-row.mt-2', m('.col-lg-auto', m('details', [
+            m('summary', ['Фильтры ',
+              this.staffFilterEmptyWorktime_ !== '0' || this.filterName_
+                ? m('i.fa.fa-filter.text-primary', { style: 'font-size: 12px;' }) : null]),
+            this.staffArray_.length ? m('#subFilterRow.form-row.mt-2', [
+              m('.col-lg-5', m(TextInput, {
+                model: this,
+                model_prop: 'filterName_',
+                name: 'Фильтр по фамилии и имени',
+                type: 'search'
+              })),
+              m('.col-lg-5', m('.input-group.with-prepend', [
+                m('.input-group-prepend', m('.input-group-text', 'Показывать сотрудников')),
+                m('select.custom-select', {
+                  value: this.staffFilterEmptyWorktime_,
+                  onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
+                },
+                ['Все сотрудники', 'С рабочим временем', 'Без рабочего времени'].map(
+                  (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
+                ))
+              ])),
+              m('.col-lg-2', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
+            ]) : null,
+          ]))) : null,
         this.staffArray_.length ? m('.form-row.mt-2', [
-          m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+          m('div', { class: this.format_ === 'CSV' || (this.format_ === 'PDF' && this.config_.count_time_mode) ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
             value: this.format_,
             onchange: m.withAttr('value', value => { this.format_ = value })
           }, [
@@ -588,29 +817,16 @@ export default class PeriodTtReport {
             m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
             m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
           ])) : null,
+          this.format_ === 'PDF' && this.config_.count_time_mode ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+            value: this.pdfExportPairs_,
+            oninput: m.withAttr('value', value => { this.pdfExportPairs_ = value })
+          }, [
+            m('option', { value: '0', selected: this.pdfExportPairs_ === '0' }, 'не экспортировать проходы'),
+            m('option', { value: '1', selected: this.pdfExportPairs_ === '1' }, 'экспортировать проходы')
+          ])) : null,
           m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
             onclick: () => this.onExport()
           }, 'скачать')),
-          m('.col-lg-auto', m('a.btn.btn-outline-dark',
-            {
-              role: 'button',
-              'data-toggle': 'collapse',
-              href: '#subFilterRow',
-              disabled: this.loading_ || !this.config_,
-              'aria-expanded': false,
-              'aria-controls': 'subFilterRow',
-              onclick: (event) => { event.preventDefault(); this.showSubFilter_ = !this.showSubFilter_ }
-            },
-            this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down'))),
-        ]) : null,
-        this.staffArray_.length ? m('#subFilterRow.form-row.mt-2.collapse', [
-          m('.col-lg-7.mb-2.mb-lg-0', m(TextInput, {
-            model: this,
-            model_prop: 'filterName_',
-            name: 'фильтр по фамилии и имени',
-            type: 'search'
-          })),
-          m('.col-lg-5', m('button.btn.btn-outline-primary', { onclick: event => { event.preventDefault(); this.subFilter() } }, 'Применить'))
         ]) : null,
       ]),
 
