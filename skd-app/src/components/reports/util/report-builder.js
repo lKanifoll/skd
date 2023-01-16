@@ -172,15 +172,15 @@ export default class ReportBuilder {
             m('.span.day-num', dt.toFormat('dd')),
             // eslint-disable-next-line eqeqeq
             duration[0] !== 0 && duration[1] != '00'
-              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : 'text-success' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
+              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : '' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
               : [m('.span.result-time.empty-result-time ', { class: data ? 'text-danger' : '' }, m('span.hh', `${duration[0]}:${duration[1]}`))]
           ]),
           m('.day-info-bottom', [
             first
               ? [
-                m('span', { class: data && data.start_violation ? 'text-danger' : 'text-success' }, m('span', first[0], ':', first[1])),
+                m('span', { class: data && data.start_violation ? 'text-danger' : '' }, m('span', first[0], ':', first[1])),
                 m('span', '-'),
-                m('span', { class: data && data.end_violation ? 'text-danger' : 'text-success' }, m('span', last[0], ':', last[1]))
+                m('span', { class: data && data.end_violation ? 'text-danger' : '' }, m('span', last[0], ':', last[1]))
               ]
               : [
                 m('span', ''),
