@@ -411,6 +411,10 @@ class CardImport extends BasicComponent {
         return Object.assign([], this.params_.ext_privileges.default)
 
       case 'disposable':
+        if (typeof data === 'boolean') {
+          return data
+        }
+
         if (typeof data !== 'boolean') {
           switch (data) {
             case 'false':
