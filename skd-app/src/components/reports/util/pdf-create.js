@@ -19,6 +19,7 @@ class pdf {
     this.countTimeMode_ = data.count_time_mode
     this.lunchBreakMode_ = data.lunch_break_mode_
     this.lunchBreakLength_ = data.lunch_break_length_
+    this.exportPairs_ = data.export_pairs_
 
     this.setHeader_ = data.field || []
     this.setBody_ = [
@@ -192,7 +193,7 @@ class pdf {
         const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
         const dataMonth = this.createMounthTable(start_, end_, item.track)
         let dataMonthPairs = ''
-        if (this.countTimeMode_) {
+        if (this.countTimeMode_ && (this.exportPairs_ === '1')) {
           dataMonthPairs = this.createMounthTablePairs(start_, end_, item.track)
         }
         const addProps = this.additional_fields_.map(field => {
@@ -258,7 +259,7 @@ class pdf {
         })
         finalY = doc.lastAutoTable.finalY
 
-        if (this.countTimeMode_) {
+        if (this.countTimeMode_ && (this.exportPairs_ === '1')) {
           doc.text('Пары проходов в течении дня', 15, finalY + 10)
           doc.autoTable({
             startY: finalY + 15,

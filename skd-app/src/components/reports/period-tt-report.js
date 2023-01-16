@@ -68,6 +68,7 @@ export default class PeriodTtReport {
     this.exporting_ = false
     this.format_ = 'CSV'
     this.delimeter_ = ';'
+    this.pdfExportPairs_ = '0'
 
     this.modalDialog_ = null
 
@@ -643,7 +644,8 @@ export default class PeriodTtReport {
             additional_fields: this.selectedAdditionalFields_,
             count_time_mode: this.config_.count_time_mode,
             lunch_break_mode_: this.config_.lunch_break_mode,
-            lunch_break_length_: this.config_.lunch_break
+            lunch_break_length_: this.config_.lunch_break,
+            export_pairs_: this.pdfExportPairs_
           }
           const pdf = new PdfCreate(data)
           file = pdf.createPdf()
@@ -790,7 +792,7 @@ export default class PeriodTtReport {
                   value: this.staffFilterEmptyWorktime_,
                   onchange: m.withAttr('value', value => { this.staffFilterEmptyWorktime_ = value })
                 },
-                ['Все сотрудники', 'С рабочим временем', 'Без рабочего временем'].map(
+                ['Все сотрудники', 'С рабочим временем', 'Без рабочего времени'].map(
                   (item, index) => m('option', { key: index, value: index, selected: index === this.staffFilterEmptyWorktime_ }, item)
                 ))
               ])),
@@ -798,7 +800,7 @@ export default class PeriodTtReport {
             ]) : null,
           ]))) : null,
         this.staffArray_.length ? m('.form-row.mt-2', [
-          m('div', { class: this.format_ === 'CSV' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+          m('div', { class: this.format_ === 'CSV' || (this.format_ === 'PDF' && this.config_.count_time_mode) ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
             value: this.format_,
             onchange: m.withAttr('value', value => { this.format_ = value })
           }, [
@@ -814,6 +816,13 @@ export default class PeriodTtReport {
             m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
             m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
             m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
+          ])) : null,
+          this.format_ === 'PDF' && this.config_.count_time_mode ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+            value: this.pdfExportPairs_,
+            oninput: m.withAttr('value', value => { this.pdfExportPairs_ = value })
+          }, [
+            m('option', { value: '0', selected: this.pdfExportPairs_ === '0' }, 'не экспортировать проходы'),
+            m('option', { value: '1', selected: this.pdfExportPairs_ === '1' }, 'экспортировать проходы')
           ])) : null,
           m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
             onclick: () => this.onExport()
