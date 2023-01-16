@@ -93,7 +93,7 @@ export default class StaffImport {
     this.importCols_ = []
 
     /**
-     * Staff properites
+     * Staff properties
      * @type {StaffPropertyModel[]}
      */
     this.props_ = []
@@ -105,7 +105,7 @@ export default class StaffImport {
     this.dirs_ = []
 
     /**
-     * Present acces profiles
+     * Present access profiles
      * @type {AccessProfileModel[]}
      */
     this.profiles_ = []
@@ -607,6 +607,7 @@ export default class StaffImport {
                   employee.setProperty(prop.name, value)
                   break
                 case 'integer':
+                  employee.setProperty(prop.name, +employee.getProperty(prop.name))
                   if (!Number.isInteger(employee.getProperty(prop.name))) { employee.setProperty(prop.import_default) }
                   break
                 default: break
