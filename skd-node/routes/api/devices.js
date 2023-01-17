@@ -103,7 +103,7 @@ router.get('/have_notifications', (req, res) => {
   const log = intel.getLogger('REST.API.DEVICES.ACTION.POST')
   const { timestamp } = req.body
 
-  if( timestamp < Date.now() - 3000 ){
+  if( timestamp > Date.now() - 3000 ){
     throw new RequestError(400, 'Event cannot be later than 3 seconds')
   }
 
