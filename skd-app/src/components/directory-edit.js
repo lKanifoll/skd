@@ -11,6 +11,7 @@ export default class DirectoryEdit {
     this.editForm_ = false
     this.id_ = genUuid()
     this.encoding_ = 'UTF-8'
+    this.invalidInputText = ''
   }
 
   oninit(vnode) {
@@ -84,7 +85,7 @@ export default class DirectoryEdit {
           event.target.classList.remove('is-invalid')
         }
       }),
-      m('.invalid-feedback', 'Значения могут быть только числовыми')
+      m('.invalid-feedback', this.invalidInputText),
     ])
   }
 
@@ -101,6 +102,7 @@ export default class DirectoryEdit {
       for (const value of this.dir_.values) {
         const number = Number.parseInt(value, 10)
         if (Number.isNaN(number) || number === null) {
+          this.invalidInputText = 'Значения могут быть только числовыми'
           document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
           ok = false
           break
@@ -108,8 +110,14 @@ export default class DirectoryEdit {
       }
     }
 
-    for (let i = 0; i < this.dir_.values.length; ++i) {
-      this.dir_.values[i] = this.dir_.values[i].replace(/\t/g, ' ').trim().replace(/\s{2,}/g)
+    if (this.dir_.values.length > 2000) {
+      ok = false
+      this.invalidInputText = 'Максимальное количество записей 2000'
+      document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
+    } else {
+      for (let i = 0; i < this.dir_.values.length; ++i) {
+        this.dir_.values[i] = this.dir_.values[i].replace(/\t/g, ' ').trim().replace(/\s{2,}/g)
+      }
     }
 
     return ok
