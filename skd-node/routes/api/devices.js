@@ -5,6 +5,10 @@ const config = require('config')
 const DeviceModel = require('../../nosql/device')
 const EventSender = require('../../util/event-sender')
 const RequestError = require('../../util/request-error')
+const mqtt = require('mqtt')
+const client = mqtt.connect(config.mqtt_server)
+const topic = '/' + config.serial + config.hardware_events_topic
+const { v1: genUuid } = require('uuid')
 
 /**
  * Returns all devices in system [{device}, ...]
@@ -90,6 +94,42 @@ router.get('/have_notifications', (req, res) => {
       log.error(`Error getting devices with notifications: ${err.message}`)
       res.status(err.status || 500).json({ success: false, message: err.message })
     })
+})
+
+/**
+ * Simulate hardware event
+ */
+ router.post('/action', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.ACTION.POST')
+  const { timestamp } = req.body
+
+  if( timestamp > Date.now() - 3000 ){
+    throw new RequestError(400, 'Event cannot be later than 3 seconds')
+  }
+
+  const message = JSON.stringify(req.body)
+  client.publish(topic, message, { qos: 2 }, err => {
+    if (err) {
+      log.error(`Error sending event "${message}" to MQTT server: ${err}`)
+    }
+
+    res.status(200).json({ success: true, message: 'OK' })
+    const uuid = genUuid()
+    EventSender.sendEvent({
+      reason: req.body.type,
+      object_type: DeviceModel.TYPE,
+      object_id: uuid,
+      object_name: `аппаратное событие ${req.body.type} ${uuid}`,
+      author_id: req.user.login,
+
+      object_uuid: uuid,
+      author_role: req.user?.role || '',
+      author_login: req.user?.login || '',
+      author_name: req.user?.author_full_name || '',
+      author_link: req.user?.author_link || '',
+      author_image: req.user?.author_image || ''
+    })
+  })
 })
 
 /**
