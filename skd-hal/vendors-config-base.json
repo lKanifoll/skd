@@ -459,17 +459,22 @@
               {
                 "address": "/input/0",
                 "type": "input",
-                "name": "IN 1"
+                "name": "SENS"
               },    
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "FIRE"
+              },               
+              {
+                "address": "/input/2",
+                "type": "input",
+                "name": "REED SW"
+              },               
               {
                 "address": "/output/0",
                 "type": "lock",
-                "name": "MLOCK"
-              },
-              {
-                "address": "/tamper",
-                "type": "tamper",
-                "name": "Tamper"
+                "name": "LOCK"
               }
             ]
           }
