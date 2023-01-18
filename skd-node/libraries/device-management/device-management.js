@@ -10,7 +10,7 @@ const intel = require('intel')
 
 const log = intel.getLogger('SERVER.LIBRARIES.DEVICE_MANAGEMENT')
 const client = mqtt.connect(config.mqtt_server)
-const cmdTopic = config.vpn_device_cmd
+const cmdTopic = config.replica_hardware_commands
 const hardwareEventsTopic = '/' + config.serial + config.hardware_events_topic
 // Configure MQTT client
 client.on('connect', () => {
