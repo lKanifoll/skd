@@ -62,7 +62,7 @@ class DeviceManagement {
   static sendEvent(message) {
     const jsonMessage = JSON.stringify(message)
     return new Promise((resolve, reject) => {
-      client.publish(config.vpn_device_cmd, jsonMessage, { qos: 2 }, err => {
+      client.publish(cmdTopic, jsonMessage, { qos: 2 }, err => {
         if (err) {
           log.error(`Error sending event "${jsonMessage}" to MQTT server: ${err}`)
           reject(`Error sending event "${jsonMessage}" to MQTT server: ${err}`)
