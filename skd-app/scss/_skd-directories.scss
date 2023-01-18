@@ -8,7 +8,7 @@
 }
 
 .card-directory {
-    height: 696px;
+    height: 750px;
 
     .card-header {
         display: flex;
@@ -34,6 +34,17 @@
             display: flex;
             padding: .725rem 0;
         }
+    }
+
+    .card-body {
+        position: relative;
+
+        .float-right.mb-2 {
+            position: absolute;
+            bottom: 0.25rem;
+            right: 1.25rem;
+        }
+
     }
 
     .loist-gropu-outer {
