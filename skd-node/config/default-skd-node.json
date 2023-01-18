@@ -46,7 +46,7 @@
   "data_sync_cmd": "/replica/sync/commands",
   "data_sync_res": "/replica/sync/responses",
   "events_replica": "/replica/DISPATCHER/commands",
-  "replica_hardware_commands": "/replica/hardware/commands/",
+  "replica_hardware_commands": "/replica/hardware/commands",
   "licence_replica": "/replica/licence",
   "api_access_topic": "/replica/api_access",
   "remote_jobs_ctl": "/replica/remote_jobs_ctl",
