@@ -39,9 +39,9 @@ export default class DirectoryEdit {
       ]
     }
 
-    return m('button.btn.btn-outline-success.float-right.mb-2', {
+    return m('.float-right.mb-2', m('button.btn.btn-outline-success', {
       type: 'submit',
-    }, m('i.fa.fa-plus'))
+    }, m('i.fa.fa-plus')))
   }
 
   createFileInput() {

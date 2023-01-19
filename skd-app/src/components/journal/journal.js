@@ -601,7 +601,7 @@ export default class Journal {
                       checked: this.autoUpdate_,
                       onclick: () => { this.toggleAutoUpdate() }
                     }),
-                    m('label.custom-control-label', { for: 'auto_update_check' }, 'Авто обновление'),
+                    m('label.custom-control-label', { for: 'auto_update_check' }, 'Автообновление'),
                   ]),
                 ]),
                 m('.col-xl-4.mb-2', { style: this.autoUpdate_ ? '' : 'display: none' }, this.createNewDropdownFilter({
