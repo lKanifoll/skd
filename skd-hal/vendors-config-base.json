@@ -459,17 +459,17 @@
               {
                 "address": "/input/0",
                 "type": "input",
-                "name": "SENS"
+                "name": "FIRE"
               },    
               {
                 "address": "/input/1",
                 "type": "input",
-                "name": "FIRE"
+                "name": "REED SW"
               },               
               {
                 "address": "/input/2",
                 "type": "input",
-                "name": "REED SW"
+                "name": "SENS"
               },               
               {
                 "address": "/output/0",
