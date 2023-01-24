@@ -35,7 +35,7 @@ for i, v in ipairs(tokenParams.cards) do
 
   local user = redis.call('hget', id, 'user_uuid')
   if user ~= '' and user ~= false and user ~= uuid then
-    return { 'error', 'One or few of supplied cards alreay attached to another user' }
+    return { 'error', 'Одна или несколько из предоставленных карт уже подключены к другому пользователю' }
   end
 
   table.insert(cards, id)
@@ -45,7 +45,7 @@ tokenParams.cards = nil
 
 -- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
-  return { 'error', 'One or few of supplied cards do not exist!' }
+  return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }
 end
 
 -- Attach cards
