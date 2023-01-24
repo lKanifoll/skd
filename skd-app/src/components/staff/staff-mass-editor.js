@@ -90,6 +90,7 @@ export default class StaffMassEditor extends StatusForm {
               employee.setProperty(f.name, formData[f.name] ? +formData[f.name] : undefined)
               break
             default:
+              employee.setProperty(f.name, formData[f.name])
           }
         } else {
           employee.access_profile = formData.access_profile
@@ -198,6 +199,7 @@ export default class StaffMassEditor extends StatusForm {
     try {
       const employeeUpdate = this.updateEmployeeByFormData(employee, this.formOptions.formData)
       if (employeeUpdate.result) {
+        this.transformToInteger(employee)
         await employee.save()
         this.log_.addSuccess(`Данные сотрудника ${employee.full_name} сохранены`)
       } else {
@@ -317,6 +319,15 @@ export default class StaffMassEditor extends StatusForm {
       }
     })
     return result
+  }
+
+  transformToInteger(employee) {
+    for (const item in employee.data_) {
+      const prop = this.props.find(p => (p.name === item))
+      if (prop && prop.type === 'integer') {
+        employee.setProperty(item, employee.data_[item] ? +employee.data_[item] : undefined)
+      }
+    }
   }
 
   getProgressBar() {
