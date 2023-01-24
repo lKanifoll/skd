@@ -195,6 +195,12 @@ export default class StaffImport {
     this.imageMapping_ = -1
 
     /**
+     * Personal access point uuid path field on import data
+     * @type {number}
+     */
+    this.accessPointMapping_ = -1
+
+    /**
      * On component removing stop flag
      * @type {boolean}
      */
@@ -392,7 +398,9 @@ export default class StaffImport {
         --left
         this.cardsMapping_ = left > 0 ? this.props_.length + 2 : -1
         --left
-        this.imageMapping_ = left > 0 ? this.props_.length + 3 : -1
+        this.accessPointMapping_ = left > 0 ? this.props_.length + 3 : -1
+        --left
+        this.imageMapping_ = left > 0 ? this.props_.length + 4 : -1
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
@@ -669,6 +677,9 @@ export default class StaffImport {
           // UUID
           employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
 
+          // Access point
+          employee.access_point = this.accessPointMapping_ > -1 && params[this.accessPointMapping_] ? params[this.accessPointMapping_] : ''
+
           let parseNameResult
           // Dynamic props
           for (const prop of this.props_) {
@@ -745,7 +756,7 @@ export default class StaffImport {
 
           // Cards
           if (this.cardsMapping_ > -1 && params[this.cardsMapping_]) {
-            params[this.cardsMapping_].split(', ').forEach(cardCode => { employee.addCard(cardCode) })
+            params[this.cardsMapping_].split(',').forEach(cardCode => { employee.addCard(cardCode) })
           }
           await this.handleCards(employee)
 
@@ -783,7 +794,7 @@ export default class StaffImport {
           }
 
           // Photo
-          if (this.imageMapping_ > -1) {
+          if (this.imageMapping_ > -1 && params[this.imageMapping_]) {
             const name = params[this.imageMapping_].replace(/^.*[\\/]/, '')
             if (this.photoFiles_.length) {
               const file = this.photoFiles_.find(item => item.name === name)
@@ -1232,6 +1243,19 @@ export default class StaffImport {
         }, [
           m('option', { value: -1, selected: this.carNumberMapping_ === -1 }),
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, `${col} (поле ${idx + 1})`))
+        ])
+      ]),
+
+      // Access point
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Личная точка прохода')),
+        m('select.custom-select', {
+          value: this.accessPointMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => { this.accessPointMapping_ = Number.parseInt(event.target.value, 10) }
+        }, [
+          m('option', { value: -1, selected: this.accessPointMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.accessPointMapping_ === idx }, `${col} (поле ${idx + 1})`))
         ])
       ]),
 
