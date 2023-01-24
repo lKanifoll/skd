@@ -406,7 +406,7 @@ class StaffList {
   onDeleteSelected() {
     let count = 0
     if (this.allChecked_) {
-      count = this.staffCount_
+      count = this.staffCount_ - Object.keys(this.forceChecked).length
     } else {
       for (const page of this.pages_) {
         if (!page) { continue }
@@ -443,10 +443,12 @@ class StaffList {
         for (;;) {
           await this.onStartSearch()
           this.loading_ = true
-          if (!this.pages_[1].length || stopDelete_) { break }
+          if (!(this.pages_[1].length - Object.keys(this.forceChecked).length) || stopDelete_) { break }
           for (const employee of this.pages_[1]) {
             if (this.removed_) { return }
-            await employee.delete()
+            if (!this.forceChecked[employee.uuid]) {
+              await employee.delete()
+            }
             m.redraw()
           }
         }
@@ -478,7 +480,8 @@ class StaffList {
   }
 
   onExport() {
-    if (this.allChecked_) {
+    const forceCheckedLength = Object.keys(this.forceChecked).length
+    if (this.allChecked_ && !forceCheckedLength) {
       if (this.staffCount_ === 0) { return }
 
       if (this.searchMode_) {
@@ -501,6 +504,9 @@ class StaffList {
       if (!page) { continue }
       for (const employee of page) {
         if (employee.checked) { staff.push(employee.uuid) }
+        if (forceCheckedLength) {
+          if (!this.forceChecked[employee.uuid]) staff.push(employee.uuid)
+        }
       }
     }
 
@@ -510,7 +516,8 @@ class StaffList {
   }
 
   onEdit() {
-    if (this.allChecked_) {
+    const forceCheckedLength = Object.keys(this.forceChecked).length
+    if (this.allChecked_ && !forceCheckedLength) {
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
         const search = { surname, name }
@@ -528,6 +535,9 @@ class StaffList {
       if (!page) { continue }
       for (const employee of page) {
         if (employee.checked) { staff.push(employee.uuid) }
+        if (forceCheckedLength) {
+          if (!this.forceChecked[employee.uuid]) staff.push(employee.uuid)
+        }
       }
     }
 
@@ -663,7 +673,10 @@ class StaffList {
         if (this.allChecked_ && !this.forceChecked[employee.uuid]) {
           this.forceChecked[employee.uuid] = employee
           employee.checked = false
-        } else employee.checked = !employee.checked
+        } else {
+          delete this.forceChecked[employee.uuid]
+          employee.checked = !employee.checked
+        }
       }
     }), m('label.custom-control-label', { for: `${employee.uuid}_check` }))
     obj.uuid = employee.uuid
@@ -692,7 +705,10 @@ class StaffList {
       if (this.allChecked_ && !this.forceChecked[employee.uuid]) {
         this.forceChecked[employee.uuid] = employee
         employee.checked = false
-      } else employee.checked = !employee.checked
+      } else {
+        delete this.forceChecked[employee.uuid]
+        employee.checked = !employee.checked
+      }
     }
     obj.onmouseover_func = () => this.onEmployeeEnter(employee)
     obj.onmouseleave_func = () => this.onEmployeeLeave()
