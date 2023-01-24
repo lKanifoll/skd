@@ -6,6 +6,7 @@ required:
   - privilege
   - state
   - reader
+  - side_inner_open_sensor
   - access_confirmed_relay
   - terra
   - identification_method
@@ -26,6 +27,8 @@ properties:
     type: string
     enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
   reader:
+    $ref: './subdevice.yaml'
+  side_inner_open_sensor:
     $ref: './subdevice.yaml'
   access_confirmed_relay:
     $ref: './subdevice.yaml'

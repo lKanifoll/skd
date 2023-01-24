@@ -4,7 +4,7 @@ import AbstractAccessPointHTML from './abstract-access-point-html'
 import EXT_PARAMS from './ext-params'
 import AuthService from '../../../../services/auth'
 import Util from '../../../../utils/util'
-import AccessPointAlgorithms from '../../algorithms/algorithms'
+import AccessPointAlgorithms from '../../delete-algorithms/algorithms'
 
 export default class AbstractAccessPoint extends AbstractAccessPointHTML {
   get states() {
@@ -63,7 +63,7 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
   get ext_params() { return EXT_PARAMS }
 
   // Весь список устройств со всех точек
-  get devices() {
+  get device_list() {
     return [
       'reader', 'lock', 'open_sensor', 'button', 'remote_button',
       'side_a_reader', 'side_a_lock', 'side_a_sensor', 'side_a_open_sensor', 'side_a_remote_button',
@@ -78,16 +78,9 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
   constructor(point, pointsData) {
     super()
     this.point = point || {
-      uuid: genUuid(), type: 'single', name: '', privilege: 1, state: 'NORMAL'
+      uuid: genUuid(), type: 'single', name: 'Новая точка прохода', privilege: 1, state: 'NORMAL'
     }
     this.vnode = {}
-
-    // if (this.point.type === 'lift') {
-    //   // floors уникальное свойство, где хранятся динамические данные по этажам лифта в формате JSON в БД и объектом на клиенте (преобразование из объекта в JSON происходит на сервере)
-    //   this.point?.floors ? this.point.floors = JSON.parse(this.point.floors) : this.point.floors = {}
-    // }
-
-    console.log(this.point)
 
     this.data = pointsData || {
       zona: [],
@@ -123,7 +116,7 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
   /**
    Terra
    */
-  getZoneControll(side) {
+  getZoneControl(side) {
     const anotherSide = side === 'side_a_terra' ? 'side_b_terra' : 'side_a_terra'
     return `${this.point[side]?.split(':')[0]} -> ${this.point[anotherSide]?.split(':')[0]}`
   }
@@ -148,7 +141,8 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     const result = {}
     ext_params.forEach(ext_param => {
       const val = this.ext_params[ext_param]
-      result[val.sectionID] ? result[val.sectionID].push(val) : result[val.sectionID] = [val]
+      if (result[val.sectionID]) result[val.sectionID].push(val)
+      else result[val.sectionID] = [val]
     })
     return result
   }
@@ -172,7 +166,7 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     }
   }
 
-  deleteExtParams(event) {
+  deleteExtParam(event) {
     const el = event.target.closest('[data-ext-param]')
     if (el) {
       const ext_param = el.getAttribute('data-ext-param')
@@ -184,9 +178,37 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
   /**
    Devices
    */
+  changeMode(point, old_point) {
+    const old_point_props = this.getAlgorithmProps(old_point.mode)
+    const current_point_props = this.getAlgorithmProps(point.mode)
+    this.clearRemovedPropsInPoint(point, old_point_props, current_point_props)
+  }
+
+  clearRemovedPropsInPoint(point, old_props, current_props) {
+    const old_props_list = Object.keys(old_props)
+    old_props_list.forEach(prop => {
+      if (!current_props[prop]) {
+        const device_redis_value = point[prop]
+        const device = this.getDeviceInController(this.point.controller, device_redis_value)
+        this.clearDevice(device)
+        point[prop] = ''
+      }
+    })
+  }
+
+  getAlgorithmProps(mode) {
+    const result = {}
+    const props = []
+    const algorithm = AccessPointAlgorithms[this.type][mode].algorithm
+    const keys = Object.keys(algorithm)
+    keys.forEach(key => { props.push(...algorithm[key]) })
+    props.forEach(prop => { result[prop] = true })
+    return result
+  }
+
   findPointController(devices) {
     for (const device of devices) {
-      if (device.data_.access_point == this.point.uuid) return device.device_.data_.controller
+      if (device.data_.access_point === this.point.uuid) return device.device_.data_.controller
     }
     return ''
   }
@@ -195,118 +217,107 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     return [...this.data.devices.inputs, ...this.data.devices.readers, ...this.data.devices.locks]
   }
 
-  changeController(data) {
-    // TODO проверить нужен ли new_controller или может хватит controller
-    // const new_controller = data.new_controller
-    const old_controller = data.old_controller
-    const access_point_uuid = data.access_point_uuid
-    console.log('before changeController', this.point)
-    // Проход циклом по всем датчикам и удаление их из точки и очищении поля .data_.access_point = ''
-
-    // if (new_controller) return
-    this.clearSortedDevicesByAccessPointUUID({ access_point_uuid, controller: old_controller })
-    this.clearPointDevices()
+  changeController(access_point_uuid, controller) {
+    this.clearSortedDevicesByAccessPointUUID(access_point_uuid, controller) // Удаляем все значения в this.data.sorted_devices_by_controller
+    this.clearPointDevices() // Удаляем все значения в this.point
   }
 
   clearPointDevices() {
-    this.point_devices.forEach(device => this.point[device] = '')
-    if (this.point.type === 'lift') this.clearFloorsDevices()
+    // this.device_list -> массив со списком всех устройств точки
+    this.device_list.forEach(device => { this.point[device] = '' })
+    if (this.point.type === 'lift') this.clearAllFloorsDevices(this.point)
   }
 
   // Совместить логику в названии контроллер и uuid точки прохода
-  clearSortedDevicesByAccessPointUUID(data) {
-    console.log('this.data.sorted_devices_by_controller[data.controller]', this.data.sorted_devices_by_controller[data.controller])
-    const devices = this.data.sorted_devices_by_controller[data.controller] || ''
+  clearSortedDevicesByAccessPointUUID(access_point_uuid, controller) {
+    const devices = this.getControllerDevices(controller)
     if (devices) {
-      Object.keys(devices).forEach(type => {
+      const device_list = Object.keys(devices)
+      device_list.forEach(type => {
         devices[type].forEach(device => {
-          if (device.access_point === data.access_point_uuid) device.access_point = ''
+          if (device.access_point === access_point_uuid) device.access_point = ''
         })
       })
     }
   }
 
-  clearFloorsDevices() {
-    const devicesList = ['button', 'busy_indication_relay'] // список устройств на этаже
-    for (const key in this.point.floors) {
-      const floor = this.point.floors[key]
-      devicesList.forEach(device => {
-        if (floor[device]) {
-          // this.clearDeviceByRedisValue(floor[device]) - TODO походу не надо
-          floor[device] = '' // удаляем устройство из этажа
-        }
-      })
-    }
-    // 1.1 Получить ссылку на устройства данного контроллера
-    // 1.2 проверить на наличие устройств из этого списка
-    // 2. если есть, то очистить их в этаже и очистить в списке всех устройств
-    // 2.1 пройтись по всем устройствам на поиск такого
-    // 2.2 при нахождении и совпадении uuid точки и контроллера, очистить поле занятости
-    // 2.3 очистить устройство в этаже
-    //
-  }
-
-  clearDeviceByRedisValue(redis_value) {
-    console.log('clearDeviceByName', redis_value)
-    // Проходим по списку контроллеров
-    for (const controller in this.data.sorted_devices_by_controller) {
-      // Проходим по списку типов устройств в контроллере
-      for (const deviceType in this.data.sorted_devices_by_controller[controller]) {
-        this.data.sorted_devices_by_controller[controller][deviceType].forEach(device => {
-          if (redis_value === device.redis_value) {
-            console.log(device)
-          }
-        })
+  clearFloorDevices(floor_uuid) {
+    const devices_list = ['button', 'busy_indication_relay']
+    console.log('point.floors', this.point.floors)
+    const floor = this.point.floors[floor_uuid]
+    devices_list.forEach(device => {
+      if (floor[device]) {
+        const device_redis_value = floor[device]
+        const dev = this.getDeviceInController(this.point.controller, device_redis_value)
+        this.clearDevice(dev)
+        floor[device] = '' // удаляем устройство из этажа
       }
-    }
-    // 1. пройтись по всем контроллерам
-    // 2. в каждом контроллере пройтись по всем типам устройств
-    // 3. во всех типах устройств проверить на совпадение redis_value и access_point, что они совпадают
-    // 4. очистить эти два параметра
-    // this.findDeviceByName()
+    })
   }
 
-  findDeviceByName(name) {
-    // const devices = this.data.sorted_devices_by_controller[data.controller] || ''
-    console.log(this.data.sorted_devices_by_controller)
+  clearAllFloorsDevices() {
+    // const devicesList = ['button', 'busy_indication_relay'] // список устройств на этаже (можно заменить на this.device_list, но следить, чтобы в этажах не было уникального названия устройства или добавить его в this.device_list)
+    for (const floor_uuid in this.point.floors) {
+      this.clearFloorDevices(floor_uuid)
+    }
   }
 
   changeDevice(data) {
-    // Переписать метод
-    // 1. При добавлении нового устройства old_device у нас false
-    // 2. При удалении старого устройства new_device у нас false
-    // 3. (old_device?.controller && new_device?.controller) эта проверка получается странная и нужно пересмотреть идею проверок и самих переменных
-    //
-    //
-    // Доработать очистку значения, если новое устройство пустота (просто удалили устройство)
-    let old_device = data.old_device
-    let new_device = data.new_device
-    const remove_device = !new_device
-    const add_device = !old_device
-    const devices = this.data.sorted_devices_by_controller[data.controller] || ''
-    if (devices) old_device = devices[data.device_type].find(device => (device.redis_value === old_device && device.controller === data.controller))
-    if (devices) new_device = devices[data.device_type].find(device => (device.redis_value === new_device && device.controller === data.controller && !device.access_point))
-    // Проверка на тип объект, что точки найдены (изначально значения строки)
-    if (old_device?.controller && new_device?.controller) {
-      old_device.access_point = ''
-      new_device.access_point = data.access_point_uuid
+    let new_device = ''
+    let old_device = ''
+    const devices = this.getControllerDevices(data.controller)
+
+    if (devices) {
+      new_device = this.getDeviceInController(data.controller, data.new_device_redis_value, data.device_type)
+      old_device = this.getDeviceInController(data.controller, data.old_device_redis_value, data.device_type)
     }
-    if (remove_device && old_device) old_device.access_point = ''
-    if (add_device && new_device) new_device.access_point = data.access_point_uuid
-    console.log('old_device', old_device)
-    console.log('new_device', new_device)
+
+    this.clearDevice(old_device)
+    this.setNewDevice(new_device, data.access_point_uuid)
   }
 
-  getFreeDevicesByController(controller, type) {
-    let devices = this.data.sorted_devices_by_controller[controller] || ''
-    if (devices) devices = devices[type].filter(device => !device.access_point)
-    return devices || []
+  setNewDevice(device, access_point_uuid = '') {
+    // device - ссылка на объект устройства в this.sorted_devices_by_controller, где свойство access_point отвечает за его занятость какой-либо точкой
+    if (device) device.access_point = access_point_uuid
+  }
+
+  clearDevice(device) {
+    // device - ссылка на объект устройства в this.sorted_devices_by_controller, где свойство access_point отвечает за его занятость какой-либо точкой
+    if (device) device.access_point = ''
+  }
+
+  getControllerDevices(controller) {
+    return this.data.sorted_devices_by_controller[controller] || ''
+  }
+
+  getDeviceInController(controller, value, deviceType = false) {
+    // Возвращаем ссылку на объект устройства в this.sorted_devices_by_controller
+    let result = ''
+    const devices = this.getControllerDevices(controller)
+    if (!devices) return ''
+    if (deviceType) result = devices[deviceType].find(device => (device.redis_value === value && device.controller === controller))
+    else {
+      const device_types = Object.keys(devices)
+      device_types.forEach(type => {
+        const dev = devices[type].find(device => (device.redis_value === value && device.controller === controller))
+        if (dev) result = dev
+      })
+    }
+    return result
+  }
+
+  getFreeDevicesInController(controller, type) {
+    let freeDevices = []
+    const devices = this.getControllerDevices(controller)
+    if (devices) freeDevices = devices[type].filter(device => !device.access_point)
+    return freeDevices
   }
 
   getCurrentDeviceForSelect(controller, type, value) {
-    let devices = this.data.sorted_devices_by_controller[controller] || ''
-    if (devices) devices = devices[type].filter(device => device.redis_value === value)
-    return devices[0]
+    let currentDevice = false
+    const devices = this.getControllerDevices(controller)
+    if (devices) currentDevice = devices[type].find(device => device.redis_value === value)
+    return currentDevice
   }
   /** ********* */
 
@@ -314,12 +325,12 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     const points = document.querySelectorAll('.access-point')
     if (!(points || []).length) return
     // points.forEach(point => point.style.display = 'none')
+    // TODO всем классам, которые мы добавляем из js для логики сделать преставку js -> js-show-flex or js-show-point
     points.forEach(point => point.classList.remove('show-flex'))
   }
 
   showAccessPoint(uuid) {
     const point = document.getElementById(`access-point:${uuid}`)
-    // if (point) point.style.display = 'flex'
     if (point) point.classList.add('show-flex')
   }
 
@@ -336,13 +347,25 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     return this.points.uuid[uuid]
   }
 
+  setPointColorInTable(state) {
+    const states = {
+      NORMAL: '',
+      BLOCKED: 'table-danger',
+      BLOCKED_SIDE_A: 'table-danger',
+      BLOCKED_SIDE_B: 'table-danger',
+      GUARDED: 'table-primary',
+      UNBLOCKED: 'table-success',
+    }
+    return states[state] || ''
+  }
+
   /**
    Point in table
    */
   createPointInTable(point, index) {
     point = this.getPointValuesForTable(point.point)
-
     return m('tr', {
+      class: this.setPointColorInTable(this.point.state),
       onclick: () => {
         this.hideAccessPoints()
         this.hideAccessPointsTable()
@@ -401,8 +424,59 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     return JSON.parse(localStorage.getItem('access_points_view_mode')) || result
   }
 
-  create() {
+  // TODO создать 4 метода createPoint, clonePoint, updatePoint, deletePoint
+  // TODO создать 3 метода create, update, delete, которые оборнуты в Промис
+  // TODO для первых 4 методов использовать 3 новые
+  // Вынести файл в Модель
+
+  deletePoint() {
+    console.log('deletePoint')
+    const point = document.getElementById(`access-point:${this.point.uuid}`)
+    const element = point.querySelector('.access-point__delete-point-window')
+    if (element) element.style.display = 'flex'
+  }
+
+  clonePoint() {
+    console.log('clonePoint')
+    const point = document.getElementById(`access-point:${this.point.uuid}`)
+    const element = point.querySelector('.access-point__clone-point-window')
+    if (element) element.style.display = 'flex'
+  }
+
+  hideDeletePointBlock(e) {
+    const element = e.target
+    const block = element.closest('.access-point__delete-point-window')
+    if (block) block.style.display = 'none'
+  }
+
+  hideClonePointBlock() {
+    // const element = e.target
+    // const block = element.closest('.access-point__clone-point-window')
+    // if (block) block.style.display = 'none'
+
+    const elements = document.querySelectorAll('.access-point__clone-point-window')
+    if ((elements || []).length) elements.forEach(element => { element.style.display = 'none' })
+  }
+
+  async clone() {
+    // TODO при нажатии на кнопку дейтсивя склонировать - скрывать сразу блок во избежание второго нажатия
+    const name = this.point.name
+    this.point.uuid = genUuid()
+    this.point.name = `Новая точка прохода на основе ${name}`
+    this.clearPointDevices()
+    this.create()
+    this.hideClonePointBlock()
+    console.log('clone')
+    console.log('clone', this.point.uuid)
+  }
+
+  async createNewPoint() {
     this.newPointSetDefaultValues()
+    this.create()
+  }
+
+  // TODO сделать create Промисом и разделить его логики then у каждого свой в новой и клонированной точке
+  create() {
     return m.request({
       method: 'POST',
       url: `/api/v1/access_points/${this.point.type}`,
@@ -412,7 +486,7 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
     })
       .then(() => {
         this.vnode.reloadPoints()
-        this.hideNewPointBlock(false)
+        if (this.hideNewPointBlock) this.hideNewPointBlock(false)
         this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
         this.clearNewPoint()
       })

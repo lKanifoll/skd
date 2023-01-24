@@ -14,36 +14,24 @@ import m from 'mithril'
 import Util from '../../utils/util'
 import AuthService from '../../services/auth'
 import DeviceModel from '../../models/device'
+import AccessPointModel from '../../models/access-point-v2/access-point'
 
 /**
  * Access points
  */
-import SingleAccessPoint from './points/single-access-point'
-import DoubleAccessPoint from './points/double-access-point'
-import TurnstileAccessPoint from './points/turnstile-access-point'
-import TurnstileWithCardBoxAccessPoint from './points/turnstile-with-card-box-access-point'
-import MantrapAccessPoint from './points/mantrap-access-point'
-import BarrierAccessPoint from './points/barrier-access-point'
-import LiftAccessPoint from './points/lift-access-point'
+import SingleAccessPoint from './delete points/single-access-point'
+import DoubleAccessPoint from './delete points/double-access-point'
+import TurnstileAccessPoint from './delete points/turnstile-access-point'
+import TurnstileWithCardBoxAccessPoint from './delete points/turnstile-with-card-box-access-point'
+import MantrapAccessPoint from './delete points/mantrap-access-point'
+import BarrierAccessPoint from './delete points/barrier-access-point'
+import LiftAccessPoint from './delete points/lift-access-point'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 /**
  * AccessPointsFactory implements access points factory
  * @alias AccessPointsFactory
  */
 class AccessPoints {
-  // static points(type) {
-  //   const points = {
-  //     single: SingleAccessPoint,
-  //     double: DoubleAccessPoint,
-  //     turnstile: TurnstileAccessPoint,
-  //     turnstile_with_card_box: TurnstileWithCardBoxAccessPoint,
-  //     mantrap: MantrapAccessPoint,
-  //     barrier: BarrierAccessPoint,
-  //     lift: LiftAccessPoint,
-  //   }
-  //   return points[type]
-  // }
-
   static get points() {
     return {
       single: SingleAccessPoint,
@@ -56,50 +44,62 @@ class AccessPoints {
     }
   }
 
-  /**
-     * Get all access points
-     * @return {Promise<AbstractAccessPointModel[]>} promise with array of access points or error
-     */
-  static loadAll() {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/access_points',
-        headers: { Authorization: `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(data => resolve(data))
-        .catch(err => reject(err))
-    })
-  }
+  // /**
+  //    * Get all access points
+  //    * @return {Promise<AbstractAccessPointModel[]>} promise with array of access points or error
+  //    */
+  // static loadAll() {
+  //   return new Promise((resolve, reject) => {
+  //     m.request({
+  //       method: 'GET',
+  //       url: '/api/v1/access_points',
+  //       headers: { Authorization: `Bearer ${AuthService.token}` },
+  //       extract: Util.extractor
+  //     })
+  //       .then(data => resolve(data))
+  //       .catch(err => reject(err))
+  //   })
+  // }
+  //
+  // /**
+  //    * Get access point by UUID
+  //    * @param  {string} uuid
+  //    * @return {Promise<AbstractAccessPointModel>}      promise with access point model or error
+  //    */
+  // static loadById(uuid) {
+  //   return new Promise((resolve, reject) => {
+  //     m.request({
+  //       method: 'GET',
+  //       url: `/api/v1/access_points/${uuid}`,
+  //       headers: { Authorization: `Bearer ${AuthService.token}` },
+  //       extract: Util.extractor
+  //     })
+  //       .then(data => resolve(data))
+  //       .catch(err => reject(err))
+  //   })
+  // }
 
-  /**
-     * Get access point by UUID
-     * @param  {string} uuid
-     * @return {Promise<AbstractAccessPointModel>}      promise with access point model or error
-     */
-  static loadById(uuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `/api/v1/access_points/${uuid}`,
-        headers: { Authorization: `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(data => resolve(data))
-        .catch(err => reject(err))
+  // Список контроллеров в кластере (возможно отличается от всего списка контроллеров)
+  static async getClusterControllers() {
+    return m.request({
+      method: 'GET',
+      url: '/api/v1/vpn/members',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
     })
+      .then(data => data.vpn_members.map(controller => controller.serial))
+      .catch(() => [])
   }
 
   static async getAccessPoints() {
-    const points = await AccessPoints.loadAll()
+    // const points = await AccessPoints.loadAll()
+    const points = await AccessPointModel.loadAll().catch(err => err) // TODO сделать добавление ошибки в логи ошибок и вывод сообщения
     // pointsData -> получаем общие данные со всех точек для списков выбора значений(controllers, terra, devices)
     const pointsData = await AccessPoints.getPointsData(points)
     return points.map(point => AccessPoints.createAccessPoint(point, pointsData))
   }
 
   static createAccessPoint(point, pointsData) {
-    // const AccessPoint = AccessPoints.points(point.type)
     const AccessPoint = AccessPoints.points[point.type]
     return new AccessPoint(point, pointsData)
   }
@@ -107,17 +107,13 @@ class AccessPoints {
   static async getPointsData(points) {
     console.log('points', points)
     const controllers = await AccessPoints.getClusterControllers()
-    // console.log('devices in getClusterControllers', controllers)
 
     // lpr - устройство распознования номеров для (шлакбаум-barrier)
     const lpr = await AccessPoints.getLicensePlateRecognitionDevices()
     const sorted_lpr_by_uuid = AccessPoints.sortLPR(lpr)
-    // console.log('devices in lpr', lpr)
-    // console.log('devices in sorted_lpr', sorted_lpr_by_uuid)
 
     const devices = await AccessPoints.getDevices()
-    const sorted_devices_by_controller = AccessPoints.sortDevicesByConstroller(devices, controllers)
-    // console.log('devices in getAccessPoints', devices)
+    const sorted_devices_by_controller = AccessPoints.sortDevicesByController(devices, controllers)
 
     return {
       controllers,
@@ -153,15 +149,13 @@ class AccessPoints {
     return result
   }
 
-  static sortDevicesByConstroller(devices, controllers) {
+  static sortDevicesByController(devices, controllers) {
     const result = {}
 
     // ссылка на датчик для редиса - df58a0f0-e65c-11ec-a481-d1d11162015d:/input/2
     // состоит из .device_.data_.uuid + ':' + .data_.address
     // получение контроллера .device_.data_.controller
     // проверка на совпадение uuid точки прохода .data_.access_point
-
-    // console.log('sortedDevicesByConstroller', devices)
 
     const devicePattern = device => {
       const data = device.data_
@@ -178,28 +172,22 @@ class AccessPoints {
       }
     }
 
-    // const getClusterControllers = devices => {
-    //   const controllers = []
-    //   Object.keys(devices).map(type => devices[type].forEach(device => controllers.push(device.device_.controller)))
-    //   return [...new Set(controllers)] // Возвращаем только уникальные номера контроллеров
-    // }
-
-    const setDevicesByController = devices => {
+    const setDevicesByController = () => {
       Object.keys(devices).map(type => devices[type].forEach(device => {
         const controller = device.device_.controller
-        const type = device.data_.type
-        result[controller][type] ? result[controller][type].push(devicePattern(device)) : result[controller][type] = [devicePattern(device)]
+        const deviceType = device.data_.type
+        if (!result[controller]) return
+        if (result[controller][deviceType]) result[controller][deviceType].push(devicePattern(device))
+        else result[controller][deviceType] = [devicePattern(device)]
+        // result[controller][deviceType] ? result[controller][deviceType].push(devicePattern(device)) : result[controller][deviceType] = [devicePattern(device)]
       }))
     }
 
-    // const controllers = getClusterControllers(devices)
-
     // Создаем в result ключи для найденных контроллеров
-    controllers.forEach(controller => result[controller] = {})
+    controllers.forEach(controller => { result[controller] = {} })
     // Сортируем устройства по контроллерам и преобразуем их в шаблон устройства для записи
-    setDevicesByController(devices)
+    setDevicesByController()
 
-    // console.log('sortDevicesByConstroller result', result)
     return result
   }
 
@@ -253,18 +241,6 @@ class AccessPoints {
     })
   }
 
-  // Список контроллеров в кластере (возможно отличается от всего списка контроллеров)
-  static async getClusterControllers() {
-    return m.request({
-      method: 'GET',
-      url: '/api/v1/vpn/members',
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-      .then(data => data.vpn_members.map(controller => controller.serial))
-      .catch(err => err)
-  }
-
   static getTerraValues(points) {
     // Список свойств территории, которые могу оказаться у точки
     const result = { zona: [], floor: [], building: [] }
@@ -282,10 +258,7 @@ class AccessPoints {
       }
     })
     // Фильтруем массивы на неповторение значений и сортируем его по возрастанию
-    Object.keys(result).forEach(key => result[key] = [...new Set(result[key])].sort())
-    // for (const key in result) {
-    //   result[key] = [...new Set(result[key])].sort()
-    // }
+    Object.keys(result).forEach(key => { result[key] = [...new Set(result[key])].sort() })
     return result
   }
 }

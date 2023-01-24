@@ -13,7 +13,6 @@
 import m from 'mithril'
 import Util from '../../utils/util'
 import AuthService from '../../services/auth'
-import AbstractAccessPointModel from './abstract-access-point'
 import SingleAccessPointModel from './single-access-point'
 import DoubleAccessPointModel from './double-access-point'
 import TurnstileAccessPointModel from './turnstile-access-point'

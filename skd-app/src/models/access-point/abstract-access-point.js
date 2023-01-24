@@ -181,7 +181,6 @@ class AbstractAccessPointModel {
    * @return {Promise} empty promise or error
    */
   save() {
-    console.log('data of point', this.data_)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',

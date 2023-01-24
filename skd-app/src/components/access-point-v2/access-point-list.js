@@ -1,12 +1,37 @@
 import m from 'mithril'
-import AccessPoints from './access-points'
 import AccessPointListHeader from './header/header'
-import NewPoint from './points/new-point/new-point'
+import NewAccessPoint from './new-access-point'
 
-export default class AccessPointListV2 {
+// import SingleAccessPoint from './delete points/single-access-point'
+// import DoubleAccessPoint from './delete points/double-access-point'
+// import TurnstileAccessPoint from './delete points/turnstile-access-point'
+// import TurnstileWithCardBoxAccessPoint from './delete points/turnstile-with-card-box-access-point'
+// import MantrapAccessPoint from './delete points/mantrap-access-point'
+// import BarrierAccessPoint from './delete points/barrier-access-point'
+// import LiftAccessPoint from './delete points/lift-access-point'
+
+import AccessPoint from './access-point'
+
+import AccessPointListModel from '../../models/access-point-list/access-point-list'
+
+export default class AccessPointListV2 extends AccessPointListModel {
+  // get points() {
+  //   return {
+  //     single: SingleAccessPoint,
+  //     double: DoubleAccessPoint,
+  //     turnstile: TurnstileAccessPoint,
+  //     turnstile_with_card_box: TurnstileWithCardBoxAccessPoint,
+  //     mantrap: MantrapAccessPoint,
+  //     barrier: BarrierAccessPoint,
+  //     lift: LiftAccessPoint,
+  //   }
+  // }
+
   constructor() {
-    this.points = []
-    this.pointsData = {}
+    super()
+    this.point_list = []
+    this.points_data = {}
+    this.new_point = new NewAccessPoint()
 
     // Объект this.elements отвечает за то, какие элементы будут отображены в данный момент
     // При его редактировании происходит изменение видимости блоков методом this.showElements() в onupdate
@@ -21,7 +46,9 @@ export default class AccessPointListV2 {
       type: [],
     }
 
-    this.newPoint = new NewPoint()
+    this.$access_point = '.access-point'
+    this.$new_access_point = '.access-points-new'
+    this.$access_points_table = '.access-points-table'
   }
 
   async onupdate() {
@@ -29,12 +56,62 @@ export default class AccessPointListV2 {
   }
 
   async oncreate() {
-    this.points = await AccessPoints.getAccessPoints()
-    // TODO сделать this.pointsData, чтобы для фильтров иметь данные
-    // this.pointsData = await AccessPoints.getAccessPointsData()
-    // console.log('AccessPointList this.pointsData', this.pointsData)
-    // this.newPoint = new NewPoint()
+    await this.loadPoints()
+    // TODO сделать this.points_data, чтобы для фильтров иметь данные
+    // this.points_data = await AccessPoints.getAccessPointsData()
+    // console.log('AccessPointList this.points_data', this.points_data)
+    // this.new_point = new NewPoint()
   }
+
+  /** TODO ******************************************************************************* */
+
+  async getAccessPointList() {
+    const points = await AccessPointListModel.loadAll().catch(err => err) // TODO сделать добавление ошибки в логи ошибок и вывод сообщения
+    if (!points) return [] // TODO сделать проверку на false, которую добавить в catch
+    // pointsData -> получаем общие данные со всех точек для списков выбора значений(controllers, terra, devices)
+    const pointsData = await AccessPointListModel.getPointsData(points)
+    return points.map(point => new AccessPoint(point, pointsData))
+  }
+
+  // createAccessPoint(point, pointsData) {
+  //   const AccessPoint = this.points[point.type]
+  //   return new AccessPoint(point, pointsData)
+  // }
+
+  // createAccessPoint(point, pointsData) {
+  //   // const AccessPointTyped = this.points[point.type]
+  //   return new AccessPoint(point, pointsData)
+  // }
+
+  /** ******************************************************************************* */
+
+  /**
+   Points and data points methods
+   */
+  getPointsData() {
+    return this.points_data
+  }
+
+  // Обновляет данные this.points_data, собирая их со всех точек, чтобы после передать их в фильтр для создания фильтров
+  // Данные не хранятся в редисе, поэтому собираем их со всех точек на клиенте
+  updatePointsData(data) {
+    // console.log('updatePointsData', data)
+    // TODO добавить данные в фильтр, посмотреть в сторону замены имени поинтсдата на фильтрдата
+    this.points_data = data
+  }
+
+  async loadPoints() {
+    // this.point_list = await AccessPoints.getAccessPoints()
+    this.point_list = await this.getAccessPointList()
+  }
+
+  // Принудительное обновление всех точек после их редактирования
+  async reloadPoints() {
+    await this.loadPoints()
+    console.log('reloadPoints')
+    m.redraw()
+  }
+  /** ********* */
 
   /**
    Show current elements -> this.elements
@@ -55,39 +132,39 @@ export default class AccessPointListV2 {
     if (this.elements.mode === 'filter') this.showFilter()
   }
 
-  hideAllPoints() {
-    const points = document.querySelectorAll('.access-point')
-    if ((points || []).length) points.forEach(point => point.style.display = 'none')
+  hidePoints() {
+    const points = document.querySelectorAll(this.$access_point)
+    if ((points || []).length) points.forEach(point => { point.style.display = 'none' })
   }
 
   showAllPoints() {
-    const points = document.querySelectorAll('.access-point')
-    if ((points || []).length) points.forEach(point => point.style.display = 'flex')
+    const points = document.querySelectorAll(this.$access_point)
+    if ((points || []).length) points.forEach(point => { point.style.display = 'flex' })
   }
 
   hideTable() {
-    const table = document.querySelector('.access-points-table')
+    const table = document.querySelector(this.$access_points_table)
     if (table) table.style.display = 'none'
   }
 
   showTable() {
-    const table = document.querySelector('.access-points-table')
+    const table = document.querySelector(this.$access_points_table)
     if (table) table.style.display = 'flex'
   }
 
   showNewPoint() {
-    const element = document.querySelector('.access-points-new').querySelector('.access-point')
+    const element = document.querySelector(this.$new_access_point).querySelector(this.$access_point)
     if (element) element.style.display = 'flex'
   }
 
   modeShowTable() {
-    this.hideAllPoints()
+    this.hidePoints()
     this.showTable()
   }
 
   modeShowPoints() {
     this.hideTable()
-    this.hideAllPoints()
+    this.hidePoints()
     for (const key of this.elements.points) {
       const point = document.getElementById(this.elements[key])
       if (point) point.style.display = 'flex'
@@ -104,34 +181,12 @@ export default class AccessPointListV2 {
 
   modeNewPoint() {
     this.hideTable()
-    this.hideAllPoints()
+    this.hidePoints()
     this.showNewPoint()
   }
 
   showFilter() {
 
-  }
-  /** ********* */
-
-  /**
-   Points and data points methods
-   */
-  getPointsData() {
-    return this.pointsData
-  }
-
-  // Обновляет данные this.pointsData, собирая их со всех точек, чтобы после передать их в фильтр для создания фильтров
-  // Данные не хранятся в редисе, поэтому собираем их со всех точек на клиенте
-  updatePointsData(data) {
-    // console.log('updatePointsData', data)
-    // TODO добавить данные в фильтр, посмотреть в сторону замены имени поинтсдата на фильтрдата
-    this.pointsData = data
-  }
-
-  // Принудительное обновление всех точек после их редактирования
-  async reloadPoints() {
-    this.points = await AccessPoints.getAccessPoints()
-    m.redraw()
   }
   /** ********* */
 
@@ -152,7 +207,7 @@ export default class AccessPointListV2 {
             m('th', 'Территория В')
           ])
         ]),
-        m('tbody', { style: 'cursor: pointer' }, this.points.map((point, index) => point.createPointInTable(point, index)))
+        m('tbody', { style: 'cursor: pointer' }, this.point_list.map((point, index) => point.createPointInTable(point, index)))
       ]))
   }
 
@@ -164,9 +219,9 @@ export default class AccessPointListV2 {
 
   }
 
-  componentNewPoint() {
-    return m(this.newPoint, {
-      pointsData: this.pointsData,
+  componentNewAccessPoint() {
+    return m(this.new_point, {
+      pointsData: this.points_data,
       getPointsData: () => this.getPointsData(),
       reloadPoints: () => this.reloadPoints(),
       updatePointsData: data => { this.updatePointsData(data) },
@@ -175,7 +230,7 @@ export default class AccessPointListV2 {
   }
 
   componentAccessPoints() {
-    return m('div', { class: 'access-points-list' }, [this.points.map(point => m(point,
+    return m('div', { class: 'access-points-list' }, [this.point_list.map(point => m(point,
       {
         reloadPoints: () => this.reloadPoints(),
         updatePointsData: data => { this.updatePointsData(data) },
@@ -184,12 +239,16 @@ export default class AccessPointListV2 {
   }
 
   view() {
+    // TODO попробовать разделить показ одной точки и всех, чтобы уменьшить нагрузку при редактировании
+    // TODO сделать раздельный показ точек таблицы и списка (не факт, что получится, но подумать над этим)
+
+    // TODO удалять все элементы в DOM через delete после открытия одной из точек в списке
     return m('div', { class: 'access-points' }, [
       this.componentHeader(),
       this.componentFilter(),
       this.componentAccessPoints(),
       this.componentAccessPointsTable(),
-      this.componentNewPoint()
+      this.componentNewAccessPoint()
     ])
   }
 }

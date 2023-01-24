@@ -9,7 +9,6 @@
 const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
-const path = require('path')
 const mqtt = require('mqtt')
 const Util = require('./util')
 const RequestError = require('../util/request-error')
@@ -302,6 +301,23 @@ class AccessPointModel {
   }
 
   /**
+   * Get all floors devices in lift as list
+   * @return {string[]} devices list
+   */
+  getFloorsDevicesList(data) {
+    const floors_devices = []
+    const devices = { 'busy_indication_relay': true, 'button': true } // Список устройств на этаже
+    const floors = JSON.parse(data.floors)
+    for (const uuid in floors) {
+      const floor = floors[uuid]
+      for (const key in floor) {
+        if(devices[key] && floor[key]) floors_devices.push(floor[key])
+      }
+    }
+    return floors_devices
+  }
+
+  /**
    * Get all devices as ids list
    * @return {string[]} devices list
    */
@@ -309,22 +325,7 @@ class AccessPointModel {
     const devices = []
     const data = this.data_
 
-    const liftDevices = []
-    if (this.data_.type === 'lift') {
-      const devices = {'busy_indication_relay': true, 'button': true}
-      console.log('getDevicesList this.data_', this.data_)
-      const floors = JSON.parse(this.data_.floors)
-      console.log('floors', floors)
-      for (const floor in floors) {
-        console.log(floor)
-        for (const key in floors[floor]) {
-          console.log(key)
-          if(devices[key]) liftDevices.push(floors[floor][key])
-        }
-      }
-      console.log('getDevicesList lift', liftDevices)
-    }
-    switch (this.data_.type) {
+    switch (data.type) {
       case 'single':
         devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
         break
@@ -350,7 +351,7 @@ class AccessPointModel {
                      data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button)
         break
       case 'lift':
-        devices.push(data.reader, data.access_confirmed_relay, ...liftDevices)
+        devices.push(data.reader, data.side_inner_open_sensor, data.access_confirmed_relay, ...this.getFloorsDevicesList(data))
         break
     }
 
@@ -402,13 +403,11 @@ class AccessPointModel {
    * @return {Promise}                                     empty promise or error
    */
   async update(data, source) {
-    console.log('update point method', data)
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
         const update = new AccessPointModel(data)
-        console.log('update if sha', update)
         // Handle ext params
         EXT_PARAMS.forEach(param => {
           const value = data[param.name]
@@ -419,10 +418,7 @@ class AccessPointModel {
 
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
-        console.log('devListStr', devListStr)
-        console.log('oldDevListStr', oldDevListStr)
-        console.log('update', update)
-        console.log('this', this)
+
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
@@ -459,12 +455,8 @@ class AccessPointModel {
       const sha = LuaLoader.getScriptSha('access-point/delete.lua')
       if (sha) {
         const devices = this.getDevicesList()
-        //
         const devListStr = JSON.stringify(devices)
-        console.log('devices', devices)
-        console.log('devListStr', devListStr)
-        console.log('this', this)
-        //
+
         log.info(`Clearing devices: ${JSON.stringify(devices)}`)
         db.evalsha(sha, 1, this.uuid, devListStr, (err, res) => {
           if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }

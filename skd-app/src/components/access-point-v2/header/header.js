@@ -34,18 +34,18 @@ export default class AccessPointListHeader {
     if (elements.mode === 'table' || elements.mode === 'points') this.showHeaderForTable()
     if (elements.mode === 'point') this.showHeaderForPoint()
   }
-  
+
   showHeaderForTable() {
     const elements = document.querySelectorAll('.access-points__header')
     const header = document.querySelector('.access-points__header-table')
-    if ((elements || []).length) elements.forEach(element => element.style.display = 'none')
+    if ((elements || []).length) elements.forEach(element => { element.style.display = 'none' })
     if (header) header.style.display = 'flex'
   }
 
   showHeaderForPoint() {
     const elements = document.querySelectorAll('.access-points__header')
     const header = document.querySelector('.access-points__header-point')
-    if ((elements || []).length) elements.forEach(element => element.style.display = 'none')
+    if ((elements || []).length) elements.forEach(element => { element.style.display = 'none' })
     if (header) header.style.display = 'flex'
   }
 
@@ -81,7 +81,7 @@ export default class AccessPointListHeader {
         this.vnode.reloadPoints()
         this.vnode.changeShownElements({ mode: 'table' })
       }
-    }, 'Вернкться к списоку точек')
+    }, 'Вернуться к списку точек')
   }
 
   componentBtnSwitchTableToPoints() {

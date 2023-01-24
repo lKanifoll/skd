@@ -27,8 +27,12 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.125)
   border-radius: 4px 4px 0 0
 
+  position: sticky
+  top: 0
+
 .access-point__header-name
   margin: 0px
+  line-height: unset
 
 .access-point__header-box
   display: flex
@@ -84,7 +88,6 @@
 
 .access-point__field
   display: flex
-  //flex-wrap: wrap
   width: 100%
   margin-bottom: 4px
 
@@ -140,7 +143,6 @@
   display: block
   padding: 6px 12px
   color: #495057
-  background-color: #fff
   background-clip: padding-box
   border: 1px solid #ced4da
   border-radius: 0px 4px 4px 0px
@@ -192,17 +194,14 @@
 .access-point__ext-params-free
   display: none
   flex-flow: column
-  position: absolute
   top: 0
   left: 0
   width: 100%
-  height: 100%
   z-index: 1000
   padding: 20px
   background-color: white
 
   position: fixed
-  width: 100%
   height: 100vh
   justify-content: space-around
   align-items: center
@@ -254,8 +253,8 @@
   padding: 5px 20px
   transition: 300ms ease
 
-  &:hover
-    background-color: #e9ecef
+  //&:hover
+  //  background-color: #e9ecef
 
 .access-point__ext-params-free-section-value
   display: flex
@@ -271,27 +270,84 @@
   border-top-left-radius: 0px
   border-top-right-radius: 0px
 
-.access_point_floors
+.access-point__floors
   width: 100%
 
-.access_point_floors-header
+.access-point__floors-header
   width: 100%
   text-align: center
   margin: 20px 0px
 
-.access_point_floor
+.access-point__floor
+  padding: 10px
+  background-color: rgba(0, 0, 0, 0.03)
   margin-bottom: 15px
+  border-radius: 4px
+  border: 1px solid rgba(0, 0, 0, 0.03)
 
-.access_point_floor-header
+  .access-point__field-select
+    background-color: white
+
+.access-point__floor-header
   display: flex
+  justify-content: space-between
   margin-bottom: 10px
 
-.access_point_floor-header-name
+.access-point__floor-header-name
   width: 100%
+  width: auto
+  //background-color: rgba(0, 0, 0, 0.03)
+  border-radius: 4px
+  text-align: center
+  padding-left: 12px
+  margin: 0px
+  line-height: unset
 
-.access_point_floor-footer
+.access-point__floor-footer
   display: flex
-  justify-content: flex-end
+  margin-top: 10px
 
 .show-flex
   display: flex
+
+.access-point__confirm-window
+  display: none
+  justify-content: space-around
+  align-items: center
+  position: fixed
+  top: 0
+  left: 0
+  width: 100%
+  height: 100vh
+  background-color: rgba(0,0,0,0.3)
+  z-index: 1000
+
+.access-point__confirm-window__block
+  background-color: white
+  display: flex
+  flex-flow: column
+  width: 100%
+  max-width: 640px
+  border-radius: 4px
+  padding: 20px
+
+.access-point__confirm-window__block-action-name
+  width: 100%
+  text-align: center
+  margin-bottom: 20px
+  //margin: 21px 0px
+
+.access-point__confirm-window__block-text
+  width: 100%
+  text-align: center
+  margin: 0px
+  padding-bottom: 26px
+  //background-color: #dee2e6
+  border-radius: 4px 4px 0px 0px
+
+.access-point__confirm-window__block-buttons
+  display: flex
+  justify-content: center
+  gap: 30px
+  width: 100%
+  //padding: 20px

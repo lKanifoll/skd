@@ -11,7 +11,6 @@ export default class LiftAccessPoint extends AbstractAccessPoint {
     this.zone_ = split[0] || ''
     this.floor_ = split[1] || ''
     this.building_ = split[2] || ''
-    console.log('hello init', vnode)
   }
 
   validate() {
@@ -79,8 +78,6 @@ export default class LiftAccessPoint extends AbstractAccessPoint {
     return m('div', {
       class: 'btn btn-outline-success access-point-lift_btn-create',
       onclick: () => {
-        console.log('this.point_.button', this.point_.button)
-        console.log('this.inputs_', this.inputs_)
       }
     }, 'Добавить этаж')
   }
