@@ -183,6 +183,8 @@ export default class StaffCardsSelect {
     m.redraw()
 
     this.showCardSettingsButton(this.cardCode_)
+    if (this.cardCode_) this.showDropDownMenu()
+    else this.hideDropDownMenu()
   }
 
   async onCardsSearch(query) {
