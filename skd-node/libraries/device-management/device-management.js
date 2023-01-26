@@ -48,12 +48,14 @@ class DeviceManagement {
   /** Send device pass event */
   static sendPassEvent(params) {
     const passEventBody = this.getPassEventBody(params)
+    passEventBody.source = passEventBody.source || 'PASS_EVENT'
     return this.sendDeviceEvent(passEventBody)
   }
 
   /** Send universal device event */
   static sendDeviceEvent(params) {
     const message = this.getDeviceEventBody(params)
+    message.source = params.source || 'DEVICE_EVENT'
     // this.sendEvent(config.events_topic, message)
     return this.sendEvent(message)
   }
@@ -105,7 +107,7 @@ class DeviceManagement {
         },
         device_addr: params.device_addr,
         subdev_addr: params.subdev_addr,
-        subdev_type: params.subdev_type,
+        subdev_type: params.subdev_type
       }
     }
   }

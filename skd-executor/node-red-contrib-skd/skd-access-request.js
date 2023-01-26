@@ -55,7 +55,7 @@ class AccessRequestCreator {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
 
-    if (event.type === 'API REQUEST') {
+    if (event.type === 'API REQUEST' || event.type === 'DEVICE MANAGEMENT') {
       fromSide = event.from_side
       if (event.from_side === 'a') {
         switch (point.type) {
@@ -252,7 +252,7 @@ class AccessRequestCreator {
       return null
     }
 
-    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED'
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
@@ -348,6 +348,9 @@ class AccessRequestCreator {
       return accessRequest
     }
     if (buttonEvent) {
+      if(event.type === 'DEVICE MANAGEMENT') {
+          accessRequest.user_notify = 'REMOTE BUTTON PRESSED'
+      }
       return accessRequest
     }
 
