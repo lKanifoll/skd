@@ -117,6 +117,24 @@ class AccessControlPlan extends BasicComponent {
     super.oninit()
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.subscribe('access', this.sseAccessHandler.bind(this)) // Подписаться на событие прослушивания двери и снять анимацию
+  }
+
+  sseAccessHandler() {
+    // event = JSON.parse(event)
+    // this.removeFreeWayAnimation(point)
+  }
+
+  addFreeWayAnimation(point) {
+    const id = point.uuid
+    const el = document.getElementById(id)
+    if (el) el.classList.add('js-add-free-way-animation')
+  }
+
+  removeFreeWayAnimation(point) {
+    const id = point.uuid
+    const el = document.getElementById(id)
+    if (el) el.classList.remove('js-add-free-way-animation')
   }
 
   oncreate() {
@@ -149,6 +167,7 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
     sse.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.unsubscribe('alerts', this.sseAlertsHandler)
+    sse.unsubscribe('access', this.sseAccessHandler.bind(this))
   }
 
   sseAlertsHandler(event) {
@@ -759,7 +778,7 @@ class AccessControlPlan extends BasicComponent {
     }
 
     return m(
-      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white.access-control-plan-point`,
+      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white.access-control-plan-point.js-border-animation`,
       {
         id: `${point.uuid}`,
         oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
@@ -778,11 +797,13 @@ class AccessControlPlan extends BasicComponent {
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
           [
             m('.d-flex.align-items-center.text-truncate', [
-              AccessPointState.getIcon(point.type, point.state),
+              AccessPointState.getIconByName('walking', point.state, { styleClass: '.plan-point-icon__walking' }),
+              AccessPointState.getIcon(point.type, point.state, { styleClass: '.plan-point-icon__state' }),
               m('.ml-2', point.name)
             ])
           ]
-        )
+        ),
+        m('.access-control-plan-point__free-way', m('.access-control-plan-point__free-way-box'))
       ]
     )
   }
@@ -1206,6 +1227,9 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
+                    .then(() => {
+                      this.addFreeWayAnimation(point)
+                    })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }

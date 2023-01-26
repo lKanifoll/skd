@@ -1,4 +1,5 @@
 @import '_mixin_media.scss';
+@import 'common.sass';
 
 .event-card-description {
   padding: 0px;
@@ -16,6 +17,10 @@
 }
 
 .access-control-plan-point {
+  .card {
+    border: 1px solid rgba(0,0,0,0.1) !important;
+  }
+
   &.access-control-plan-point_alert-state {
 
     color: red;
@@ -27,6 +32,81 @@
       border: 0px solid;
     }
   }
+
+  &.js-add-free-way-animation {
+    .access-control-plan-point__free-way {
+      display: block;
+    }
+    .plan-point-icon__walking {
+      display: block !important;
+    }
+    .plan-point-icon__state {
+      display: none !important;
+    }
+  }
+}
+
+.plan-point-icon__walking {
+  display: none;
+}
+
+.access-control-plan-point__free-way {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+.access-control-plan-point__free-way-box {
+  width: 100%;
+  height: 100%;
+
+  font-family: monospace;
+  font-weight: bold;
+  text-transform: uppercase;
+  background: #000;
+  color: #fff;
+  border: none;
+  left: 50%;
+  top: 50%;
+  position: relative;
+  transform: translate(-50%,-50%);
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0.8em 1.6em;
+  font-size: 18px;
+  overflow: hidden;
+  &:focus, &:active {
+    outline: none;
+  }
+  &:before, &:after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: auto;
+    width: auto;
+    z-index: -1;
+    border-radius: inherit;
+    background: transparent;
+    animation: walker-bg-animation 4s linear infinite
+  }
+  &:before {
+    background: linear-gradient(90deg, $green, $green-hover, $green-hover, $green-hover, $green, $green-hover, $green-hover, $green-hover, $green, $green-hover, $green-hover, $green-hover, $green, $green-hover, $green-hover, $green-hover, $green);
+    background-size: 200% 200%;
+  }
+  &:after {
+    margin: 3px;
+  }
+}
+
+@keyframes walker-bg-animation {
+  0% { background-position: 200% 50% }
+  100% { background-position: 0% 50% }
 }
 
 .access-control-plan-point__alert {
@@ -52,9 +132,7 @@
 
 @keyframes blink{
   0%{opacity: 0.35;}
-
   50%{opacity: 1;}
-
   100%{opacity: 0.35;}
 }
 
@@ -239,7 +317,6 @@
   &.card-security-empty {
     background: #f7f7f7;
     color: #c1c3c3;
-
   }
 }
 
