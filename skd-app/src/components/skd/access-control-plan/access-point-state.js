@@ -233,6 +233,14 @@ class AccessPointState {
     })
   }
 
+  static getIconByName(name, state, params = {}) {
+    return m(Icon, {
+      name,
+      color: this.getColor(state),
+      ...params
+    })
+  }
+
   static getStateNames() {
     return STATE_NAMES
   }
