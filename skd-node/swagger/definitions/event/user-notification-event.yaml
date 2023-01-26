@@ -1,11 +1,8 @@
 type: object
 required:
-  - timestamp
   - type
-  - reason
   - controller
-  - source_type
-  - source
+  - reason
 properties:
   timestamp:
     type: number
@@ -18,9 +15,9 @@ properties:
       Тип события (полный список типов и причин доступен по get запросу /notification_events/types):
         *`INFO` - Информационное сообщение
         *`WARN` - Предупреждение
-        *`ALERT EXECUTED` - Тревога
+        *`ALERT` - Тревога
   reason:
-    description: Причина события (всегда пустая строка)
+    description: Event description
     type: string
   controller:
     description: Event producer
@@ -28,7 +25,7 @@ properties:
   source_type:
     description: Event source type
     type: string
-    enum: [HARDWARE, NETWORK, SERVICE]
+    enum: [HARDWARE, NETWORK, SERVICE, SECURITY]
   source:
     type: string
     description: Source id
