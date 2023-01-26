@@ -149,15 +149,26 @@ class TmpAccessModel extends BasicModelImpl {
  }
 }
 
+const getMsToNextDay = () => {
+  const localUTC = DateTime.local().toUTC()
+
+  return localUTC.plus({day: 1}).startOf('day').toMillis() - localUTC.toMillis()
+}
+
+const msToNextDay = getMsToNextDay()
+let timer = setTimeout(cleanupOld, msToNextDay)
+
 // Setup auto cleanup
 async function cleanupOld() {
+  const msToNextDay = getMsToNextDay()
+  clearTimeout(timer)
+  timer = setTimeout(cleanupOld, msToNextDay)
+
   try {
-    let dt = DateTime.local()
-    dt = DateTime.utc(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.millisecond).minus({ days: 3 })
     let old = []
     let deleted = 0
     do {
-      old = await Util.zscore(db, 'tmp_access_by_ts', 0, dt.toMillis(), 100, 'temporary access')
+      old = await Util.zscore(db, 'tmp_access_by_ts', 0, DateTime.local().toUTC().toMillis(), 100, 'temporary access')
       for (const id of old) {
         await TmpAccessModel.deleteById(id, false)
         ++deleted
@@ -166,8 +177,7 @@ async function cleanupOld() {
     log.info(`Successfully deleted ${deleted} old temporary access units`)
   } catch (err) { log.error(`Error deleting old temporary access: ${err.message}`) }
 }
-const timer = setInterval(cleanupOld, 24*60*60*1000)
-process.on('SkdClose', () => clearInterval(timer))
+process.on('SkdClose', () => clearTimeout(timer))
 setTimeout(cleanupOld, 30000)
 
 module.exports = TmpAccessModel
