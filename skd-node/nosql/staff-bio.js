@@ -175,7 +175,7 @@ class StaffBioModel extends BasicModelImpl {
       await model.readRevision()
       await model.update(data)
     } else {
-      throw new RequestError(400, 'Card does not belong to this user')
+      throw new RequestError(400, 'Карта не принадлежит этому пользователю')
     }
   }
 
