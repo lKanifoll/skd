@@ -1,20 +1,9 @@
 type: object
 required:
-  - timestamp
   - type
   - reason
-  - user_type
-  - user_uuid
-  - user_name
-  - user_terra
-  - card_code
   - access_point_uuid
   - access_point_name
-  - access_point_privilege
-  - from
-  - to
-  - from_side
-  - tz_offset
 properties:
   uuid:
     type: string
