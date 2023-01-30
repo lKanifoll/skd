@@ -848,7 +848,7 @@ class AccessControlPlan extends BasicComponent {
   createBadge(stateName, colorName, num, style) {
     return m(
       `.badge.py-2.badge-${AccessPointState.getStyleClass(stateName) || 'secondary'}${style || ''}`,
-      { title: `${AccessPointState.getRuName(stateName)}` },
+      { title: `${AccessPointState.getRuName(stateName)}`, style: 'color:#FFF;' },
       [
         m('.d-flex.align-items-center', [
           AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
