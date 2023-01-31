@@ -62,6 +62,20 @@ intel.config({
 const log = intel.getLogger('DISPATCHER')
 log.info(`Current console log level: ${config.log_level}`)
 
+// Необработанные исключения
+process.on("unhandledRejection", async (err) => {
+  log.error("Promise.reject:" + err.message + (err.stack ? err.stack : err));
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+process.on('uncaughtException', async function (err) {
+  log.error("System error: " + err.message + (err.stack ? err.stack : err))
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+
 // Load lua scripts
 LuaLoader.loadScripts()
   .then(loaded => {
