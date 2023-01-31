@@ -654,5 +654,4 @@ module.exports = function (RED) {
   }
 
   RED.nodes.registerType('skd-access-request', createRequest)
-
 }
