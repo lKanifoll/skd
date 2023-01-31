@@ -12,7 +12,6 @@ class MqttHandler {
         this.handlers = {
             [MqttAlertsHandler.topic]: MqttAlertsHandler
         }
-        this.init()
     }
 
     init() {
@@ -48,4 +47,4 @@ class MqttHandler {
     }
 }
 
-module.exports = new MqttHandler()
+module.exports = MqttHandler
