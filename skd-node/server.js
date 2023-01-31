@@ -18,8 +18,10 @@ process.env.TZ_OFFSET = DateTime.local().offset
 
 require('events').EventEmitter.defaultMaxListeners = 50
 
+const MqttHandler = require('./util/mqtt-handler/index')
+const mqttHandler = new MqttHandler()
+mqttHandler.init()
 // Configure logging
-require('./util/mqtt-handler/index') // подключение инициализации mqtt обработчика
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require('./util/mqtt-intel-handlers')
 intel.config({
   formatters: {
