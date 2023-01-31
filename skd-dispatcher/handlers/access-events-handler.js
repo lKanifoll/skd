@@ -284,9 +284,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
         const from = DateTime.fromFormat(data.interval_from, 'h:mm', { zone })
         const to = DateTime.fromFormat(data.interval_to, 'h:mm', { zone })
         // Для случая, когда конец разового доступа = 23:59 - сравниваем с 23:59:59 для доступа до конца дня.
-        //const isEndOfDay = data.interval_to === '23:59' && dt <= DateTime.fromFormat('23:59:59', 'h:mm:ss')
+        const isEndOfDay = data.interval_to === '23:59' && dt <= DateTime.fromFormat('23:59:59', 'h:mm:ss')
 
-        if (from.isValid && to.isValid && dt >= from && ( dt <= to )) {
+        if (from.isValid && to.isValid && dt >= from && ( dt <= to || isEndOfDay )) {
           return true
         }
       }
