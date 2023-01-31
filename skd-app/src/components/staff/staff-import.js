@@ -1321,6 +1321,14 @@ export default class StaffImport {
     ])
   }
 
+  async startImport() {
+    if (localStorage.getItem('importPersonalLog')) {
+      this.createWarningDialog()
+    } else {
+      this.onImport()
+    }
+  }
+
   createProcessPanel_() {
     return m(
       ProcessPanel,
@@ -1331,7 +1339,7 @@ export default class StaffImport {
         isStarted: this.importing_,
         isPaused: this.pause_,
         isStopped: this.stop_,
-        startCb: () => this.onImport(),
+        startCb: () => this.startImport(),
         pauseCb: () => this.onPause_(),
         stopCb: () => this.onStop_(),
         children: [
@@ -1382,6 +1390,41 @@ export default class StaffImport {
         ]
       },
     )
+  }
+
+  createWarningDialog() {
+    const logDialog = this.logDialogState_
+    const confirmCb = async () => {
+      logDialog.isExist = false
+      logDialog.body = null
+      localStorage.removeItem('importPersonalLog')
+      await this.onImport()
+    }
+    const cancelCb = () => {
+      logDialog.body = null
+      logDialog.isExist = false
+      logDialog.body = null
+    }
+
+    logDialog.body = m(CustomDialog, {
+      header: 'Необходимо проверить данные',
+      showConfirmBtn: false,
+      showCancelBtn: false,
+      confirmCb,
+      cancelCb,
+      body: 'После последнего импорта остались данные, которые нужно проверить. При запуске нового импорта, информация о предыдущем будет удалена.',
+      footer: [
+        m('button.btn.btn-outline-secondary.ml-2', {
+          type: 'button',
+          onclick: () => cancelCb()
+        }, 'Проверить данные'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          onclick: () => confirmCb(),
+        }, 'Начать новый импорт'),
+      ]
+    })
+    m.redraw()
   }
 
   createLogDialog(employee, order, rowNum, msgNum) {
@@ -1601,6 +1644,7 @@ export default class StaffImport {
                     document.getElementById('warningLogBody').style.display = 'block'
                     document.getElementById('warningLog').style.bottom = `-${JSON.parse(localStorage.getItem('importPersonalLog')).length * 49}px`
                     document.getElementById('forScrollToLog').scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
+                    document.getElementById('warningLog').style['z-index'] = '3'
                   } else {
                     document.getElementById('warningLogBody').style.display = 'none'
                     document.getElementById('warningLog').style.bottom = '-1px'
