@@ -64,6 +64,20 @@ intel.config({
   }
 })
 
+const log = intel.getLogger('REST')
+
+// Необработанные исключения
+process.on("unhandledRejection", async (err) => {
+  log.error("Promise.reject:" + err.message + (err.stack ? err.stack : err));
+});
+
+process.on('uncaughtException', async function (err) {
+  log.error("System error: " + err.message + (err.stack ? err.stack : err))
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+
 // Models
 const AuthUserModel = require('./nosql/auth-user')
 const ImageModel = require('./nosql/image')
@@ -115,7 +129,6 @@ if (process.env.NODE_ENV === 'test') {
 }
 const opt = getopt.create(options).bindHelp().parseSystem()
 
-const log = intel.getLogger('REST')
 const app = express()
 app.use(bodyParser.json({ limit: '20mb' }))
 
