@@ -306,7 +306,7 @@ router.post('/biometry/', async (req, res) => {
       log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
       res.status(400).json({
         success: false,
-        message: `Biometry device ${bioDev.name} (${biometryId}) is not connected to any contorller`
+        message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
       })
       return
     }
