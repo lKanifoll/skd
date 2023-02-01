@@ -276,6 +276,7 @@ async function startServer() {
   app.use('/api/v1/access_control_plans', AuthCheck.checkFunc, access_control_plan)
   app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
+  app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
