@@ -315,11 +315,13 @@ private:
         break;
         }
       }
-
+      Message(ml::debug, "BinaryFileTail: %s\n", BinaryFileTail.c_str());
       auto res = BinaryFileTail.find("MODEL_VERSION=");
       if (std::string::npos != res)
       {
+        Message(ml::debug, "Found MODEL_VERSION!!!\n");
         sscanf(BinaryFileTail.c_str() + res, "MODEL_VERSION=%d;", &FirmwareModelVersion);
+        Message(ml::debug, "FirmwareModelVersion: %hhu\n", FirmwareModelVersion);
         if (DeviceModelVersion == FirmwareModelVersion && DeviceModelVersion > 0)
         {
           return true;
