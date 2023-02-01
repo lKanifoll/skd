@@ -297,7 +297,7 @@ private:
       {
         auto index = [](int value) { return 1 + value * 2; };
         auto len = [](int value) { return value * 2; };
-
+        Message(ml::debug, "Line: %s\n", line.c_str());
         uint8_t recLen = std::stoi(line.substr(index(0), len(1)), nullptr, 16);
         uint8_t recTyp = std::stoi(line.substr(index(3), len(1)), nullptr, 16);
         Message(ml::debug, "recLen: %hhu, recTyp: %hhu\n", recLen, recTyp);
