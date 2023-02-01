@@ -172,7 +172,7 @@ router.get('/:uuid', (req, res) => {
       if (device) {
         res.status(200).json(device.json())
       } else {
-        res.status(404).json({ success: false, message: `Device with UUID ${req.params.uuid} was not found`})
+        res.status(404).json({ success: false, message: `Устройство с UUID ${req.params.uuid} не было найдено`})
       }
     })
     .catch(err => {
@@ -220,7 +220,7 @@ router.put('/:uuid', (req, res) => {
           throw new RequestError(400, message)
         }
       } else {
-        res.status(404).json({ success: false, message: `Device with UUID ${req.params.uuid} was not found`})
+        res.status(404).json({ success: false, message: `Устройство с  UUID ${req.params.uuid} не было найдено`})
       }
     })
     .then(() => {

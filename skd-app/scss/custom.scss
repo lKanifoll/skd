@@ -761,6 +761,12 @@
       outline: none;
     }
   }
+
+  &:hover {
+    .form-control.is-invalid:not(:placeholder-shown)  {
+      background-position: right calc(0.375em + 1.75rem) center;
+    }
+  }
   .hide-caret:focus {
     color: transparent;
     text-shadow: 0 0 0 #495057;
@@ -770,7 +776,7 @@
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      background-image: linear-gradient(90deg, rgba(255, 255, 255, .4), rgba(233, 236, 239, .6) 50%);
+      background-image: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(233, 236, 239, 0) 50%);
       animation: custom-right-slide .1s ease-in-out;
     }
   }

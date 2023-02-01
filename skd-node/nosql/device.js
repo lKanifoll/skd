@@ -467,7 +467,7 @@ class DeviceModel {
           if (res === 'ok') {
             resolve()
           } else {
-            reject(new RequestError(409, `Device with UUID ${this.uuid} already exists`))
+            reject(new RequestError(409, `Устройство с UUID ${this.uuid} уже существует`))
           }
         })
       } else {

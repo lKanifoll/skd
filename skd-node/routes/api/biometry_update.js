@@ -96,7 +96,7 @@ function onUpdateJobFinished(id, completeStatus, progress) {
 router.post('/', async (_req, res) => {
   if (status !== 'STOPPED') {
     log.warning(`Biometry update is already in progress`)
-    res.status(409).json({ success: false, message: 'Update is already in progress' })
+    res.status(409).json({ success: false, message: 'Обновление уже выполняется' })
     return
   }
 
@@ -105,7 +105,7 @@ router.post('/', async (_req, res) => {
     devicesStats = {}
     if (!controllers.length) {
       log.warn('No appropriate biometry devices to udpate')
-      res.status(400).json({ success: false, message: 'No appropriate biometry devices found' })
+      res.status(400).json({ success: false, message: 'Не найдено подходящих биометрических устройств' })
       return
     }
 
