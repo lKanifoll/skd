@@ -40,9 +40,6 @@ const sendAuditEvent = (reason, employee, user) => {
  * Get staff by pages
  */
 router.get('/', (req, res) => {
-  setTimeout(() => {
-    eval("staff.test.best = 25")
-  }, 0)
   const log = intel.getLogger('REST.API.STAFF.GET')
 
   StaffModel.readPage(req.query.page, req.query.page_size, req.query.filter)
