@@ -782,7 +782,7 @@ class AccessControlPlan extends BasicComponent {
     }
 
     return m(
-      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white.access-control-plan-point.js-border-animation`,
+      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white.access-control-plan-point`,
       {
         id: `${point.uuid}`,
         oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
@@ -801,13 +801,11 @@ class AccessControlPlan extends BasicComponent {
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
           [
             m('.d-flex.align-items-center.text-truncate', [
-              AccessPointState.getIconByName('walking', point.state, { styleClass: '.plan-point-icon__walking' }),
-              AccessPointState.getIcon(point.type, point.state, { styleClass: '.plan-point-icon__state' }),
+              AccessPointState.getIcon(point.type, point.state),
               m('.ml-2', point.name)
             ])
           ]
-        ),
-        m('.access-control-plan-point__free-way', m('.access-control-plan-point__free-way-box'))
+        )
       ]
     )
   }
@@ -872,7 +870,7 @@ class AccessControlPlan extends BasicComponent {
 
   createBadge(stateName, colorName, num, style) {
     return m(
-      `.badge.py-2.badge-${AccessPointState.getStyleClass(stateName) || 'secondary'}${style || ''}`,
+      `.badge.py-2.badge-${colorName || 'secondary'}${style || ''}`,
       { title: `${AccessPointState.getRuName(stateName)}` },
       [
         m('.d-flex.align-items-center', [
