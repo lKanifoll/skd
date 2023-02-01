@@ -117,22 +117,26 @@ class AccessControlPlan extends BasicComponent {
     super.oninit()
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
-    sse.subscribe('access', this.sseAccessHandler.bind(this)) // Подписаться на событие прослушивания двери и снять анимацию
+    sse.subscribe('hardware', this.sseHardwareHandler.bind(this)) // Подписаться на событие прослушивания двери и снять анимацию
   }
 
-  sseAccessHandler() {
-    // event = JSON.parse(event)
-    // this.removeFreeWayAnimation(point)
+  sseHardwareHandler(event) {
+    event = JSON.parse(event)
+    if (event.is_device_event) this.deviceEventHandler(event)
   }
 
-  addFreeWayAnimation(point) {
-    const id = point.uuid
+  deviceEventHandler(event) {
+    const id = event.access_point
+    if (event.description === 'Output is active') this.addFreeWayAnimation(id)
+    if (event.description === 'Output is inactive') this.removeFreeWayAnimation(id)
+  }
+
+  addFreeWayAnimation(id) {
     const el = document.getElementById(id)
     if (el) el.classList.add('js-add-free-way-animation')
   }
 
-  removeFreeWayAnimation(point) {
-    const id = point.uuid
+  removeFreeWayAnimation(id) {
     const el = document.getElementById(id)
     if (el) el.classList.remove('js-add-free-way-animation')
   }
@@ -167,7 +171,7 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
     sse.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.unsubscribe('alerts', this.sseAlertsHandler)
-    sse.unsubscribe('access', this.sseAccessHandler.bind(this))
+    sse.unsubscribe('hardware', this.sseHardwareHandler.bind(this))
   }
 
   sseAlertsHandler(event) {
@@ -1227,9 +1231,6 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
-                    .then(() => {
-                      this.addFreeWayAnimation(point)
-                    })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }

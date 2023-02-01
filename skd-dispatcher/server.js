@@ -20,6 +20,7 @@ const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 const replicator = require(path.join(__dirname, './util/replicator'))
 const ReplicaQueueCleaner = require(path.join(__dirname, './util/replica-queue-cleaner'))
+const HardwareEventsHandler = require('./handlers/hardware-events-handler')
 
 // Configure logging
 intel.config({
@@ -80,6 +81,7 @@ LuaLoader.loadScripts()
     const accessHandler = new AccessEventsHandler(client)
 
     const mTopicHandlers = new Map()
+    mTopicHandlers.set('/' + config.serial + config.hardware_events_topic, new HardwareEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.alerts_events_topic, AlertsEventsHandler)
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.access_events_topic, accessHandler)

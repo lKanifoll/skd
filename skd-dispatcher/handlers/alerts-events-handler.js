@@ -12,7 +12,8 @@ class AlertsEventsHandler extends EventsHandlerImpl {
     async handleEvent(event) {
         if(event.type === 'ALERT') await this.recordEvent(event)
         if(event.type === 'INFO') {
-            event.isAlertFinished = true // Свойство означает, что тревога завершилась и нужно отправить команду на клиент без записи в Redis в alerts
+            // По окончанию тревоги отправляем по sse команду для завершения анимации
+            event.skip_record_to_redis = true
             await this.recordEvent(event)
         }
     }
