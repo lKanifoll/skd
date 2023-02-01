@@ -502,6 +502,9 @@ class HikVisionISAPI extends EventEmitter {
 
   async addUserOnHikDevices(user_uuid, card_code, replica = true) {
     await this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
+    if (!this.selfDevices.length) {
+      return
+    }
     const ping = await this.testConnection().catch(e => e)
     if (ping instanceof Error) {
       return Promise.reject(ping)
@@ -574,8 +577,12 @@ class HikVisionISAPI extends EventEmitter {
   }
 
   async updateUserOnHikDevices(user_uuid, card_code, replica = true) {
+    try {
     await this.deleteUserFromHikDevices(user_uuid, false)
     await this.addUserOnHikDevices(user_uuid, card_code, false)
+    } catch (err) {
+      return Promise.reject(err)
+    }
     if (replica) {
       try {
         await this.#clusterCommandsSender({
