@@ -58,10 +58,8 @@ class EventsHandlerImpl extends EventsHandler {
 
     if (!skipReplication) this.replicateEventToAllControllers(event, type)
 
-    // Если событие типа INFO, но относится к тревогам, оно означает окончание тревоги и необходимо только для команды завершения тревоги на клиенте (без записи в БД)
-    if (event.isAlertFinished) return
+    if (event.skip_record_to_redis) return
 
-    // Если событие в NodeRed содержит свойство isAlert с положительным значением, создаем событие тревоги
     if (event.isAlert) this.createAlertEvent(event)
 
     return await this.recordEventToRedis(event, type, replaceExistingEvent)
