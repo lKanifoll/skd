@@ -94,7 +94,11 @@ class ImageModel {
         if (!res) { return reject(new RequestError(404, `Image ${uuid} does not exist`)) }
         resolve(new ImageModel(res))
       })
-    })
+    }).catch(e => e)
+
+    if (model instanceof Error) {
+      return Promise.reject(model)
+    }
 
     if (!model.image_data) { await model.readImage() }
 
