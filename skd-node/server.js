@@ -274,7 +274,7 @@ async function startServer() {
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
 
-  // Subscribe on executor, dispatcher and executor error mqqt topics, record logs to db
+  // Subscribe on executor, dispatcher and rest error mqqt topics, record logs to db
   ErrorLogger.init()
 
   // ZKTeco server

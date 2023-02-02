@@ -24,7 +24,8 @@ class ErrorLogger {
 
       this.mqttClient_.on('message', async (_topic, message) => {
         await ErrorLoggerModel.record(message.toString()).catch(err => {
-          console.log(`Error  ${err}`)
+          // Чтобы избежать циклического вызова колбэка использую console.log заместо log.error
+          console.log(`Error on record error log ${err}`)
         })
       })
     })

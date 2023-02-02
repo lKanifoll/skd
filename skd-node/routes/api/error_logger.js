@@ -10,7 +10,7 @@ router.get('/', async (_req, res) => {
 
   ErrorLoggerModel.getLogs().then(logs => {
     res.status(200).json(logs)
-  }).catch(err=>{
+  }).catch(err => {
     log.error(`Error getting error logs: ${err.message}`)
     res.status(500).json({ success: false, message: err.message})
   })
