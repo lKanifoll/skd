@@ -66,8 +66,11 @@ class WebTurnstile {
   }
 
   async main(preconfig) {
+    const selfPoints = await AccessPointModel.readSelfAll(config.serial)
+    if (selfPoints.length) {
+      return
+    }
     const addresses = (await DeviceModel.findByController(config.serial)).map(device => device.address)
-    // await this.deviceSearch()
     const
       CONTROLLER_HW_UUID = genUuid(),
       CONTROLLER_UUID = genUuid(),
