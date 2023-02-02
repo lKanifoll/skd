@@ -17,14 +17,14 @@ class ErrorLogger {
       })
       this.mqttClient_.subscribe(logErrorTopic + '/EXECUTOR', err => {
         if (err) { return log.error(`Error subscribing to executor error logs: ${err.message}`) }
-      }, { qos: 2 })
+      })
       this.mqttClient_.subscribe(logErrorTopic + '/DISPATCHER', err => {
         if (err) { return log.error(`Error subscribing to dispatcher error logs: ${err.message}`) }
-      }, { qos: 2 })
+      })
 
       this.mqttClient_.on('message', async (_topic, message) => {
         await ErrorLoggerModel.record(message.toString()).catch(err => {
-          // Чтобы избежать циклического вызова колбэка использую console.log заместо log.error
+          // Чтобы избежать циклического вызова колбэка использую console.log вместо log.error
           console.log(`Error on record error log ${err}`)
         })
       })
