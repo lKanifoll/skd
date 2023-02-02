@@ -18,8 +18,10 @@ process.env.TZ_OFFSET = DateTime.local().offset
 
 require('events').EventEmitter.defaultMaxListeners = 50
 
+const MqttHandler = require('./util/mqtt-handler/index')
+const mqttHandler = new MqttHandler()
+mqttHandler.init()
 // Configure logging
-require('./util/mqtt-handler/index') // подключение инициализации mqtt обработчика
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require('./util/mqtt-intel-handlers')
 intel.config({
   formatters: {
@@ -62,21 +64,19 @@ intel.config({
   }
 })
 
+const log = intel.getLogger('REST')
+
 // Необработанные исключения
 process.on("unhandledRejection", async (err) => {
   log.error("Promise.reject:" + err.message + (err.stack ? err.stack : err));
-  setTimeout(() => {
-    process.exit(1)
-  }, 1000)
 });
+
 process.on('uncaughtException', async function (err) {
   log.error("System error: " + err.message + (err.stack ? err.stack : err))
   setTimeout(() => {
     process.exit(1)
   }, 1000)
 });
-
-const log = intel.getLogger('REST')
 
 // Models
 const AuthUserModel = require('./nosql/auth-user')

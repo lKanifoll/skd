@@ -117,6 +117,28 @@ class AccessControlPlan extends BasicComponent {
     super.oninit()
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.subscribe('hardware', this.sseHardwareHandler.bind(this)) // Подписаться на событие прослушивания двери и снять анимацию
+  }
+
+  sseHardwareHandler(event) {
+    event = JSON.parse(event)
+    if (event.is_device_event) this.deviceEventHandler(event)
+  }
+
+  deviceEventHandler(event) {
+    const id = event.access_point
+    if (event.description === 'Output is active') this.addFreeWayAnimation(id)
+    if (event.description === 'Output is inactive') this.removeFreeWayAnimation(id)
+  }
+
+  addFreeWayAnimation(id) {
+    const el = document.getElementById(id)
+    if (el) el.classList.add('js-add-free-way-animation')
+  }
+
+  removeFreeWayAnimation(id) {
+    const el = document.getElementById(id)
+    if (el) el.classList.remove('js-add-free-way-animation')
   }
 
   oncreate() {
@@ -149,6 +171,7 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
     sse.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.unsubscribe('alerts', this.sseAlertsHandler)
+    sse.unsubscribe('hardware', this.sseHardwareHandler.bind(this))
   }
 
   sseAlertsHandler(event) {

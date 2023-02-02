@@ -104,7 +104,7 @@ class DeviceSearchModel {
                   .catch(err => log.error(`Error replicating 'device/create.lua': ${err.message}`))
                 resolve()
               } else {
-                reject(new RequestError(409, `Device with UUID ${device.uuid} already exists`))
+                reject(new RequestError(409, `Устройство с UUID ${device.uuid} уже существует`))
               }
             })
           } else {

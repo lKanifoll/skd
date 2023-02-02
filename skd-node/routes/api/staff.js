@@ -306,7 +306,7 @@ router.post('/biometry/', async (req, res) => {
       log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
       res.status(400).json({
         success: false,
-        message: `Biometry device ${bioDev.name} (${biometryId}) is not connected to any contorller`
+        message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
       })
       return
     }
@@ -475,9 +475,10 @@ router.put('/ban/:uuid', (req, res) => {
  * Add card code to employee
  */
 router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
-  StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
+  StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(async () => {
     try {
-      HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
+      // Это нужно для автоматической смены карты в хиках при перещелкивании в карточке сотрудника
+      await HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
       res.status(200).json({ success: true })
     } catch (err) {
       res.status(500).json({ success: false, message: err.message })
