@@ -188,8 +188,17 @@ export default class Journal {
         if (item.uuid === event.uuid) { this.events_[idx] = event; return true }
         return false
       })) {
-        this.events_.unshift(event)
-        if (this.selectedRow_ === null) { this.selectedRow_ = 0 } else if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
+        // start fix for #14450
+        if (event.reason === 'ACCESS REQUEST') {
+          if (event.identification_method === 'multi_factor') {
+            this.events_.unshift(event)
+            if (this.selectedRow_ === null) { this.selectedRow_ = 0 } else if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
+          }
+        } else {
+          this.events_.unshift(event)
+          if (this.selectedRow_ === null) { this.selectedRow_ = 0 } else if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
+        }
+        // end fix for #14450
       } else {
         ++this.autoEventsCount_
       }
