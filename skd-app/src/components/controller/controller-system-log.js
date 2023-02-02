@@ -1,6 +1,8 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import listener from '../../services/sse-listener'
+import AuthService from '../../services/auth'
+import Util from '../../utils/util'
 import Status from '../status'
 
 export default class ControllerSystemLog {
@@ -86,6 +88,35 @@ export default class ControllerSystemLog {
     window.setImmediate(() => { URL.revokeObjectURL(url) })
   }
 
+  loadErrorLogs() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/error_logger',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(logs => {
+          resolve(logs)
+        })
+        .catch(err => {
+          reject(err)
+        })
+    })
+  }
+
+  async onSaveErrorLog() {
+    const logs = await this.loadErrorLogs()
+    const file = new Blob(logs.reverse().map(log => `${log}\r\n`), { type: 'text/html' })
+    const a = document.getElementById('save_log_to_file')
+    const url = URL.createObjectURL(file)
+    a.setAttribute('href', url)
+    const date = DateTime.local()
+    a.setAttribute('download', `error_log__${date.toFormat('dd_MM_yyyy')}.txt`)
+    a.click()
+    window.setImmediate(() => { URL.revokeObjectURL(url) })
+  }
+
   view() {
     return m('.row', m('.col-12#system_log', [
       m('#system_log_status'),
@@ -117,6 +148,7 @@ export default class ControllerSystemLog {
           // Control buttons
           m('a#save_log_to_file', { style: 'display: none' }),
           m('.col-10.col-md-auto', m('button.btn.btn-outline-dark.w-100.h-100', { onclick: () => { this.onSaveLog() } }, m('i.fa.fa-download'))),
+          m('.col-10.col-md-auto', m('button.btn.btn-outline-dark.w-100.h-100', { onclick: () => { this.onSaveErrorLog() } }, 'Cкачать журнал ошибок сервера')),
           m('.col-2.col-md-auto', m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt')))
         ])
       ]),
