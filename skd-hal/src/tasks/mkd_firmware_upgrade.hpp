@@ -291,17 +291,16 @@ private:
       std::ifstream infile(filename);
       infile.seekg(0, std::ios_base::end);
       infile.seekg(static_cast<size_t>(infile.tellg()) - SearchingTailSize, std::ios_base::beg);
-      Message(ml::debug, "Start check\n");
+      
       std::string line;
       while (std::getline(infile, line))
       {
         if(line[0] != ':') continue;
         auto index = [](int value) { return 1 + value * 2; };
         auto len = [](int value) { return value * 2; };
-        Message(ml::debug, "Line: %s\n", line.c_str());
+        
         uint8_t recLen = std::stoi(line.substr(index(0), len(1)), nullptr, 16);
         uint8_t recTyp = std::stoi(line.substr(index(3), len(1)), nullptr, 16);
-        Message(ml::debug, "recLen: %hhu, recTyp: %hhu\n", recLen, recTyp);
         
         switch (recTyp)
         {
@@ -318,11 +317,10 @@ private:
         break;
         }
       }
-      Message(ml::debug, "BinaryFileTail: %s\n", BinaryFileTail.c_str());
+      
       auto res = BinaryFileTail.find("MODEL_VERSION=");
       if (std::string::npos != res)
       {
-        Message(ml::debug, "Found MODEL_VERSION!!!\n");
         sscanf(BinaryFileTail.c_str() + res, "MODEL_VERSION=%d;", &FirmwareModelVersion);
         Message(ml::debug, "FirmwareModelVersion: %hhu\n", FirmwareModelVersion);
         if (DeviceModelVersion == FirmwareModelVersion && DeviceModelVersion > 0)
