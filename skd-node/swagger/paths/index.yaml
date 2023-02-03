@@ -341,3 +341,6 @@
   $ref: './device_management/send_event.yaml'
 /device_management/send_pass_event:
   $ref: './device_management/send_pass_event.yaml'
+
+/error_logger:
+  $ref: './error_logger.yaml'

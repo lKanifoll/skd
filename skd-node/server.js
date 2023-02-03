@@ -92,11 +92,11 @@ const StaffModel = require('./nosql/staff')
 // Utility
 const [
   AuthCheck, Notifier, CertBuilder, CaptchaChecker, PassportBuilder, LuaLoader,
-  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder
+  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger
 ] = [
   'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
-  'onvif/onvif-handler', 'swagger-builder'
+  'onvif/onvif-handler', 'swagger-builder', 'error-logger'
 ].map(utilPath => require('./util/' + utilPath))
 
 // Routes
@@ -108,7 +108,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts, user_defined_event
+  device_management, alerts, user_defined_event, error_logger
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -117,7 +117,7 @@ const [
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
   'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts',
-  'user_defined_event'
+  'user_defined_event', 'error_logger'
 ].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
@@ -269,9 +269,14 @@ async function startServer() {
   app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
   app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
+  app.use('/api/v1/error_logger', AuthCheck.checkFunc, error_logger)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
+
+  // Subscribe on executor, dispatcher and rest error mqqt topics, record logs to db
+  ErrorLogger.init()
+
   // ZKTeco server
   const zserver = require('./util/zkteco/zkteco-push-server')
   app.use(bodyParser.raw({

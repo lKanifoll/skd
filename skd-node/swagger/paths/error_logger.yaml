@@ -1,0 +1,11 @@
+get:
+  tags:
+    - error_logger
+  description: Get error logs
+  responses:
+    200:
+      description: Returns system error logs
+      schema:
+        type: array
+        items:
+          type: string
