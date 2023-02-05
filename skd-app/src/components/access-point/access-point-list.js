@@ -63,7 +63,7 @@ export default class AccessPointList {
     this.selectedPoint_ = ''
 
     this.sseAlertsJurnal = {}
-    this.pointsAlertState = {}
+    this.points_state = {}
 
     this.onMouseDown_ = event => {
       if (this.selectedPoint_ && (!event.target.closest('[access_points_table]') || event.target.closest('.card-header')) && !event.target.classList.contains('dropdown-item')) {
@@ -374,7 +374,7 @@ export default class AccessPointList {
               class: point.table_class
             }, [
               m('th', idx + 1),
-              m('td.access-point-list__point-name', { class: this.pointsAlertState[point.uuid] ? 'access-point-list__add-warning' : '', 'data-access-point-uuid-icon': point.uuid }, [
+              m('td.access-point-list__point-name', { class: this.points_state[point.uuid] ? 'access-point-list__add-warning' : '', 'data-access-point-uuid-icon': point.uuid }, [
                 this.componentWarning(),
                 this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
                   'data-toggle': 'tooltip',
@@ -515,13 +515,13 @@ export default class AccessPointList {
   }
 
   setAlertState(access_point_uuid) {
-    this.pointsAlertState[access_point_uuid] = true
+    this.points_state[access_point_uuid] = true
     const element = document.querySelector(`[data-access-point-uuid-icon="${access_point_uuid}"]`)
     if (element) element.classList.add('access-point-list__add-warning')
   }
 
   removeAlertState(access_point_uuid) {
-    this.pointsAlertState[access_point_uuid] = false
+    this.points_state[access_point_uuid] = false
     const element = document.querySelector(`[data-access-point-uuid-icon="${access_point_uuid}"]`)
     if (element) element.classList.remove('access-point-list__add-warning')
   }

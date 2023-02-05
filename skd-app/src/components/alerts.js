@@ -1,173 +1,7 @@
 import m from 'mithril'
-import AuthService from '../services/auth'
-import sse from '../services/sse-listener'
-import Util from '../utils/util'
+import AlertsModel from '../models/alerts'
 
-export default class Alerts {
-  constructor() {
-    this.sortedAlerts = {}
-    this.sseAlertsJurnal = {}
-    this.pointsAlertState = {}
-    this.comments = {}
-
-    this.topic = 'alerts'
-
-    this.defaulAlertstLimit = 20
-    this.alertsLimitByAccessPoint = {}
-
-    this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
-  }
-
-  oncreate() {
-    this.getSortedAlerts()
-    this.getAccessPointsWithAlertState() // Проверяемм точки на наличие текущей тревоги и добавляем в pointsAlertState, если такая есть
-    this.showAlertBlock()
-    this.seeSubscribe()
-  }
-
-  onupdate() {
-    this.checkAccessPointsByAlertState()
-  }
-
-  onremove() {
-    this.seeUnsubscribe()
-  }
-
-  seeSubscribe() {
-    sse.subscribe(this.topic, this.sseAlertsHandler)
-  }
-
-  seeUnsubscribe() {
-    sse.unsubscribe(this.topic, this.sseAlertsHandler)
-  }
-
-  sseAlertsHandler(event) {
-    event = JSON.parse(event)
-    if (this.sseAlertsJurnal[event.uuid]) return
-    this.addToJurnalAlertEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
-    if (event.type === 'ALERT') this.setAlertState(event.access_point_uuid)
-    if (event.type === 'INFO') this.removeAlertState(event.access_point_uuid)
-    this.checkAccessPointsByAlertState()
-    this.getSortedAlerts()
-  }
-
-  // Прячем или показываем блок тревог в зависимости от их наличия
-  showAlertBlock() {
-    const navigationBtn = document.querySelector('#componentShowAlertBlock')
-    // Компонент alerts всегда есть в navigation, но не всегда на home_page при переходе на другую страницу
-    const homePageAlertBlock = document.querySelector('home_page')?.querySelector('.alerts')
-    const alerts = Object.keys(this.sortedAlerts).length
-    if (!alerts) {
-      if (navigationBtn) navigationBtn.style.display = 'none'
-      if (homePageAlertBlock) homePageAlertBlock.style.display = 'none'
-    } else {
-      if (navigationBtn)navigationBtn.style.display = 'block'
-      if (homePageAlertBlock) homePageAlertBlock.style.display = 'flex'
-    }
-  }
-
-  // Записываем в журнал uuid события, чтобы избежать срабатывания одного события дважды
-  addToJurnalAlertEvent(uuid) {
-    this.sseAlertsJurnal[uuid] = true
-  }
-
-  // Устанавливаем цвет щита точки прохода в зависимости от состояни взлома или нормальной работы
-  setAlertState(access_point_uuid) {
-    this.pointsAlertState[access_point_uuid] = true
-    const elements = document.querySelectorAll(`[data-access-point-uuid-status="${access_point_uuid}"]`)
-    if ((elements || []).length) elements.forEach(item => item.classList.add('alerts__set-alert-state'))
-  }
-
-  // Устанавливаем цвет щита точки прохода в зависимости от состояни взлома или нормальной работы
-  removeAlertState(access_point_uuid) {
-    delete this.pointsAlertState[access_point_uuid]
-    const elements = document.querySelectorAll(`[data-access-point-uuid-status="${access_point_uuid}"]`)
-    if ((elements || []).length) elements.forEach(item => item.classList.remove('alerts__set-alert-state'))
-  }
-
-  // Проверяем pointsAlertState на наличие точек прохода в тревожном состоянии
-  checkAccessPointsByAlertState() {
-    for (const access_point_uuid in this.pointsAlertState) this.setAlertState(access_point_uuid)
-    this.updateCounterInNavigationBar()
-  }
-
-  updateCounterInNavigationBar() {
-    const element = document.querySelector('#componentShowAlertBlockValue')
-    if (element) element.innerHTML = `Тревоги ${this.countAlerts()}`
-  }
-
-  removeAlertFromSortedAlerts(alert) {
-    this.sortedAlerts[alert.access_point_uuid] = this.sortedAlerts[alert.access_point_uuid].filter(item => item.uuid !== alert.uuid)
-    // Удаляем ключ точки, если в нем закончились тревоги, чтобы showAlertBlock корректно отработал
-    if (!this.sortedAlerts[alert.access_point_uuid].length) delete this.sortedAlerts[alert.access_point_uuid]
-    this.showAlertBlock()
-  }
-
-  countAlerts() {
-    let count = 0
-    const points = Object.keys(this.sortedAlerts)
-    if (points) {
-      points.forEach(point => {
-        count += this.sortedAlerts[point].length
-      })
-    }
-    return count
-  }
-
-  clearPointAlertsLimits(uuid) {
-    this.alertsLimitByAccessPoint[uuid] = this.defaulAlertstLimit
-  }
-
-  getAccessPointsWithAlertState() {
-    m.request({
-      method: 'GET',
-      url: '/api/v1/access_points?alert_state=true',
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-      .then(res => { res.forEach(access_point => { this.pointsAlertState[access_point.uuid] = true }) })
-      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
-  }
-
-  getSortedAlerts() {
-    m.request({
-      method: 'GET',
-      url: '/api/v1/alerts/sortByAccessPoint',
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-      .then(alerts => {
-        this.sortedAlerts = alerts
-        this.showAlertBlock()
-      })
-      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
-  }
-
-  acceptAlert(alert, comment) {
-    alert.comment = comment
-    m.request({
-      method: 'DELETE',
-      url: `/api/v1/alerts/${alert.uuid}`,
-      data: { alert },
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-      .then(() => this.removeAlertFromSortedAlerts(alert))
-      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
-  }
-
-  acceptAlertsByAccessPoint(data) {
-    m.request({
-      method: 'DELETE',
-      url: `/api/v1/alerts/access_points/${data.access_point_uuid}`,
-      data: { data },
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
-      .then(() => this.getSortedAlerts())
-      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
-  }
-
+export default class Alerts extends AlertsModel {
   componentAccessPointHeader(accessPointAlerts) {
     return m('div', {
       class: 'alerts__access-point-header',
@@ -234,13 +68,13 @@ export default class Alerts {
   componentShowMoreAlerts(accessPointAlerts, that) {
     const alert = accessPointAlerts[0]
     const uuid = alert.access_point_uuid
-    if (that.alertsLimitByAccessPoint[uuid] >= accessPointAlerts.length) return
+    if (that.access_point_alerts_limit[uuid] >= accessPointAlerts.length) return
     // eslint-disable-next-line consistent-return
     return m('div', { class: 'alerts__access-point__more-alerts' }, [
       m('p', {
         class: 'alerts__access-point__show-more-btn',
         onclick() {
-          that.alertsLimitByAccessPoint[uuid] += that.defaulAlertstLimit
+          that.access_point_alerts_limit[uuid] += that.defaul_alerts_limit
         }
       }, 'Показать ещё тревоги', m('i', { class: 'fas fa-cloud-upload-alt', style: 'margin-left: 10px;' })),
     ])
@@ -249,13 +83,13 @@ export default class Alerts {
   componentShowAllAlerts(accessPointAlerts, that) {
     const alert = accessPointAlerts[0]
     const uuid = alert.access_point_uuid
-    if (that.alertsLimitByAccessPoint[uuid] >= accessPointAlerts.length) return
+    if (that.access_point_alerts_limit[uuid] >= accessPointAlerts.length) return
     // eslint-disable-next-line consistent-return
     return m('div', { class: 'alerts__access-point__more-alerts alerts__access-point__more-alerts-dark' }, [
       m('p', {
         class: 'alerts__access-point__show-more-btn alerts__access-point__show-more-btn-dark',
         onclick() {
-          that.alertsLimitByAccessPoint[uuid] = accessPointAlerts.length
+          that.access_point_alerts_limit[uuid] = accessPointAlerts.length
         }
       }, 'Показать все тревоги'),
     ])
@@ -304,8 +138,8 @@ export default class Alerts {
     const alert = accessPointAlerts[0] // Получения данных о точке прохода из любой тревоги
     if (!alert) return
 
-    if (!this.alertsLimitByAccessPoint[alert.access_point_uuid]) this.alertsLimitByAccessPoint[alert.access_point_uuid] = this.defaulAlertstLimit
-    const limit = this.alertsLimitByAccessPoint[alert.access_point_uuid] // Лимит отображаеммых тревог
+    if (!this.access_point_alerts_limit[alert.access_point_uuid]) this.access_point_alerts_limit[alert.access_point_uuid] = this.defaul_alerts_limit
+    const limit = this.access_point_alerts_limit[alert.access_point_uuid] // Лимит отображаеммых тревог
     const limitAlerts = accessPointAlerts.slice(-limit).reverse() // Берем тревоги с конца (последние события)
 
     // eslint-disable-next-line consistent-return
@@ -320,13 +154,13 @@ export default class Alerts {
   renderComponentAccessPoints(accessPoints) {
     const points = Object.keys(accessPoints)
     points.sort() // Сортируем точки, чтобы они не меняли местоположение в спике
-    return points.map(point => this.componentAccessPoint(this.sortedAlerts[point]))
+    return points.map(point => this.componentAccessPoint(this.sorted_alerts[point]))
   }
 
   view() {
     return m('div', { class: 'alerts' }, [
       m('div', { class: 'alerts__header' }, m('h4', { class: 'alerts__header-text' }, 'Тревоги')),
-      m('div', { class: 'alerts__access-points-list' }, this.renderComponentAccessPoints(this.sortedAlerts))
+      m('div', { class: 'alerts__access-points-list' }, this.renderComponentAccessPoints(this.sorted_alerts))
     ])
   }
 }
