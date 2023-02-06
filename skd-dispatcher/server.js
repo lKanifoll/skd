@@ -109,7 +109,7 @@ LuaLoader.loadScripts()
           const event = JSON.parse(message.toString())
           await handler.handleEvent(event)
         } catch(err) {
-          log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
+          log.error(`Error processing message "${message}" from topic "${topic}": ${err.message} ${err.stack ? err.stack : ""}`)
         }
       } else {
         log.warn(`Unexpected topic "${topic}"`)

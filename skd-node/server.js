@@ -292,7 +292,7 @@ async function startServer() {
   // Error handling
   app.use((err, _req, res, _next) => {
     err.status = err.status || 500
-    log.error(`Error with status ${err.status}: ${err.message}`)
+    log.error(`Error with status ${err.status}: ${err.message} ${err.stack ? err.stack : ""}`)
     res.status(err.status).json({ success: false, message: err.message })
   })
 
