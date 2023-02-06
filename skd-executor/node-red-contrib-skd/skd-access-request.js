@@ -378,12 +378,12 @@ class AccessRequestCreator {
       case 'lpr':
         return accessRequest
       case 'multi_factor':
-          // В случае карта + пин в auth_factors хранится # как фактор пина
-          event.access_point.auth_factors
-          .filter(({ data }) => data !== '#')
-          .forEach(({ data }, index) => {
-            accessRequest.card_code += index ? ' ' + data : data
-          })
+        // В случае карта + пин в auth_factors хранится # как фактор пина
+        event.access_point.auth_factors
+        .filter(({ data }) => data !== '#')
+        .forEach(({ data }, index) => {
+          accessRequest.card_code += index ? ' ' + data : data
+        })
         accessRequest.auth_factors = event.access_point.auth_factors
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
         if (event.type === 'KEY PRESSED') {
