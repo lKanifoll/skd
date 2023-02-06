@@ -62,8 +62,6 @@ class EventsHandlerImpl extends EventsHandler {
 
     if (event.skip_record_to_redis) return
 
-    if (event.isAlert) this.createAlertEvent(event)
-
     return await this.recordEventToRedis(event, type, replaceExistingEvent)
   }
 
@@ -96,21 +94,6 @@ class EventsHandlerImpl extends EventsHandler {
    */
   replicateEventToAllControllers(event, type) {
     replicator.replicate(type, event).catch(err => this.log_.error(`Error replicating ${type} event: ${err.message}`))
-  }
-
-  /**
-   * Create alert event
-   * @param  {object}  event - event data
-   */
-  createAlertEvent(event) {
-    event.isAlert = '' // Очищаем isAlert, чтобы избежать рекурсии в recordEvent
-
-    const topic = `/${config.serial}${config.alerts_events_topic}`
-    const message = JSON.stringify(event)
-
-    this.mqtt.publish(topic, message, { qos: 2 }, err => {
-      if (err) { this.log_.error(`Error publishing message ${JSON.stringify(event)}: ${err}`) }
-    })
   }
 
   /**
