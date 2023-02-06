@@ -1322,7 +1322,9 @@ export default class StaffImport {
   }
 
   async startImport() {
-    if (localStorage.getItem('importPersonalLog')) {
+    if (this.pause_) {
+      this.onImport()
+    } else if (localStorage.getItem('importPersonalLog')) {
       this.createWarningDialog()
     } else {
       this.onImport()
@@ -1398,10 +1400,9 @@ export default class StaffImport {
       logDialog.isExist = false
       logDialog.body = null
       localStorage.removeItem('importPersonalLog')
-      await this.onImport()
+      this.onImport()
     }
     const cancelCb = () => {
-      logDialog.body = null
       logDialog.isExist = false
       logDialog.body = null
     }
