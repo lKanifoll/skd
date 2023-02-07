@@ -149,7 +149,8 @@ class AccessEventModel extends EventModel {
       return m('span', [
         m(`a.show-text-xxl-nowrap[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
         this.data_.card_code
-          ? m(`a.d-inline-block[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, `(карта #${this.data_.card_code})`)
+          ? this.data_.card_code.split(' ')
+            .map(code => m(`a.d-inline-block[href=/card/${code}]`, { oncreate: m.route.link }, `(карта #${code})`))
           : null
       ])
     }
@@ -178,9 +179,17 @@ class AccessEventModel extends EventModel {
   }
 
   get card_link() {
+    const codes = this.data_.card_code.split(' ')
+
+    // При многофакторной аутинтефикации записываем все коды карт по которым произошел проход
+    const codeElements = codes.length > 1
+      ? m('ul', { style: { 'padding-left': '0.9em', 'margin-bottom': '0' } },
+        codes.map(code => m('li', m(`a[href=/card/${code}]`, { oncreate: m.route.link }, `${code}`))))
+      : m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
+
     return this.data_.reason === 'UNKNOWN CARD'
       ? m('span', this.data_.card_code)
-      : m(`a[href=/card/${this.data_.card_code}]`, { oncreate: m.route.link }, this.data_.card_code)
+      : codeElements
   }
 
   /** @type {string} */
