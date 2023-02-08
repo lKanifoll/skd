@@ -20,17 +20,20 @@ class LogAccordion extends BasicLogView {
   /**
    * @property {string} [name='Журнал'] - название аккордеона.
    * @property {Object} logState - состояние лога, экземпляр класса Log.
+   * @property {boolean} [disabled=false] - сосотояние акордеона, можно ли его открывать или закрывать
    * @property {*} children - чайлды LogAccordion, отображаются в нижней части лога, над строкой с чекбоксом. Являются чайлдами mithril компоненты.
    */
 
   oninit(vnode) {
     this.state = vnode.attrs.logState
     this.name = vnode.attrs.name || 'Журнал'
+    this.disabled = vnode.attrs.disabled || false
     this.headerMessage = null
   }
 
   onupdate(vnode) {
     const state = vnode.attrs.logState
+    this.disabled = vnode.attrs.disabled
 
     if (!state.log_.length) {
       this.headerMessage = null
@@ -57,6 +60,7 @@ class LogAccordion extends BasicLogView {
 
   view(vnode) {
     const state = this.state
+    const disabled = this.disabled
     const statistic = state.statistic
     const id = state.id_
     const isExpanded = false
@@ -65,13 +69,15 @@ class LogAccordion extends BasicLogView {
       // header
       m(`.card${this.getHeaderStyle_()}`, [
         m(
-          `#headingOne${id}.card-body.form-inline[data-toggle=collapse][data-target=#collapseLogAccordion${id}][aria-expanded=${isExpanded}][aria-controls=collapseLogAccordion${id}]`,
+          `#headingOne${id}.card-body.form-inline[data-toggle=${disabled ? null : 'collapse'}][data-target=#collapseLogAccordion${id}][aria-expanded=${disabled ? false : isExpanded}][aria-controls=collapseLogAccordion${id}]`,
           {
-            onclick: e => ExpandArrow.handleExpand(e),
+            onclick: e => {
+              if (!disabled) { ExpandArrow.handleExpand(e) }
+            },
             style: { cursor: 'pointer' },
           },
           [
-            m(ExpandArrow, { isExpanded }),
+            disabled ? null : m(ExpandArrow, { isExpanded }),
             this.name,
             statistic.info ? m('.text-dark.ml-2', [this.getIcon_('info'), `(${statistic.info})`]) : null,
             statistic.warning ? m('.text-warning.ml-2', [this.getIcon_('warning'), `(${statistic.warning})`]) : null,

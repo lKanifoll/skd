@@ -466,7 +466,9 @@ export default class StaffImport {
     if (ls) {
       ls = JSON.parse(ls)
       const idx = ls.findIndex(employee => employee.uuid === uuid)
+      const idxShownElements = this.shownWarningElements.findIndex(employee => employee.uuid === uuid)
       ls.splice(idx, 1)
+      this.shownWarningElements.splice(idxShownElements, 1)
 
       if (ls.length > 0) {
         localStorage.setItem('importPersonalLog', JSON.stringify(ls))
@@ -590,6 +592,8 @@ export default class StaffImport {
     const state = this.importState_
 
     this.status_.clear()
+
+    this.showWarningLog = false
 
     this.importing_ = true
     this.pause_ = false
@@ -1667,6 +1671,7 @@ export default class StaffImport {
       m(LogAccordion, {
         logState: this.log_,
         name: 'Журнал импорта',
+        disabled: this.importing_,
         children: [
           // exporter
           this.exceptionRows_.length !== 0 && m('.card.mb-2',
@@ -1688,6 +1693,9 @@ export default class StaffImport {
             m('.card.shadow',
               m('.card-header.bg-danger.text-white', {
                 onclick: () => {
+                  if (this.importing_) {
+                    return
+                  }
                   this.showWarningLog = !this.showWarningLog
                   if (this.showWarningLog) {
                     document.getElementById('warningLogBody').style.display = 'block'
@@ -1702,7 +1710,7 @@ export default class StaffImport {
               },
               m('i.fas.fa-exclamation-circle'),
               m('span', `${[` Необходимо проверить данные (${JSON.parse(localStorage.getItem('importPersonalLog')).length}`]}) сотрудников`),
-              m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
+              this.importing_ ? null : m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
               m('#warningLogBody.list-group.list-group-flush.list-group-inside-row', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
               }, [
