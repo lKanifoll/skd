@@ -127,7 +127,7 @@ class AccessControlPlan extends BasicComponent {
 
   deviceEventHandler(event) {
     const id = event.access_point
-    if (event.description === 'Output is active') this.addFreeWayAnimation(id)
+    // if (event.description === 'Output is active') this.addFreeWayAnimation(id)
     if (event.description === 'Output is inactive') this.removeFreeWayAnimation(id)
   }
 
@@ -801,11 +801,13 @@ class AccessControlPlan extends BasicComponent {
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
           [
             m('.d-flex.align-items-center.text-truncate', [
-              AccessPointState.getIcon(point.type, point.state),
+              AccessPointState.getIconByName('walking', point.state, { styleClass: '.plan-point-icon__walking' }),
+              AccessPointState.getIcon(point.type, point.state, { styleClass: '.plan-point-icon__state' }),
               m('.ml-2', point.name)
             ])
           ]
-        )
+        ),
+        m('.access-control-plan-point__free-way', m('.access-control-plan-point__free-way-box'))
       ]
     )
   }
@@ -1229,6 +1231,7 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
+                    .then(() => this.addFreeWayAnimation(point.data_.uuid))
                     .catch(this.onError)
                   this.closeContextMenu()
                 }
