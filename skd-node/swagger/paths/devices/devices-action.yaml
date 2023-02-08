@@ -1,0 +1,27 @@
+  post:
+    tags:
+      - devices
+    description: Simulate hardware events
+    parameters:
+      - in: body
+        name: action
+        schema:
+          # TODO: Разбить на методы для каждого типа девайса или перевести на open-api 3
+          oneOf:
+            - $ref: '../../definitions/device-action-card-pin.yaml'
+            - $ref: '../../definitions/device-action-input.yaml'
+            - $ref: '../../definitions/device-action-status.yaml'
+        required: true
+    responses:
+      200:
+        description: Successfully simulated hardware event
+        schema:
+          $ref: '../../definitions/status.yaml'
+      400:
+        description: Bad parameters
+        schema:
+          $ref: '../../definitions/status.yaml'
+      500:
+        description: Server error
+        schema:
+          $ref: '../../definitions/status.yaml'
