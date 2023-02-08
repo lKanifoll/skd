@@ -16,4 +16,4 @@ properties:
     type: integer
   type:
     type: string
-    enum: ["CARD READ"]
+    enum: ["CARD READ", "KEY PRESSED"]
