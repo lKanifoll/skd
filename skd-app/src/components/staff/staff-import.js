@@ -22,6 +22,7 @@ import DoubleSelectInput from '../common/controls/double-select-input'
 
 const WIDTH = 320
 const HEIGHT = 240
+const LOGGER_PAGE_SIZE = 100
 
 function capFirst(string) {
   if (!string) { return string }
@@ -259,6 +260,8 @@ export default class StaffImport {
     })
     this.exceptionRows_ = []
     this.showWarningLog = false
+    this.shownWarningElements = []
+    this.page = 1
     this.cardCodeFormat_ = '10'
     this.onLeave_ = event => {
       if (this.loading_ || this.importing_) {
@@ -478,6 +481,7 @@ export default class StaffImport {
     if (ls) {
       localStorage.removeItem('importPersonalLog')
     }
+    this.shownWarningElements = []
   }
 
   check_fullNameMode() {
@@ -1528,6 +1532,51 @@ export default class StaffImport {
     m.redraw()
   }
 
+  showWarningLogElements() {
+    if (this.shownWarningElements.length === 0) {
+      if (JSON.parse(localStorage.getItem('importPersonalLog'))) {
+        this.shownWarningElements = JSON.parse(localStorage.getItem('importPersonalLog')).slice(0, LOGGER_PAGE_SIZE)
+        this.page++
+      }
+    }
+
+    return this.shownWarningElements.map((employee) => {
+      let string_error, string_btn
+      switch (employee.error) {
+        case 'pin':
+          string_btn = 'прочитано'
+          string_error = 'Некорректный пин-код'
+          break
+        case 'fullname':
+          string_btn = 'запись верна'
+          string_error = 'Рекомендуем проверить ФИО'
+          break
+        default: break
+      }
+      return m('.list-group-item', [
+        m('.row', [
+          m('a.d-flex.align-items-center.col.list-group-item-action', {
+            href: `/#!/employee/${employee.uuid}`
+          }, [
+            m('span.text-danger.mr-4', string_error),
+            m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
+          ]),
+          m('.col-auto.w-auto', m('button.btn-secondary.btn btn-success', {
+            style: 'cursor: pointer;',
+            onclick: () => {
+              this.deleteLocalLogImport(employee.uuid)
+            }
+          }, string_btn))
+        ])
+      ])
+    })
+  }
+
+  addElementsToWarningLog() {
+    this.shownWarningElements = JSON.parse(localStorage.getItem('importPersonalLog')).slice(0, LOGGER_PAGE_SIZE * this.page)
+    this.page++
+  }
+
   view() {
     return m('staff_import', [
       m('#staff_import_status'),
@@ -1657,42 +1706,23 @@ export default class StaffImport {
               m('#warningLogBody.list-group.list-group-flush.list-group-inside-row', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
               }, [
-                JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
-                  let string_error, string_btn
-                  switch (employee.error) {
-                    case 'pin':
-                      string_btn = 'прочитано'
-                      string_error = 'Некорректный пин-код'
-                      break
-                    case 'fullname':
-                      string_btn = 'запись верна'
-                      string_error = 'Рекомендуем проверить ФИО'
-                      break
-                    default: break
-                  }
-                  return m('.list-group-item', [
-                    m('.row', [
-                      m('a.d-flex.align-items-center.col.list-group-item-action', {
-                        href: `/#!/employee/${employee.uuid}`
-                      }, [
-                        m('span.text-danger.mr-4', string_error),
-                        m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
-                      ]),
-                      m('.col-auto.w-auto', m('button.btn-secondary.btn btn-success', {
-                        style: 'cursor: pointer;',
-                        onclick: () => {
-                          this.deleteLocalLogImport(employee.uuid)
-                        }
-                      }, string_btn))
-                    ])
-                  ])
-                }),
-                m('.list-group-item.list-group-item-action.text-right', m('span', {
-                  style: 'cursor: pointer;',
-                  onclick: () => {
-                    this.clearLocalLogImport()
-                  }
-                }, ['Очистить всё']))
+                this.showWarningLog ? this.showWarningLogElements() : null,
+                m('.list-group-item.list-group-item-action', { style: 'display: flex;justify-content: space-between;' },
+                  m('span', {
+                    style: 'cursor: pointer;',
+                    onclick: () => {
+                      this.addElementsToWarningLog()
+                    }
+                  },
+                  JSON.parse(localStorage.getItem('importPersonalLog')).length <= LOGGER_PAGE_SIZE || this.shownWarningElements.length === JSON.parse(localStorage.getItem('importPersonalLog')).length
+                    ? null
+                    : 'Показать больше'),
+                  m('span', {
+                    style: 'cursor: pointer;',
+                    onclick: () => {
+                      this.clearLocalLogImport()
+                    }
+                  }, ['Очистить всё']))
               ]))))
         : null,
 
