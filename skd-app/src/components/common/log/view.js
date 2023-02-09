@@ -97,7 +97,11 @@ class LogView extends BasicLogView {
       this.shownLog = state.log_.slice(0)
     }
 
-    return m('.d-flex.flex-column', { style: { height: '400px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
+    return m('.d-flex.flex-column', {
+      style: {
+        height: '400px', overflowY: 'auto', margin: '0 4px 0 4px', overflowX: 'hidden'
+      }
+    }, [
       m('.flex-fill', [
         this.shownLog.map((row, rowNum) => {
           if (row.messages.length > 1) {
