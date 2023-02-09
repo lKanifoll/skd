@@ -720,35 +720,6 @@ class AbstractAccessPoint {
               }, m('i.fas.fa-trash-alt'))),
               m('.input-group-prepend', m('span.input-group-text', dsc.description)),
               this.createParamsControl(dsc, paramValue)
-              // dsc.type === 'boolean'
-              //   // Select
-              //   ? m('select.custom-select', {
-              //     id: `${this.point_.uuid}_ext_param_${dsc.name}`,
-              //     value: paramValue,
-              //     onchange: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
-              //   }, [
-              //     m('option', { value: 'true', selected: paramValue }, 'Да'),
-              //     m('option', { value: 'false', selected: paramValue }, 'Нет')
-              //   ])
-              //   // Or input
-              //   : m('input.form-control', {
-              //     id: `${this.point_.uuid}_ext_param_${dsc.name}`,
-              //     value: paramValue,
-              //     type: 'text',
-              //     oninput: event => {
-              //       let value = event.target.value
-              //       switch (dsc.type) {
-              //         case 'integer':
-              //           value = Number.parseInt(value, 10)
-              //           if (Number.isNaN(value)) { value = '' }
-              //           break
-              //         case 'boolean': value = !!value; break
-              //         default: break
-              //       }
-              //       this.point_.setExtParam(dsc.name, value)
-              //       event.target.classList.remove('is-invalid')
-              //     }
-              // }, paramValue)
             ])
           }),
           // Unused ext parameters select

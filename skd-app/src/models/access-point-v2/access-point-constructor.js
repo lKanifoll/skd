@@ -382,6 +382,7 @@ export default class AccessPointConstructor {
     if (ext_param.type === 'string') return this.html_ext_params_string(ext_param)
     if (ext_param.type === 'boolean') return this.html_ext_params_boolean(ext_param)
     if (ext_param.type === 'enum') return this.html_ext_params_enum(ext_param)
+    return ''
   }
 
   // TODO сделать максимальные и минимальные значения
