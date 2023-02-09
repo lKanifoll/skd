@@ -679,7 +679,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         return { skip: true }
       }
 
-      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
+      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== 'NOT_ENOUGH_PRIVILEGE' && accessPoint.external_access_confirmation !== 'ALWAYS'
         && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) + pin (${accessPoint.pin_code_additional_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
@@ -870,7 +870,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (ret.skip) {
         reply.type = 'REQUEST'
         reply.detach_card = event.detach_card
-        if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
+        if (accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE' || accessPoint.external_access_confirmation === 'ALWAYS' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
           let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
           if (!timeout || Number.isNaN(timeout)) {
             timeout = 3000
@@ -936,7 +936,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
             }
           } else { // access multiplicity end
             // Handle outer access validation hook
-            if (accessPoint.external_access_confirmation === '1' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
+            const handleRequest = accessPoint.external_access_confirmation !== 'NEVER' &&
+            reply.reason !== 'ACCESS POINT UNBLOCKED' &&
+            (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
+            || accessPoint.external_access_confirmation === 'ALWAYS'
+            || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
+
+            if (handleRequest) {
               let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
               if (!timeout || Number.isNaN(timeout)) {
                 timeout = 3000

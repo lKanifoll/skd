@@ -500,6 +500,48 @@ class AbstractAccessPoint {
     ]))
   }
 
+  createParamsControl(dsc, paramValue) {
+    const { type, name } = dsc
+
+    switch (type) {
+      case 'boolean':
+      case 'enum':
+        return m('select.custom-select', {
+          id: `${this.point_.uuid}_ext_param_${name}`,
+          value: paramValue,
+          onchange: m.withAttr('value', value => { this.point_.setExtParam(name, value); m.redraw() })
+        }, type === 'boolean' ? [
+          m('option', { value: 'true', selected: paramValue }, 'Да'),
+          m('option', { value: 'false', selected: paramValue }, 'Нет')
+        ] : [
+          m('option', { value: 'NEVER', selected: paramValue }, 'Нет'),
+          m('option', { value: 'ALWAYS', selected: paramValue }, 'Всегда'),
+          m('option', { value: 'ENOUGH_PRIVILEGE', selected: paramValue }, 'При достаточном уровне привилегий'),
+          m('option', { value: 'NOT_ENOUGH_PRIVILEGE', selected: paramValue }, 'При недостаточном уровне привилегий')
+        ])
+      case 'integer':
+      default:
+        return m('input.form-control', {
+          id: `${this.point_.uuid}_ext_param_${name}`,
+          value: paramValue,
+          type: 'text',
+          oninput: event => {
+            let value = event.target.value
+            switch (type) {
+              case 'integer':
+                value = Number.parseInt(value, 10)
+                if (Number.isNaN(value)) { value = '' }
+                break
+              case 'boolean': value = !!value; break
+              default: break
+            }
+            this.point_.setExtParam(name, value)
+            event.target.classList.remove('is-invalid')
+          }
+        }, paramValue)
+    }
+  }
+
   createControllerSelect() {
     return m('.input-group', [
       m('.input-group-prepend', m('span.input-group-text', 'Контроллер')),
@@ -643,6 +685,7 @@ class AbstractAccessPoint {
       let v = this.unusedExtParams_[ind].default_value
       if (typeof this.unusedExtParams_[ind].default_value === 'boolean') { v = v ? 'Да' : 'Нет' }
       if (typeof this.unusedExtParams_[ind].default_value === 'string') { v = `"${v}"` }
+      if (this.unusedExtParams_[ind].type === 'enum') { v = 'Нет' }
       cur_val = [{ value: this.unusedExtParams_[ind].name, title: `${this.unusedExtParams_[ind].description} (по умолчанию: ${v})` }]
     } else {
       cur_val = [{ value: '', title: '' }]
@@ -676,35 +719,36 @@ class AbstractAccessPoint {
                 }
               }, m('i.fas.fa-trash-alt'))),
               m('.input-group-prepend', m('span.input-group-text', dsc.description)),
-              dsc.type === 'boolean'
-                // Select
-                ? m('select.custom-select', {
-                  id: `${this.point_.uuid}_ext_param_${dsc.name}`,
-                  value: paramValue,
-                  onchange: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
-                }, [
-                  m('option', { value: 'true', selected: paramValue }, 'Да'),
-                  m('option', { value: 'false', selected: paramValue }, 'Нет')
-                ])
-                // Or input
-                : m('input.form-control', {
-                  id: `${this.point_.uuid}_ext_param_${dsc.name}`,
-                  value: paramValue,
-                  type: 'text',
-                  oninput: event => {
-                    let value = event.target.value
-                    switch (dsc.type) {
-                      case 'integer':
-                        value = Number.parseInt(value, 10)
-                        if (Number.isNaN(value)) { value = '' }
-                        break
-                      case 'boolean': value = !!value; break
-                      default: break
-                    }
-                    this.point_.setExtParam(dsc.name, value)
-                    event.target.classList.remove('is-invalid')
-                  }
-                }, paramValue)
+              this.createParamsControl(dsc, paramValue)
+              // dsc.type === 'boolean'
+              //   // Select
+              //   ? m('select.custom-select', {
+              //     id: `${this.point_.uuid}_ext_param_${dsc.name}`,
+              //     value: paramValue,
+              //     onchange: m.withAttr('value', value => { this.point_.setExtParam(dsc.name, value === 'true'); m.redraw() })
+              //   }, [
+              //     m('option', { value: 'true', selected: paramValue }, 'Да'),
+              //     m('option', { value: 'false', selected: paramValue }, 'Нет')
+              //   ])
+              //   // Or input
+              //   : m('input.form-control', {
+              //     id: `${this.point_.uuid}_ext_param_${dsc.name}`,
+              //     value: paramValue,
+              //     type: 'text',
+              //     oninput: event => {
+              //       let value = event.target.value
+              //       switch (dsc.type) {
+              //         case 'integer':
+              //           value = Number.parseInt(value, 10)
+              //           if (Number.isNaN(value)) { value = '' }
+              //           break
+              //         case 'boolean': value = !!value; break
+              //         default: break
+              //       }
+              //       this.point_.setExtParam(dsc.name, value)
+              //       event.target.classList.remove('is-invalid')
+              //     }
+              // }, paramValue)
             ])
           }),
           // Unused ext parameters select
@@ -733,6 +777,7 @@ class AbstractAccessPoint {
                 let value = param.default_value
                 if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
                 if (typeof param.default_value === 'string') { value = `"${value}"` }
+                if (param.default_value === 'NEVER') { value = 'Нет' }
                 return { value: param.name, title: `${param.description} (по умолчанию: ${value})`, sectionID: param.sectionID }
               }),
               current_value: cur_val,

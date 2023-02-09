@@ -381,7 +381,7 @@ export default class AccessPointConstructor {
     if (ext_param.type === 'integer') return this.html_ext_params_integer(ext_param)
     if (ext_param.type === 'string') return this.html_ext_params_string(ext_param)
     if (ext_param.type === 'boolean') return this.html_ext_params_boolean(ext_param)
-    return ''
+    if (ext_param.type === 'enum') return this.html_ext_params_enum(ext_param)
   }
 
   // TODO сделать максимальные и минимальные значения
@@ -426,6 +426,30 @@ export default class AccessPointConstructor {
           m.redraw()
         }
       }),
+      this.html({
+        method: 'deleteExtParam', class: 'btn-icon btn-red fas fa-trash-alt', html: 'html_btn_icon'
+      })
+    ])
+  }
+
+  html_ext_params_enum(ext_param) {
+    return m('.access-point__field', { 'data-ext-param': ext_param.name }, [
+      m('.access-point__field-name', ext_param.description),
+      m('select.access-point__field-select', {
+        value: this.point[ext_param.name],
+        onchange: m.withAttr('value', value => {
+          this.point[ext_param.name] = value
+          m.redraw()
+        })
+      }, [
+        m('option', {
+          value: this.point[ext_param.value], selected: true, disabled: true, hidden: true
+        }),
+        m('option', { value: 'NEVER' }, 'Нет'),
+        m('option', { value: 'ALWAYS' }, 'Всегда'),
+        m('option', { value: 'ENOUGH_PRIVILEGE' }, 'При достаточном уровне привилегий'),
+        m('option', { value: 'NOT_ENOUGH_PRIVILEGE' }, 'При недостаточном уровне привилегий')
+      ]),
       this.html({
         method: 'deleteExtParam', class: 'btn-icon btn-red fas fa-trash-alt', html: 'html_btn_icon'
       })
