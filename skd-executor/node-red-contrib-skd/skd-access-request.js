@@ -378,19 +378,16 @@ class AccessRequestCreator {
       case 'lpr':
         return accessRequest
       case 'multi_factor': {
-        let isPinFactor
         // В случае карта + пин в auth_factors хранится # как фактор пина
         event.access_point.auth_factors
-        .filter(({ data }) =>  {
-          isPinFactor = data === '#'
-
-          return data !== '#'
-        })
+        .filter(({ data }) =>  data !== '#')
         .forEach(({ data }, index) => {
           accessRequest.card_code += index ? ' ' + data : data
         })
         accessRequest.auth_factors = event.access_point.auth_factors
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
+        const isPinFactor = event.access_point.auth_factors.some(({ data }) => data === '#')
+
         if (event.type === 'KEY PRESSED' || isPinFactor) {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
