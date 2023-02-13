@@ -66,7 +66,7 @@ class SseEmitter {
         this.clients_.forEach(client => client.write({ event: 'alerts', data: message.toString() }))
       }
       else {
-        this.clients_.forEach(client => client.write({ event: 'log', data: '{name: "hello world"}' }))
+        this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }
     })
 
