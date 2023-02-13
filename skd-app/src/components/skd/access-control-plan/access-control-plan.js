@@ -96,6 +96,7 @@ class AccessControlPlan extends BasicComponent {
     this.canvasElem_ = null
 
     this.accessPointID = {}
+    this.points_free_way_state = {}
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
@@ -117,28 +118,7 @@ class AccessControlPlan extends BasicComponent {
     super.oninit()
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
-    sse.subscribe('hardware', this.sseHardwareHandler.bind(this)) // Подписаться на событие прослушивания двери и снять анимацию
-  }
-
-  sseHardwareHandler(event) {
-    event = JSON.parse(event)
-    if (event.is_device_event) this.deviceEventHandler(event)
-  }
-
-  deviceEventHandler(event) {
-    const id = event.access_point
-    // if (event.description === 'Output is active') this.addFreeWayAnimation(id)
-    if (event.description === 'Output is inactive') this.removeFreeWayAnimation(id)
-  }
-
-  addFreeWayAnimation(id) {
-    const el = document.getElementById(id)
-    if (el) el.classList.add('js-add-free-way-animation')
-  }
-
-  removeFreeWayAnimation(id) {
-    const el = document.getElementById(id)
-    if (el) el.classList.remove('js-add-free-way-animation')
+    sse.subscribe('hardware', this.sseHardwareHandler.bind(this))
   }
 
   oncreate() {
@@ -174,6 +154,10 @@ class AccessControlPlan extends BasicComponent {
     sse.unsubscribe('hardware', this.sseHardwareHandler.bind(this))
   }
 
+  /**
+   * Alerts handle
+   */
+
   sseAlertsHandler(event) {
     event = JSON.parse(event)
     if (event.type === 'ALERT') this.accessPointID[event.access_point_uuid] = true
@@ -199,6 +183,40 @@ class AccessControlPlan extends BasicComponent {
       .then(res => res.forEach(access_point => { this.accessPointID[access_point.uuid] = true }))
       .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
   }
+
+  /**
+   * Hardware handle
+   * Access Control Plan - отображение анимации при разрежении прохода на графплане
+   */
+
+  sseHardwareHandler(event) {
+    event = JSON.parse(event)
+    if (event.is_device_event) this.deviceEventHandler(event)
+  }
+
+  deviceEventHandler(event) {
+    const id = event.access_point
+    if (event.description === 'Output is active' && this.points_free_way_state[id]) this.addPointFreeWayAnimation(id)
+    if (event.description === 'Output is inactive') this.removePointFreeWayAnimation(id)
+  }
+
+  addPointFreeWayAnimation(id) {
+    const el = document.getElementById(id)
+    if (el) el.classList.add('js-add-free-way-animation')
+    this.removePointFreeWayState(id)
+  }
+
+  removePointFreeWayAnimation(id) {
+    const el = document.getElementById(id)
+    if (el) el.classList.remove('js-add-free-way-animation')
+    this.removePointFreeWayState(id)
+  }
+
+  setPointFreeWayState(id) { this.points_free_way_state[id] = true }
+
+  removePointFreeWayState(id) { this.points_free_way_state[id] = false }
+
+  /** *********************************** */
 
   updateState() {
     const mPoints = this.mPoints_
@@ -1231,7 +1249,7 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
-                    .then(() => this.addFreeWayAnimation(point.data_.uuid))
+                    .then(() => this.setPointFreeWayState(point.data_.uuid))
                     .catch(this.onError)
                   this.closeContextMenu()
                 }
