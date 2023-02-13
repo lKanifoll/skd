@@ -6,6 +6,8 @@ const RequestError = require(path.join(__dirname, '../../util/request-error'))
 const EventSender = require(path.join(__dirname, '../../util/event-sender'))
 const AccessPointModel = require(path.join(__dirname, '../../nosql/access-point'))
 
+const EXT_ACCESS_CONFIRMATION_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 const sendAuditEvent = (reason, point, user) => {
   // Send audit event
   EventSender.sendEvent({
@@ -28,6 +30,11 @@ router.get('/', (_req, res) => {
     .then(points => {
       res.status(200).json(points.map(point => {
         const data = point.json()
+
+        if(EXT_ACCESS_CONFIRMATION_MAP[data.external_access_confirmation] ) {
+          data.external_access_confirmation = EXT_ACCESS_CONFIRMATION_MAP[data.external_access_confirmation]
+        }
+
         if (data.pin_code) { data.pin_code = '********' }
         return data
       }))

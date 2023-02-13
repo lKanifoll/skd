@@ -117,7 +117,8 @@ properties:
     type: integer
     description: Maximum time to wait for next user to accomplish mulitplicity access
   external_access_confirmation:
-    type: boolean
+    type: string
+    enum: [ALWAYS, NEVER, ENOUGH_PRIVILEGE, NOT_ENOUGH_PRIVILEGE ]
     description: Access must be granted by external system
   external_access_confirmation_timeout_sec:
     type: integer

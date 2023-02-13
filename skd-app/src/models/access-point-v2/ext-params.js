@@ -82,7 +82,7 @@ export default {
     section: 'Доступ', sectionID: 3, name: 'access_multiplicity', type: 'integer', default_value: 1, description_default: 'по умолчанию: 1', description: 'Кол-во человек необходимое для прохода'
   },
   external_access_confirmation: {
-    section: 'Доступ', sectionID: 3, name: 'external_access_confirmation', type: 'boolean', default_value: false, description_default: 'по умолчанию: Нет', description: 'Подтверждение прохода внешней системой'
+    section: 'Доступ', sectionID: 3, name: 'external_access_confirmation', type: 'enum', default_value: 'NEVER', description_default: 'по умолчанию: Нет', values: [{ value: 'NEVER', label: 'Нет' }, { value: 'ALWAYS', label: 'Всегда' }, { value: 'ENOUGH_PRIVILEGE', label: 'При достаточном уровне привилегий' }, { value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' }], description: 'Подтверждение прохода внешней системой'
   },
   confirm_access_after_external_timeout: {
     section: 'Доступ', sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description_default: 'по умолчанию: Нет', description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения'

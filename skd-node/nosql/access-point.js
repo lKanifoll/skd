@@ -63,7 +63,7 @@ const EXT_PARAMS = [
   { sectionID: 3, name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
   { sectionID: 3, name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
   { sectionID: 3, name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
-  { sectionID: 3, name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
+  { sectionID: 3, name: 'external_access_confirmation', type: 'enum', default_value: 'NEVER', default_label: 'Нет', values: [{value: 'NEVER' , label: 'Нет'}, {value: 'ALWAYS' , label: 'Всегда'}, {value: 'ENOUGH_PRIVILEGE' , label: 'При достаточном уровне привилегий'}, {value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' } ] , description: 'Подтверждение прохода внешней системой' },
   { sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
   { sectionID: 3, name: 'pin_code_additional_privilege', type: 'integer', default_value: 0, description: 'Величина добавочного уровня привилегий пин кода' },
   { sectionID: 3, name: 'on_guard_automation_point', type: 'boolean', default_value: false, description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника' },
