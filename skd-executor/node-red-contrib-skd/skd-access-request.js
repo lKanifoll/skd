@@ -380,7 +380,7 @@ class AccessRequestCreator {
       case 'multi_factor': {
         // В случае карта + пин в auth_factors хранится # как фактор пина
         event.access_point.auth_factors
-        .filter(({ data }) =>  data !== '#')
+        .filter(({ data }) => data !== '#')
         .forEach(({ data }, index) => {
           accessRequest.card_code += index ? ' ' + data : data
         })
