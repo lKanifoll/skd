@@ -377,19 +377,25 @@ class AccessRequestCreator {
         break
       case 'lpr':
         return accessRequest
-      case 'multi_factor':
+      case 'multi_factor': {
+        let isPinFactor
         // В случае карта + пин в auth_factors хранится # как фактор пина
         event.access_point.auth_factors
-        .filter(({ data }) => data !== '#')
+        .filter(({ data }) =>  {
+          isPinFactor = data === '#'
+
+          return data !== '#'
+        })
         .forEach(({ data }, index) => {
           accessRequest.card_code += index ? ' ' + data : data
         })
         accessRequest.auth_factors = event.access_point.auth_factors
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
-        if (event.type === 'KEY PRESSED') {
+        if (event.type === 'KEY PRESSED' || isPinFactor) {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
         return accessRequest
+      }
       default:
         if (event.type !== 'API REQUEST') {
           throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)
