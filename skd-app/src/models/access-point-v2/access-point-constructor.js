@@ -446,10 +446,7 @@ export default class AccessPointConstructor {
         m('option', {
           value: this.point[ext_param.value], selected: true, disabled: true, hidden: true
         }),
-        m('option', { value: 'NEVER' }, 'Нет'),
-        m('option', { value: 'ALWAYS' }, 'Всегда'),
-        m('option', { value: 'ENOUGH_PRIVILEGE' }, 'При достаточном уровне привилегий'),
-        m('option', { value: 'NOT_ENOUGH_PRIVILEGE' }, 'При недостаточном уровне привилегий')
+        ...ext_param.values.map(({ value, label }) => m('option', { value }, label))
       ]),
       this.html({
         method: 'deleteExtParam', class: 'btn-icon btn-red fas fa-trash-alt', html: 'html_btn_icon'

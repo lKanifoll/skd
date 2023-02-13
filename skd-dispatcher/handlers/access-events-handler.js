@@ -11,6 +11,8 @@ const commandsTopic = '/' + config.serial + config.access_commands_topic
 const eventsTopic = '/' + config.serial + config.access_events_topic
 const extHookReqTopic = '/' + config.serial + config.ext_hook_req_topic
 
+const EXT_ACCESS_CONFIRMATION_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 /**
  * @class AccessEventsHandler implements handler for access events
  * @extends EventsHandlerImpl
@@ -67,6 +69,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
             res.pin_code_additional_privilege = Number.parseInt(res.pin_code_additional_privilege, 10)
             if (Number.isNaN(res.pin_code_additional_privilege) || res.pin_code_additional_privilege < 0) {
               res.pin_code_additional_privilege = 0
+            }
+            if(EXT_ACCESS_CONFIRMATION_MAP[res.external_access_confirmation] ) {
+              res.external_access_confirmation = EXT_ACCESS_CONFIRMATION_MAP[res.external_access_confirmation]
             }
           }
           resolve(res)
@@ -870,7 +875,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (ret.skip) {
         reply.type = 'REQUEST'
         reply.detach_card = event.detach_card
-        if (accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE' || accessPoint.external_access_confirmation === 'ALWAYS' && reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
+        if (reply.reason !== 'ACCESS POINT UNBLOCKED' && event.card_privilege < accessPoint.privilege) {
           let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
           if (!timeout || Number.isNaN(timeout)) {
             timeout = 3000

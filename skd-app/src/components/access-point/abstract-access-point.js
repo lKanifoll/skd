@@ -501,26 +501,30 @@ class AbstractAccessPoint {
   }
 
   createParamsControl(dsc, paramValue) {
-    const { type, name } = dsc
+    const { type, name, values } = dsc
 
     switch (type) {
-      case 'boolean':
       case 'enum':
         return m('select.custom-select', {
           id: `${this.point_.uuid}_ext_param_${name}`,
           value: paramValue,
-          onchange: m.withAttr('value', value => { this.point_.setExtParam(name, value); m.redraw() })
-        }, type === 'boolean' ? [
+          onchange: m.withAttr('value', value => {
+            this.point_.setExtParam(name, value); m.redraw()
+          })
+        },
+        values.map(({ value, label }) => m('option', { value }, label)))
+      case 'boolean':
+        return m('select.custom-select', {
+          id: `${this.point_.uuid}_ext_param_${name}`,
+          value: paramValue,
+          onchange: m.withAttr('value', value => {
+            this.point_.setExtParam(name, value === 'true'); m.redraw()
+          })
+        }, [
           m('option', { value: 'true', selected: paramValue }, 'Да'),
           m('option', { value: 'false', selected: paramValue }, 'Нет')
-        ] : [
-          m('option', { value: 'NEVER', selected: paramValue }, 'Нет'),
-          m('option', { value: 'ALWAYS', selected: paramValue }, 'Всегда'),
-          m('option', { value: 'ENOUGH_PRIVILEGE', selected: paramValue }, 'При достаточном уровне привилегий'),
-          m('option', { value: 'NOT_ENOUGH_PRIVILEGE', selected: paramValue }, 'При недостаточном уровне привилегий')
         ])
       case 'integer':
-      default:
         return m('input.form-control', {
           id: `${this.point_.uuid}_ext_param_${name}`,
           value: paramValue,
@@ -539,6 +543,8 @@ class AbstractAccessPoint {
             event.target.classList.remove('is-invalid')
           }
         }, paramValue)
+      default:
+        return ''
     }
   }
 
@@ -685,7 +691,7 @@ class AbstractAccessPoint {
       let v = this.unusedExtParams_[ind].default_value
       if (typeof this.unusedExtParams_[ind].default_value === 'boolean') { v = v ? 'Да' : 'Нет' }
       if (typeof this.unusedExtParams_[ind].default_value === 'string') { v = `"${v}"` }
-      if (this.unusedExtParams_[ind].type === 'enum') { v = 'Нет' }
+      if (this.unusedExtParams_[ind].type === 'enum') { v = this.unusedExtParams_[ind].default_label }
       cur_val = [{ value: this.unusedExtParams_[ind].name, title: `${this.unusedExtParams_[ind].description} (по умолчанию: ${v})` }]
     } else {
       cur_val = [{ value: '', title: '' }]
@@ -748,7 +754,7 @@ class AbstractAccessPoint {
                 let value = param.default_value
                 if (typeof param.default_value === 'boolean') { value = value ? 'Да' : 'Нет' }
                 if (typeof param.default_value === 'string') { value = `"${value}"` }
-                if (param.default_value === 'NEVER') { value = 'Нет' }
+                if (param.type === 'enum') { value = param.default_label }
                 return { value: param.name, title: `${param.description} (по умолчанию: ${value})`, sectionID: param.sectionID }
               }),
               current_value: cur_val,
