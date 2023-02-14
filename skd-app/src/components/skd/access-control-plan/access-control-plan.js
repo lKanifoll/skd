@@ -29,6 +29,9 @@ class AccessControlPlan extends BasicComponent {
     this.isEditable_ = true
     this.isMenuOpened_ = true
 
+    this.accessPointID = {}
+    this.points_free_way_state = {}
+
     this.setConstructor()
   }
 
@@ -95,8 +98,8 @@ class AccessControlPlan extends BasicComponent {
 
     this.canvasElem_ = null
 
-    this.accessPointID = {}
-    this.points_free_way_state = {}
+    // this.accessPointID = {}
+    // this.points_free_way_state = {}
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
@@ -104,6 +107,8 @@ class AccessControlPlan extends BasicComponent {
 
   onupdate() {
     if (this.planUuid_ !== m.route.param('uuid')) {
+      console.log('onupdate this.planUuid_ !== m.route.param(\'uuid\')!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!', this.planUuid_)
+      console.log('planUuid_ this.points_free_way_state', this.points_free_way_state)
       this.onremove()
       this.setConstructor()
       this.oninit()
