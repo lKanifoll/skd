@@ -110,6 +110,7 @@ class AccessControlPlan extends BasicComponent {
       this.oncreate()
     }
     this.checkAlertStatus()
+    console.log('onupdate this.points_free_way_state', this.points_free_way_state)
   }
 
   oninit() {
@@ -119,6 +120,7 @@ class AccessControlPlan extends BasicComponent {
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
     sse.subscribe('hardware', this.sseHardwareHandler.bind(this))
+    console.log('oninit this.points_free_way_state', this.points_free_way_state)
   }
 
   oncreate() {
@@ -144,6 +146,7 @@ class AccessControlPlan extends BasicComponent {
       })
 
     this.getAccessPointsWithAlertState()
+    console.log('oninit this.points_free_way_state', this.points_free_way_state)
   }
 
   onremove() {
@@ -195,26 +198,32 @@ class AccessControlPlan extends BasicComponent {
   }
 
   deviceEventHandler(event) {
+    console.log('deviceEventHandler event', event)
     const id = event.access_point
+    console.log('this.points_free_way_state', this.points_free_way_state)
+    console.log('id', id)
+    console.log('this.points_free_way_state[id]', this.points_free_way_state[id])
     if (event.description === 'Output is active' && this.points_free_way_state[id]) this.addPointFreeWayAnimation(id)
     if (event.description === 'Output is inactive') this.removePointFreeWayAnimation(id)
   }
 
   addPointFreeWayAnimation(id) {
+    console.log('addPointFreeWayAnimation', id)
     const el = document.getElementById(id)
     if (el) el.classList.add('js-add-free-way-animation')
     this.removePointFreeWayState(id)
   }
 
   removePointFreeWayAnimation(id) {
+    console.log('removePointFreeWayAnimation', id)
     const el = document.getElementById(id)
     if (el) el.classList.remove('js-add-free-way-animation')
     this.removePointFreeWayState(id)
   }
 
-  setPointFreeWayState(id) { this.points_free_way_state[id] = true }
+  setPointFreeWayState(id) { console.log('setPointFreeWayState', id); this.points_free_way_state[id] = true }
 
-  removePointFreeWayState(id) { this.points_free_way_state[id] = false }
+  removePointFreeWayState(id) { console.log('removePointFreeWayState', id); this.points_free_way_state[id] = false }
 
   /** *********************************** */
 
@@ -1243,6 +1252,7 @@ class AccessControlPlan extends BasicComponent {
               optStyle,
               {
                 onclick: () => {
+                  console.log('onclick DeviceManagement sendPassEvent', point)
                   DeviceManagement.sendPassEvent({
                     subdev_type: lockDeviceModel.type,
                     device_addr: lockDeviceModel.device.address,
