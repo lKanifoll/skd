@@ -53,7 +53,7 @@ export default class StaffCardsSelect {
         m.redraw()
       })
       .catch(err => this.onError_(err))
-      document.getElementById('cards_select_input').addEventListener('focusout', (event) => {
+      document.getElementById('cards_select_input').addEventListener('focusout', () => {
         setTimeout(this.hideDropDownMenu, 250)
       })
   }
