@@ -12,6 +12,7 @@ export default class DirectoryEdit {
     this.id_ = genUuid()
     this.encoding_ = 'UTF-8'
     this.invalidInputText = ''
+    this.validName = true
   }
 
   oninit(vnode) {
@@ -20,6 +21,8 @@ export default class DirectoryEdit {
     this.onSave_ = vnode.attrs.on_save_cb || (() => {})
     this.onCancel_ = vnode.attrs.on_cancel_cb || (() => {})
     this.editForm_ = vnode.attrs.edit_form || false
+    this.prevName = this.dir_.name
+    this.dirsFrozen = JSON.parse(JSON.stringify(this.dirs_))
   }
 
   onupdate(vnode) {
@@ -33,7 +36,7 @@ export default class DirectoryEdit {
     if (this.editForm_) {
       return [
         m('.float-right.mb-2', [
-          m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: !this.validName }, m('i.far.fa-save')),
           m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, m('i.fa.fa-times'))
         ])
       ]
@@ -139,7 +142,17 @@ export default class DirectoryEdit {
             value: this.dir_.name,
             oninput: event => {
               this.dir_.name = event.target.value
-              if (this.dir_.name && this.dirs_.find(dir => dir.name === this.dir_.name) === undefined) {
+              if (this.editForm_) {
+                if ((this.prevName === this.dir_.name) || (this.dir_.name && (this.dirsFrozen.find(dir => dir.data_.name === this.dir_.name) === undefined))) {
+                  this.validName = true
+                  event.target.classList.remove('is-invalid')
+                  event.target.classList.add('is-valid')
+                } else {
+                  this.validName = false
+                  event.target.classList.add('is-invalid')
+                  event.target.classList.remove('is-valid')
+                }
+              } else if (this.dir_.name && this.dirs_.find(dir => dir.name === this.dir_.name) === undefined) {
                 event.target.classList.remove('is-invalid')
                 event.target.classList.add('is-valid')
               } else {

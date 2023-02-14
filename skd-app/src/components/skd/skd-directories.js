@@ -100,6 +100,7 @@ export default class SkdDirectories {
       view: () => m(DirectoryEdit, {
         dir,
         edit_form: true,
+        dirs: this.dirs_,
         on_cancel_cb: () => { this.setDirView(idx) },
         on_save_cb: () => {
           this.status_.clear()
