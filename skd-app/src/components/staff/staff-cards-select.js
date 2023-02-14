@@ -8,7 +8,7 @@ import AccessPointFactory from '../../models/access-point/access-points-factory'
 import listener from '../../services/sse-listener'
 import StaffCardsSettingsForm from './staff-cards-settings-form'
 
-const MAX_CARDS_IN_LIST = 8
+const MAX_CARDS_IN_LIST = 10
 
 export default class StaffCardsSelect {
   constructor() {
@@ -53,6 +53,9 @@ export default class StaffCardsSelect {
         m.redraw()
       })
       .catch(err => this.onError_(err))
+    document.getElementById('cards_select_input').addEventListener('focusout', () => {
+      setTimeout(this.hideDropDownMenu, 250)
+    })
   }
 
   onremove() {
@@ -183,8 +186,6 @@ export default class StaffCardsSelect {
     m.redraw()
 
     this.showCardSettingsButton(this.cardCode_)
-    if (this.cardCode_) this.showDropDownMenu()
-    else this.hideDropDownMenu()
   }
 
   async onCardsSearch(query) {
@@ -285,6 +286,16 @@ export default class StaffCardsSelect {
                       this.onCardsSearch(this.cardCode_)
                     } else this.hideDropDownMenu()
                   }
+                },
+                onclick: async (event) => {
+                  if (event.target.value) {
+                    this.onCardsSearch(this.cardCode_)
+                  } else {
+                    await this.loadCards()
+                    if (this.cards_.length > 0) {
+                      this.showDropDownMenu()
+                    }
+                  }
                 }
               }),
               m('.dropdown-menu.shadow#cards_select_dropdown_menu', { type: 'button' }, [
@@ -294,6 +305,7 @@ export default class StaffCardsSelect {
                     event.preventDefault()
                     this.cardCode_ = card.code
                     document.getElementById('cards_select_input').focus()
+                    document.getElementById('cards_select_input').classList.remove('is-invalid')
                   }
                 }, card.description)),
                 this.cardsCount_ > MAX_CARDS_IN_LIST
