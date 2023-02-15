@@ -9,7 +9,7 @@ class AccessControlPlanViewer extends AccessControlPlan {
     this.isEditable_ = false
     this.isMenuOpened_ = false
 
-    this.setConstructor()
+    // this.setConstructor() #debug тест на лишний код
   }
 }
 
