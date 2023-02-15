@@ -29,14 +29,11 @@ class AccessControlPlan extends BasicComponent {
     this.isEditable_ = true
     this.isMenuOpened_ = true
 
-    this.accessPointID = {}
-    this.points_free_way_state = {}
+    // this.setConstructor() #debug тест на лишний код
+    // } #debug тест на лишний код
 
-    this.setConstructor()
-  }
-
-  /** костыль, не перезагружается страница через m.route.set */
-  setConstructor() {
+    // /** костыль, не перезагружается страница через m.route.set */ #debug тест на лишний код
+    // setConstructor() { #debug тест на лишний код
     this.planModel_ = {}
     this.mPlanModels_ = new Map()
     this.planUuid_ = m.route.param('uuid')
@@ -98,34 +95,36 @@ class AccessControlPlan extends BasicComponent {
 
     this.canvasElem_ = null
 
-    // this.accessPointID = {}
-    // this.points_free_way_state = {}
+    this.accessPointID = {}
+    this.points_free_way_state = {}
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
+    this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
+    this.sseHardwareHandler = this.sseHardwareHandler.bind(this)
   }
+  // } #debug тест на лишний код
 
   onupdate() {
-    if (this.planUuid_ !== m.route.param('uuid')) {
-      console.log('onupdate this.planUuid_ !== m.route.param(\'uuid\')!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!', this.planUuid_)
-      console.log('planUuid_ this.points_free_way_state', this.points_free_way_state)
-      this.onremove()
-      this.setConstructor()
-      this.oninit()
-      this.oncreate()
-    }
+    // #debug тест на лишний код
+    // if (this.planUuid_ !== m.route.param('uuid')) {
+    //   this.onremove()
+    //   this.setConstructor()
+    //   this.oninit()
+    //   this.oncreate()
+    // } #debug тест на лишний код
     this.checkAlertStatus()
-    console.log('onupdate this.points_free_way_state', this.points_free_way_state)
   }
 
   oninit() {
     this.isLoading_ = true
     this.planUuid_ = m.route.param('uuid')
+
     super.oninit()
+
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
-    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
-    sse.subscribe('hardware', this.sseHardwareHandler.bind(this))
-    console.log('oninit this.points_free_way_state', this.points_free_way_state)
+    sse.subscribe('alerts', this.sseAlertsHandler)
+    sse.subscribe('hardware', this.sseHardwareHandler)
   }
 
   oncreate() {
@@ -151,7 +150,6 @@ class AccessControlPlan extends BasicComponent {
       })
 
     this.getAccessPointsWithAlertState()
-    console.log('oninit this.points_free_way_state', this.points_free_way_state)
   }
 
   onremove() {
@@ -159,7 +157,7 @@ class AccessControlPlan extends BasicComponent {
     window.removeEventListener('resize', this.handleResize_)
     sse.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.unsubscribe('alerts', this.sseAlertsHandler)
-    sse.unsubscribe('hardware', this.sseHardwareHandler.bind(this))
+    sse.unsubscribe('hardware', this.sseHardwareHandler)
   }
 
   /**
@@ -203,32 +201,26 @@ class AccessControlPlan extends BasicComponent {
   }
 
   deviceEventHandler(event) {
-    console.log('deviceEventHandler event', event)
     const id = event.access_point
-    console.log('this.points_free_way_state', this.points_free_way_state)
-    console.log('id', id)
-    console.log('this.points_free_way_state[id]', this.points_free_way_state[id])
     if (event.description === 'Output is active' && this.points_free_way_state[id]) this.addPointFreeWayAnimation(id)
     if (event.description === 'Output is inactive') this.removePointFreeWayAnimation(id)
   }
 
   addPointFreeWayAnimation(id) {
-    console.log('addPointFreeWayAnimation', id)
     const el = document.getElementById(id)
     if (el) el.classList.add('js-add-free-way-animation')
     this.removePointFreeWayState(id)
   }
 
   removePointFreeWayAnimation(id) {
-    console.log('removePointFreeWayAnimation', id)
     const el = document.getElementById(id)
     if (el) el.classList.remove('js-add-free-way-animation')
     this.removePointFreeWayState(id)
   }
 
-  setPointFreeWayState(id) { console.log('setPointFreeWayState', id); this.points_free_way_state[id] = true }
+  setPointFreeWayState(id) { this.points_free_way_state[id] = true }
 
-  removePointFreeWayState(id) { console.log('removePointFreeWayState', id); this.points_free_way_state[id] = false }
+  removePointFreeWayState(id) { this.points_free_way_state[id] = false }
 
   /** *********************************** */
 
@@ -1257,14 +1249,13 @@ class AccessControlPlan extends BasicComponent {
               optStyle,
               {
                 onclick: () => {
-                  console.log('onclick DeviceManagement sendPassEvent', point)
                   DeviceManagement.sendPassEvent({
                     subdev_type: lockDeviceModel.type,
                     device_addr: lockDeviceModel.device.address,
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
-                    .then(() => this.setPointFreeWayState(point.data_.uuid))
+                    .then(() => { this.setPointFreeWayState(point.data_.uuid) })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }
