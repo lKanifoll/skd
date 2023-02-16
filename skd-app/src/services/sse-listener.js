@@ -10,6 +10,7 @@ class SseListener {
       audit: [],
       notification: [],
       alerts: [],
+      hardware: [],
       connect: [],
       error: [],
       biometry_update: [],
@@ -18,33 +19,21 @@ class SseListener {
     this.source_ = null
   }
 
-  handleLog(event) {
-    this.subscribers_.log.forEach(cb => cb(event.data))
-  }
+  handleLog(event) { this.subscribers_.log.forEach(cb => cb(event.data)) }
 
-  handleAccess(event) {
-    this.subscribers_.access.forEach(cb => cb(event.data))
-  }
+  handleAccess(event) { this.subscribers_.access.forEach(cb => cb(event.data)) }
 
-  handleAudit(event) {
-    this.subscribers_.audit.forEach(cb => cb(event.data))
-  }
+  handleAudit(event) { this.subscribers_.audit.forEach(cb => cb(event.data)) }
 
-  handleNotification(event) {
-    this.subscribers_.notification.forEach(cb => cb(event.data))
-  }
+  handleNotification(event) { this.subscribers_.notification.forEach(cb => cb(event.data)) }
 
-  handleAlerts(event) {
-    this.subscribers_.alerts.forEach(cb => cb(event.data))
-  }
+  handleAlerts(event) { this.subscribers_.alerts.forEach(cb => cb(event.data)) }
 
-  handleBiometryUpdate(event) {
-    this.subscribers_.biometry_update.forEach(cb => cb(event.data))
-  }
+  handleHardware(event) { this.subscribers_.hardware.forEach(cb => cb(event.data)) }
 
-  handleStaffBiometry(event) {
-    this.subscribers_.staff_biometry.forEach(cb => cb(event.data))
-  }
+  handleBiometryUpdate(event) { this.subscribers_.biometry_update.forEach(cb => cb(event.data)) }
+
+  handleStaffBiometry(event) { this.subscribers_.staff_biometry.forEach(cb => cb(event.data)) }
 
   subscribe(path, cb) {
     if (this.source_ === null) {
@@ -56,6 +45,7 @@ class SseListener {
       this.source_.addEventListener('audit', event => this.handleAudit(event))
       this.source_.addEventListener('notification', event => this.handleNotification(event))
       this.source_.addEventListener('alerts', event => this.handleAlerts(event))
+      this.source_.addEventListener('hardware', event => this.handleHardware(event))
       this.source_.onerror = () => {
         this.subscribers_.error.forEach(subCb => subCb(new Error('Разрыв соединения')))
       }
