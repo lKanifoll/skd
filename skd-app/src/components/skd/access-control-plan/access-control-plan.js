@@ -1029,8 +1029,8 @@ class AccessControlPlan extends BasicComponent {
             style: { cursor: isOpened ? '' : 'pointer' },
             onclick: () => {
               if (!isOpened) {
-                const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
-                m.route.set(path, { uuid: floor.planUuid })
+                const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/${floor.planUuid}`
+                m.route.set(path, { key: Date.now() })
               }
             }
           }, [
