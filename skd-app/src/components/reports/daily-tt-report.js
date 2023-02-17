@@ -444,23 +444,19 @@ export default class DailyTtReport {
   }
 
   async generateXLS() {
-    const lightGreyBG = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'D3D3D3' }
+    const headersTemp = ['ФИО']
+    if (this.addProps_displayName_) {
+      headersTemp.push(this.addProps_displayName_)
     }
-    const headers = [
-      'ФИО',
-      this.addProps_displayName_,
-      'Приход',
+
+    const headers = headersTemp.concat(['Приход',
       'Опоздание',
       'Уход',
       'Уход раньше',
       'Отработано',
       'Пропущено',
       this.showPairsPopovers ? 'Пары проходов' : ''
-    ]
-    const cellsfForColorised = []
+    ])
     const xlsData = this.generateDataForExport()
     const excelUnil = new ExcelUtil()
     this.stage_ = 'Генерация XLSX'
@@ -468,30 +464,46 @@ export default class DailyTtReport {
     const workbook = new ExcelJS.Workbook()
     workbook.created = new Date()
     const sheet = workbook.addWorksheet(`Дневной отчет за ${this.dt_.toFormat('dd.MM.yyyy')}`)
-
-    sheet.getCell('A1').value = 'Дата зоздания отчета'
-    sheet.getCell('B1').value = new Date().toLocaleDateString()
-    sheet.mergeCells('B1:C1')
-    sheet.getCell('A2').value = 'Период отчета'
-    sheet.getCell('B2').value = this.dt_.toFormat('dd.MM.yyyy')
-    sheet.mergeCells('B2:C2')
-    sheet.getCell('A4').value = 'Режим расчета рабочего времени'
-    sheet.getCell('B4').value = this.countTimeMode_ ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'
-    sheet.mergeCells('B4:C4')
-    sheet.getCell('A5').value = 'Учет перерыва на обед'
-    sheet.getCell('B5').value = this.lunchBreakMode_ ? 'да' : 'нет'
-    sheet.mergeCells('B5:C5')
-
-    cellsfForColorised.push('A1', 'B1', 'A2', 'B2', 'A4', 'B4', 'A5', 'B5')
-    excelUnil.setCellsBackground(sheet, cellsfForColorised, lightGreyBG)
+    excelUnil.setInfoHeader(sheet, this.countTimeMode_, this.dt_.toFormat('dd.MM.yyyy'), this.lunchBreakMode_)
 
     let rowNum = 7
     const row = sheet.getRow(rowNum)
     rowNum++
     row.values = headers
+    row.eachCell((cell) => {
+      cell.border = {
+        top: { style: 'thin' },
+        right: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+      }
+      cell.font = { bold: true }
+    })
     for (let i = 0; i < xlsData.length; i++) {
       const rowData = sheet.getRow(rowNum)
+      if (!this.addProps_displayName_) {
+        xlsData[i].splice(1, 1)
+      }
+      if (this.countTimeMode_) {
+        let pairText = ''
+        const pairs = xlsData[i].slice(-1)
+        if (pairs[0].length > 0) {
+          for (let j = 0; j < pairs[0].length; j++) {
+            pairText += `${pairs[0][j].enter} - ${pairs[0][j].exit} = ${pairs[0][j].duration}\r`
+          }
+        }
+        xlsData[i][xlsData[i].length - 1] = pairText
+      } else { xlsData[i][xlsData[i].length - 1] = '' }
       rowData.values = xlsData[i]
+      rowData.eachCell((cell) => {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        cell.border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      })
       rowNum++
     }
     excelUnil.setAutoColumnWidth(sheet)
