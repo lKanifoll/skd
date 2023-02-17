@@ -29,11 +29,6 @@ class AccessControlPlan extends BasicComponent {
     this.isEditable_ = true
     this.isMenuOpened_ = true
 
-    // this.setConstructor() #debug тест на лишний код
-    // } #debug тест на лишний код
-
-    // /** костыль, не перезагружается страница через m.route.set */ #debug тест на лишний код
-    // setConstructor() { #debug тест на лишний код
     this.planModel_ = {}
     this.mPlanModels_ = new Map()
     this.planUuid_ = m.route.param('uuid')
@@ -103,18 +98,8 @@ class AccessControlPlan extends BasicComponent {
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
     this.sseHardwareHandler = this.sseHardwareHandler.bind(this)
   }
-  // } #debug тест на лишний код
 
-  onupdate() {
-    // #debug тест на лишний код
-    // if (this.planUuid_ !== m.route.param('uuid')) {
-    //   this.onremove()
-    //   this.setConstructor()
-    //   this.oninit()
-    //   this.oncreate()
-    // } #debug тест на лишний код
-    this.checkAlertStatus()
-  }
+  onupdate() { this.checkAlertStatus() }
 
   oninit() {
     this.isLoading_ = true
@@ -919,8 +904,9 @@ class AccessControlPlan extends BasicComponent {
         return m('', [
           m('.d-flex.justify-content-between.align-items-center.dropdown-item.py-1', {
             onclick: () => {
+              const uuid = [...b.mFloors][0][1].planUuid
               const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
-              m.route.set(path, { uuid: [...b.mFloors][0][1].planUuid })
+              m.route.set(path, { uuid, key: Date.now(), isMenuOpened_: this.isMenuOpened_ })
               document.getElementById('building-menu').classList.toggle('show')
             }
           }, [
@@ -1029,8 +1015,9 @@ class AccessControlPlan extends BasicComponent {
             style: { cursor: isOpened ? '' : 'pointer' },
             onclick: () => {
               if (!isOpened) {
-                const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/${floor.planUuid}`
-                m.route.set(path, { key: Date.now() })
+                const uuid = floor.planUuid
+                const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
+                m.route.set(path, { uuid, key: Date.now(), isMenuOpened_: this.isMenuOpened_ })
               }
             }
           }, [
