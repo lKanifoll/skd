@@ -753,7 +753,9 @@ class AbstractAccessPoint {
       m('.input-group-prepend', m('span.input-group-text', m('strong', 'Режим работы'))),
       m('select.custom-select', {
         value: this.point_.state,
-        onchange: m.withAttr('value', value => { this.point_.state = value })
+        onchange: m.withAttr('value', value => {
+          if (this.point_.is_failure_point) { this.status_.error = 'Команда не выполнена по причине отсутствия связи с точкой доступа' } else { this.point_.state = value }
+        })
       }, [
         m('option', { value: 'NORMAL', selected: this.point_.state === 'NORMAL' }, 'Дежурный'),
         m('option', { value: 'BLOCKED', selected: this.point_.state === 'BLOCKED' }, 'Заблокирована'),

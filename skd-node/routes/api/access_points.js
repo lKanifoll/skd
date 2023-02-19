@@ -29,8 +29,9 @@ const sendAuditEvent = (reason, point, user) => {
 router.get('/', (_req, res) => {
   const log = intel.getLogger('REST.API.ACCESS_POINT.GET')
   AccessPointModel.readAll()
-    .then(points => {
+    .then(async (points) => {
       if(_req.query.alert_state) points = AccessPointModel.filterPointsByAlertState(points)
+      if(_req.query.error_status) points = await AccessPointModel.filterPointsByFailureState(points)
       res.status(200).json(points.map(point => {
         const data = point.json()
         if (data.pin_code) { data.pin_code = '********' }
@@ -188,12 +189,19 @@ router.put('/:type/:uuid', (req, res) => {
   let point = undefined
   let stateChanged = false
   AccessPointModel.findById(uuid)
-    .then(found => {
+    .then(async (found) => {
       point = found
       if (point) {
         log.debug(`Updating access point ${req.params.uuid} with: ${JSON.stringify(req.body)}`)
         req.body.uuid = uuid
         stateChanged = req.body.state !== point.state
+        if(stateChanged){
+          const devices = await AccessPointModel.readPointDevices(point)
+          const isFailurePoint = devices.some(device => device.error_status)
+          if(isFailurePoint){
+            throw new RequestError(400, 'Команда не выполнена по причине отсутствия связи с точкой доступа')
+          }
+        }
         return point.update(req.body)
       } else {
         throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)

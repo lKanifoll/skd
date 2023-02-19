@@ -94,8 +94,10 @@ export default class AccessPointList {
     this.getFloorsAndBuildings()
     this.updateZonesAndBuildingsDirs()
     this.loadDevices()
-      .then(() => {
+      .then(() => AccessPointsFactory.loadAllFailurePoints())
+      .then(failurePoints => {
         savedPoint.is_valid_device = this.isValidPoint(savedPoint)
+        savedPoint.is_failure_point = failurePoints.some(({ uuid }) => savedPoint.uuid === uuid)
         this.countInvalidPoints()
       })
       .catch(err => {
@@ -152,7 +154,7 @@ export default class AccessPointList {
   }
 
   countInvalidPoints() {
-    this.count_invalid_points = this.points_.reduce((count, point) => { if (!point.is_valid_device) { ++count } return count }, 0)
+    this.count_invalid_points = this.points_.reduce((count, point) => { if (!point.is_valid_device || point.is_failure_point) { ++count } return count }, 0)
   }
 
   isValidPoint(point) {
@@ -212,8 +214,12 @@ export default class AccessPointList {
         this.filterPoints()
         return this.loadDevices()
       })
-      .then(() => {
-        this.points_.forEach(point => { point.is_valid_device = this.isValidPoint(point) })
+      .then(() => AccessPointsFactory.loadAllFailurePoints())
+      .then(failurePoints => {
+        this.points_.forEach(point => {
+          point.is_valid_device = this.isValidPoint(point)
+          point.is_failure_point = failurePoints.some(({ uuid }) => point.uuid === uuid)
+        })
         this.countInvalidPoints()
       })
       .then(() => LicensePlateRecognitionModel.loadAll())
@@ -376,10 +382,11 @@ export default class AccessPointList {
               m('th', idx + 1),
               m('td.access-point-list__point-name', { class: this.points_state[point.uuid] ? 'access-point-list__add-warning' : '', 'data-access-point-uuid-icon': point.uuid }, [
                 this.componentWarning(),
-                this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device ? m('i.fas.fa-exclamation-triangle.text-danger', {
+                this.count_invalid_points > 0 ? m('span.status-label', !point.is_valid_device || point.is_failure_point ? m('i.fas.fa-exclamation-triangle.text-danger', {
                   'data-toggle': 'tooltip',
                   'data-placement': 'top',
-                  title: 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
+                  title: point.is_failure_point ? 'Назначенное устройство находится не на связи'
+                    : 'Назначенное устройство не существует, занято или не соответствует остальным, выберите другое!'
                 }) : null) : null,
                 point.name
               ]),

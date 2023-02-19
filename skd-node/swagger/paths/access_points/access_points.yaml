@@ -7,6 +7,10 @@ get:
       name: alert_state
       type: string
       description: "Returns all access points with alert state"
+    - in: query
+      name: error_status
+      type: string
+      description: "Returns all access points with devices incudes error status"
   responses:
     200:
       description: Successfully returned list of access points

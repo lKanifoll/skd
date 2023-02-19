@@ -62,6 +62,21 @@ class AccessPointsFactory {
     })
   }
 
+  static loadAllFailurePoints() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/access_points?error_status=true',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => {
+          resolve(data.map(point => createNew(point)))
+        })
+        .catch(err => reject(err))
+    })
+  }
+
   /**
    * Get access point by UUID
    * @param  {string} uuid
