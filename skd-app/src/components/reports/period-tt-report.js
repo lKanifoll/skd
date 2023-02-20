@@ -1,5 +1,6 @@
 import m from 'mithril'
 import { DateTime, Duration, Interval } from 'luxon'
+import ExcelJS from 'exceljs'
 import DateTimeInput from '../date-time/date-time-input'
 import SelectInput from './select-input'
 import AccessEvent from '../../models/access-event'
@@ -16,6 +17,7 @@ import TextInput from '../common/controls/text-input'
 import CustomDialog from '../common/custom-dialog'
 import PdfCreate from './util/pdf-create'
 import Popover from '../../../node_modules/bootstrap/js/src/popover'
+import ExcelUtil from './util/excel-util'
 
 const MAX_PAGES = 7
 
@@ -69,7 +71,7 @@ export default class PeriodTtReport {
     this.format_ = 'CSV'
     this.delimeter_ = ';'
     this.pdfExportPairs_ = '0'
-
+    this.xlsxViewType = 'CALENDAR'// or TABLE
     this.modalDialog_ = null
 
     this.selectedAdditionalFields_ = []
@@ -628,51 +630,182 @@ export default class PeriodTtReport {
     return rows
   }
 
+  createFileLink(file) {
+    const url = window.URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    let ext
+    switch (this.format_) {
+      case 'JSON':
+        ext = '.json'
+        break
+      case 'XLSX':
+        ext = '.xlsx'
+        break
+      case 'CSV':
+        ext = '.csv'
+        break
+      default:
+        ext = '.txt'
+        break
+    }
+    link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+    document.body.append(link)
+    link.click()
+    window.setImmediate(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    })
+  }
+
+  generateXLS() {
+    const excelUnil = new ExcelUtil()
+    const workbook = new ExcelJS.Workbook()
+    workbook.created = new Date()
+    const sheet = workbook.addWorksheet(`Отчет за ${this.from_.toFormat('dd.MM.yyyy')}-${this.to_.toFormat('dd.MM.yyyy')}`)
+    excelUnil.setInfoHeader(sheet, this.config_.count_time_mode, `${this.from_.toFormat('dd.MM.yyyy')} - ${this.to_.toFormat('dd.MM.yyyy')}`, this.config_.lunch_break_mode)
+    switch (this.xlsxViewType) {
+      case 'CALENDAR':
+        this.generateCalendarXLSX(sheet)
+        break
+      case 'TABLE':
+        this.generateTableXLSX(sheet)
+        break
+      default:
+        this.generateTableXLSX(sheet)
+        break
+    }
+    excelUnil.setAutoColumnWidth(sheet)
+    return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  }
+
+  generateCalendarXLSX(sheet) {
+    const rowNum = 7
+    const row = sheet.getRow(rowNum)
+    row.values = ['calendar']
+      .rowNum++
+  }
+
+  generateTableXLSX(sheet) {
+    let counter = 0
+    let rowNum = 7
+    const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
+    this.staffArrayFiltered_.forEach(item => {
+      const rowName = sheet.getRow(rowNum)
+      const additionalFields = []
+      rowName.values = [item.employee.full_name]
+      if (this.selectedAdditionalFields_.length) {
+        rowNum++
+        this.selectedAdditionalFields_.forEach(i => {
+          additionalFields.push(item.employee.data_[i.value])
+        })
+        const rowAddFielsd = sheet.getRow(rowNum)
+        rowAddFielsd.values = [additionalFields.join(', ')]
+      }
+      rowNum++
+      const rowHeader = sheet.getRow(rowNum)
+      if (this.config_.count_time_mode) {
+        rowHeader.values = ['Дата', 'День недели', 'Первый проход', 'Последний проход', 'Продолжительность', 'Пары проходов']
+      } else {
+        rowHeader.values = ['Дата', 'День недели', 'Первый проход', 'Последний проход', 'Продолжительность']
+      }
+      let day = this.from_
+      while (day.ts < this.to_.ts) {
+        rowNum++
+        const rowInfo = sheet.getRow(rowNum)
+        counter++
+        const data = item.track[day.toFormat('dd.MM.yyyy')]
+        const first = data ? data.first.toFormat('HH:mm') : ''
+        const last = data ? data.last.toFormat('HH:mm') : ''
+        let duration = ''
+        const pairs = []
+        let pairsText = ''
+
+        if (this.config_.count_time_mode) {
+          duration = data ? data.durationWithPairs : null
+          if (data) {
+            for (const pair in data.pairsPassages) {
+              pairs.push({
+                enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
+                exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
+                duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
+              })
+              pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration}\r`
+            }
+          }
+        } else {
+          duration = data ? data.last.diff(data.first) : ''
+        }
+        if (this.config_.lunch_break_mode && duration) {
+          duration = duration.minus({ minutes: this.config_.lunch_break })
+        }
+        if (duration) {
+          const temp = duration.toFormat('h:mm').split(':')
+          if (temp[0] >= 0 && temp[1] >= 0) {
+            duration = duration.toFormat('h:mm')
+          } else {
+            duration = '0:00'
+          }
+        } else {
+          duration = ''
+        }
+
+        const interval = [first, last, duration, pairsText]
+
+        rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
+        day = day.plus({ days: 1 })
+        this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
+      }
+      rowNum++
+      rowNum++
+    })
+  }
+
   async onExport() {
     this.exporting_ = true
 
     try {
       let file
-      if (this.format_ === 'PDF') {
-        const countMonth = this.to_.diff(this.from_, 'months').toObject().months
-        if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
-          this.stage_ = 'Генерация PDF'
-          const data = {
-            from: this.from_,
-            to: this.to_,
-            staff: this.staffArrayFiltered_,
-            additional_fields: this.selectedAdditionalFields_,
-            count_time_mode: this.config_.count_time_mode,
-            lunch_break_mode_: this.config_.lunch_break_mode,
-            lunch_break_length_: this.config_.lunch_break,
-            export_pairs_: this.pdfExportPairs_
+      let countMonth
+      let rows
+      switch (this.format_) {
+        case 'PDF':
+          countMonth = this.to_.diff(this.from_, 'months').toObject().months
+          if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
+            this.stage_ = 'Генерация PDF'
+            const data = {
+              from: this.from_,
+              to: this.to_,
+              staff: this.staffArrayFiltered_,
+              additional_fields: this.selectedAdditionalFields_,
+              count_time_mode: this.config_.count_time_mode,
+              lunch_break_mode_: this.config_.lunch_break_mode,
+              lunch_break_length_: this.config_.lunch_break,
+              export_pairs_: this.pdfExportPairs_
+            }
+            const pdf = new PdfCreate(data)
+            file = pdf.createPdf()
+          } else {
+            this.showDialogDeclinePdf()
           }
-          const pdf = new PdfCreate(data)
-          file = pdf.createPdf()
-        } else {
-          this.showDialogDeclinePdf()
-        }
-      } else {
-        if (this.format_ === 'JSON') {
+          break
+        case 'XLSX':
+          this.stage_ = 'Генерация XLSX'
+          file = await this.generateXLS()
+          this.createFileLink(file)
+          break
+        case 'JSON':
           this.stage_ = 'Генерация JSON'
           file = new Blob([await this.generateJSON()])
-        } else {
+          this.createFileLink(file)
+          break
+        case 'CSV':
           this.stage_ = 'Генерация CSV'
-          const rows = await this.generateCSV()
+          rows = await this.generateCSV()
           file = new Blob(rows, { endings: 'native', type: 'binary' })
-        }
-
-        const url = window.URL.createObjectURL(file)
-        const link = document.createElement('a')
-        link.href = url
-        const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-        link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
-        document.body.append(link)
-        link.click()
-        window.setImmediate(() => {
-          document.body.removeChild(link)
-          window.URL.revokeObjectURL(url)
-        })
+          this.createFileLink(file)
+          break
+        default:
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/period_tt_report' }); return }
@@ -800,13 +933,14 @@ export default class PeriodTtReport {
             ]) : null,
           ]))) : null,
         this.staffArray_.length ? m('.form-row.mt-2', [
-          m('div', { class: this.format_ === 'CSV' || (this.format_ === 'PDF' && this.config_.count_time_mode) ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+          m('div', { class: this.format_ === 'CSV' || (this.format_ === 'PDF' && this.config_.count_time_mode) || this.format_ === 'XLSX' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
             value: this.format_,
             onchange: m.withAttr('value', value => { this.format_ = value })
           }, [
             m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
             m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON'),
-            m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF')
+            m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF'),
+            m('option', { selected: this.format_ === 'XLSX', value: 'XLSX' }, 'Формат XLSX')
           ])),
           // Delimeter
           this.format_ === 'CSV' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
@@ -823,6 +957,13 @@ export default class PeriodTtReport {
           }, [
             m('option', { value: '0', selected: this.pdfExportPairs_ === '0' }, 'не экспортировать проходы'),
             m('option', { value: '1', selected: this.pdfExportPairs_ === '1' }, 'экспортировать проходы')
+          ])) : null,
+          this.format_ === 'XLSX' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+            value: this.xlsxViewType,
+            oninput: m.withAttr('value', value => { this.xlsxViewType = value })
+          }, [
+            m('option', { value: 'CALENDAR', selected: this.xlsxViewType === 'CALENDAR' }, 'календарный вид'),
+            m('option', { value: 'TABLE', selected: this.xlsxViewType === 'TABLE' }, 'табличный вид')
           ])) : null,
           m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
             onclick: () => this.onExport()
