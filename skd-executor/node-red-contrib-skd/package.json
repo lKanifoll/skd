@@ -18,6 +18,7 @@
       "skd-onvif-listener": "skd-onvif-listener.js",
       "skd-access-request": "skd-access-request.js",
       "skd-access-service": "skd-access-service.js",
+      "skd-access-point-status": "skd-access-point-status.js",
       "skd-access-point": "skd-access-point.js",
       "skd-hardware-sender": "skd-hardware-sender.js",
       "skd-devices-status": "skd-devices-status.js",

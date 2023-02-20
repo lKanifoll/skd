@@ -22,7 +22,7 @@ export default class FailureCard {
   oncreate() {
     DeviceModel.loadAllErrors()
       .then(devices => {
-        const failureDevs = []
+        const failureDevs = [{ body_opened: 1 }, { has_link: false }, { has_error: 1 }]
         devices.forEach(device => {
           if (device.has_error || !device.has_link || device.body_opened) {
             failureDevs.push(device)
