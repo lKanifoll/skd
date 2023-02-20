@@ -256,24 +256,22 @@ class AccessPointModel {
 
   /**
    * Read all subdevises for given point
-   * @param  {string}  deviceUuid - device UUID
-   * @param  {string}  address    - subdevice address in device
-   * @return {Promise<SubdeviceModel[]>}            - promise with subdevice or null
+   * @param {AccessPointModel} - Access point model
+   * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
    */
   static async readPointDevices(point) {
     const devicesUuids = point.getDevicesList()
     const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
 
-    return await Promise.all(promises)
+    return Promise.all(promises)
   }
 
   /**
    * Get all access points with failure devices
-   * @return {AccessPointModel[]} - access points which includes devises with error_satus
+   * @return {AccessPointModel[]} - access points which includes devices with error_satus
    */
   static async filterPointsByFailureState(points) {
     const promises = points.map(point => this.readPointDevices(point))
-
     const devices = await Promise.all(promises)
 
     const pointsUuids = []
@@ -284,7 +282,7 @@ class AccessPointModel {
       }
     })
 
-    return await Promise.all(pointsUuids.map((pointUuid) => this.findById(pointUuid)))
+    return this.readList(pointsUuids)
   }
 
 
