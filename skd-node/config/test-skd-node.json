@@ -12,32 +12,32 @@
   "onvif_auth": false,
   "redis_main": {
     "host": "localhost",
-    "port": 6677,
+    "port": 6379,
     "db": 0
   },
   "redis_config" : {
     "host": "localhost",
-    "port": 6677,
+    "port": 6379,
     "db": 1
   },
   "redis_journal": {
     "host": "localhost",
-    "port": 6677,
+    "port": 6379,
     "db": 2
   },
   "redis_search": {
     "host": "localhost",
-    "port": 6677,
+    "port": 6379,
     "db": 3
   },
   "redis_replica_queue": {
     "host": "localhost",
-    "port": 6677,
+    "port": 6379,
     "db": 4
   },
   "redis_private": {
     "host": "localhost",
-    "port": 6677,
+    "port": 6379,
     "db": 6
   },
 

@@ -1,6 +1,6 @@
 {
   "https": true,
-  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+  "serial": "00000583",
   "mqtt_server": "mqtt://localhost",
   "hardware_events_topic": "/events/hardware",
   "hardware_commands_topic": "/commands/hardware",
@@ -8,6 +8,7 @@
   "access_commands_topic": "/commands/access",
   "notification_events_topic": "/events/notification",
   "alerts_events_topic": "/events/alerts",
+  "failure_events_topic": "/events/failure",
   "audit_events_topic": "/events/audit",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
