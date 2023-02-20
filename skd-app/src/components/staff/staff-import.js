@@ -693,30 +693,6 @@ export default class StaffImport {
           for (const prop of this.props_) {
             let value = params[prop.mapping]
 
-            // check required props existence
-            if (prop.required) {
-              if (
-                (value === '' || value === undefined || value === null) && (
-                  this.fullNameMode !== 2
-                  || (this.fullNameMode === 2 && prop.name !== 'name' && prop.name !== 'surname')
-                )
-              ) {
-                if (!this.stop_) {
-                  const i = state.iteration
-                  this.log_.addWarning(`Строка ${i + 1} ${employee.full_name}`, `Отсутствует обязательное поле ${prop.name}`, {
-                    // eslint-disable-next-line no-loop-func
-                    onclick: (_e, rowNum, msgNum) => this.createLogDialog(employee, i, rowNum, msgNum)
-                  })
-                  if (this.log_.isExceptionPaused) {
-                    this.logDialogState_.isActive = true
-                    this.createLogDialog(employee)
-                    --state.iteration
-                  }
-                }
-                this.skipIteration_ = true
-              }
-            }
-
             if (prop.mapping > -1) {
               switch (prop.type) {
                 case 'directory_entry': value = await this.handleDictProp(prop, value); break
