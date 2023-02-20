@@ -274,7 +274,6 @@ class AccessPointModel {
     return points.filter(point => point.data_.failure_state)
   }
 
-
   /**
    * Constructs new access point from AccessPointParameters. Parameters can have
    * devices array or multiple device:<UUID> fields. In second case device fields
