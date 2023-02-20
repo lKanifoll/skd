@@ -31,7 +31,7 @@ router.get('/', (_req, res) => {
   AccessPointModel.readAll()
     .then(async (points) => {
       if(_req.query.alert_state) points = AccessPointModel.filterPointsByAlertState(points)
-      if(_req.query.error_status) points = await AccessPointModel.filterPointsByFailureState(points)
+      if(_req.query.failure_state) points = AccessPointModel.filterPointsByFailureState(points)
       res.status(200).json(points.map(point => {
         const data = point.json()
         if (data.pin_code) { data.pin_code = '********' }

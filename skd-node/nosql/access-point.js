@@ -270,19 +270,8 @@ class AccessPointModel {
    * Get all access points with failure devices
    * @return {AccessPointModel[]} - access points which includes devices with error_satus
    */
-  static async filterPointsByFailureState(points) {
-    const promises = points.map(point => this.readPointDevices(point))
-    const devices = await Promise.all(promises)
-
-    const pointsUuids = []
-    devices.forEach(device => {
-      const deviceWithError = device.find(subdev => subdev?.error_status)
-      if(deviceWithError){
-        pointsUuids.push(deviceWithError.access_point)
-      }
-    })
-
-    return this.readList(pointsUuids)
+  static filterPointsByFailureState(points) {
+    return points.filter(point => point.data_.failure_state)
   }
 
 
