@@ -63,7 +63,7 @@ export default class DateTimeInput {
         readonly: true,
         style: 'width: 100%'
       }),
-      m('.dropdown-menu.py-0', { type: 'button', style: 'z-index: 2000', onclick: e => e.stopPropagation() }, [
+      m('.dropdown-menu.py-0', { type: 'button', onclick: e => e.stopPropagation() }, [
         m(this.Picker_, {
           date_time: this.dt_,
           on_selected_cb: dt => this.onChange(dt),

@@ -4,8 +4,6 @@
   "description": "SKD db server",
   "main": "server.js",
   "scripts": {
-    "debug": "nodemon",
-    "start": "node ." ,
     "test": "mocha test/index.js -R mochawesome -O reportDir=mocha_report",
     "gen_docs": "jsdoc -a all -d ./docs ./nosql ./util",
     "lint": "eslint test routes nosql server.js",

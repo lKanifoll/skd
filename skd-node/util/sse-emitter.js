@@ -71,7 +71,7 @@ class SseEmitter {
         this.clients_.forEach(client => client.write({ event: 'alerts', data: message.toString() }))
       } else if (topic === FAILURE) {
         const msg = JSON.parse(message)
-        if (msg.access_point) {
+        if(msg.access_point){
           const point = await AccessPointModel.findById(msg.access_point)
           const devices = await AccessPointModel.readPointDevices(point)
           msg.is_failure_point = devices.some(device => device.error_status)
