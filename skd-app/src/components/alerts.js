@@ -1,7 +1,118 @@
 import m from 'mithril'
 import AlertsModel from '../models/alerts'
+import sse from '../services/sse-listener'
 
 export default class Alerts extends AlertsModel {
+  constructor() {
+    super()
+    this.sorted_alerts = {}
+    this.points_state = {}
+    this.comments = {}
+
+    this.defaul_alerts_limit = 20
+    this.access_point_alerts_limit = {}
+
+    this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
+  }
+
+  oncreate() {
+    this.getSortedAlerts()
+    this.getAccessPointsWithAlertState() // Проверяемм точки на наличие текущей тревоги и добавляем в pointsAlertState, если такая есть
+    this.showAlertBlock()
+    this.seeSubscribe()
+  }
+
+  onupdate() { this.checkAccessPointsByAlertState() }
+
+  onremove() { this.seeUnsubscribe() }
+
+  /**
+   * Alerts SSE
+   */
+
+  seeSubscribe() { sse.subscribe('alerts', this.sseAlertsHandler) }
+
+  seeUnsubscribe() { sse.unsubscribe('alerts', this.sseAlertsHandler) }
+
+  sseAlertsHandler(event) {
+    // #alert-325 Фоновое прослушивание event.type === 'CLIENT_DELETE_ALERT' нужно для автоматического срабатывания this.getSortedAlerts() после удаления тревоги
+    event = JSON.parse(event)
+    if (event.type === 'ALERT') this.setAlertState(event.access_point_uuid)
+    if (event.type === 'INFO') this.removeAlertState(event.access_point_uuid)
+    this.checkAccessPointsByAlertState()
+    this.getSortedAlerts()
+  }
+
+  /**
+   * Alerts component methods
+   */
+
+  // Прячем или показываем блок тревог в зависимости от их наличия
+  showAlertBlock() {
+    const navigationBtn = document.querySelector('#componentShowAlertBlock')
+    // Компонент alerts всегда есть в navigation, но не всегда на home_page при переходе на другую страницу
+    const homePageAlertBlock = document.querySelector('home_page')?.querySelector('.alerts')
+    const alerts = Object.keys(this.sorted_alerts).length
+    if (!alerts) {
+      if (navigationBtn) navigationBtn.style.display = 'none'
+      if (homePageAlertBlock) homePageAlertBlock.style.display = 'none'
+    } else {
+      if (navigationBtn)navigationBtn.style.display = 'block'
+      if (homePageAlertBlock) homePageAlertBlock.style.display = 'flex'
+    }
+  }
+
+  // Устанавливаем цвет щита точки прохода в зависимости от состояни взлома или нормальной работы
+  setAlertState(access_point_uuid) {
+    this.points_state[access_point_uuid] = true
+    const elements = document.querySelectorAll(`[data-access-point-uuid-status="${access_point_uuid}"]`)
+    if ((elements || []).length) elements.forEach(item => item.classList.add('alerts__set-alert-state'))
+  }
+
+  // Устанавливаем цвет щита точки прохода в зависимости от состояни взлома или нормальной работы
+  removeAlertState(access_point_uuid) {
+    delete this.points_state[access_point_uuid]
+    const elements = document.querySelectorAll(`[data-access-point-uuid-status="${access_point_uuid}"]`)
+    if ((elements || []).length) elements.forEach(item => item.classList.remove('alerts__set-alert-state'))
+  }
+
+  // Проверяем pointsAlertState на наличие точек прохода в тревожном состоянии
+  checkAccessPointsByAlertState() {
+    for (const access_point_uuid in this.points_state) this.setAlertState(access_point_uuid)
+    this.updateCounterInNavigationBar()
+  }
+
+  updateCounterInNavigationBar() {
+    const element = document.querySelector('#componentShowAlertBlockValue')
+    if (element) element.innerHTML = `Тревоги ${this.countAlerts()}`
+  }
+
+  removeAlertFromSortedAlerts(alert) {
+    this.sorted_alerts[alert.access_point_uuid] = this.sorted_alerts[alert.access_point_uuid].filter(item => item.uuid !== alert.uuid)
+    // Удаляем ключ точки, если в нем закончились тревоги, чтобы showAlertBlock корректно отработал
+    if (!this.sorted_alerts[alert.access_point_uuid].length) delete this.sorted_alerts[alert.access_point_uuid]
+    this.showAlertBlock()
+  }
+
+  countAlerts() {
+    let count = 0
+    const points = Object.keys(this.sorted_alerts)
+    if (points) {
+      points.forEach(point => {
+        count += this.sorted_alerts[point].length
+      })
+    }
+    return count
+  }
+
+  clearPointAlertsLimits(uuid) {
+    this.access_point_alerts_limit[uuid] = this.defaul_alerts_limit
+  }
+
+  /**
+   * Alerts component
+   */
+
   componentAccessPointHeader(accessPointAlerts) {
     return m('div', {
       class: 'alerts__access-point-header',
