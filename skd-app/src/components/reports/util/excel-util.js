@@ -1,4 +1,4 @@
-const lightGreyBG = {
+const LIGHT_GREY = {
   type: 'pattern',
   pattern: 'solid',
   fgColor: { argb: 'D3D3D3' }
@@ -14,6 +14,12 @@ class ExcelUtil {
 
   setCellsBackground(sheet, cells, background) {
     cells.forEach(item => { sheet.getCell(item).fill = background })
+  }
+
+  setRowBackground(row, color) {
+    row.eachCell((cell) => {
+      cell.fill = color
+    })
   }
 
   setInfoHeader(sheet, countTimeMode, period, lunchBreakMode) {
@@ -41,6 +47,6 @@ class ExcelUtil {
     sheet.getCell('B5').value = lunchBreakMode ? 'да' : 'нет'
     sheet.mergeCells('B5:C5')
     sheet.getCell('B5').border = { bottom: { style: 'thin' }, right: { style: 'thin' } }
-    this.setCellsBackground(sheet, ['A1', 'B1', 'A2', 'B2', 'A4', 'B4', 'A5', 'B5'], lightGreyBG)
+    this.setCellsBackground(sheet, ['A1', 'B1', 'A2', 'B2', 'A4', 'B4', 'A5', 'B5'], LIGHT_GREY)
   }
 } export default ExcelUtil

@@ -20,7 +20,21 @@ import Popover from '../../../node_modules/bootstrap/js/src/popover'
 import ExcelUtil from './util/excel-util'
 
 const MAX_PAGES = 7
-
+const LIGHT_BLUE = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'ADD8E6' }
+}
+const DARK_GREY = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'A9A9A9' }
+}
+const LIGHT_GREY = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'D3D3D3' }
+}
 export default class PeriodTtReport {
   constructor() {
     this.from_ = DateTime.local().startOf('day')
@@ -659,11 +673,11 @@ export default class PeriodTtReport {
   }
 
   generateXLS() {
-    const excelUnil = new ExcelUtil()
+    this.excelUnil = new ExcelUtil()
     const workbook = new ExcelJS.Workbook()
     workbook.created = new Date()
     const sheet = workbook.addWorksheet(`Отчет за ${this.from_.toFormat('dd.MM.yyyy')}-${this.to_.toFormat('dd.MM.yyyy')}`)
-    excelUnil.setInfoHeader(sheet, this.config_.count_time_mode, `${this.from_.toFormat('dd.MM.yyyy')} - ${this.to_.toFormat('dd.MM.yyyy')}`, this.config_.lunch_break_mode)
+    this.excelUnil.setInfoHeader(sheet, this.config_.count_time_mode, `${this.from_.toFormat('dd.MM.yyyy')} - ${this.to_.toFormat('dd.MM.yyyy')}`, this.config_.lunch_break_mode)
     switch (this.xlsxViewType) {
       case 'CALENDAR':
         this.generateCalendarXLSX(sheet)
@@ -675,7 +689,7 @@ export default class PeriodTtReport {
         this.generateTableXLSX(sheet)
         break
     }
-    excelUnil.setAutoColumnWidth(sheet)
+    this.excelUnil.setAutoColumnWidth(sheet)
     return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   }
 
@@ -689,11 +703,18 @@ export default class PeriodTtReport {
   generateTableXLSX(sheet) {
     let counter = 0
     let rowNum = 7
+    let colunmCount = 'G'
+    const total = 0
+    if (this.config_.count_time_mode) {
+      colunmCount = 'H'
+    }
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     this.staffArrayFiltered_.forEach(item => {
       const rowName = sheet.getRow(rowNum)
       const additionalFields = []
       rowName.values = [item.employee.full_name]
+      sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
+      this.excelUnil.setRowBackground(rowName, DARK_GREY)
       if (this.selectedAdditionalFields_.length) {
         rowNum++
         this.selectedAdditionalFields_.forEach(i => {
@@ -701,14 +722,19 @@ export default class PeriodTtReport {
         })
         const rowAddFielsd = sheet.getRow(rowNum)
         rowAddFielsd.values = [additionalFields.join(', ')]
+        this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
+        sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
       }
       rowNum++
       const rowHeader = sheet.getRow(rowNum)
+      const headerText = ['Дата', 'День недели', 'Первый проход', 'Опоздание', 'Последний проход', 'Уход раньше', 'Продолжительность']
       if (this.config_.count_time_mode) {
-        rowHeader.values = ['Дата', 'День недели', 'Первый проход', 'Последний проход', 'Продолжительность', 'Пары проходов']
+        rowHeader.values = headerText.concat(['Пары проходов'])
       } else {
-        rowHeader.values = ['Дата', 'День недели', 'Первый проход', 'Последний проход', 'Продолжительность']
+        rowHeader.values = headerText
       }
+
+      this.excelUnil.setRowBackground(rowHeader, LIGHT_BLUE)
       let day = this.from_
       while (day.ts < this.to_.ts) {
         rowNum++
@@ -750,12 +776,20 @@ export default class PeriodTtReport {
           duration = ''
         }
 
-        const interval = [first, last, duration, pairsText]
+        const interval = [first, '', last, '', duration, pairsText]
 
         rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
+        if (day.weekdayLong === 'суббота' || day.weekdayLong === 'воскресенье') {
+          this.excelUnil.setRowBackground(rowInfo, LIGHT_GREY)
+        }
         day = day.plus({ days: 1 })
         this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
       }
+      rowNum++
+      const rowTotal = sheet.getRow(rowNum)
+      rowTotal.values = ['Всего', total]
+      sheet.mergeCells(`B${rowNum}:${colunmCount}${rowNum}`)
+      this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
       rowNum++
       rowNum++
     })
