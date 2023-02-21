@@ -1,33 +1,32 @@
 const config = require('config')
-const mqtt = require('mqtt')
-const intel = require("intel");
+const intel = require("intel")
 const log = intel.getLogger('REST.MQTT_CLIENT_HANDLER')
 const AccessPointModel = require('../../nosql/access-point')
 
-class MqttAlertsHandler {
+class AlertsHandler {
     constructor() {
+        this.type = 'alerts'
         this.topic = `/${config.serial}/events/alerts`
         this.qos = 2
-        this.mqtt = mqtt.connect(config.mqtt_server)
     }
 
     async handle(event) {
-        if(event.type === 'ALERT') await this.setAlertStateForAccessPoint(event) // Устанавливаем alert_state в точке прохода в true
-        if(event.type === 'INFO') await this.removeAlertStateForAccessPoint(event) // Устанавливаем alert_state в точке прохода в false
+        if(event.type === 'ALERT') await this.setAlertState(event) // Устанавливаем alert_state в точке прохода в true
+        if(event.type === 'INFO') await this.removeAlertState(event) // Устанавливаем alert_state в точке прохода в false
     }
 
-    async setAlertStateForAccessPoint(event) {
+    async setAlertState(event) {
         AccessPointModel.findById(event.access_point_uuid).then(point => {
             if(point) {
                 const data = point.data_
-                data.alert_state = 1 // Любое положительное значение для проверки на true/false
+                data.alert_state = true // Любое положительное значение для проверки на true/false
                 log.debug(`Updating access point ${event.access_point_uuid} with: ${JSON.stringify(event)}`)
                 return point.update(data)
             }
-        }).catch(err => log.error(`Error MQTT setAlertStateForAccessPoint: ${err.message}`))
+        }).catch(err => log.error(`Error MQTT setAlertState: ${err.message}`))
     }
 
-    async removeAlertStateForAccessPoint(event) {
+    async removeAlertState(event) {
         AccessPointModel.findById(event.access_point_uuid).then(point => {
             if(point) {
                 const data = point.data_
@@ -35,8 +34,8 @@ class MqttAlertsHandler {
                 log.debug(`Updating access point ${event.access_point_uuid} with: ${JSON.stringify(event)}`)
                 return point.update(data)
             }
-        }).catch(err => log.error(`Error MQTT removeAlertStateForAccessPoint: ${err.message}`))
+        }).catch(err => log.error(`Error MQTT removeAlertState: ${err.message}`))
     }
 }
 
-module.exports = new MqttAlertsHandler()
+module.exports = new AlertsHandler()

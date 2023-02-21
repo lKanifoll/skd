@@ -6,6 +6,7 @@
 
 const EventModel = require('./event')
 const EventSender = require('../util/event-sender')
+const mqttHandler = require('../util/mqtt-handler/index')
 
 const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, user = {}) => {
     EventSender.sendEvent({
@@ -25,6 +26,13 @@ const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, 
 
         alert_description: `${alert.event_reason} "${alert.access_point_name}", Дата: ${alert.event_date}, Время: ${alert.event_time}`
     })
+}
+
+const sendClientAlertEvent = message => {
+    // #alert-325 отправляем sse на клиент для обновления компонента alerts ('CLIENT_DELETE_ALERT' - случайное название без логики для использования)
+    // тело message может быть любым, как и тип, кроме задейстованных в логике
+    message.type = 'CLIENT_DELETE_ALERT'
+    mqttHandler.sendMessage(AlertsModel.TYPE, message)
 }
 
 /**
@@ -84,6 +92,7 @@ class AlertsModel extends EventModel {
         return new Promise((resolve, reject) => {
             AlertsModel.deleteById(data.uuid)
                 .then(() => {
+                    sendClientAlertEvent(data.alert)
                     if(audit) sendAuditEvent(data.reason || 'Принятие тревоги', data.alert, data.user)
                     resolve(data.uuid)
                 })

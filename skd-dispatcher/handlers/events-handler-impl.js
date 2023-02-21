@@ -60,9 +60,7 @@ class EventsHandlerImpl extends EventsHandler {
 
     if (!skipReplication) this.replicateEventToAllControllers(event, type)
 
-    if (event.skip_record_to_redis) return
-
-    return await this.recordEventToRedis(event, type, replaceExistingEvent)
+    if (!event.skip_record_to_redis) await this.recordEventToRedis(event, type, replaceExistingEvent)
   }
 
   /**
