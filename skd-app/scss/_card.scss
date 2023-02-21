@@ -44,6 +44,18 @@
       display: none !important;
     }
   }
+
+  &.access-control-plan-point_failure-state {
+    .access-control-plan-point__failure {
+      display: block;
+    }
+  }
+
+  &.access-control-plan-point_reconnect-state {
+    .access-control-plan-point__reconnect {
+      display: block;
+    }
+  }
 }
 
 .plan-point-icon__walking {
@@ -128,6 +140,55 @@
     border-radius: 5px;
     animation: blink 1s linear infinite;
   }
+}
+
+
+.access-control-plan-point__failure {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: none;
+
+  &:before {
+    content: 'Отсутствие связи с точкой доступа';
+    display: block;
+    width: 220px;
+    text-align: center;
+    position: absolute;
+    top: 40px;
+    background-color: #fff3cd;
+    color: #856404;
+    padding: 4px 8px;
+    border-radius: 5px;
+    animation: blink 1s linear infinite;
+  }
+}
+
+
+.access-control-plan-point__reconnect {
+  display: none;
+  width: 100%;
+  height: 100%;
+  position: relative;
+
+  &:before {
+    content: 'Связь с точкой доступа восстановлена';
+    display: block;
+    width: 220px;
+    text-align: center;
+    position: absolute;
+    top: 40px;
+    background-color: #d4edda;
+    color: #28a745;
+    padding: 4px 8px;
+    border-radius: 5px;
+    animation: fading 5s linear forwards;
+  }
+}
+
+@keyframes fading {
+  0%{opacity: 1;}
+  100%{opacity: 0;}
 }
 
 @keyframes blink{

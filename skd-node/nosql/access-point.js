@@ -18,6 +18,7 @@ const configurator = require('../util/configurator')
 const Notifier = require('../util/notifier')
 const dbManager = require('../util/redis-manager')
 const EventSender = require('../util/event-sender')
+const SubdeviceModel = require('./subdevice')
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -251,6 +252,26 @@ class AccessPointModel {
     const result = []
     points.forEach(point => { if(point.data_?.alert_state) result.push(point) })
     return result
+  }
+
+  /**
+   * Read all subdevises for given point
+   * @param {AccessPointModel} - Access point model
+   * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
+   */
+  static async readPointDevices(point) {
+    const devicesUuids = point.getDevicesList()
+    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
+
+    return Promise.all(promises)
+  }
+
+  /**
+   * Get all access points with failure devices
+   * @return {AccessPointModel[]} - access points which includes devices with error_satus
+   */
+  static filterPointsByFailureState(points) {
+    return points.filter(point => point.data_.failure_state)
   }
 
   /**

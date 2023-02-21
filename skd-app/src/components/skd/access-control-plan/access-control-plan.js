@@ -91,15 +91,20 @@ class AccessControlPlan extends BasicComponent {
     this.canvasElem_ = null
 
     this.accessPointID = {}
+    this.failurePointID = {}
     this.points_free_way_state = {}
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
     this.sseHardwareHandler = this.sseHardwareHandler.bind(this)
+    this.sseFailureHandler = this.sseFailureHandler.bind(this)
   }
 
-  onupdate() { this.checkAlertStatus() }
+  onupdate() {
+    this.checkAlertStatus()
+    this.checkFailureStatus()
+  }
 
   oninit() {
     this.isLoading_ = true
@@ -110,6 +115,7 @@ class AccessControlPlan extends BasicComponent {
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler)
     sse.subscribe('hardware', this.sseHardwareHandler)
+    sse.subscribe('failure', this.sseFailureHandler)
   }
 
   oncreate() {
@@ -135,6 +141,12 @@ class AccessControlPlan extends BasicComponent {
       })
 
     this.getAccessPointsWithAlertState()
+    AccessPointsFactory.loadAllFailurePoints()
+      .then(failurePoints => {
+        failurePoints.forEach(({ uuid }) => {
+          this.failurePointID[uuid] = true
+        })
+      })
   }
 
   onremove() {
@@ -153,6 +165,25 @@ class AccessControlPlan extends BasicComponent {
     event = JSON.parse(event)
     if (event.type === 'ALERT') this.accessPointID[event.access_point_uuid] = true
     if (event.type === 'INFO') this.accessPointID[event.access_point_uuid] = false
+  }
+
+  sseFailureHandler(event) {
+    event = JSON.parse(event)
+    this.failurePointID[event.access_point] = event.is_failure_point
+  }
+
+  checkFailureStatus() {
+    for (const id in this.failurePointID) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      if (this.failurePointID[id]) {
+        el.classList.add('access-control-plan-point_failure-state')
+        el.classList.remove('access-control-plan-point_reconnect-state')
+      } else {
+        el.classList.remove('access-control-plan-point_failure-state')
+        el.classList.add('access-control-plan-point_reconnect-state')
+      }
+    }
   }
 
   checkAlertStatus() {
@@ -629,23 +660,38 @@ class AccessControlPlan extends BasicComponent {
   }
 
   onChangePointState(point, newState) {
-    point.state = newState
-    point.save()
-      .catch(err => { this.onError(err) })
-    const canvas = this.canvasElem_
-    this.drawCanvasPlan(canvas)
-    this.closeContextMenu()
+    if (this.failurePointID[point.uuid]) {
+      notification.addError({
+        header: '',
+        body: 'Команда не выполнена по причине отсутствия связи с точкой доступа',
+        isAutoRemove: true
+      })
+    } else {
+      point.state = newState
+      point.save()
+        .catch(err => { this.onError(err) })
+      const canvas = this.canvasElem_
+      this.drawCanvasPlan(canvas)
+      this.closeContextMenu()
+    }
   }
 
   async onChangeAllPointState(newState) {
     const mMarkers = this.mMarkers_
 
     this.closeContextMenu()
-
     for (const [, marker] of mMarkers) {
-      marker.point.state = newState
-      await marker.point.save()
-        .catch(err => { this.onError(err) })
+      if (this.failurePointID[marker.point.uuid]) {
+        notification.addError({
+          header: '',
+          body: `Команда не выполнена по причине отсутствия связи с точкой доступа: ${marker.point.name}`,
+          isAutoRemove: true
+        })
+      } else {
+        marker.point.state = newState
+        await marker.point.save()
+          .catch(err => { this.onError(err) })
+      }
     }
     this.updatePlan()
   }
@@ -805,6 +851,8 @@ class AccessControlPlan extends BasicComponent {
       },
       [
         m('div', { class: 'access-control-plan-point__alert' }),
+        m('div', { class: 'access-control-plan-point__failure' }),
+        m('div', { class: 'access-control-plan-point__reconnect' }),
         m(
           '.card.border-dark.z-index-100.w-100.h-100.px-2.py-1',
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
