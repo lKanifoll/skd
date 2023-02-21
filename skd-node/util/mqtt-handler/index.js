@@ -1,50 +1,73 @@
-const mqtt = require('mqtt')
+const MQTT = require('mqtt')
 const intel = require('intel')
 const config = require('config')
 
 const log = intel.getLogger('REST.MQTT_NODE_HANDLER')
 
-const MqttAlertsHandler = require('./mqtt-alerts-handler')
-const MqttFailureHandler = require('./mqtt-failure-handler')
+const AlertsHandler = require('./alerts-handler')
+const FailureHandler = require('./failure-handler')
+
+const mqtt = MQTT.connect(config.mqtt_server)
+
+mqtt.on('connect', () => {
+    log.info(`Successfully MqttHandler connected to MQTT server ${config.mqtt_server}`)
+})
 
 class MqttHandler {
-    constructor() {
-        this.mqtt = mqtt.connect(config.mqtt_server)
-        this.handlers = {
-            [MqttAlertsHandler.topic]: MqttAlertsHandler,
-            [MqttFailureHandler.topic]: MqttFailureHandler
+    static get events() {
+        return {
+            alerts: AlertsHandler,
+            failure: FailureHandler
         }
     }
 
-    init() {
-        this.initMQTTSubscribe()
-        this.initMQTTMessageHandler()
+    static get event_list() { return Object.keys(MqttHandler.events) }
+
+    static get topic_list() { return MqttHandler.event_list.map(event => MqttHandler.events[event].topic) }
+
+    static get handler_list() { return MqttHandler.event_list.map(event => MqttHandler.events[event]) }
+
+    static get topicHandler() {
+        return MqttHandler.event_list.reduce((result, event) => {
+            const topic = MqttHandler.events[event].topic
+            result[topic] = MqttHandler.events[event]
+            return result
+        }, {})
     }
 
-    initMQTTSubscribe() {
-        this.mqtt.on('connect', () => {
+    static sendMessage(topic, message, qos) {
+        if (topic.split('/')[0] === topic) topic = `/${config.serial}/events/${topic}`
+        message = JSON.stringify(message)
+        mqtt.publish(topic, message, { qos: qos || 2 }, err => {
+            if (err) { log.error(`Error publishing message ${message}: ${err}`) }
+        })
+    }
+
+    /**
+     * MQTT Subscribe and Message methods
+     */
+
+    init() {
+        this.mqttSubscribe()
+        this.mqttMessageHandler()
+    }
+
+    mqttSubscribe() {
+        mqtt.on('connect', () => {
             log.info('Successfully connected to MQTT server for Client ' + config.mqtt_server)
-            Object.keys(this.handlers).forEach(handler => {
-                this.mqtt.subscribe(handler, err => {
+            MqttHandler.handler_list.forEach(handler => {
+                mqtt.subscribe(handler.topic, err => {
                     if (err) return log.error(`Error subscribing to logs: ${err.message}`)
-                }, { qos: this.handlers[handler].qos || 2 })
+                }, { qos: handler.qos || 2 })
             })
         })
     }
 
-    initMQTTMessageHandler() {
-        this.mqtt.on('message', async (topic, message) => {
-            if(this.handlers[topic]) {
-                message = JSON.parse(message.toString())
-                const result = await this.handlers[topic].handle(message)
-                if(result) this.sendMessage(result.topic, result.message, result.qos)
-            }
-        })
-    }
-
-    sendMessage(topic, message, qos) {
-        this.mqtt.publish(topic, message, { qos: qos || 2 }, err => {
-            if (err) { log.error(`Error publishing message ${message}: ${err}`) }
+    mqttMessageHandler() {
+        mqtt.on('message', async (topic, message) => {
+            const handler = MqttHandler.topicHandler[topic]
+            message = JSON.parse(message.toString())
+            if (handler) await handler.handle(message)
         })
     }
 }
