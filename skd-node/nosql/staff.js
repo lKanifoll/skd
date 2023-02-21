@@ -397,10 +397,10 @@ class StaffModel {
           if (filterParam && options.surname) {
             compare = filters.every(
               (filter, i) =>
-                filter === filterValues[i] && compareFn(name, surname, options)
+                (filter === filterValues[i] || filterValues[i] === '' && !filter)  && compareFn(name, surname, options)
             )
           } else if (filterParam && !options.surname) {
-            compare = filters.every((filter, i) => filter === filterValues[i])
+            compare = filters.every((filter, i) => filter === filterValues[i] || filterValues[i] === '' && !filter)
           } else {
             compare = compareFn(name, surname, options)
           }
@@ -467,10 +467,10 @@ class StaffModel {
         if (filterParam && options.surname) {
           compare = filters.every(
             (filter, i) =>
-              filter === filterValues[i] && compareFn(name, surname, options)
+              (filter === filterValues[i] || filterValues[i] === '' && !filter ) && compareFn(name, surname, options)
           )
         } else if (filterParam && !options.surname) {
-          compare = filters.every((filter, i) => filter === filterValues[i])
+          compare = filters.every((filter, i) => filter === filterValues[i] || filterValues[i] === '' && !filter)
         } else {
           compare = compareFn(name, surname, options)
         }
