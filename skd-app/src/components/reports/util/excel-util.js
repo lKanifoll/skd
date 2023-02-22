@@ -6,7 +6,12 @@ const LIGHT_GREY = {
 const LIGHT_RED = {
   type: 'pattern',
   pattern: 'solid',
-  fgColor: { argb: 'F08080' }
+  fgColor: { argb: 'FFE4E1' }// MistyRose color
+}
+const LIGHT_GREEN = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'F0FFF0' }// Honeydew color
 }
 class ExcelUtil {
   setAutoColumnWidth(worksheet) {
@@ -50,21 +55,42 @@ class ExcelUtil {
 
     legend.getCell('B8').value = 'Показываем проходы в течении дня'
     this.generateExampleCell(legend, 8)
+    this.addCommentToCell(legend.getCell('D8'), '13:34 - 13:41 = 0:07\n15:09 - 15:10 = 0:01')
 
     legend.getCell('B12').value = 'НЕ показываем проходы в течении дня'
     this.generateExampleCell(legend, 12)
 
     legend.getCell('B16').value = 'Есть суммарная недоработка за день'
     this.generateExampleCell(legend, 16, true)
+    this.addCommentToCell(legend.getCell('D17'), 'Недоработка 2:30')
 
     legend.getCell('B20').value = 'Есть опоздание'
     this.generateExampleCell(legend, 20, true)
+    this.addCommentToCell(legend.getCell('E20'), 'Опоздание на 2:30')
 
     legend.getCell('B24').value = 'Есть уход раньше'
     this.generateExampleCell(legend, 24, true)
+    this.addCommentToCell(legend.getCell('E25'), 'Уход раньше на 2:30')
 
     legend.getCell('B28').value = 'Показываем проходы в течении дня, есть суммарная недоработка, опоздание и уход раньше'
+    legend.mergeCells('B28:B29')
+    legend.getCell('B28').alignment = { wrapText: true }
     this.generateExampleCell(legend, 28, true)
+    this.addCommentToCell(legend.getCell('D28'), '13:34 - 13:41 = 0:07\n15:09 - 15:10 = 0:01')
+    this.addCommentToCell(legend.getCell('D29'), 'Опоздание на 2:30')
+    this.addCommentToCell(legend.getCell('E28'), 'Опоздание на 2:30')
+    this.addCommentToCell(legend.getCell('E29'), 'Уход раньше на 2:30')
+
+    legend.getCell('B32').value = 'Есть переработка'
+    this.generateExampleCell(legend, 32)
+    legend.getCell('D33').fill = LIGHT_GREEN
+
+    legend.getColumn('B').width = 40
+    legend.getColumn('C').width = 20
+  }
+
+  addCommentToCell(cell, text) {
+    cell.note = { texts: [{ text }] }
   }
 
   generateExampleCell(sheet, rowNum, hasErrorColor = false) {
@@ -72,9 +98,11 @@ class ExcelUtil {
     sheet.getCell(`D${rowNum}`).font = { bold: true }
     sheet.getCell(`D${rowNum}`).border = { top: { style: 'thin' }, left: { style: 'thin' } }
     sheet.getCell(`D${rowNum}`).fill = LIGHT_GREY
+    sheet.getCell(`D${rowNum}`).alignment = { vertical: 'middle', horizontal: 'center' }
 
     sheet.getCell(`E${rowNum}`).value = '9:00'
     sheet.getCell(`E${rowNum}`).border = { top: { style: 'thin' }, right: { style: 'thin' } }
+    sheet.getCell(`E${rowNum}`).alignment = { vertical: 'middle', horizontal: 'center' }
 
     sheet.getCell(`D${rowNum + 1}`).value = '8:00'
     sheet.getCell(`D${rowNum + 1}`).font = { bold: true }
@@ -82,9 +110,11 @@ class ExcelUtil {
     if (hasErrorColor) {
       sheet.getCell(`D${rowNum + 1}`).fill = LIGHT_RED
     }
+    sheet.getCell(`D${rowNum + 1}`).alignment = { vertical: 'middle', horizontal: 'center' }
 
     sheet.getCell(`E${rowNum + 1}`).value = '18:00'
     sheet.getCell(`E${rowNum + 1}`).border = { bottom: { style: 'thin' }, right: { style: 'thin' } }
+    sheet.getCell(`E${rowNum + 1}`).alignment = { vertical: 'middle', horizontal: 'center' }
   }
 
   setInfoHeader(sheet, countTimeMode, period, lunchBreakMode) {
