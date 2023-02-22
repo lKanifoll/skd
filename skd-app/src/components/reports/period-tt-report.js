@@ -681,6 +681,7 @@ export default class PeriodTtReport {
     switch (this.xlsxViewType) {
       case 'CALENDAR':
         this.generateCalendarXLSX(sheet)
+        this.excelUnil.generateLegend(workbook)
         break
       case 'TABLE':
         this.generateTableXLSX(sheet)
@@ -694,10 +695,30 @@ export default class PeriodTtReport {
   }
 
   generateCalendarXLSX(sheet) {
-    const rowNum = 7
-    const row = sheet.getRow(rowNum)
-    row.values = ['calendar']
-      .rowNum++
+    let rowNum = 7
+    this.staffArrayFiltered_.forEach(item => {
+      const rowName = sheet.getRow(rowNum)
+      const additionalFields = []
+      rowName.values = [item.employee.full_name]
+      this.excelUnil.setRowBackground(rowName, DARK_GREY)
+      if (this.selectedAdditionalFields_.length) {
+        rowNum++
+        this.selectedAdditionalFields_.forEach(i => {
+          additionalFields.push(item.employee.data_[i.value])
+        })
+        const rowAddFielsd = sheet.getRow(rowNum)
+        rowAddFielsd.values = [additionalFields.join(', ')]
+        this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
+      }
+      let day = this.from_
+      while (day.ts < this.to_.ts) {
+        day = day.plus({ days: 1 })
+      }
+      rowNum++
+      rowNum = this.excelUnil.createWeekHeader(sheet, rowNum, '')
+      rowNum++
+      rowNum++
+    })
   }
 
   generateTableXLSX(sheet) {
