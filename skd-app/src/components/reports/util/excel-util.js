@@ -118,7 +118,7 @@ class ExcelUtil {
   }
 
   setInfoHeader(sheet, countTimeMode, period, lunchBreakMode) {
-    sheet.getCell('A1').value = 'Дата зоздания отчета'
+    sheet.getCell('A1').value = 'Дата cоздания отчета'
     sheet.getCell('A1').border = { top: { style: 'thin' }, left: { style: 'thin' } }
     sheet.getCell('A1').font = { bold: true }
     sheet.getCell('B1').value = new Date().toLocaleDateString()

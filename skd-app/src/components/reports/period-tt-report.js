@@ -35,6 +35,9 @@ const LIGHT_GREY = {
   pattern: 'solid',
   fgColor: { argb: 'D3D3D3' }
 }
+const DARK_RED = { argb: 'FF0000' }
+const DARK_GREEN = { argb: '008000' }
+
 export default class PeriodTtReport {
   constructor() {
     this.from_ = DateTime.local().startOf('day')
@@ -690,7 +693,7 @@ export default class PeriodTtReport {
         this.generateTableXLSX(sheet)
         break
     }
-    this.excelUnil.setAutoColumnWidth(sheet)
+    // this.excelUnil.setAutoColumnWidth(sheet)
     return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   }
 
@@ -724,17 +727,27 @@ export default class PeriodTtReport {
   generateTableXLSX(sheet) {
     let counter = 0
     let rowNum = 7
-    let colunmCount = 'G'
-    const total = 0
+    let colunmCount = 'I'
     if (this.config_.count_time_mode) {
-      colunmCount = 'H'
+      colunmCount = 'J'
     }
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     this.staffArrayFiltered_.forEach(item => {
+      let total = Duration.fromObject({ milliseconds: 0 })
+      let overwork = Duration.fromObject({ milliseconds: 0 })
+      let underwork = Duration.fromObject({ milliseconds: 0 })
       const rowName = sheet.getRow(rowNum)
       const additionalFields = []
+      let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+      let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
       rowName.values = [item.employee.full_name]
       sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
+      sheet.getCell(`A${rowNum}`).border = {
+        top: { style: 'thin' },
+        right: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+      }
       this.excelUnil.setRowBackground(rowName, DARK_GREY)
       if (this.selectedAdditionalFields_.length) {
         rowNum++
@@ -745,16 +758,30 @@ export default class PeriodTtReport {
         rowAddFielsd.values = [additionalFields.join(', ')]
         this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
         sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
+        sheet.getCell(`A${rowNum}`).border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
       }
       rowNum++
       const rowHeader = sheet.getRow(rowNum)
-      const headerText = ['Дата', 'День недели', 'Первый проход', 'Опоздание', 'Последний проход', 'Уход раньше', 'Продолжительность']
+      const headerText = ['Дата', 'День недели', 'Первый проход', 'Опоздание', 'Последний проход', 'Уход раньше', 'Продолжительность', 'Недоработка', 'Пеработка']
       if (this.config_.count_time_mode) {
         rowHeader.values = headerText.concat(['Пары проходов'])
       } else {
         rowHeader.values = headerText
       }
-
+      rowHeader.eachCell((cell) => {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        cell.border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      })
       this.excelUnil.setRowBackground(rowHeader, LIGHT_BLUE)
       let day = this.from_
       while (day.ts < this.to_.ts) {
@@ -762,12 +789,21 @@ export default class PeriodTtReport {
         const rowInfo = sheet.getRow(rowNum)
         counter++
         const data = item.track[day.toFormat('dd.MM.yyyy')]
+        if (data) {
+          workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
+          workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
+        }
         const first = data ? data.first.toFormat('HH:mm') : ''
         const last = data ? data.last.toFormat('HH:mm') : ''
+        // eslint-disable-next-line no-nested-ternary
+        const earlier = data ? (workEnd.diff(data.last) <= 0 ? '' : workEnd.diff(data.last).toFormat('h:mm')) : ''
+        // eslint-disable-next-line no-nested-ternary
+        const later = data ? (data.first.diff(workStart) <= 0 ? '' : data.first.diff(workStart).toFormat('h:mm')) : ''
         let duration = ''
         const pairs = []
         let pairsText = ''
-
+        const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+        let diff = Duration.fromObject({ milliseconds: 0 })
         if (this.config_.count_time_mode) {
           duration = data ? data.durationWithPairs : null
           if (data) {
@@ -788,7 +824,9 @@ export default class PeriodTtReport {
         }
         if (duration) {
           const temp = duration.toFormat('h:mm').split(':')
+          diff = dayLength.minus(duration)
           if (temp[0] >= 0 && temp[1] >= 0) {
+            total = total.plus(duration)
             duration = duration.toFormat('h:mm')
           } else {
             duration = '0:00'
@@ -796,24 +834,63 @@ export default class PeriodTtReport {
         } else {
           duration = ''
         }
-
-        const interval = [first, '', last, '', duration, pairsText]
+        if (diff < 0) { overwork = overwork.plus(diff) } else {
+          underwork = underwork.plus(diff)
+        }
+        const under = data && diff > 0 ? diff.toFormat('h:mm') : ''
+        const over = data && diff < 0 ? diff.toFormat('h:mm') : ''
+        const interval = [first, later, last, earlier, duration,
+          under, over, this.config_.count_time_mode ? pairsText : null]
 
         rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
         if (day.weekdayLong === 'суббота' || day.weekdayLong === 'воскресенье') {
           this.excelUnil.setRowBackground(rowInfo, LIGHT_GREY)
         }
+        sheet.getCell(`G${rowNum}`).font = { color: diff > 0 ? DARK_RED : DARK_GREEN }
+
         day = day.plus({ days: 1 })
         this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
+        rowInfo.eachCell((cell) => {
+          cell.alignment = { vertical: 'middle', horizontal: 'center' }
+          cell.border = {
+            top: { style: 'thin' },
+            right: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+          }
+        })
       }
       rowNum++
       const rowTotal = sheet.getRow(rowNum)
-      rowTotal.values = ['Всего', total]
-      sheet.mergeCells(`B${rowNum}:${colunmCount}${rowNum}`)
+      rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm'), this.config_.count_time_mode ? '' : null]
       this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
+      rowTotal.eachCell((cell) => {
+        cell.alignment = { vertical: 'middle', horizontal: 'right' }
+        cell.border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      })
       rowNum++
       rowNum++
     })
+    sheet.getColumn('A').width = 29
+    sheet.getColumn('B').width = 13.5
+    sheet.getColumn('C').width = 13
+    sheet.getColumn('D').width = 10
+    sheet.getColumn('E').width = 17
+    sheet.getColumn('F').width = 12
+    sheet.getColumn('G').width = 17.5
+    sheet.getColumn('H').width = 12
+    sheet.getColumn('I').width = 10
+    if (this.config_.count_time_mode) {
+      sheet.getColumn('I').width = 10
+      sheet.getColumn('J').width = 17
+    } else {
+      sheet.getColumn('I').width = 17
+    }
   }
 
   async onExport() {
