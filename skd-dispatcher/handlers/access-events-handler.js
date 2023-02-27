@@ -835,7 +835,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
-   * Подтверждаем проход картой если у карты есть флаг подтверждения и запрос на подтверждение картой.
+   * Подтверждаем проход картой если у карты есть флаг подтверждения и был создан запрос на подтверждение картой.
    * @param  {string}  cardCode        - UUID
    * @param  {string}  accessPoint - UUID
    * @return {Promise<boolean>}  yes or no
