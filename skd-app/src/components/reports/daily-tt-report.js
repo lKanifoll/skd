@@ -455,7 +455,7 @@ export default class DailyTtReport {
       'Уход раньше',
       'Отработано',
       'Пропущено',
-      this.showPairsPopovers ? 'Пары проходов' : ''
+      this.showPairsPopovers ? 'Пары проходов' : null
     ])
     const xlsData = this.generateDataForExport()
     const excelUnil = new ExcelUtil()
@@ -471,6 +471,7 @@ export default class DailyTtReport {
     rowNum++
     row.values = headers
     row.eachCell((cell) => {
+      cell.alignment = { vertical: 'middle', horizontal: 'center' }
       cell.border = {
         top: { style: 'thin' },
         right: { style: 'thin' },
@@ -478,6 +479,11 @@ export default class DailyTtReport {
         bottom: { style: 'thin' },
       }
       cell.font = { bold: true }
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'D3D3D3' }
+      }
     })
     for (let i = 0; i < xlsData.length; i++) {
       const rowData = sheet.getRow(rowNum)
@@ -493,7 +499,7 @@ export default class DailyTtReport {
           }
         }
         xlsData[i][xlsData[i].length - 1] = pairText
-      } else { xlsData[i][xlsData[i].length - 1] = '' }
+      } else { xlsData[i][xlsData[i].length - 1] = null }
       rowData.values = xlsData[i]
       rowData.eachCell((cell) => {
         cell.alignment = { vertical: 'middle', horizontal: 'center' }
@@ -506,7 +512,16 @@ export default class DailyTtReport {
       })
       rowNum++
     }
-    excelUnil.setAutoColumnWidth(sheet)
+    sheet.getColumn('A').width = 34
+    sheet.getColumn('B').width = 10
+    sheet.getColumn('C').width = 13
+    sheet.getColumn('D').width = 10
+    sheet.getColumn('E').width = 13
+    sheet.getColumn('F').width = 13
+    sheet.getColumn('G').width = 13
+    if (this.countTimeMode_) {
+      sheet.getColumn('H').width = 17
+    }
     return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   }
 
