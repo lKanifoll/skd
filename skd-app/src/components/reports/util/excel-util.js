@@ -13,7 +13,20 @@ const LIGHT_GREEN = {
   pattern: 'solid',
   fgColor: { argb: 'F0FFF0' }// Honeydew color
 }
+const LIGHT_BLUE = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'ADD8E6' }
+}
 class ExcelUtil {
+  constructor(from, to) {
+    this.totalRowNum = 0
+    this.underRowNum = 0
+    this.overRowNum = 0
+    this.from_ = from
+    this.to_ = to
+  }
+
   setAutoColumnWidth(worksheet) {
     worksheet.columns.forEach(column => {
       const lengths = column.values.map(v => v.toString().length)
@@ -32,17 +45,74 @@ class ExcelUtil {
     })
   }
 
-  // generateMonths(sheet, rowNum) {}
+  generateMonths(sheet, rowNum, track) {
+    let cursor = this.from_.startOf('day')
+    let cursorEnd = cursor.endOf('month')
+    const end = this.to_.endOf('month')
 
-  // createMonth(sheet, rowNum) {}
+    while (cursor <= end) {
+      rowNum = this.createMonth(sheet, rowNum, `${cursor.monthLong} ${cursor.year}`, cursor, track)
+      if (cursor !== cursor.startOf('month')) cursor = cursor.startOf('month')
+      cursor = cursor.plus({ months: 1 })
+      cursorEnd = cursorEnd.plus({ months: 1 })
+    }
+    return rowNum
+  }
 
-  // createWeek() {}
+  createMonth(sheet, rowNum, monthName, dt, track) {
+    rowNum = this.createWeekHeader(sheet, rowNum, monthName)
+    rowNum = this.createWeek(sheet, rowNum, track)
+
+    const month = dt.month
+    const end = dt.endOf('month')
+    const weeks = []
+
+    dt = dt.startOf('week')
+    while (dt <= end && dt <= this.to_) {
+      weeks.push(this.createWeek(dt, month, track))
+      dt = dt.plus({ days: 7 })
+    }
+    this.generateMonthStatistic(sheet, { total: 0, over: 0, under: 0 })
+    rowNum++
+    rowNum++
+    rowNum++
+    return rowNum
+  }
+
+  createWeek(sheet, rowNum, data) {
+    this.createDay(sheet, rowNum, data)
+    rowNum++
+    return rowNum
+  }
+
+  createDay(sheet, rowNum) {
+    return rowNum
+  }
 
   createWeekHeader(sheet, rowNum, month) {
     const weekDaysName = sheet.getRow(rowNum)
     weekDaysName.values = [month, 'неделя', 'ПН', '', 'ВТ', '', 'СР', '', 'ЧТ', '', 'ПТ', '', 'СБ', '', 'ВС', '']
+    weekDaysName.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      if (colNumber === 2) {
+        cell.fill = LIGHT_GREY
+      } if (colNumber >= 3 && colNumber <= 12) {
+        cell.fill = LIGHT_BLUE
+      }
+      if (colNumber >= 13 && colNumber <= 16) {
+        cell.fill = LIGHT_GREY
+      }
+    })
     rowNum++
+    this.totalRowNum = rowNum
+    this.overRowNum = rowNum + 1
+    this.underRowNum = rowNum + 2
     return rowNum
+  }
+
+  generateMonthStatistic(sheet, statictic) {
+    sheet.getCell(`A${this.totalRowNum}`).value = `Всего: ${statictic.total}`
+    sheet.getCell(`A${this.overRowNum}`).value = `Переработка: ${statictic.over}`
+    sheet.getCell(`A${this.underRowNum}`).value = `Недоработка: ${statictic.under}`
   }
 
   generateLegend(workbook) {

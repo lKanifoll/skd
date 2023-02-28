@@ -676,7 +676,7 @@ export default class PeriodTtReport {
   }
 
   generateXLS() {
-    this.excelUnil = new ExcelUtil()
+    this.excelUnil = new ExcelUtil(this.from_, this.to_)
     const workbook = new ExcelJS.Workbook()
     workbook.created = new Date()
     const sheet = workbook.addWorksheet(`Отчет за ${this.from_.toFormat('dd.MM.yyyy')}-${this.to_.toFormat('dd.MM.yyyy')}`)
@@ -704,6 +704,7 @@ export default class PeriodTtReport {
       const additionalFields = []
       rowName.values = [item.employee.full_name]
       this.excelUnil.setRowBackground(rowName, DARK_GREY)
+      sheet.mergeCells(`A${rowNum}:P${rowNum}`)
       if (this.selectedAdditionalFields_.length) {
         rowNum++
         this.selectedAdditionalFields_.forEach(i => {
@@ -711,15 +712,11 @@ export default class PeriodTtReport {
         })
         const rowAddFielsd = sheet.getRow(rowNum)
         rowAddFielsd.values = [additionalFields.join(', ')]
-        this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
-      }
-      let day = this.from_
-      while (day.ts < this.to_.ts) {
-        day = day.plus({ days: 1 })
+        this.excelUnil.setRowBackground(rowAddFielsd, DARK_GREY)
+        sheet.mergeCells(`A${rowNum}:P${rowNum}`)
       }
       rowNum++
-      rowNum = this.excelUnil.createWeekHeader(sheet, rowNum, '')
-      rowNum++
+      rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
       rowNum++
     })
   }
@@ -840,7 +837,7 @@ export default class PeriodTtReport {
         const under = data && diff > 0 ? diff.toFormat('h:mm') : ''
         const over = data && diff < 0 ? diff.toFormat('h:mm') : ''
         const interval = [first, later, last, earlier, duration,
-          under, over, this.config_.count_time_mode ? pairsText : null]
+          under, over.replaceAll('-', ''), this.config_.count_time_mode ? pairsText : null]
 
         rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
         if (day.weekdayLong === 'суббота' || day.weekdayLong === 'воскресенье') {
@@ -862,7 +859,7 @@ export default class PeriodTtReport {
       }
       rowNum++
       const rowTotal = sheet.getRow(rowNum)
-      rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm'), this.config_.count_time_mode ? '' : null]
+      rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm').replaceAll('-', ''), this.config_.count_time_mode ? '' : null]
       this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
       rowTotal.eachCell((cell) => {
         cell.alignment = { vertical: 'middle', horizontal: 'right' }
