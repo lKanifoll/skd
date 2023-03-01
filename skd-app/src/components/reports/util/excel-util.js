@@ -1,3 +1,5 @@
+import { DateTime, Duration } from 'luxon'
+
 const LIGHT_GREY = {
   type: 'pattern',
   pattern: 'solid',
@@ -18,13 +20,22 @@ const LIGHT_BLUE = {
   pattern: 'solid',
   fgColor: { argb: 'ADD8E6' }
 }
+const COL_NAME = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P']
+
 class ExcelUtil {
-  constructor(from, to) {
+  constructor(from, to, countTimeMode, startTime, endTime, dayLength) {
     this.totalRowNum = 0
     this.underRowNum = 0
     this.overRowNum = 0
     this.from_ = from
     this.to_ = to
+    this.countTimeMode_ = countTimeMode
+    this.startTime = startTime
+    this.endTime = endTime
+    this.dayLength = dayLength
+    this.overwork = Duration.fromObject({ milliseconds: 0 })
+    this.underwork = Duration.fromObject({ milliseconds: 0 })
+    this.total = Duration.fromObject({ milliseconds: 0 })
   }
 
   setAutoColumnWidth(worksheet) {
@@ -61,31 +72,95 @@ class ExcelUtil {
 
   createMonth(sheet, rowNum, monthName, dt, track) {
     rowNum = this.createWeekHeader(sheet, rowNum, monthName)
-    rowNum = this.createWeek(sheet, rowNum, track)
 
     const month = dt.month
     const end = dt.endOf('month')
-    const weeks = []
 
     dt = dt.startOf('week')
     while (dt <= end && dt <= this.to_) {
-      weeks.push(this.createWeek(dt, month, track))
+      rowNum = this.createWeek(sheet, rowNum, dt, month, track)
       dt = dt.plus({ days: 7 })
     }
-    this.generateMonthStatistic(sheet, { total: 0, over: 0, under: 0 })
-    rowNum++
-    rowNum++
-    rowNum++
-    return rowNum
-  }
-
-  createWeek(sheet, rowNum, data) {
-    this.createDay(sheet, rowNum, data)
+    const statistics = { total: this.total, over: this.overwork, under: this.underwork }
+    this.generateMonthStatistic(sheet, statistics)
+    this.overwork = Duration.fromObject({ milliseconds: 0 })
+    this.underwork = Duration.fromObject({ milliseconds: 0 })
+    this.total = Duration.fromObject({ milliseconds: 0 })
     rowNum++
     return rowNum
   }
 
-  createDay(sheet, rowNum) {
+  createWeek(sheet, rowNum, dt, month, track) {
+    const weekTop = ['', dt.weekNumber]
+    const notesTop = ['', '']
+    const weekBottom = ['', '']
+    const notesBottom = ['', '']
+    let workStart = DateTime.fromFormat(this.startTime, 'HH:mm')
+    let workEnd = DateTime.fromFormat(this.endTime, 'HH:mm')
+    const dayLength = Duration.fromObject({ minutes: this.dayLength })
+    for (let i = 0; i < 7; ++i) {
+      if (month === dt.month && this.from_ <= dt && dt <= this.to_) {
+        const data = track[dt.toFormat('dd.MM.yyyy')]
+        let duration = '00:00', first, last
+        let popoverText = ''
+        const pairs = []
+        if (data) {
+          workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
+          workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
+          if (this.countTimeMode_) {
+            duration = data.durationWithPairs
+          } else {
+            duration = data.last.diff(data.first)
+          }
+          if (this.lunchBreakMode_ && duration) {
+            duration = duration.minus({ minutes: this.lunchBreakLength_ })
+          }
+          if (duration) {
+            const diff = dayLength.minus(duration)
+            if (diff < 0) { this.overwork = this.overwork.plus(diff) } else {
+              this.underwork = this.underwork.plus(diff)
+            }
+            this.total = this.total.plus(duration)
+          } else { duration = '00:00' }
+          first = data.first
+          last = data.last
+          for (const item in data.pairsPassages) {
+            pairs.push({
+              enter: data.pairsPassages[item].enterance ? data.pairsPassages[item].enterance.time.toFormat('HH:mm') : '??:??',
+              exit: data.pairsPassages[item].exit ? data.pairsPassages[item].exit.time.toFormat('HH:mm') : '??:??',
+              duration: data.pairsPassages[item].lengthPair ? data.pairsPassages[item].lengthPair.toFormat('h:mm') : '??:??'
+            })
+            popoverText += `${pairs[item].enter} - ${pairs[item].exit} = ${pairs[item].duration}\n`
+          }
+          notesTop.push(popoverText,
+            data.start_violation ? `Опоздание на ${data.first.diff(workStart).toFormat('h:mm')}` : '')
+          notesBottom.push((data.length_violation || (data.hasViolationsWithPairs && this.countTimeMode_)) ? `Недоработка ${
+            duration === '00:00' ? dayLength.toFormat('hh:mm') : dayLength.minus(duration).toFormat('hh:mm')}` : '')
+          notesBottom.push(data.end_violation ? `Уход раньше на ${workEnd.diff(data.last).toFormat('h:mm')}` : '')
+          first = data.first.toFormat('HH:mm')
+          last = data.last.toFormat('HH:mm')
+          if (duration !== '00:00') { duration = duration.toFormat('hh:mm') }
+        }
+        weekTop.push(dt.day, first || '')
+        weekBottom.push(duration || '', last || '')
+      } else { weekTop.push('', ''); weekBottom.push('', ''); notesTop.push('', ''); notesBottom.push('', '') }
+
+      dt = dt.plus({ days: 1 })
+    }
+    sheet.getRow(rowNum).values = weekTop
+    for (let i = 0; i < weekTop.length; i++) {
+      if (notesTop[i]) {
+        this.addCommentToCell(sheet.getCell(`${COL_NAME[i]}${rowNum}`), notesTop[i])
+      }
+    }
+    rowNum++
+    sheet.getRow(rowNum).values = weekBottom
+    for (let j = 0; j < weekBottom.length; j++) {
+      if (notesBottom[j]) {
+        this.addCommentToCell(sheet.getCell(`${COL_NAME[j]}${rowNum}`), notesBottom[j])
+      }
+    }
+    rowNum++
     return rowNum
   }
 
@@ -97,11 +172,20 @@ class ExcelUtil {
         cell.fill = LIGHT_GREY
       } if (colNumber >= 3 && colNumber <= 12) {
         cell.fill = LIGHT_BLUE
+        cell.font = { bold: true }
       }
       if (colNumber >= 13 && colNumber <= 16) {
         cell.fill = LIGHT_GREY
-      }
+        cell.font = { bold: true }
+      } cell.alignment = { vertical: 'middle', horizontal: 'center' }
     })
+    sheet.mergeCells(`C${rowNum}:D${rowNum}`)
+    sheet.mergeCells(`E${rowNum}:F${rowNum}`)
+    sheet.mergeCells(`G${rowNum}:H${rowNum}`)
+    sheet.mergeCells(`I${rowNum}:J${rowNum}`)
+    sheet.mergeCells(`K${rowNum}:L${rowNum}`)
+    sheet.mergeCells(`M${rowNum}:N${rowNum}`)
+    sheet.mergeCells(`O${rowNum}:P${rowNum}`)
     rowNum++
     this.totalRowNum = rowNum
     this.overRowNum = rowNum + 1
@@ -110,9 +194,9 @@ class ExcelUtil {
   }
 
   generateMonthStatistic(sheet, statictic) {
-    sheet.getCell(`A${this.totalRowNum}`).value = `Всего: ${statictic.total}`
-    sheet.getCell(`A${this.overRowNum}`).value = `Переработка: ${statictic.over}`
-    sheet.getCell(`A${this.underRowNum}`).value = `Недоработка: ${statictic.under}`
+    sheet.getCell(`A${this.totalRowNum}`).value = `Всего: ${statictic.total.toFormat('hh:mm')}`
+    sheet.getCell(`A${this.overRowNum}`).value = `Переработка: ${statictic.over.toFormat('hh:mm')}`
+    sheet.getCell(`A${this.underRowNum}`).value = `Недоработка: ${statictic.under.toFormat('hh:mm')}`
   }
 
   generateLegend(workbook) {
