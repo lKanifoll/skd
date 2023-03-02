@@ -56,6 +56,15 @@ class ExcelUtil {
     })
   }
 
+  setAllBorders(cell) {
+    cell.border = {
+      top: { style: 'thin' },
+      right: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+    }
+  }
+
   generateMonths(sheet, rowNum, track) {
     let cursor = this.from_.startOf('day')
     let cursorEnd = cursor.endOf('month')
@@ -148,6 +157,7 @@ class ExcelUtil {
       dt = dt.plus({ days: 1 })
     }
     sheet.getRow(rowNum).values = weekTop
+    sheet.getRow(rowNum).eachCell(cell => { cell.alignment = { vertical: 'middle', horizontal: 'center' } })
     for (let i = 0; i < weekTop.length; i++) {
       if (notesTop[i]) {
         this.addCommentToCell(sheet.getCell(`${COL_NAME[i]}${rowNum}`), notesTop[i])
@@ -155,29 +165,69 @@ class ExcelUtil {
     }
     rowNum++
     sheet.getRow(rowNum).values = weekBottom
+    sheet.getRow(rowNum).eachCell(cell => { cell.alignment = { vertical: 'middle', horizontal: 'center' } })
     for (let j = 0; j < weekBottom.length; j++) {
       if (notesBottom[j]) {
         this.addCommentToCell(sheet.getCell(`${COL_NAME[j]}${rowNum}`), notesBottom[j])
+        if (COL_NAME[j] === 'C' || COL_NAME[j] === 'E' || COL_NAME[j] === 'G' || COL_NAME[j] === 'I' || COL_NAME[j] === 'K' || COL_NAME[j] === 'M' || COL_NAME[j] === 'O') {
+          sheet.getCell(`${COL_NAME[j]}${rowNum}`).fill = LIGHT_RED
+        }
       }
     }
+    this.addStyle(sheet, rowNum)
     rowNum++
     return rowNum
+  }
+
+  addStyle(sheet, rowNum) {
+    COL_NAME.forEach(col => {
+      if (col === 'B') {
+        sheet.mergeCells(`${col}${rowNum - 1}:${col}${rowNum}`)
+        this.setAllBorders(sheet.getCell(`${col}${rowNum - 1}`))
+      }
+      if (col === 'C' || col === 'E' || col === 'G' || col === 'I' || col === 'K' || col === 'M' || col === 'O') {
+        sheet.getCell(`${col}${rowNum - 1}`).border = { top: { style: 'thin' }, left: { style: 'thin' } }
+        if (sheet.getCell(`${col}${rowNum - 1}`).value) {
+          sheet.getCell(`${col}${rowNum - 1}`).fill = LIGHT_GREY
+          sheet.getCell(`${col}${rowNum - 1}`).font = { bold: true }
+        }
+        sheet.getCell(`${col}${rowNum}`).border = { bottom: { style: 'thin' }, left: { style: 'thin' } }
+        if (col === 'M' || col === 'O') {
+          sheet.getCell(`${col}${rowNum}`).fill = LIGHT_GREY
+          sheet.getCell(`${col}${rowNum - 1}`).fill = LIGHT_GREY
+        }
+      }
+      if (col === 'D' || col === 'F' || col === 'H' || col === 'J' || col === 'L' || col === 'N' || col === 'P') {
+        sheet.getCell(`${col}${rowNum - 1}`).border = { top: { style: 'thin' }, right: { style: 'thin' } }
+        sheet.getCell(`${col}${rowNum}`).border = { bottom: { style: 'thin' }, right: { style: 'thin' } }
+        if (col === 'N' || col === 'P') {
+          sheet.getCell(`${col}${rowNum}`).fill = LIGHT_GREY
+          sheet.getCell(`${col}${rowNum - 1}`).fill = LIGHT_GREY
+        }
+      }
+    })
   }
 
   createWeekHeader(sheet, rowNum, month) {
     const weekDaysName = sheet.getRow(rowNum)
     weekDaysName.values = [month, 'неделя', 'ПН', '', 'ВТ', '', 'СР', '', 'ЧТ', '', 'ПТ', '', 'СБ', '', 'ВС', '']
     weekDaysName.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      if (colNumber !== 1) {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+      }
       if (colNumber === 2) {
         cell.fill = LIGHT_GREY
+        this.setAllBorders(cell)
       } if (colNumber >= 3 && colNumber <= 12) {
         cell.fill = LIGHT_BLUE
         cell.font = { bold: true }
+        this.setAllBorders(cell)
       }
       if (colNumber >= 13 && colNumber <= 16) {
         cell.fill = LIGHT_GREY
         cell.font = { bold: true }
-      } cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        this.setAllBorders(cell)
+      }
     })
     sheet.mergeCells(`C${rowNum}:D${rowNum}`)
     sheet.mergeCells(`E${rowNum}:F${rowNum}`)
@@ -195,8 +245,11 @@ class ExcelUtil {
 
   generateMonthStatistic(sheet, statictic) {
     sheet.getCell(`A${this.totalRowNum}`).value = `Всего: ${statictic.total.toFormat('hh:mm')}`
+    sheet.getCell(`A${this.totalRowNum}`).alignment = { vertical: 'middle', horizontal: 'left' }
     sheet.getCell(`A${this.overRowNum}`).value = `Переработка: ${statictic.over.toFormat('hh:mm')}`
+    sheet.getCell(`A${this.overRowNum}`).alignment = { vertical: 'middle', horizontal: 'left' }
     sheet.getCell(`A${this.underRowNum}`).value = `Недоработка: ${statictic.under.toFormat('hh:mm')}`
+    sheet.getCell(`A${this.underRowNum}`).alignment = { vertical: 'middle', horizontal: 'left' }
   }
 
   generateLegend(workbook) {

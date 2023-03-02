@@ -694,7 +694,6 @@ export default class PeriodTtReport {
         this.generateTableXLSX(sheet)
         break
     }
-    // this.excelUnil.setAutoColumnWidth(sheet)
     return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   }
 
@@ -704,8 +703,13 @@ export default class PeriodTtReport {
       const rowName = sheet.getRow(rowNum)
       const additionalFields = []
       rowName.values = [item.employee.full_name]
+      rowName.font = { bold: true }
       this.excelUnil.setRowBackground(rowName, DARK_GREY)
       sheet.mergeCells(`A${rowNum}:P${rowNum}`)
+      sheet.getCell(`A${rowNum}`).border = {
+        top: { style: 'thin' },
+        right: { style: 'thin' }
+      }
       if (this.selectedAdditionalFields_.length) {
         rowNum++
         this.selectedAdditionalFields_.forEach(i => {
@@ -715,9 +719,22 @@ export default class PeriodTtReport {
         rowAddFielsd.values = [additionalFields.join(', ')]
         this.excelUnil.setRowBackground(rowAddFielsd, DARK_GREY)
         sheet.mergeCells(`A${rowNum}:P${rowNum}`)
+        sheet.getCell(`A${rowNum}`).border = {
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        }
+      } else {
+        sheet.getCell(`A${rowNum}`).border = {
+          top: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        }
       }
       rowNum++
       rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
+      const lengths = sheet.getColumn('A').values.map(v => v.toString().length)
+      const maxLength = Math.max(...lengths.filter(v => typeof v === 'number'))
+      sheet.getColumn('A').width = maxLength
       rowNum++
     })
   }
