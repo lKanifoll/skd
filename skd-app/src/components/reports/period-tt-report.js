@@ -732,11 +732,10 @@ export default class PeriodTtReport {
       }
       rowNum++
       rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
-      const lengths = sheet.getColumn('A').values.map(v => v.toString().length)
-      const maxLength = Math.max(...lengths.filter(v => typeof v === 'number'))
-      sheet.getColumn('A').width = maxLength
       rowNum++
     })
+    sheet.getColumn('A').width = 29
+    sheet.getColumn('B').width = 20
   }
 
   generateTableXLSX(sheet) {
@@ -756,6 +755,7 @@ export default class PeriodTtReport {
       let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
       let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
       rowName.values = [item.employee.full_name]
+      rowName.font = { bold: true }
       sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
       sheet.getCell(`A${rowNum}`).border = {
         top: { style: 'thin' },
@@ -877,6 +877,7 @@ export default class PeriodTtReport {
       }
       rowNum++
       const rowTotal = sheet.getRow(rowNum)
+      rowTotal.font = { bold: true }
       rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm').replaceAll('-', ''), this.config_.count_time_mode ? '' : null]
       this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
       rowTotal.eachCell((cell) => {
@@ -892,7 +893,7 @@ export default class PeriodTtReport {
       rowNum++
     })
     sheet.getColumn('A').width = 29
-    sheet.getColumn('B').width = 13.5
+    sheet.getColumn('B').width = 20
     sheet.getColumn('C').width = 13
     sheet.getColumn('D').width = 10
     sheet.getColumn('E').width = 17

@@ -104,6 +104,7 @@ class ExcelUtil {
     const notesTop = ['', '']
     const weekBottom = ['', '']
     const notesBottom = ['', '']
+    const over = ['', '']
     let workStart = DateTime.fromFormat(this.startTime, 'HH:mm')
     let workEnd = DateTime.fromFormat(this.endTime, 'HH:mm')
     const dayLength = Duration.fromObject({ minutes: this.dayLength })
@@ -126,8 +127,12 @@ class ExcelUtil {
           }
           if (duration) {
             const diff = dayLength.minus(duration)
-            if (diff < 0) { this.overwork = this.overwork.plus(diff) } else {
+            if (diff < 0) {
+              this.overwork = this.overwork.plus(diff)
+              over.push('O', '')
+            } else {
               this.underwork = this.underwork.plus(diff)
+              over.push('', '')
             }
             this.total = this.total.plus(duration)
           } else { duration = '00:00' }
@@ -173,6 +178,9 @@ class ExcelUtil {
           sheet.getCell(`${COL_NAME[j]}${rowNum}`).fill = LIGHT_RED
         }
       }
+      if (over[j] && sheet.getCell(`${COL_NAME[j]}${rowNum - 1}`).value) {
+        sheet.getCell(`${COL_NAME[j]}${rowNum}`).fill = LIGHT_GREEN
+      }
     }
     this.addStyle(sheet, rowNum)
     rowNum++
@@ -190,6 +198,7 @@ class ExcelUtil {
         if (sheet.getCell(`${col}${rowNum - 1}`).value) {
           sheet.getCell(`${col}${rowNum - 1}`).fill = LIGHT_GREY
           sheet.getCell(`${col}${rowNum - 1}`).font = { bold: true }
+          sheet.getCell(`${col}${rowNum}`).font = { bold: true }
         }
         sheet.getCell(`${col}${rowNum}`).border = { bottom: { style: 'thin' }, left: { style: 'thin' } }
         if (col === 'M' || col === 'O') {
@@ -246,7 +255,7 @@ class ExcelUtil {
   generateMonthStatistic(sheet, statictic) {
     sheet.getCell(`A${this.totalRowNum}`).value = `Всего: ${statictic.total.toFormat('hh:mm')}`
     sheet.getCell(`A${this.totalRowNum}`).alignment = { vertical: 'middle', horizontal: 'left' }
-    sheet.getCell(`A${this.overRowNum}`).value = `Переработка: ${statictic.over.toFormat('hh:mm')}`
+    sheet.getCell(`A${this.overRowNum}`).value = `Переработка: ${statictic.over.toFormat('hh:mm').replaceAll('-', '')}`
     sheet.getCell(`A${this.overRowNum}`).alignment = { vertical: 'middle', horizontal: 'left' }
     sheet.getCell(`A${this.underRowNum}`).value = `Недоработка: ${statictic.under.toFormat('hh:mm')}`
     sheet.getCell(`A${this.underRowNum}`).alignment = { vertical: 'middle', horizontal: 'left' }
