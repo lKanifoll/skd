@@ -121,6 +121,9 @@ router.get('/:uuid', async (req, res) => {
     if (isCsv) {
       res.write('\uFEFF')
       const header = ['No', 'Date_Time', 'Pin_code', ...fields.map(fileld => fileld.name), 'Zone_control']
+      if (config.additional_field) {
+        header.push(config.additional_field)
+      }
       res.write(header.join(config.delimeter) + '\n')
     }
     const staffFilter = config.staff_filter
@@ -132,15 +135,15 @@ router.get('/:uuid', async (req, res) => {
 
       for(const event of search.events) {
         const eventData = event.json()
+        const user = await StaffModel.findById(eventData.user_uuid)
+        const userData = user.json()
         if (eventData.type !== 'EXECUTED') { continue }
 
         // Filter staff
         if (staffFilter.length) {
           if (!eventData.user_uuid) { continue }
-          const user = await StaffModel.findById(eventData.user_uuid)
           if (!user) { continue }
 
-          const userData = user.json()
           let accepted = true
           for (const filter of staffFilter) {
             const data = userData[filter.prop_name]
@@ -159,6 +162,9 @@ router.get('/:uuid', async (req, res) => {
           const out = [id.toString(), DateTime.fromMillis(eventData.timestamp).setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET)).toFormat('dd.MM.yyyy HH:mm:ss'), eventData.pin]
           out.push(...fields.map(field => eventData[field.id]))
           out.push(eventData.access_type)
+          if (config.additional_field) {
+            out.push(userData[config.additional_field])
+          }
           res.write(out.join(config.delimeter) + '\n')
         } else {
           const out = {
@@ -168,6 +174,10 @@ router.get('/:uuid', async (req, res) => {
             'Zone_control': eventData.access_type
           }
           fields.forEach(field => out[field.name] = eventData[field.id])
+          const additionalField = config.additional_field
+          if (additionalField) {
+            out[additionalField] = userData[additionalField]
+          }
           res.write(JSON.stringify(out) + '\n')
         }
       }

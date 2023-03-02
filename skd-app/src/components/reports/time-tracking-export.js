@@ -7,6 +7,7 @@ import TtExportConfigModel from '../../models/tt-export-config'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import CustomDialog from '../common/custom-dialog'
+import SelectInput from '../common/controls/select-input'
 
 const PERIODS = [
   { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
@@ -196,7 +197,24 @@ export default class TtExport {
           filter: config.staff_filter,
           on_error: this.onError.bind(this),
           on_change: filter => { config.staff_filter = filter }
-        })
+        }),
+
+        m('.row-xl-3.mt-3', [
+          m(SelectInput, {
+            name: 'Доп. поле',
+            model: config,
+            model_prop: 'additional_field',
+            onchange: (_, value) => {
+              config.additional_field = value
+            },
+            options: [{ value: '', name: 'Без доп. поля' }].concat(
+              this.props_.map(prop_item => ({
+                value: prop_item.name,
+                name: prop_item.display_name
+              }))
+            ),
+          }),
+        ]),
       ]) // card-body
     ]) // form
   }

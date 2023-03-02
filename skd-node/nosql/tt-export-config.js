@@ -191,6 +191,8 @@ class TtExportConfigModel extends BasicModelImpl {
   get format() { return this.data_.format }
   /** @type {string} */
   get audit_name() { return 'Конфигурация экспорта УРВ ' + this.data_.name }
+   /** @type {string} */
+  get additional_field() { return this.data_.additional_field }
 
   /**
    * Create tt export configuration in db
