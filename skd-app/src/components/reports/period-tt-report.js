@@ -1,5 +1,6 @@
 import m from 'mithril'
 import { DateTime, Duration, Interval } from 'luxon'
+import ExcelJS from 'exceljs'
 import DateTimeInput from '../date-time/date-time-input'
 import SelectInput from './select-input'
 import AccessEvent from '../../models/access-event'
@@ -16,8 +17,26 @@ import TextInput from '../common/controls/text-input'
 import CustomDialog from '../common/custom-dialog'
 import PdfCreate from './util/pdf-create'
 import Popover from '../../../node_modules/bootstrap/js/src/popover'
+import ExcelUtil from './util/excel-util'
 
 const MAX_PAGES = 7
+const LIGHT_BLUE = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'ADD8E6' }
+}
+const DARK_GREY = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'A9A9A9' }
+}
+const LIGHT_GREY = {
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: { argb: 'D3D3D3' }
+}
+const DARK_RED = { argb: 'FF0000' }
+const DARK_GREEN = { argb: '008000' }
 
 export default class PeriodTtReport {
   constructor() {
@@ -69,7 +88,7 @@ export default class PeriodTtReport {
     this.format_ = 'CSV'
     this.delimeter_ = ';'
     this.pdfExportPairs_ = '0'
-
+    this.xlsxViewType = 'CALENDAR'// or TABLE
     this.modalDialog_ = null
 
     this.selectedAdditionalFields_ = []
@@ -377,6 +396,8 @@ export default class PeriodTtReport {
             }
           }
         }
+        this.progress_ = Math.ceil(((i) * 100) / ids.length)
+        m.redraw()
       }
       resolve()
     }, 3))
@@ -557,12 +578,12 @@ export default class PeriodTtReport {
 
   async generateCSV() {
     const rows = ['\uFEFF']
-    const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     let counter = 0
     rows.push(`Режим расчета рабочего времени: ${this.config_.count_time_mode ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'}`)
     rows.push(`Учет перерыва на обед: ${this.config_.lunch_break_mode ? 'да\n' : 'нет\n'}`)
     rows.push('\n')
-    this.staffArrayFiltered_.forEach(item => {
+    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+      counter++
       const additionalFields = []
       rows.push(`${item.employee.full_name}\n`)
       if (this.selectedAdditionalFields_.length) {
@@ -578,7 +599,6 @@ export default class PeriodTtReport {
       }
       let day = this.from_
       while (day.ts < this.to_.ts) {
-        counter++
         const data = item.track[day.toFormat('dd.MM.yyyy')]
         const first = data ? data.first.toFormat('HH:mm') : ''
         const last = data ? data.last.toFormat('HH:mm') : ''
@@ -621,11 +641,295 @@ export default class PeriodTtReport {
           `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
         )
         day = day.plus({ days: 1 })
-        this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
       }
+      this.progress_ = Math.ceil((counter * 100) / this.staffArrayFiltered_.length)
+      m.redraw()
+      res()
+    }, 3)))
+    Promise.all(arr).then(() => {
+      const file = new Blob(rows, { endings: 'native', type: 'binary' })
+      this.createFileLink(file)
     })
+  }
 
-    return rows
+  createFileLink(file) {
+    const url = window.URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    let ext
+    switch (this.format_) {
+      case 'JSON':
+        ext = '.json'
+        break
+      case 'XLSX':
+        ext = '.xlsx'
+        break
+      case 'CSV':
+        ext = '.csv'
+        break
+      default:
+        ext = '.txt'
+        break
+    }
+    link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+    document.body.append(link)
+    link.click()
+    window.setImmediate(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    })
+  }
+
+  generateXLS() {
+    this.excelUnil = new ExcelUtil(this.from_, this.to_, this.config_.count_time_mode, this.config_.work_start_time,
+      this.config_.work_end_time, this.config_.work_day_length_min)
+    const workbook = new ExcelJS.Workbook()
+    workbook.created = new Date()
+    const sheet = workbook.addWorksheet(`Отчет за ${this.from_.toFormat('dd.MM.yyyy')}-${this.to_.toFormat('dd.MM.yyyy')}`)
+    this.excelUnil.setInfoHeader(sheet, this.config_.count_time_mode, `${this.from_.toFormat('dd.MM.yyyy')} - ${this.to_.toFormat('dd.MM.yyyy')}`, this.config_.lunch_break_mode)
+    switch (this.xlsxViewType) {
+      case 'CALENDAR':
+        Promise.all(this.generateCalendarXLSX(sheet)).then(async () => {
+          this.excelUnil.generateLegend(workbook)
+          const file = await workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+          this.createFileLink(file)
+        })
+        break
+      case 'TABLE':
+        Promise.all(this.generateTableXLSX(sheet)).then(async () => {
+          const file = await workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+          this.createFileLink(file)
+        })
+        break
+      default:
+        Promise.all(this.generateTableXLSX(sheet)).then(async () => {
+          const file = await workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+          this.createFileLink(file)
+        })
+        break
+    }
+  }
+
+  generateCalendarXLSX(sheet) {
+    let rowNum = 7
+    let count = 0
+    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+      count++
+      const rowName = sheet.getRow(rowNum)
+      const additionalFields = []
+      rowName.values = [item.employee.full_name]
+      rowName.font = { bold: true }
+      this.excelUnil.setRowBackground(rowName, DARK_GREY)
+      sheet.mergeCells(`A${rowNum}:P${rowNum}`)
+      sheet.getCell(`A${rowNum}`).border = {
+        top: { style: 'thin' },
+        right: { style: 'thin' }
+      }
+      if (this.selectedAdditionalFields_.length) {
+        rowNum++
+        this.selectedAdditionalFields_.forEach(i => {
+          additionalFields.push(item.employee.data_[i.value])
+        })
+        const rowAddFielsd = sheet.getRow(rowNum)
+        rowAddFielsd.values = [additionalFields.join(', ')]
+        this.excelUnil.setRowBackground(rowAddFielsd, DARK_GREY)
+        sheet.mergeCells(`A${rowNum}:P${rowNum}`)
+        sheet.getCell(`A${rowNum}`).border = {
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        }
+      } else {
+        sheet.getCell(`A${rowNum}`).border = {
+          top: { style: 'thin' },
+          bottom: { style: 'thin' },
+          right: { style: 'thin' }
+        }
+      }
+      rowNum++
+      rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
+      rowNum++
+      this.progress_ = Math.ceil((count * 100) / this.staffArrayFiltered_.length)
+      m.redraw()
+      res()
+    }, 3)))
+    sheet.getColumn('A').width = 29
+    sheet.getColumn('B').width = 20
+    return arr
+  }
+
+  generateTableXLSX(sheet) {
+    let rowNum = 7
+    let count = 0
+    let colunmCount = 'I'
+    if (this.config_.count_time_mode) {
+      colunmCount = 'J'
+    }
+    const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
+    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+      count++
+      let total = Duration.fromObject({ milliseconds: 0 })
+      let overwork = Duration.fromObject({ milliseconds: 0 })
+      let underwork = Duration.fromObject({ milliseconds: 0 })
+      const rowName = sheet.getRow(rowNum)
+      const additionalFields = []
+      let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+      let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
+      rowName.values = [item.employee.full_name]
+      rowName.font = { bold: true }
+      sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
+      sheet.getCell(`A${rowNum}`).border = {
+        top: { style: 'thin' },
+        right: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+      }
+      this.excelUnil.setRowBackground(rowName, DARK_GREY)
+      if (this.selectedAdditionalFields_.length) {
+        rowNum++
+        this.selectedAdditionalFields_.forEach(i => {
+          additionalFields.push(item.employee.data_[i.value])
+        })
+        const rowAddFielsd = sheet.getRow(rowNum)
+        rowAddFielsd.values = [additionalFields.join(', ')]
+        this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
+        sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
+        sheet.getCell(`A${rowNum}`).border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      }
+      rowNum++
+      const rowHeader = sheet.getRow(rowNum)
+      const headerText = ['Дата', 'День недели', 'Первый проход', 'Опоздание', 'Последний проход', 'Уход раньше', 'Продолжительность', 'Недоработка', 'Пеработка']
+      if (this.config_.count_time_mode) {
+        rowHeader.values = headerText.concat(['Пары проходов'])
+      } else {
+        rowHeader.values = headerText
+      }
+      rowHeader.eachCell((cell) => {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        cell.border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      })
+      this.excelUnil.setRowBackground(rowHeader, LIGHT_BLUE)
+      let day = this.from_
+      while (day.ts < this.to_.ts) {
+        rowNum++
+        const rowInfo = sheet.getRow(rowNum)
+        const data = item.track[day.toFormat('dd.MM.yyyy')]
+        if (data) {
+          workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
+          workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
+        }
+        const first = data ? data.first.toFormat('HH:mm') : ''
+        const last = data ? data.last.toFormat('HH:mm') : ''
+        // eslint-disable-next-line no-nested-ternary
+        const earlier = data ? (workEnd.diff(data.last) <= 0 ? '' : workEnd.diff(data.last).toFormat('h:mm')) : ''
+        // eslint-disable-next-line no-nested-ternary
+        const later = data ? (data.first.diff(workStart) <= 0 ? '' : data.first.diff(workStart).toFormat('h:mm')) : ''
+        let duration = ''
+        const pairs = []
+        let pairsText = ''
+        const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+        let diff = Duration.fromObject({ milliseconds: 0 })
+        if (this.config_.count_time_mode) {
+          duration = data ? data.durationWithPairs : null
+          if (data) {
+            for (const pair in data.pairsPassages) {
+              pairs.push({
+                enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
+                exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
+                duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
+              })
+              pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration}\r`
+            }
+          }
+        } else {
+          duration = data ? data.last.diff(data.first) : ''
+        }
+        if (this.config_.lunch_break_mode && duration) {
+          duration = duration.minus({ minutes: this.config_.lunch_break })
+        }
+        if (duration) {
+          const temp = duration.toFormat('h:mm').split(':')
+          diff = dayLength.minus(duration)
+          if (temp[0] >= 0 && temp[1] >= 0) {
+            total = total.plus(duration)
+            duration = duration.toFormat('h:mm')
+          } else {
+            duration = '0:00'
+          }
+        } else {
+          duration = ''
+        }
+        if (diff < 0) { overwork = overwork.plus(diff) } else {
+          underwork = underwork.plus(diff)
+        }
+        const under = data && diff > 0 ? diff.toFormat('h:mm') : ''
+        const over = data && diff < 0 ? diff.toFormat('h:mm') : ''
+        const interval = [first, later, last, earlier, duration,
+          under, over.replaceAll('-', ''), this.config_.count_time_mode ? pairsText : null]
+
+        rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
+        if (day.weekdayLong === 'суббота' || day.weekdayLong === 'воскресенье') {
+          this.excelUnil.setRowBackground(rowInfo, LIGHT_GREY)
+        }
+        sheet.getCell(`G${rowNum}`).font = { color: diff > 0 ? DARK_RED : DARK_GREEN }
+
+        day = day.plus({ days: 1 })
+        rowInfo.eachCell((cell) => {
+          cell.alignment = { vertical: 'middle', horizontal: 'center' }
+          cell.border = {
+            top: { style: 'thin' },
+            right: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+          }
+        })
+        this.progress_ = Math.ceil((count * 100) / totalRows)
+      }
+      rowNum++
+      const rowTotal = sheet.getRow(rowNum)
+      rowTotal.font = { bold: true }
+      rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm').replaceAll('-', ''), this.config_.count_time_mode ? '' : null]
+      this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
+      rowTotal.eachCell((cell) => {
+        cell.alignment = { vertical: 'middle', horizontal: 'right' }
+        cell.border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      })
+      rowNum++
+      rowNum++
+      this.progress_ = Math.ceil((count * 100) / this.staffArrayFiltered_.length)
+      m.redraw()
+      res()
+    }, 3)))
+    sheet.getColumn('A').width = 29
+    sheet.getColumn('B').width = 20
+    sheet.getColumn('C').width = 13
+    sheet.getColumn('D').width = 10
+    sheet.getColumn('E').width = 17
+    sheet.getColumn('F').width = 12
+    sheet.getColumn('G').width = 17.5
+    sheet.getColumn('H').width = 12
+    sheet.getColumn('I').width = 10
+    if (this.config_.count_time_mode) {
+      sheet.getColumn('I').width = 10
+      sheet.getColumn('J').width = 17
+    } else {
+      sheet.getColumn('I').width = 17
+    }
+    return arr
   }
 
   async onExport() {
@@ -633,46 +937,43 @@ export default class PeriodTtReport {
 
     try {
       let file
-      if (this.format_ === 'PDF') {
-        const countMonth = this.to_.diff(this.from_, 'months').toObject().months
-        if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
-          this.stage_ = 'Генерация PDF'
-          const data = {
-            from: this.from_,
-            to: this.to_,
-            staff: this.staffArrayFiltered_,
-            additional_fields: this.selectedAdditionalFields_,
-            count_time_mode: this.config_.count_time_mode,
-            lunch_break_mode_: this.config_.lunch_break_mode,
-            lunch_break_length_: this.config_.lunch_break,
-            export_pairs_: this.pdfExportPairs_
+      let countMonth
+      // eslint-disable-next-line no-unused-vars
+      let rows
+      switch (this.format_) {
+        case 'PDF':
+          countMonth = this.to_.diff(this.from_, 'months').toObject().months
+          if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
+            const data = {
+              from: this.from_,
+              to: this.to_,
+              staff: this.staffArrayFiltered_,
+              additional_fields: this.selectedAdditionalFields_,
+              count_time_mode: this.config_.count_time_mode,
+              lunch_break_mode_: this.config_.lunch_break_mode,
+              lunch_break_length_: this.config_.lunch_break,
+              export_pairs_: this.pdfExportPairs_
+            }
+            const pdf = new PdfCreate(data)
+            file = pdf.createPdf()
+          } else {
+            this.showDialogDeclinePdf()
           }
-          const pdf = new PdfCreate(data)
-          file = pdf.createPdf()
-        } else {
-          this.showDialogDeclinePdf()
-        }
-      } else {
-        if (this.format_ === 'JSON') {
+          break
+        case 'XLSX':
+          this.stage_ = 'Генерация XLSX'
+          await this.generateXLS()
+          break
+        case 'JSON':
           this.stage_ = 'Генерация JSON'
           file = new Blob([await this.generateJSON()])
-        } else {
+          this.createFileLink(file)
+          break
+        case 'CSV':
           this.stage_ = 'Генерация CSV'
-          const rows = await this.generateCSV()
-          file = new Blob(rows, { endings: 'native', type: 'binary' })
-        }
-
-        const url = window.URL.createObjectURL(file)
-        const link = document.createElement('a')
-        link.href = url
-        const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-        link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
-        document.body.append(link)
-        link.click()
-        window.setImmediate(() => {
-          document.body.removeChild(link)
-          window.URL.revokeObjectURL(url)
-        })
+          await this.generateCSV()
+          break
+        default:
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/period_tt_report' }); return }
@@ -800,13 +1101,14 @@ export default class PeriodTtReport {
             ]) : null,
           ]))) : null,
         this.staffArray_.length ? m('.form-row.mt-2', [
-          m('div', { class: this.format_ === 'CSV' || (this.format_ === 'PDF' && this.config_.count_time_mode) ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
+          m('div', { class: this.format_ === 'CSV' || (this.format_ === 'PDF' && this.config_.count_time_mode) || this.format_ === 'XLSX' ? 'col-6 col-lg-4 col-xl-3' : 'col-lg-7 col-xl-5' }, m('select.custom-select.mr-2.mb-1', {
             value: this.format_,
             onchange: m.withAttr('value', value => { this.format_ = value })
           }, [
             m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
             m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON'),
-            m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF')
+            m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF'),
+            m('option', { selected: this.format_ === 'XLSX', value: 'XLSX' }, 'Формат XLSX')
           ])),
           // Delimeter
           this.format_ === 'CSV' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
@@ -824,6 +1126,13 @@ export default class PeriodTtReport {
             m('option', { value: '0', selected: this.pdfExportPairs_ === '0' }, 'не экспортировать проходы'),
             m('option', { value: '1', selected: this.pdfExportPairs_ === '1' }, 'экспортировать проходы')
           ])) : null,
+          this.format_ === 'XLSX' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
+            value: this.xlsxViewType,
+            oninput: m.withAttr('value', value => { this.xlsxViewType = value })
+          }, [
+            m('option', { value: 'CALENDAR', selected: this.xlsxViewType === 'CALENDAR' }, 'календарный вид'),
+            m('option', { value: 'TABLE', selected: this.xlsxViewType === 'TABLE' }, 'табличный вид')
+          ])) : null,
           m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
             onclick: () => this.onExport()
           }, 'скачать')),
@@ -836,6 +1145,9 @@ export default class PeriodTtReport {
           stage: this.stage_
         }))
         : null,
+
+      // pdf create progress bar
+      m('.mb-4#download_progress-bar'),
 
       // Report
       m('.mb-4', this.report_),

@@ -7,6 +7,7 @@ import {
 } from 'luxon'
 import { jsPDF } from 'jspdf'
 import 'jspdf-autotable'
+import ExcelJS from 'exceljs'
 import DateTimeInput from '../date-time/date-time-input'
 import SelectInput from '../common/controls/select-input'
 import StaffPropertyModel from '../../models/staff-property'
@@ -19,6 +20,8 @@ import ZonesSelect from './zones-select'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import DirectionFilter from './util/direction-filter'
 import Popover from '../../../node_modules/bootstrap/js/src/popover'
+
+import ExcelUtil from './util/excel-util'
 
 export default class DailyTtReport {
   constructor() {
@@ -341,7 +344,7 @@ export default class DailyTtReport {
           duration = '0:00'
         }
       } else {
-        const temp = item.durationWithPairs.toFormat('h:mm').split(':')
+        const temp = item.duration.toFormat('h:mm').split(':')
         if (temp[0] >= 0 && temp[1] >= 0) {
           duration = item.duration.toFormat('h:mm')
         } else {
@@ -390,6 +393,7 @@ export default class DailyTtReport {
   }
 
   generatePDF() {
+    this.stage_ = 'Генерация PDF'
     // eslint-disable-next-line new-cap
     const doc = new jsPDF({ putOnlyUsedFonts: true, orientation: 'landscape' })
     doc.setFont('PTSans-Regular') // set font
@@ -439,34 +443,141 @@ export default class DailyTtReport {
     doc.save(`day_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
   }
 
+  async generateXLS() {
+    const headersTemp = ['ФИО']
+    if (this.addProps_displayName_) {
+      headersTemp.push(this.addProps_displayName_)
+    }
+
+    const headers = headersTemp.concat(['Приход',
+      'Опоздание',
+      'Уход',
+      'Уход раньше',
+      'Отработано',
+      'Пропущено',
+      this.showPairsPopovers ? 'Пары проходов' : null
+    ])
+    const xlsData = this.generateDataForExport()
+    const excelUnil = new ExcelUtil()
+    this.stage_ = 'Генерация XLSX'
+
+    const workbook = new ExcelJS.Workbook()
+    workbook.created = new Date()
+    const sheet = workbook.addWorksheet(`Дневной отчет за ${this.dt_.toFormat('dd.MM.yyyy')}`)
+    excelUnil.setInfoHeader(sheet, this.countTimeMode_, this.dt_.toFormat('dd.MM.yyyy'), this.lunchBreakMode_)
+
+    let rowNum = 7
+    const row = sheet.getRow(rowNum)
+    rowNum++
+    row.values = headers
+    row.eachCell((cell) => {
+      cell.alignment = { vertical: 'middle', horizontal: 'center' }
+      cell.border = {
+        top: { style: 'thin' },
+        right: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+      }
+      cell.font = { bold: true }
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'D3D3D3' }
+      }
+    })
+    for (let i = 0; i < xlsData.length; i++) {
+      const rowData = sheet.getRow(rowNum)
+      if (!this.addProps_displayName_) {
+        xlsData[i].splice(1, 1)
+      }
+      if (this.countTimeMode_) {
+        let pairText = ''
+        const pairs = xlsData[i].slice(-1)
+        if (pairs[0].length > 0) {
+          for (let j = 0; j < pairs[0].length; j++) {
+            pairText += `${pairs[0][j].enter} - ${pairs[0][j].exit} = ${pairs[0][j].duration}\r`
+          }
+        }
+        xlsData[i][xlsData[i].length - 1] = pairText
+      } else { xlsData[i][xlsData[i].length - 1] = null }
+      rowData.values = xlsData[i]
+      rowData.eachCell((cell) => {
+        cell.alignment = { vertical: 'middle', horizontal: 'center' }
+        cell.border = {
+          top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
+          bottom: { style: 'thin' },
+        }
+      })
+      rowNum++
+    }
+    sheet.getColumn('A').width = 34
+    sheet.getColumn('B').width = 10
+    sheet.getColumn('C').width = 13
+    sheet.getColumn('D').width = 10
+    sheet.getColumn('E').width = 13
+    sheet.getColumn('F').width = 13
+    sheet.getColumn('G').width = 13
+    if (this.countTimeMode_) {
+      sheet.getColumn('H').width = 17
+    }
+    return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  }
+
+  createFileLink(file) {
+    const url = window.URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    let ext
+    switch (this.format_) {
+      case 'JSON':
+        ext = '.json'
+        break
+      case 'XLSX':
+        ext = '.xlsx'
+        break
+      case 'CSV':
+        ext = '.csv'
+        break
+      default:
+        ext = '.txt'
+        break
+    }
+    link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+    document.body.append(link)
+    link.click()
+    window.setImmediate(() => {
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    })
+  }
+
   async onExport() {
     this.exporting_ = true
-
     try {
       let file
-      if (this.format_ === 'PDF') {
-        this.generatePDF()
-      } else {
-        if (this.format_ === 'JSON') {
+      let rows
+      switch (this.format_) {
+        case 'PDF':
+          this.generatePDF()
+          break
+        case 'XLSX':
+          file = await this.generateXLS()
+          this.createFileLink(file)
+          break
+        case 'JSON':
           this.stage_ = 'Генерация JSON'
           file = new Blob([await this.generateJSON()])
-        } else {
+          this.createFileLink(file)
+          break
+        case 'CSV':
           this.stage_ = 'Генерация CSV'
-          const rows = await this.generateCSV()
+          rows = await this.generateCSV()
           file = new Blob(rows, { endings: 'native', type: 'binary' })
-        }
-
-        const url = window.URL.createObjectURL(file)
-        const link = document.createElement('a')
-        link.href = url
-        const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-        link.download = `tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
-        document.body.append(link)
-        link.click()
-        window.setImmediate(() => {
-          document.body.removeChild(link)
-          window.URL.revokeObjectURL(url)
-        })
+          this.createFileLink(file)
+          break
+        default:
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
@@ -621,7 +732,8 @@ export default class DailyTtReport {
             }, [
               m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
               m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON'),
-              m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF')
+              m('option', { selected: this.format_ === 'PDF', value: 'PDF' }, 'Формат PDF'),
+              m('option', { selected: this.format_ === 'XLSX', value: 'XLSX' }, 'Формат XLSX')
             ])),
             // Delimeter
             this.format_ === 'CSV' ? m('.col-6.col-lg-3.col-xl-2', m('select.custom-select.mr-2.mb-2', {
