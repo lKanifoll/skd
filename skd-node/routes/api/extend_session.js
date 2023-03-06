@@ -18,7 +18,7 @@ router.post('/', (req, res) => {
   const token = jwt.sign({ login: req.user.login, role: req.user.role, exp: DateTime.utc().plus({ minutes: req.user.exp }).toSeconds() }, CertBuilder.secret)
   EventSender.sendEvent({
     reason: `Пользователю ${req.user.login} (привилегии: ${req.user.role}) продлён токен доступа`,
-    object_name: `Контроллер ${config.serial} `,
+    object_name: `Контроллер ${config.serial}`,
     author_id: req.user.login,
 
     author_role: req.user.role,
