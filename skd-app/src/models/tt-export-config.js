@@ -17,6 +17,7 @@ class TtExportConfigModel extends BasicModel {
         period: 'day',
         format: 'CSV',
         delimeter: ';',
+        additional_field: '',
         outer_zones: [],
         inner_zones: [],
         staff_filter: []
@@ -50,6 +51,9 @@ class TtExportConfigModel extends BasicModel {
 
   get staff_filter() { return this.data_.staff_filter }
 
+  /** @type {string} */
+  get additional_field() { return this.data_.additional_field }
+
   // Setters
 
   /** @type {string} */
@@ -65,6 +69,9 @@ class TtExportConfigModel extends BasicModel {
   set delimeter(value) { this.data_.delimeter = value }
 
   set staff_filter(value) { this.data_.staff_filter = value }
+
+  /** @type {string} */
+  set additional_field(value) { this.data_.additional_field = value }
 }
 
 export default TtExportConfigModel
