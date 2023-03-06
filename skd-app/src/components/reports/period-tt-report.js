@@ -396,6 +396,8 @@ export default class PeriodTtReport {
             }
           }
         }
+        this.progress_ = Math.ceil(((i) * 100) / ids.length)
+        m.redraw()
       }
       resolve()
     }, 3))
@@ -576,12 +578,12 @@ export default class PeriodTtReport {
 
   async generateCSV() {
     const rows = ['\uFEFF']
-    const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
     let counter = 0
     rows.push(`Режим расчета рабочего времени: ${this.config_.count_time_mode ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'}`)
     rows.push(`Учет перерыва на обед: ${this.config_.lunch_break_mode ? 'да\n' : 'нет\n'}`)
     rows.push('\n')
-    this.staffArrayFiltered_.forEach(item => {
+    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+      counter++
       const additionalFields = []
       rows.push(`${item.employee.full_name}\n`)
       if (this.selectedAdditionalFields_.length) {
@@ -597,7 +599,6 @@ export default class PeriodTtReport {
       }
       let day = this.from_
       while (day.ts < this.to_.ts) {
-        counter++
         const data = item.track[day.toFormat('dd.MM.yyyy')]
         const first = data ? data.first.toFormat('HH:mm') : ''
         const last = data ? data.last.toFormat('HH:mm') : ''
@@ -640,11 +641,15 @@ export default class PeriodTtReport {
           `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
         )
         day = day.plus({ days: 1 })
-        this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
       }
+      this.progress_ = Math.ceil((counter * 100) / this.staffArrayFiltered_.length)
+      m.redraw()
+      res()
+    }, 3)))
+    Promise.all(arr).then(() => {
+      const file = new Blob(rows, { endings: 'native', type: 'binary' })
+      this.createFileLink(file)
     })
-
-    return rows
   }
 
   createFileLink(file) {
@@ -684,22 +689,32 @@ export default class PeriodTtReport {
     this.excelUnil.setInfoHeader(sheet, this.config_.count_time_mode, `${this.from_.toFormat('dd.MM.yyyy')} - ${this.to_.toFormat('dd.MM.yyyy')}`, this.config_.lunch_break_mode)
     switch (this.xlsxViewType) {
       case 'CALENDAR':
-        this.generateCalendarXLSX(sheet)
-        this.excelUnil.generateLegend(workbook)
+        Promise.all(this.generateCalendarXLSX(sheet)).then(async () => {
+          this.excelUnil.generateLegend(workbook)
+          const file = await workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+          this.createFileLink(file)
+        })
         break
       case 'TABLE':
-        this.generateTableXLSX(sheet)
+        Promise.all(this.generateTableXLSX(sheet)).then(async () => {
+          const file = await workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+          this.createFileLink(file)
+        })
         break
       default:
-        this.generateTableXLSX(sheet)
+        Promise.all(this.generateTableXLSX(sheet)).then(async () => {
+          const file = await workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+          this.createFileLink(file)
+        })
         break
     }
-    return workbook.xlsx.writeBuffer().then((data) => new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   }
 
   generateCalendarXLSX(sheet) {
     let rowNum = 7
-    this.staffArrayFiltered_.forEach(item => {
+    let count = 0
+    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+      count++
       const rowName = sheet.getRow(rowNum)
       const additionalFields = []
       rowName.values = [item.employee.full_name]
@@ -733,20 +748,25 @@ export default class PeriodTtReport {
       rowNum++
       rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
       rowNum++
-    })
+      this.progress_ = Math.ceil((count * 100) / this.staffArrayFiltered_.length)
+      m.redraw()
+      res()
+    }, 3)))
     sheet.getColumn('A').width = 29
     sheet.getColumn('B').width = 20
+    return arr
   }
 
   generateTableXLSX(sheet) {
-    let counter = 0
     let rowNum = 7
+    let count = 0
     let colunmCount = 'I'
     if (this.config_.count_time_mode) {
       colunmCount = 'J'
     }
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
-    this.staffArrayFiltered_.forEach(item => {
+    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+      count++
       let total = Duration.fromObject({ milliseconds: 0 })
       let overwork = Duration.fromObject({ milliseconds: 0 })
       let underwork = Duration.fromObject({ milliseconds: 0 })
@@ -802,7 +822,6 @@ export default class PeriodTtReport {
       while (day.ts < this.to_.ts) {
         rowNum++
         const rowInfo = sheet.getRow(rowNum)
-        counter++
         const data = item.track[day.toFormat('dd.MM.yyyy')]
         if (data) {
           workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
@@ -864,7 +883,6 @@ export default class PeriodTtReport {
         sheet.getCell(`G${rowNum}`).font = { color: diff > 0 ? DARK_RED : DARK_GREEN }
 
         day = day.plus({ days: 1 })
-        this.progress_ = Math.ceil((counter * 100) / totalRows) || 1
         rowInfo.eachCell((cell) => {
           cell.alignment = { vertical: 'middle', horizontal: 'center' }
           cell.border = {
@@ -874,6 +892,7 @@ export default class PeriodTtReport {
             bottom: { style: 'thin' },
           }
         })
+        this.progress_ = Math.ceil((count * 100) / totalRows)
       }
       rowNum++
       const rowTotal = sheet.getRow(rowNum)
@@ -891,7 +910,10 @@ export default class PeriodTtReport {
       })
       rowNum++
       rowNum++
-    })
+      this.progress_ = Math.ceil((count * 100) / this.staffArrayFiltered_.length)
+      m.redraw()
+      res()
+    }, 3)))
     sheet.getColumn('A').width = 29
     sheet.getColumn('B').width = 20
     sheet.getColumn('C').width = 13
@@ -907,6 +929,7 @@ export default class PeriodTtReport {
     } else {
       sheet.getColumn('I').width = 17
     }
+    return arr
   }
 
   async onExport() {
@@ -915,12 +938,12 @@ export default class PeriodTtReport {
     try {
       let file
       let countMonth
+      // eslint-disable-next-line no-unused-vars
       let rows
       switch (this.format_) {
         case 'PDF':
           countMonth = this.to_.diff(this.from_, 'months').toObject().months
           if (this.staffArrayFiltered_.length <= 5000 && countMonth <= 3) {
-            this.stage_ = 'Генерация PDF'
             const data = {
               from: this.from_,
               to: this.to_,
@@ -939,8 +962,7 @@ export default class PeriodTtReport {
           break
         case 'XLSX':
           this.stage_ = 'Генерация XLSX'
-          file = await this.generateXLS()
-          this.createFileLink(file)
+          await this.generateXLS()
           break
         case 'JSON':
           this.stage_ = 'Генерация JSON'
@@ -949,9 +971,7 @@ export default class PeriodTtReport {
           break
         case 'CSV':
           this.stage_ = 'Генерация CSV'
-          rows = await this.generateCSV()
-          file = new Blob(rows, { endings: 'native', type: 'binary' })
-          this.createFileLink(file)
+          await this.generateCSV()
           break
         default:
       }
@@ -1125,6 +1145,9 @@ export default class PeriodTtReport {
           stage: this.stage_
         }))
         : null,
+
+      // pdf create progress bar
+      m('.mb-4#download_progress-bar'),
 
       // Report
       m('.mb-4', this.report_),

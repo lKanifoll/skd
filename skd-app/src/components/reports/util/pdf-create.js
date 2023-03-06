@@ -1,3 +1,4 @@
+import m from 'mithril'
 import { jsPDF } from 'jspdf'
 // eslint-disable-next-line import/no-unresolved
 import 'jspdf-autotable'
@@ -5,6 +6,7 @@ import 'jspdf-autotable'
 import { Interval, Duration, DateTime } from 'luxon'
 import '../../../../fonts/PTSans-Regular-normal'
 import '../../../../fonts/PTSans-Bold-bold'
+import ProgressBar from '../../progress-bar'
 
 class pdf {
   constructor(data) {
@@ -177,6 +179,7 @@ class pdf {
   }
 
   createPdf() {
+    this.stage_ = 'Генерация PDF'
     this.countMounth_ = Math.ceil(Interval.fromDateTimes(this.from_, this.to_).toDuration('months').months)
     // eslint-disable-next-line new-cap
     const doc = new jsPDF({ putOnlyUsedFonts: true, orientation: 'portrait' })
@@ -186,8 +189,9 @@ class pdf {
     doc.setTextColor(100)
     doc.text(`Режим расчета рабочего времени: ${this.countTimeMode_ ? 'учет проходов в течении дня' : 'первый проход - последний проход'}`, 15, finalY)
     doc.text(`Учет перерыва на обед: ${this.lunchBreakMode_ ? 'да' : 'нет'}`, 15, finalY + 5)
-
-    this.staff_.forEach((item) => {
+    let count = 0
+    const arr = this.staff_.map(async item => new Promise((res) => window.setTimeout(() => {
+      count++
       for (let i = 0; i < this.countMounth_; i++) {
         const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
         const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
@@ -280,12 +284,19 @@ class pdf {
               [
                 { id: 'week', content: 'Неделя' },
                 { id: 'Mn', content: 'Пн', colSpan: 1 },
+                { id: 'Mn1', content: '', colSpan: 1 },
                 { id: 'Tu', content: 'Вт', colSpan: 1 },
+                { id: 'Tu1', content: '', colSpan: 1 },
                 { id: 'We', content: 'Ср', colSpan: 1 },
+                { id: 'We1', content: '', colSpan: 1 },
                 { id: 'Th', content: 'Чт', colSpan: 1 },
+                { id: 'Th1', content: '', colSpan: 1 },
                 { id: 'Fr', content: 'Пт', colSpan: 1 },
+                { id: 'Fr1', content: '', colSpan: 1 },
                 { id: 'St', content: 'Сб', colSpan: 1 },
+                { id: 'St1', content: '', colSpan: 1 },
                 { id: 'Sd', content: 'Вс', colSpan: 1 },
+                { id: 'Sd1', content: '', colSpan: 1 },
               ]
             ],
             body: dataMonthPairs,
@@ -310,8 +321,18 @@ class pdf {
           finalY = doc.lastAutoTable.finalY
         }
       }
+      this.progress_ = Math.ceil((count * 100) / this.staff_.length)
+      m.render(document.getElementById('download_progress-bar'), this.progress_ && this.progress_ < 100
+        ? m(ProgressBar, {
+          progress: this.progress_,
+          stage: this.stage_
+        })
+        : null)
+      res()
+    }, 3)))
+    Promise.all(arr).then(() => {
+      this.countDay_ = Math.round(Interval.fromDateTimes(this.from_, this.to_).toDuration('days').days)
+      doc.save(`tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
     })
-    this.countDay_ = Math.round(Interval.fromDateTimes(this.from_, this.to_).toDuration('days').days)
-    doc.save(`tt_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
   }
 } export default pdf
