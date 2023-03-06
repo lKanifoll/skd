@@ -33,8 +33,8 @@ export default {
   turnstile_block_timeout_ms: {
     section: 'Время ожидания', sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description_default: 'по умолчанию: 500 мс.', description: 'Время ожидания перед блокировкой турникета, мс.'
   },
-  low_privilege_access_confirmation: {
-    section: 'Время ожидания', sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description_default: 'по умолчанию: Нет', description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий'
+  access_with_card_confirmation_timeout: {
+    section: 'Время ожидания', sectionID: 0, name: 'access_with_card_confirmation_timeout', type: 'integer', default_value: 3, description_default: 'по умолчанию: 3 сек.', description: 'Максимальное время ожидания подтверждения прохода картой, сек.'
   },
 
   // Считыватели
@@ -95,5 +95,11 @@ export default {
   },
   on_guard_automation_entrance_is_b: {
     section: 'Доступ', sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description_default: 'по умолчанию: Нет', description: 'Сторона В используется как вход для определения автопостановки на охрану'
-  }
+  },
+  access_with_card_confirmation: {
+    section: 'Доступ', sectionID: 3, name: 'access_with_card_confirmation', type: 'enum', default_value: 'NEVER', description_default: 'по умолчанию: Нет', values: [{ value: 'NEVER', label: 'Нет' }, { value: 'ALWAYS', label: 'Всегда' }, { value: 'ENOUGH_PRIVILEGE', label: 'При достаточном уровне привилегий' }, { value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' }], description: 'Проход с подтверждением картой'
+  },
+  low_privilege_access_confirmation: {
+    section: 'Доступ', sectionID: 3, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description_default: 'по умолчанию: Нет', description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий'
+  },
 }

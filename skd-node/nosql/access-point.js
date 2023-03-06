@@ -43,7 +43,7 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
   { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек' },
   { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
-  { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
+  { sectionID: 0, name: 'access_with_card_confirmation_timeout', type: 'integer', default_value: 3, description: 'Максимальное время ожидания прохода с подтверждением картой, сек.' },
 
   // Считыватели
   { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
@@ -67,7 +67,9 @@ const EXT_PARAMS = [
   { sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
   { sectionID: 3, name: 'pin_code_additional_privilege', type: 'integer', default_value: 0, description: 'Величина добавочного уровня привилегий пин кода' },
   { sectionID: 3, name: 'on_guard_automation_point', type: 'boolean', default_value: false, description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника' },
-  { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' }
+  { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' },
+  { sectionID: 3, name: 'access_with_card_confirmation', type: 'enum', default_value: 'NEVER', default_label: 'Нет', values: [{value: 'NEVER' , label: 'Нет'}, {value: 'ALWAYS' , label: 'Всегда'}, {value: 'ENOUGH_PRIVILEGE' , label: 'При достаточном уровне привилегий'}, {value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' } ] , description: 'Проход с подтверждением картой' },
+  { sectionID: 3, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
 
   // Не используемые настройки (возможно и не нужные совсем)
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
