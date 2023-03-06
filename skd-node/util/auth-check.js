@@ -27,6 +27,7 @@ const managerRights = [
   '/api/v1/tt_export',
   '/api/v1/tt_report',
   '/api/v1/access_confirmation',
+  '/api/v1/tmp_access',
   '/sse'
 ]
 
@@ -143,7 +144,7 @@ class AuthCheck {
    */
   static get checkFunc() { return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser }
 
-  static get checkAdminFunc() { return checkAdmin}
+  static get checkAdminFunc() { return checkAdmin }
 
   static set passport(value) { passport = value }
 
