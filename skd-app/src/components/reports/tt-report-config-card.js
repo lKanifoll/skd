@@ -187,32 +187,18 @@ export default class TtReportConfigCard {
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,
             model_prop: 'count_time_mode',
-            type: 'radio',
-            checked: this.config_.count_time_mode !== true,
-            id: `first_last_count_${this.config_.uuid}`,
-            onchange: event => {
-              if (event.target.checked) {
-                // this.config_.count_time_mode = 'FIRST_LAST'
-                this.config_.count_time_mode = false
-              }
-            }
-          }),
-          m('label', { for: `first_last_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Первый вход - последний выход')]),
-
-          m('.input-group.mb-1', [m('input.mr-1', {
-            model: this.config_,
-            model_prop: 'count_time_mode',
-            type: 'radio',
+            type: 'checkbox',
             checked: this.config_.count_time_mode,
             id: `pairs_count_${this.config_.uuid}`,
             onchange: event => {
               if (event.target.checked) {
-                // this.config_.count_time_mode = 'PAIRS'
                 this.config_.count_time_mode = true
+              } else {
+                this.config_.count_time_mode = false
               }
             }
           }),
-          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать пары "вход-выход"')]),
+          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')]),
 
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,
