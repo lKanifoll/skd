@@ -133,7 +133,7 @@ properties:
     description: Name of the territory to which transition occurred
   from_side:
     type: string
-    enum: [a, b]
+    enum: [a, b, A, B]
     description: Side from which access occurred
   tz_offset:
     type: integer
