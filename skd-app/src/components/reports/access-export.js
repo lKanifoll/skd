@@ -246,7 +246,7 @@ export default class AccessExport {
         m('.card-header', m('h4', 'Настройки экспорта')),
         m('form.card-body', { disabled: this.exporting_, onsubmit: event => { event.preventDefault(); this.onExport() } }, [
 
-          m('.card-title', m('h5', `За период (всего событий: ${this.eventsCount_})`)),
+          m('.card-title', m('h5', 'За период')),
 
           // Period
           m('.form-row.align-items-center', [
@@ -308,7 +308,6 @@ export default class AccessExport {
 
           m('.form-inline', [
             m('select.custom-select.mr-2.mb-2', {
-              class: this.format_ === 'CSV' ? 'one' : 'two',
               value: this.format_,
               oninput: m.withAttr('value', value => { this.format_ = value })
             }, [
