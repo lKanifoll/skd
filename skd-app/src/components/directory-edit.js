@@ -93,7 +93,7 @@ export default class DirectoryEdit {
   }
 
   validate() {
-    this.dir_.values = this.dir_.values.filter(value => value.length)
+    this.dir_.values = this.dir_.values.map(value => String(value)).filter(value => value.length)
 
     let ok = true
     if (!this.dir_.name) {

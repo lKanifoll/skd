@@ -66,7 +66,7 @@ class DirectoryModel {
    */
   constructor(data) {
     if (data) {
-      this.data_ = data
+      this.data_ = { ...data }
       if (this.value_type === 'integer') {
         this.values = this.values.map(value => Number.parseInt(value, 10))
       }

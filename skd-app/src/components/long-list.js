@@ -75,7 +75,7 @@ export default class LongList {
             this.search_ = true
             this.filtered_ = this.values_.filter(item => {
               const str = value.toLocaleLowerCase()
-              if (item.toLocaleLowerCase().search(str) !== -1) {
+              if (String(item).toLocaleLowerCase().search(str) !== -1) {
                 return true
               }
               return false
