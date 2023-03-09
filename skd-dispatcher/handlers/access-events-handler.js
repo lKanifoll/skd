@@ -870,6 +870,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     try {
       const accessPoint = await this.readAccessPoint(event.access_point_uuid)
       const ret = await this.checkHasAccess(event, accessPoint)
+
+      if (this.pointsMultiFactorStorage_[event.access_point_uuid] && this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus) {
+        reply.pin = this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus
+      }
+
       if (ret.skip) {
         reply.type = 'REQUEST'
         reply.detach_card = event.detach_card
