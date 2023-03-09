@@ -537,14 +537,19 @@ class AccessControlPlan extends BasicComponent {
   onLoadImgFromFile(files) {
     if (files.length) {
       const reader = new FileReader()
+      const image_size = files[0].size
       const imageModel = this.imageModel_
 
-      reader.onload = () => {
-        imageModel.image_data = reader.result
+      reader.onload = async () => {
+        const loaded_image = reader.result
+        const image = await this.compressImage(loaded_image, image_size)
+        imageModel.image_data = image
         this.isLoading_ = false
         this.setImage()
 
-        imageModel.create()
+        imageModel.create().then(() => {
+          m.route.set(m.route.get(), { key: Date.now() })
+        })
           .catch(err => {
             this.isLoading_ = false
             this.onError(err)
@@ -560,6 +565,38 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
+  getImageAspectSize(size, max) {
+    if (size > max && size < 10000000) return (max / size).toFixed(4) - 0.27
+    if (size > max) return +(max / size).toFixed(4)
+    return 0.9
+  }
+
+  compressImage(img, image_size) {
+    const MAX_IMG_SIZE = 2100000
+
+    return new Promise((resolve, reject) => {
+      const originalImage = new Image()
+      originalImage.src = img
+
+      originalImage.onload = () => {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+
+        const image_quality = this.getImageAspectSize(image_size, MAX_IMG_SIZE)
+        const aspect = originalImage.width / originalImage.height
+
+        canvas.width = originalImage.width
+        canvas.height = originalImage.width / aspect
+
+        ctx.drawImage(originalImage, 0, 0)
+        const result = canvas.toDataURL('image/jpeg', image_quality)
+        resolve(result)
+      }
+
+      originalImage.onerror = () => reject()
+    })
+  }
+
   setImage() {
     const planModel = this.planModel_
     const image = this.image_
@@ -569,9 +606,12 @@ class AccessControlPlan extends BasicComponent {
         planModel.naturalWidth !== image.naturalWidth
         || planModel.naturalHeight !== image.naturalHeight
       ) {
+        this.isLoading_ = true
         planModel.naturalWidth = image.naturalWidth
         planModel.naturalHeight = image.naturalHeight
-        planModel.save()
+        planModel.save().then(() => {
+          m.route.set(m.route.get(), { key: Date.now() })
+        })
       }
       this.updatePlan()
     }
@@ -1285,7 +1325,6 @@ class AccessControlPlan extends BasicComponent {
           isEditable ? this.createDraggableMarkers() : this.createMarkers(),
           this.movingExtraMarkerElem_
         ]),
-
       this.createMenu()
     ])
   }
