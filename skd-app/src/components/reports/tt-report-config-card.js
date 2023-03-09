@@ -165,7 +165,19 @@ export default class TtReportConfigCard {
           })
         ]),
 
-        m('h5.card-title.mt-4', 'Определение входа/выхода'),
+        m('h5.card-title.mt-4', ['Определение входа/выхода ',
+          this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0 ? m('button.btn.btn-light.mb-1.ml-1', {
+            type: 'button',
+            title: 'Поменять местами зоны',
+            onclick: () => {
+              const tempOut = this.config_.outer_zones.slice()
+              const tempIn = this.config_.inner_zones.slice()
+              this.config_.outer_zones.splice(0, this.config_.outer_zones.length)
+              this.config_.outer_zones.push(...tempIn)
+              this.config_.inner_zones.splice(0, this.config_.inner_zones.length)
+              this.config_.inner_zones.push(...tempOut)
+            }
+          }, m('i.fas.fa-exchange-alt')) : null]),
 
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны' })),

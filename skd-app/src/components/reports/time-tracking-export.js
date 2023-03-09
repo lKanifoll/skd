@@ -182,7 +182,19 @@ export default class TtExport {
             : null,
         ]),
 
-        m('h5.card-title', 'Определение входа/выхода'),
+        m('h5.card-title', ['Определение входа/выхода',
+          config.outer_zones.length !== 0 || config.inner_zones.length !== 0 ? m('button.btn.btn-light.mb-1.ml-1', {
+            type: 'button',
+            title: 'Поменять местами зоны',
+            onclick: () => {
+              const tempOut = config.outer_zones.slice()
+              const tempIn = config.inner_zones.slice()
+              config.outer_zones.splice(0, config.outer_zones.length)
+              config.outer_zones.push(...tempIn)
+              config.inner_zones.splice(0, config.inner_zones.length)
+              config.inner_zones.push(...tempOut)
+            }
+          }, m('i.fas.fa-exchange-alt')) : null]),
 
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: config.unused_terras, selected_items: config.outer_zones, label: 'Внешние зоны' })),

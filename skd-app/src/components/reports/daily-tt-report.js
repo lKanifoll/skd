@@ -663,7 +663,19 @@ export default class DailyTtReport {
                   }
                 }
               }),
-              m('label', { for: 'count_time_toggle', style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')])),
+              m('label', { for: 'count_time_toggle', style: 'margin-bottom: 0' }, ['Учитывать проходы в течении дня',
+                this.countTimeMode_ && (this.outer_zones.length !== 0 || this.inner_zones.length !== 0) ? m('button.btn.btn-light.mb-1.ml-1', {
+                  type: 'button',
+                  title: 'Поменять местами зоны',
+                  onclick: () => {
+                    const tempOut = this.outer_zones.slice()
+                    const tempIn = this.inner_zones.slice()
+                    this.outer_zones.splice(0, this.outer_zones.length)
+                    this.outer_zones.push(...tempIn)
+                    this.inner_zones.splice(0, this.inner_zones.length)
+                    this.inner_zones.push(...tempOut)
+                  }
+                }, m('i.fas.fa-exchange-alt')) : null])])),
             this.countTimeMode_ ? m('.col-xl-6',
               m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны' })),)
               : null,
