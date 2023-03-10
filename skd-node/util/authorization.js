@@ -15,6 +15,7 @@ const MANAGER_RIGHTS = new Map([
 	['/api/v1/access_events', { requestMethods: new Set(['GET']) }],
 	['/api/v1/notification_events/error_codes', { requestMethods: new Set(['GET']) }],
 	['/api/v1/notification_events', { requestMethods: new Set(['GET']) }],
+	['/api/v1/alerts', { requestMethods: new Set(['GET']) }],
 	['/api/v1/schedules', { requestMethods: new Set(['GET']) }],
 	['/api/v1/info', { requestMethods: new Set(['GET']) }],
 	['/api/v1/directories', { requestMethods: new Set(['GET']) }],

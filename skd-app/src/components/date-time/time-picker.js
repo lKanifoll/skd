@@ -53,7 +53,7 @@ export default class TimePicker {
       || (!!this.hasLimit_
         && ((this.timeMin_.hour === this.dt_.hour && this.timeMin_.minute < minute) || this.timeMin_.hour < this.dt_.hour)
         && ((this.timeMax_.hour === this.dt_.hour && this.timeMax_.minute > minute) || this.timeMax_.hour > this.dt_.hour || this.timeMax_.hour === 0))
-      || (!!this.hasLimit_ && this.dt_.hour === 0 && minute === 0)
+      || (!!this.hasLimit_ && this.dt_.hour === 0 && minute === this.timeMin_.minute)
     )
   }
 
@@ -139,8 +139,8 @@ export default class TimePicker {
     const maxHour = this.timeMax_.hour === 0 ? 24 : this.timeMax_.hour
     return (!this.hasLimit_
             || (!!this.hasLimit_
-              && ((this.timeMin_.hour < hour) || (this.timeMin_.hour === hour && this.timeMin_.minute <= 59) || hour === '00')
-              && ((maxHour > hour) || (maxHour === hour && this.timeMax_.minute > 0) || hour === 0)))
+              && ((this.timeMin_.hour < hour) || (this.timeMin_.hour === hour && this.timeMin_.minute <= 59))
+              && ((maxHour > hour) || (maxHour === hour && this.timeMax_.minute > 0))))
   }
 
   setHoursMode() {
@@ -185,21 +185,21 @@ export default class TimePicker {
 
         radius = 140
         for (let i = 0; i < 12; ++i) {
-          const hour = i !== 11 ? i + 13 : '00'
+          const hour = i !== 11 ? i + 13 : 0
           const disHour = this.controlHasLimitHour(hour)
           const x = Math.cos((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
           const y = Math.sin((arch * i * Math.PI) / 180 - Math.PI / 3) * radius + offset
 
           let cls = 'bg-light text-secondary'
           if (disHour) {
-            cls = (this.dt_.hour === hour || (this.dt_.hour === 0 && hour === '00')) ? 'bg-dark text-light' : 'bg-light text-dark'
+            cls = (this.dt_.hour === hour) ? 'bg-dark text-light' : 'bg-light text-dark'
           }
 
           hours.push(m('.clock-hour.d-flex.align-items-center.justify-content-center.font-weight-bold', {
             style: `left: ${x}px; top: ${y}px`,
             class: cls,
             onclick: () => {
-              if (disHour || (hour === '00' && this.timeMax_.toMillis() === this.dt_.endOf('day').toMillis())) {
+              if (disHour) {
                 this.dt_ = this.dt_.set({ hour })
                 this.onSelected_(this.dt_)
                 this.setMinutesMode()
@@ -208,7 +208,7 @@ export default class TimePicker {
                 this.warningString_ = 'временной интервал указан с ошибкой'
               }
             }
-          }, hour))
+          }, hour || '00'))
         }
 
         return [m(`canvas#canvas_hour_${this.id_}`, { width: 320, height: 320 }), hours]

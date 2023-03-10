@@ -78,6 +78,21 @@ uint32_t GetCardholderId(const uint8_t* data);
 } // namespace _35bit
 
 //-------------------------------------------------------------------------------------------------
+/* @brief 36 Bit Wiegand Card Format
+ */
+namespace _36bit
+{
+/* @brief 36 Bit Wiegand HID (C10202) Card Format
+ */
+inline namespace C10202
+{
+uint64_t GetFullCode(const uint8_t* data);
+uint16_t GetFacilityCode(const uint8_t* data);
+uint32_t GetCardholderId(const uint8_t* data);
+} // namespace C10202
+} // namespace _36bit
+
+//-------------------------------------------------------------------------------------------------
 /* @brief 37 Bit Wiegand Card Format
  */
 namespace _37bit
@@ -99,6 +114,32 @@ uint16_t GetFacilityCode(const uint8_t* data);
 uint32_t GetCardholderId(const uint8_t* data);
 } // namespace H10304
 } // namespace _37bit
+
+//-------------------------------------------------------------------------------------------------
+/* @brief 44 Bit Wiegand Card Format
+ */
+namespace _44bit
+{
+/* @brief 44 Bit Wiegand Card Format 
+ */
+inline namespace PK2
+{
+uint64_t GetFullCode(const uint8_t* data);
+} // namespace PK2
+} // namespace _44bit
+
+//-------------------------------------------------------------------------------------------------
+/* @brief 48 Bit HID Wiegand Card Format
+ */
+namespace _48bit
+{
+/* @brief 48 Bit Wiegand Card Format. 2 leading bits, 1 trailing bit
+ */
+inline namespace corp1000
+{
+uint64_t GetFullCode(const uint8_t* data);
+} // namespace corp1000
+} // namespace _48bit
 
 //-------------------------------------------------------------------------------------------------
 /* @brief 56 Bit Wiegand Card Format

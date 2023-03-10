@@ -18,8 +18,11 @@ process.env.TZ_OFFSET = DateTime.local().offset
 
 require('events').EventEmitter.defaultMaxListeners = 50
 
+const MqttHandler = require('./util/mqtt-handler/index')
+const mqttHandler = new MqttHandler()
+mqttHandler.init()
 // Configure logging
-const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
+const { MqttIntelHandlerAll, MqttIntelHandlerError } = require('./util/mqtt-intel-handlers')
 intel.config({
   formatters: {
     console: {
@@ -61,15 +64,30 @@ intel.config({
   }
 })
 
+const log = intel.getLogger('REST')
+
+// Необработанные исключения
+process.on("unhandledRejection", async (err) => {
+  log.error("Promise.reject:" + err.message + (err.stack ? err.stack : err));
+});
+
+process.on('uncaughtException', async function (err) {
+  log.error("System error: " + err.message + (err.stack ? err.stack : err))
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+
 // Models
-const AuthUserModel = require(path.join(__dirname, './nosql/auth-user'))
-const ImageModel = require(path.join(__dirname, './nosql/image'))
-const PlanImageModel = require(path.join(__dirname, './nosql/access-control-plan-image'))
-const AuditEventModel = require(path.join(__dirname, './nosql/audit-event'))
-const AccessEventModel = require(path.join(__dirname, './nosql/access-event'))
-const NotificationEventModel = require(path.join(__dirname, './nosql/notification-event'))
-const TtExportConfigModel = require(path.join(__dirname, './nosql/tt-export-config'))
-const TtReportConfigModel = require(path.join(__dirname, './nosql/tt-report-config'))
+const AuthUserModel = require('./nosql/auth-user')
+const ImageModel = require('./nosql/image')
+const PlanImageModel = require('./nosql/access-control-plan-image')
+const AuditEventModel = require('./nosql/audit-event')
+const AccessEventModel = require('./nosql/access-event')
+const NotificationEventModel = require('./nosql/notification-event')
+const TtExportConfigModel = require('./nosql/tt-export-config')
+const TtReportConfigModel = require('./nosql/tt-report-config')
+const StaffModel = require('./nosql/staff')
 
 // Utility
 const [
@@ -79,7 +97,7 @@ const [
   'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
   'onvif/onvif-handler', 'swagger-builder'
-].map(utilPath => require(path.join(__dirname, './util/' + utilPath)))
+].map(utilPath => require('./util/' + utilPath))
 
 // Routes
 const [
@@ -90,7 +108,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management
+  device_management, alerts
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -98,8 +116,8 @@ const [
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
-  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management'
-].map(apiPath => require(path.join(__dirname, './routes/api/' + apiPath)))
+  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts'
+].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -111,7 +129,6 @@ if (process.env.NODE_ENV === 'test') {
 }
 const opt = getopt.create(options).bindHelp().parseSystem()
 
-const log = intel.getLogger('REST')
 const app = express()
 app.use(bodyParser.json({ limit: '20mb' }))
 
@@ -247,6 +264,7 @@ async function startServer() {
   app.use('/api/v1/access_control_plans', AuthCheck.checkFunc, access_control_plan)
   app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
+  app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
@@ -265,7 +283,7 @@ async function startServer() {
   // Error handling
   app.use((err, _req, res, _next) => {
     err.status = err.status || 500
-    log.error(`Error with status ${err.status}: ${err.message}`)
+    log.error(`Error with status ${err.status}: ${err.message} ${err.stack ? err.stack : ""}`)
     res.status(err.status).json({ success: false, message: err.message })
   })
 
@@ -281,6 +299,9 @@ async function startServer() {
 
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
+
+  // Initializes non-existing indexes for indexes:staff:surname zset
+  StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
 
   // Onvif HTTP server
   const onvifApp = express()

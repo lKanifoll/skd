@@ -55,7 +55,7 @@ class AccessRequestCreator {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
 
-    if (event.type === 'API REQUEST') {
+    if (event.type === 'API REQUEST' || event.type === 'DEVICE MANAGEMENT') {
       fromSide = event.from_side
       if (event.from_side === 'a') {
         switch (point.type) {
@@ -252,7 +252,7 @@ class AccessRequestCreator {
       return null
     }
 
-    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED'
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
@@ -348,6 +348,9 @@ class AccessRequestCreator {
       return accessRequest
     }
     if (buttonEvent) {
+      if(event.type === 'DEVICE MANAGEMENT') {
+          accessRequest.user_notify = 'REMOTE BUTTON PRESSED'
+      }
       return accessRequest
     }
 
@@ -374,13 +377,20 @@ class AccessRequestCreator {
         break
       case 'lpr':
         return accessRequest
-      case 'multi_factor':
+      case 'multi_factor': {
+        // В случае карта + пин в auth_factors хранится # как фактор пина
+        event.access_point.auth_factors
+        .filter(({ data }) => data !== '#')
+        .forEach(({ data }, index) => {
+          accessRequest.card_code += index ? ' ' + data : data
+        })
         accessRequest.auth_factors = event.access_point.auth_factors
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
         if (event.type === 'KEY PRESSED') {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
         return accessRequest
+      }
       default:
         if (event.type !== 'API REQUEST') {
           throw new Error(`Error creating access request from event ${JSON.stringify(event)}: Unsupported identification method ${event.identification_method}`)

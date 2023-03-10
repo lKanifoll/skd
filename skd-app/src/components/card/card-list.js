@@ -31,6 +31,7 @@ class CardList {
     this.cursors_ = []
 
     this.allChecked_ = false
+    this.forceChecked = {}
     this._tableProps_ = []
     this.deleteDialog_ = null
   }
@@ -345,7 +346,7 @@ class CardList {
 
     try {
       this.searching_ = true
-      const res = await CardModel.search(this.searchQuery_, this.searchCursor_, this.maxShowItems_)
+      const res = await CardModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
       await this.loadUsers(res.cards)
       if ('count' in res) {
         this.cardsCount_ = res.count
@@ -433,7 +434,13 @@ class CardList {
             type: 'checkbox',
             id: 'staff_all_check',
             checked: this.allChecked_,
-            onclick: () => { this.allChecked_ = !this.allChecked_ }
+            onclick: () => {
+              this.allChecked_ = !this.allChecked_
+              Object.values(this.forceChecked).forEach((card) => {
+                card.checked = this.allChecked_
+              })
+              this.forceChecked = {}
+            }
           }),
           m('label.custom-control-label', { for: 'staff_all_check' })
         ])
@@ -460,8 +467,13 @@ class CardList {
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
       type: 'checkbox',
       id: `${card.code}_check`,
-      checked: card.checked || this.allChecked_,
-      onclick: () => { card.checked = !card.checked }
+      checked: this.forceChecked[card.code] ? card.checked : (card.checked || this.allChecked_),
+      onclick: () => {
+        if (this.allChecked_ && !this.forceChecked[card.code]) {
+          this.forceChecked[card.code] = card
+          card.checked = false
+        } else { card.checked = !card.checked }
+      }
     }), m('label.custom-control-label', { for: `${card.code}_check` }))
     obj._idx = this.startIdx_ + idx
     obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.code)
@@ -474,7 +486,12 @@ class CardList {
     obj.class = ''
     if (card.deleted) { obj.class = 'table-danger' } else if (card.checked || this.allChecked_) { obj.class = 'table-warning' }
 
-    obj.onclick_func = () => { card.checked = !card.checked }
+    obj.onclick_func = () => {
+      if (this.allChecked_ && !this.forceChecked[card.code]) {
+        this.forceChecked[card.code] = card
+        card.checked = false
+      } else { card.checked = !card.checked }
+    }
 
     return obj
   }

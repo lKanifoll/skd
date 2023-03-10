@@ -20,7 +20,8 @@ local staffExists, tokenExists = redis.call('exists', staffKey, tokenKey)
 if staffExists ~= 0 then return nil end
 
 local staffArgs = {}
-for k, v in pairs(cjson.decode(ARGV[1])) do
+local employeeData = cjson.decode(ARGV[1])
+for k, v in pairs(employeeData) do
   table.insert(staffArgs, k)
   table.insert(staffArgs, v)
 end
@@ -34,7 +35,7 @@ for i, v in ipairs(tokenParams.cards) do
 
   local user = redis.call('hget', id, 'user_uuid')
   if user ~= '' and user ~= false and user ~= uuid then
-    return { 'error', 'One or few of supplied cards alreay attached to another user' }
+    return { 'error', 'Одна или несколько из предоставленных карт уже подключены к другому пользователю' }
   end
 
   table.insert(cards, id)
@@ -44,7 +45,7 @@ tokenParams.cards = nil
 
 -- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
-  return { 'error', 'One or few of supplied cards do not exist!' }
+  return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }
 end
 
 -- Attach cards
@@ -80,5 +81,6 @@ end
 redis.call('rpush', 'staff_all', uuid)
 redis.call('hmset', staffKey, unpack(staffArgs))
 redis.call('hmset', tokenKey, unpack(tokenArgs))
+redis.call('zadd', 'indexes:staff:surname', 0, employeeData.surname..':'..uuid)
 
 return 'ok'

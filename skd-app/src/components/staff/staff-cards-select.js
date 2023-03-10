@@ -8,7 +8,7 @@ import AccessPointFactory from '../../models/access-point/access-points-factory'
 import listener from '../../services/sse-listener'
 import StaffCardsSettingsForm from './staff-cards-settings-form'
 
-const MAX_CARDS_IN_LIST = 8
+const MAX_CARDS_IN_LIST = 10
 
 export default class StaffCardsSelect {
   constructor() {
@@ -53,6 +53,9 @@ export default class StaffCardsSelect {
         m.redraw()
       })
       .catch(err => this.onError_(err))
+    document.getElementById('cards_select_input').addEventListener('focusout', () => {
+      setTimeout(this.hideDropDownMenu, 250)
+    })
   }
 
   onremove() {
@@ -194,15 +197,27 @@ export default class StaffCardsSelect {
       this.cards_ = res.cards.slice(0, MAX_CARDS_IN_LIST)
       this.cardsCount_ = res.cards.length
       // Show dropdown with found cards
-      document.getElementById('cards_select_dropdown').classList.add('show')
-      document.getElementById('cards_select_dropdown_menu').classList.add('show')
-      document.getElementById('cards_select_input').setAttribute('aria-expanded', true)
+      if (this.cardsCount_) this.showDropDownMenu()
+      else this.hideDropDownMenu()
+
       m.redraw()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.onError_(`Ошибка при поиске карт: ${err.message}`)
     }
     this.searching_ = false
+  }
+
+  showDropDownMenu() {
+    document.getElementById('cards_select_dropdown').classList.add('show')
+    document.getElementById('cards_select_dropdown_menu').classList.add('show')
+    document.getElementById('cards_select_input').setAttribute('aria-expanded', true)
+  }
+
+  hideDropDownMenu() {
+    document.getElementById('cards_select_dropdown').classList.remove('show')
+    document.getElementById('cards_select_dropdown_menu').classList.remove('show')
+    document.getElementById('cards_select_input').setAttribute('aria-expanded', false)
   }
 
   onToggleListen() {
@@ -249,8 +264,8 @@ export default class StaffCardsSelect {
             m('.dropup#cards_select_dropdown.flex-grow-1', [
               m('input.form-control#cards_select_input', {
                 type: 'text',
-                'data-toggle': 'dropdown',
-                'aria-expanded': 'false',
+                // 'data-toggle': 'dropdown',
+                // 'aria-expanded': 'false',
                 value: this.cardCode_,
                 autocomplete: 'off',
                 required: true,
@@ -267,8 +282,18 @@ export default class StaffCardsSelect {
                     event.target.classList.add('is-invalid')
                   } else {
                     event.target.classList.remove('is-invalid')
-                    if (this.cardCode_.length >= 2) {
+                    if (this.cardCode_.length >= 1) {
                       this.onCardsSearch(this.cardCode_)
+                    } else this.hideDropDownMenu()
+                  }
+                },
+                onclick: async (event) => {
+                  if (event.target.value) {
+                    this.onCardsSearch(this.cardCode_)
+                  } else {
+                    await this.loadCards()
+                    if (this.cards_.length > 0) {
+                      this.showDropDownMenu()
                     }
                   }
                 }
@@ -280,6 +305,7 @@ export default class StaffCardsSelect {
                     event.preventDefault()
                     this.cardCode_ = card.code
                     document.getElementById('cards_select_input').focus()
+                    document.getElementById('cards_select_input').classList.remove('is-invalid')
                   }
                 }, card.description)),
                 this.cardsCount_ > MAX_CARDS_IN_LIST

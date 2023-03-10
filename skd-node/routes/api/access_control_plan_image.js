@@ -1,10 +1,9 @@
 const router = require('express').Router()
 const validator = require('validator')
 const intel = require('intel')
-const path = require('path')
-const PlanImageModel = require(path.join(__dirname, '../../nosql/access-control-plan-image'))
-const AccessControlPlanModel = require(path.join(__dirname, '../../nosql/access-control-plan'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const PlanImageModel = require('../../nosql/access-control-plan-image')
+const AccessControlPlanModel = require('../../nosql/access-control-plan')
+const EventSender = require('../../util/event-sender')
 
 const sendAuditEvent = (planModel, user) => {
 	EventSender.sendEvent({
@@ -13,7 +12,13 @@ const sendAuditEvent = (planModel, user) => {
 		object_id: planModel.uuid,
 		object_name: `PlanImage ${planModel.name}`,
 		author_id: user.login,
-		author_name: user.login
+
+		object_uuid: planModel.uuid,
+		author_role: user.role,
+		author_login: user.login,
+		author_name: user.author_full_name,
+		author_link: user.author_link,
+		author_image: user.author_image
 	})
 }
 

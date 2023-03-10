@@ -9,9 +9,27 @@ const ImageModel = require('../../nosql/image')
 const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
 const sseEmitter = require('../../util/sse-emitter')
+const mqtt = require("mqtt")
+const { v1: genUuid } = require('uuid')
 const suppressUuid = (uuid) => uuid.replace(/-/g, '')
-// TODO: реплики
-// TODO: reject as error для трассировки стека
+const commandTransport = config.hikvision_transport_topic
+
+function hikError(err) {
+  try {
+    const error = JSON.parse(err.message)
+    switch (error.subStatusCode) {
+      case 'pupilDistanceTooSmall':
+        return Error('Невозможно использовать это фото для биометрии. Попробуйте другую фотографию. Используйте качественное фото анфас, где хорошо видно лицо')
+      case 'picFormatError':
+        return Error('Некорректное фото. Используйте фото человека анфас, где хорошо видно лицо')
+      default:
+        return err
+    }
+  } catch (e) {
+    return err
+  }
+}
+
 class HikVisionISAPI extends EventEmitter {
 
   static get #addUserMethod() {
@@ -124,6 +142,16 @@ class HikVisionISAPI extends EventEmitter {
   constructor() {
     super()
     this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
+    this.#clusterEventsListener()
+    this.#data_.commandUuids = {}
+  }
+
+  get bioControllers() {
+    return this.#data_.bioControllers
+  }
+
+  set #bioControllers(bioControllers) {
+    this.#data_.bioControllers = bioControllers
   }
 
   get selfDevices() {
@@ -134,7 +162,141 @@ class HikVisionISAPI extends EventEmitter {
     this.#data_.selfDevices = devices
   }
 
+  #clusterEventsListener() {
+    this.mqtt = mqtt.connect(config.mqtt_server)
+    this.mqtt.on('error', err => log.error(`MQTT error: ${err.message}`))
+    this.mqtt.on('connect', () => {
+      log.info(`Successfully connected to MQTT server "${config.mqtt_server}"`)
+      this.mqtt.subscribe(commandTransport, err => {
+        if (err) {
+          log.error(`Error subscribing to hikvision commands topic: ${err.message}`)
+        }
+      })
+    })
+    this.mqtt.on('message', (topic, message) => {
+      try {
+        switch (topic) {
+          case commandTransport: {
+            const data = JSON.parse(message)
+            if (data.serial !== config.serial) {
+              data.type === 'command' ? this.#clusterCommandsHandler(data) : this.#clusterResponseHandler(data)
+            }
+          }
+        }
+      } catch (err) {
+        log.error(`Error handling message: ${message} from "${topic}": ${err.message}`)
+      }
+    })
+  }
+
+  async #clusterCommandsHandler(data) {
+    switch (data.call) {
+      case 'addUserOnHikDevices':
+        try {
+          await this.addUserOnHikDevices(data.user_uuid, data.card_code, false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
+      case 'updateUserOnHikDevices':
+        try {
+          await this.updateUserOnHikDevices(data.user_uuid, data.card_code, false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
+      case 'addAllUsersOnHikDevices':
+        try {
+          await this.addAllUsersOnHikDevices(false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
+      case 'cleanUserDataFromDevices':
+        try {
+          await this.cleanUserDataFromDevices(false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
+      case 'deleteUserFromHikDevices':
+        try {
+          await this.deleteUserFromHikDevices(data.user_uuid, false)
+          this.#clusterResponseSender(data.command_uuid)
+        } catch (err) {
+          this.#clusterErrorSender(data.command_uuid, err)
+        }
+        break
+    }
+  }
+
+  #clusterResponseHandler(data) {
+    this.emit(`command_${data.command_uuid}`, data)
+  }
+
+  #clusterCommandsSender(data) {
+    return new Promise((resolve, reject) => {
+      if (!this.bioControllers.length) {
+        return resolve(true)
+      }
+      data.serial = config.serial
+      data.command_uuid = genUuid()
+      data.type = 'command'
+      this.#data_.commandUuids[data.command_uuid] = []
+      // TODO: аварийный таймер (пока так)
+      const waitTimer = setTimeout(() => {
+        delete this.#data_.commandUuids[data.command_uuid]
+        this.removeListener(`command_${data.command_uuid}`, () => {
+        })
+        resolve(true)
+      }, 5000)
+      this.on(`command_${data.command_uuid}`, (event) => {
+        if (event.type === 'error') {
+          delete this.#data_.commandUuids[data.command_uuid]
+          this.removeListener(`command_${data.command_uuid}`, () => {
+          })
+          clearTimeout(waitTimer)
+          return reject(Error(event.error))
+        }
+        this.#data_.commandUuids[data.command_uuid].push(event.serial)
+        if (this.#data_.commandUuids[data.command_uuid].length === this.bioControllers.length) {
+          this.removeListener(`command_${data.command_uuid}`, () => {
+          })
+          clearTimeout(waitTimer)
+          resolve(true)
+        }
+      })
+      this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+    })
+  }
+
+  #clusterResponseSender(command_uuid) {
+    const data = {}
+    data.serial = config.serial
+    data.type = 'response'
+    data.command_uuid = command_uuid
+    this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+  }
+
+  #clusterErrorSender(command_uuid, err) {
+    const data = {}
+    data.serial = config.serial
+    data.type = 'error'
+    data.command_uuid = command_uuid
+    data.error = err.message
+    this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+  }
+
   async #readSelfDevices() {
+    // TODO: запилить отдельный метод чтония контроллеров с устройствами хик
+    const bioControllers = await BiometryModel.getBiometryControllers().then(items => items.filter((item) => item !== config.serial)).catch(e => e)
+    if (bioControllers instanceof Error) {
+      return this.sendError(bioControllers)
+    }
     const list = await BiometryModel.getBiometriesByController(config.serial).catch(e => e)
     if (list instanceof Error) {
       return this.sendError(list)
@@ -146,6 +308,7 @@ class HikVisionISAPI extends EventEmitter {
     }
 
     this.#selfDevices = devices.filter((device) => device.model.toLowerCase() === "hikvision isapi")
+    this.#bioControllers = bioControllers
   }
 
   async #addUser(user) {
@@ -181,7 +344,7 @@ class HikVisionISAPI extends EventEmitter {
             resolve(body)
           } else {
             log.error(`Error for write user: ${body}`)
-            reject(body)
+            reject(Error(body))
           }
         })
       })
@@ -212,7 +375,7 @@ class HikVisionISAPI extends EventEmitter {
             resolve(body)
           } else {
             log.error(`Error for write user card: ${body}`)
-            reject(body)
+            reject(Error(body))
           }
         })
       })
@@ -272,7 +435,7 @@ class HikVisionISAPI extends EventEmitter {
                 resolve(body)
               } else {
                 log.error(`Error for write user card: ${body}`)
-                reject(body)
+                reject(Error(body))
               }
             })
           }
@@ -303,7 +466,7 @@ class HikVisionISAPI extends EventEmitter {
             resolve(body)
           } else {
             log.error(`Error for delete user from device: ${body}`)
-            reject(body)
+            reject(Error(body))
           }
         })
       })
@@ -331,119 +494,189 @@ class HikVisionISAPI extends EventEmitter {
           resolve(body)
         } else {
           log.error(`Error for write user card: ${body}`)
-          reject(body)
+          reject(Error(body))
         }
       })
     })
   }
 
-  async addUserOnHikDevices(user_uuid, card_code) {
+  async addUserOnHikDevices(user_uuid, card_code, replica = true) {
     await this.#readSelfDevices().catch(e => log.error(`Read self devices: ${e.message}`))
+    if (!this.selfDevices.length) {
+      return
+    }
     const ping = await this.testConnection().catch(e => e)
     if (ping instanceof Error) {
-      return ping
+      return Promise.reject(ping)
     }
     if (!card_code) {
-      return Promise.reject('Card code is undefined')
+      return Promise.reject(Error('Card code is undefined'))
     }
 
     const user = await StaffModel.findById(user_uuid).catch(e => e)
     if (user instanceof Error) {
-      return user
+      return Promise.reject(user)
     }
 
     const image = await ImageModel.findById(user.uuid).catch(e => e)
     if (image instanceof Error) {
-      return image
+      return Promise.reject(image)
     }
 
-    const addUser = await this.#addUser(user).catch(e => Error(e))
+    const addUser = await this.#addUser(user).catch(e => e)
     if (addUser instanceof Error) {
       // Rollback
-      this.#deleteUser(user).catch(e => Error(e))
-      return addUser
+      await this.#deleteUser(user.uuid)
+      return Promise.reject(hikError(addUser))
     }
 
-    const addUserCard = await this.#addUserCard(user, card_code).catch(e => Error(e))
+    const addUserCard = await this.#addUserCard(user, card_code).catch(e => e)
     if (addUserCard instanceof Error) {
       // Rollback
-      this.#deleteUser(user).catch(e => Error(e))
-      return addUserCard
+      await this.#deleteUser(user.uuid)
+      return Promise.reject(hikError(addUserCard))
     }
 
-    const addBiometry = await this.#addBiometry(image, user).catch(e => Error(e))
+    const addBiometry = await this.#addBiometry(image, user).catch(e => e)
     if (addBiometry instanceof Error) {
       // Rollback
-      this.#deleteUser(user).catch(e => Error(e))
-      return addBiometry
+      await this.#deleteUser(user.uuid)
+      return Promise.reject(hikError(addBiometry))
     }
 
-    // TODO: отоадка работы с несколькими разными считками, должен быть единый card_code
-    const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
-    if (!biometryExists) {
-      await new StaffBioModel({
-        uuid: user.uuid,
-        "Hikvision ISAPI": card_code
-      }).create()
-      await StaffBioModel.setCardCode(user.uuid, card_code)
-    } else {
-      biometryExists.update(Object.assign(biometryExists.json(), {
-        "Hikvision ISAPI": card_code
-      }))
+
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'addUserOnHikDevices',
+          user_uuid,
+          card_code
+        })
+      } catch (err) {
+        await this.#deleteUser(user.uuid)
+        return Promise.reject(err)
+      }
     }
-    return 'HIKVISION APPLY'
+    try {
+      const biometryExists = await StaffBioModel.findById(user.uuid).catch(e => e)
+      if (!biometryExists) {
+        await new StaffBioModel({
+          uuid: user.uuid,
+          "Hikvision ISAPI": card_code
+        }).create()
+        await StaffBioModel.setCardCode(user.uuid, card_code)
+      } else {
+        await biometryExists.update(Object.assign(biometryExists.json(), {
+          "Hikvision ISAPI": card_code
+        }))
+      }
+    } catch (err) {
+      return Promise.reject(err)
+    }
+    return Promise.resolve('HIKVISION APPLY')
   }
 
-  async updateUserOnHikDevices(user_uuid, card_code) {
-    // TODO: handle errors
-    await this.deleteUserFromHikDevices(user_uuid)
-    await this.addUserOnHikDevices(user_uuid, card_code)
+  async updateUserOnHikDevices(user_uuid, card_code, replica = true) {
+    try {
+    await this.deleteUserFromHikDevices(user_uuid, false)
+    await this.addUserOnHikDevices(user_uuid, card_code, false)
+    } catch (err) {
+      return Promise.reject(err)
+    }
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'updateUserOnHikDevices',
+          user_uuid,
+          card_code
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
   }
 
-  async addAllUsersOnHikDevices() {
-    await this.deleteAllSelfUsersFromHikDevices()
-    const cardIds = await StaffBioModel.readAllIds()
-    const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
-    for (let i = 0; i < biometry.length; i++) {
-      await this.addUserOnHikDevices(biometry[i].uuid, biometry[i].card_code)
-      // TODO: это должно быть снаружи
+  async addAllUsersOnHikDevices(replica = true) {
+    try {
+      await this.cleanUserDataFromDevices(false)
+      const cardIds = await StaffBioModel.readAllIds()
+      const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
+      for (let i = 0; i < biometry.length; i++) {
+        await this.addUserOnHikDevices(biometry[i].uuid, biometry[i].card_code, false)
+        // TODO: это должно быть снаружи
+        sseEmitter.sendMessage('biometry_update', JSON.stringify({
+          status: "STARTED",
+          devices: this.selfDevices.map((device) => {
+            return {
+              status: 'STARTED',
+              progress: Math.ceil((i + 1) / (biometry.length / 100)),
+              device_uuid: device.data_.uuid
+            }
+          })
+        }))
+      }
       sseEmitter.sendMessage('biometry_update', JSON.stringify({
-        status: "STARTED",
+        status: "STOPPED",
         devices: this.selfDevices.map((device) => {
           return {
-            status: 'STARTED',
-            progress: Math.ceil((i + 1) / (biometry.length / 100)),
+            status: 'STOPPED',
+            progress: 100,
             device_uuid: device.data_.uuid
           }
         })
       }))
+    } catch (err) {
+      log.error(`Error call addAllUsersOnHikDevices: ${err.message}`)
+      return Promise.reject(err)
     }
-    sseEmitter.sendMessage('biometry_update', JSON.stringify({
-      status: "STOPPED",
-      devices: this.selfDevices.map((device) => {
-        return {
-          status: 'STOPPED',
-          progress: 100,
-          device_uuid: device.data_.uuid
-        }
-      })
-    }))
-  }
-
-  async deleteAllSelfUsersFromHikDevices() {
-    const cardIds = await StaffBioModel.readAllIds()
-    const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
-    for (let i = 0; i < biometry.length; i++) {
-      await this.deleteUserFromHikDevices(biometry[i].uuid)
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'addAllUsersOnHikDevices'
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
     }
   }
 
-  // TODO: удалять всю биометрию юзверей
-  async cleanUserDataFromDevices() {
+  async cleanUserDataFromDevices(replica = true) {
+    for (const device of this.selfDevices) {
+      const users = await this.#fetchUsers(device).then(t => JSON.parse(t)).catch(e => e)
+      if (users instanceof Error) {
+        return Promise.reject(users)
+      }
+      const selfUserList = users.UserInfoSearch.UserInfo.filter((item) => item.name !== 'admin')
+      for (const user of selfUserList) {
+        await this.#deleteUser(user.employeeNo)
+        // TODO: разобраться почему без таймера не работает
+        await this.sleep(10)
+      }
+    }
+    if (replica) {
+      try {
+        await this.#clusterCommandsSender({
+          call: 'cleanUserDataFromDevices'
+        })
+      } catch (err) {
+        return Promise.reject(err)
+      }
+    }
   }
 
-  async deleteUserFromHikDevices(user_uuid) {
-    return this.#deleteUser(user_uuid).catch(e => Error(e))
+  async deleteUserFromHikDevices(user_uuid, replica = true) {
+    try {
+      await this.#deleteUser(user_uuid)
+      if (replica) {
+        await this.#clusterCommandsSender({
+          call: 'deleteUserFromHikDevices',
+          user_uuid
+        })
+      }
+      return Promise.resolve(true)
+    } catch (err) {
+      return err
+    }
   }
 
   sendError(error) {
@@ -457,6 +690,14 @@ class HikVisionISAPI extends EventEmitter {
   sendMessage(message) {
     log.debug(`sendMessage: ${message}`)
     this.emit("message", message)
+  }
+
+  sleep(time = 0) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve(true)
+      }, time)
+    })
   }
 
   testConnection() {
@@ -481,7 +722,7 @@ class HikVisionISAPI extends EventEmitter {
               log.error(`Error authentication on Hikvision Device: ${device.data_.ip}`)
               return reject(Error(`Ошибка авторизации на устройстве: ${device.data_.name} ${device.data_.ip}`))
             }
-            reject(body)
+            reject(Error(body))
           }
         })
         r_timer = setTimeout(() => {

@@ -1,0 +1,34 @@
+@import '../common'
+
+#create_new_point
+  transition: 300ms ease
+  padding: 12px
+
+  &:hover
+    background-color: #e9ecef
+
+.access-point-list__th-create_new_point
+  padding: 0px !important
+
+.access-point-list__td-shield
+  text-align: center
+
+.access-point-list__td-shield-icon
+  color: $green-hover
+  transition: 300ms ease
+
+.access-point-list__td-shield-icon-alert
+  color: $red-hover !important
+
+.access-point-list__point-name
+  display: flex
+  align-items: center
+  border-bottom: 0px !important
+
+  &.access-point-list__add-warning
+    .access-point-list__fa-exclamation-triangle
+      display: block !important
+
+.access-point-list__fa-exclamation-triangle
+  display: none !important
+  margin-right: 6px

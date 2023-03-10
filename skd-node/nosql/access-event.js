@@ -59,6 +59,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS POINT UNBLOCKED', type: 'UNEXECUTED', description: 'Несовершённый проход через разблокированную точку прохода' },
       { reason: 'DURESS PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду под принуждением' },
       { reason: 'EXTERNAL RESOLUTION', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению внешней системы' },
+      { reason: 'TEMPORARY ACCESS', type: 'UNEXECUTED', description: 'Несовершённый проход по временному пропуску'},
 
       { reason: 'BY SECURITY', type: 'FORBIDDEN', description: 'Доступ запрещён охраной' },
       { reason: 'BANNED', type: 'FORBIDDEN', description: 'Доступ запрещён: пользователь заблокирован' },

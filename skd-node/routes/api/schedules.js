@@ -1,11 +1,10 @@
 const router = require('express').Router()
 const intel = require('intel')
 const validator = require('validator')
-const path = require('path')
-const ScheduleModel = require(path.join(__dirname, '../../nosql/schedule'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const ApiUtils = require(path.join(__dirname, './api-util'))
+const ScheduleModel = require('../../nosql/schedule')
+const EventSender = require('../../util/event-sender')
+const RequestError = require('../../util/request-error')
+const ApiUtils = require('./api-util')
 
 const sendAuditEvent = (reason, schedule, user) => {
   EventSender.sendEvent({
@@ -14,7 +13,13 @@ const sendAuditEvent = (reason, schedule, user) => {
     object_id: schedule.uuid,
     object_name: `расписание "${schedule.name}"`,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: schedule.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 

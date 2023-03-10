@@ -14,7 +14,8 @@ const STATE_RU_NAMES = {
 
 const STATE_STYLES = {
   _ERROR: '.badge-danger',
-  NORMAL: '.badge-secondary',
+  // NORMAL: '.badge-secondary',
+  NORMAL: '.badge-warning',
   GUARDED: '.badge-info',
   BLOCKED: '.badge-danger',
   BLOCKED_SIDE_A: '.badge-danger',
@@ -23,7 +24,8 @@ const STATE_STYLES = {
 }
 const STATE_COLORS_NAMES = {
   _ERROR: 'danger',
-  NORMAL: 'secondary',
+  // NORMAL: 'secondary',
+  NORMAL: 'warning',
   GUARDED: 'info',
   BLOCKED: 'danger',
   BLOCKED_SIDE_A: 'danger',
@@ -32,7 +34,7 @@ const STATE_COLORS_NAMES = {
 }
 const STATE_COLORS = {
   _ERROR: '#DC3545',
-  NORMAL: '#BEBEBE',
+  NORMAL: '#ffc107',
   GUARDED: '#17A2B8',
   BLOCKED: '#DC3545',
   BLOCKED_SIDE_A: '#DC3545',
@@ -41,7 +43,7 @@ const STATE_COLORS = {
 }
 const STATE_COLORS_RGB = {
   _ERROR: [220, 53, 69],
-  NORMAL: [190, 190, 190],
+  NORMAL: [255, 193, 7],
   GUARDED: [23, 162, 184],
   BLOCKED: [220, 53, 69],
   BLOCKED_SIDE_A: [220, 53, 69],
@@ -52,47 +54,6 @@ const ACCESS_POINT_ICON_COLORS = {
   ...STATE_COLORS,
   _ERROR: '#BEBEBE'
 }
-
-// const STATE_STYLES = {
-//   _ERROR: '.badge-danger',
-//   NORMAL: '.badge-success',
-//   GUARDED: '.badge-info',
-//   BLOCKED: '.badge-secondary',
-//   BLOCKED_SIDE_A: '.badge-secondary',
-//   BLOCKED_SIDE_B: '.badge-secondary',
-//   UNBLOCKED: '.badge-secondary'
-// }
-// const STATE_COLORS_NAMES = {
-//   _ERROR: 'danger',
-//   NORMAL: 'success',
-//   GUARDED: 'info',
-//   BLOCKED: 'secondary',
-//   BLOCKED_SIDE_A: 'secondary',
-//   BLOCKED_SIDE_B: 'secondary',
-//   UNBLOCKED: 'secondary'
-// }
-// const STATE_COLORS = {
-//   _ERROR: '#DC3545',
-//   NORMAL: '#18A800',
-//   GUARDED: '#17A2B8',
-//   BLOCKED: '#BEBEBE',
-//   BLOCKED_SIDE_A: '#BEBEBE',
-//   BLOCKED_SIDE_B: '#BEBEBE',
-//   UNBLOCKED: '#BEBEBE'
-// }
-// const STATE_COLORS_RGB = {
-//   _ERROR: [220, 53, 69],
-//   NORMAL: [24, 168, 0],
-//   GUARDED: [23, 162, 184],
-//   BLOCKED: [190, 190, 190],
-//   BLOCKED_SIDE_A: [190, 190, 190],
-//   BLOCKED_SIDE_B: [190, 190, 190],
-//   UNBLOCKED: [190, 190, 190]
-// }
-// const ACCESS_POINT_ICON_COLORS = {
-//   ...STATE_COLORS,
-//   _ERROR: '#BEBEBE'
-// }
 
 const STATE_PRIORITY = {
   _ERROR: 1,
@@ -229,6 +190,14 @@ class AccessPointState {
       name: this.getIconName(pointType),
       color: this.getColor(state),
       nested,
+      ...params
+    })
+  }
+
+  static getIconByName(name, state, params = {}) {
+    return m(Icon, {
+      name,
+      color: this.getColor(state),
       ...params
     })
   }

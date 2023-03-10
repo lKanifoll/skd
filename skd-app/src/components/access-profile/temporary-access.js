@@ -14,6 +14,8 @@ import TableViewToggle from '../common/table-view-toggle'
 import SearchInput from '../common/controls/search-input'
 import CustomDialog from '../common/custom-dialog'
 
+const PAGE_SIZE = 10
+
 class TemporaryAccess extends BasicComponent {
   constructor() {
     super()
@@ -43,6 +45,8 @@ class TemporaryAccess extends BasicComponent {
       header: 'Вы действительно хотите удалить разовый доступ?',
       body: null
     }
+
+    this.page_ = 0
   }
 
   async oninit() {
@@ -61,6 +65,14 @@ class TemporaryAccess extends BasicComponent {
       })
   }
 
+  onremove() {
+    /* TODO: обнаруживается накопительная проблема производительности, связанная с этим разделом
+    пока костыльное решение обновлять страницу при выходе из раздела
+    задержка возникает при вызове StaffModel.load(tmpAccess.user_uuid) в методе addAccessCards
+    */
+    window.location.reload()
+  }
+
   onUpdateAccessCard(accessCard) {
     try {
       accessCard.model.save()
@@ -73,8 +85,8 @@ class TemporaryAccess extends BasicComponent {
 
   onSaveAccessCard(accessCard) {
     try {
+      accessCard.model.data_.access_points = accessCard.accessPoints.map(i => i.val)
       accessCard.model.create()
-
       const cardClone = { ...accessCard }
       cardClone.isNew = false
       cardClone.accessPoints = JSON.parse(JSON.stringify(accessCard.accessPoints))
@@ -162,7 +174,7 @@ class TemporaryAccess extends BasicComponent {
   }
 
   async addAccessCards(models) {
-    models.forEach(async tmpAccess => {
+    for (const tmpAccess of models) {
       const accessCard = {
         model: tmpAccess,
         accessPoints: this.accessPointsList_
@@ -173,10 +185,27 @@ class TemporaryAccess extends BasicComponent {
       }
 
       this.accessCards_.push(accessCard)
-      const emp = await StaffModel.load(tmpAccess.user_uuid)
-      accessCard.employeeName = emp.full_name
-      await this.setPhoto(accessCard)
-    })
+      // Загрука данных пользователя вынесена в отдельный метод loadUserData(cursor),
+      // const emp = await StaffModel.load(tmpAccess.user_uuid)
+      // accessCard.employeeName = emp.full_name
+      // await this.setPhoto(accessCard)
+    }
+    await this.loadUserData(0)
+    this.drawCards()
+  }
+
+  /* Вызывается при первой загрузке раздела и подгружает данные первых PAGE_SIZE.
+  Следующие вызовы - при переходе на новую станицу, если данные для целевой страницы уже есть,
+  ничего не загружаем
+  */
+  async loadUserData(cursor) {
+    for (let i = cursor; i < cursor + PAGE_SIZE; i++) {
+      if (this.accessCards_[i] && !this.accessCards_[i].employeeName) {
+        const emp = await StaffModel.load(this.accessCards_[i].model.data_.user_uuid)
+        this.accessCards_[i].employeeName = emp.full_name
+        await this.setPhoto(this.accessCards_[i])
+      }
+    }
   }
 
   async setPhoto(accessCard) {
@@ -345,7 +374,10 @@ class TemporaryAccess extends BasicComponent {
 
   createCardView() {
     return m('.row', [
-      this.accessCards_.map(card => m('.col-xl-6.mb-3', this.createAccessCard(card))),
+      this.accessCards_.map((card, idx) => {
+        if (idx < this.page_ * PAGE_SIZE || idx >= (this.page_ + 1) * PAGE_SIZE) { return null }
+        return m('.col-xl-6.mb-3', this.createAccessCard(card))
+      }),
       m('.col-xl-6.mb-3', this.createAccessCard(this.newAccessCard_)),
     ])
   }
@@ -390,7 +422,10 @@ class TemporaryAccess extends BasicComponent {
 
   createTableView() {
     return m('ul.list-group.list-group-flush.mb-4', [
-      this.accessCards_.map(accessCard => this.createTableRow(accessCard)),
+      this.accessCards_.map((accessCard, idx) => {
+        if (idx < this.page_ * PAGE_SIZE || idx >= (this.page_ + 1) * PAGE_SIZE) { return null }
+        return this.createTableRow(accessCard)
+      }),
       this.createTableRow(this.newAccessCard_)
     ])
   }
@@ -418,14 +453,47 @@ class TemporaryAccess extends BasicComponent {
     return m('', [
       this.createHeader(),
 
-      m('.row', m('.col-xl-11.col-lg-12', [
-        this.isTableView_
-          ? this.createTableView()
-          : this.createCardView(),
-      ])),
+      m('#cards_list'),
+      this.createPagination(),
 
       this.deleteDialog_.body
     ])
+  }
+
+  createPagination() {
+    const pages = []
+    for (let i = 0; i < Math.ceil(this.accessCards_.length / PAGE_SIZE); ++i) {
+      pages.push(i)
+    }
+
+    return m('.row', [
+      m('nav.flex-grow-1', m('ul.pagination.justify-content-center', [
+        m('li.page-item', { class: this.page_ <= 0 ? 'disabled' : '' }, m('a.page-link', {
+          href: '#',
+          onclick: e => { e.preventDefault(); if (this.page_ > 0) { --this.page_; this.loadUserData(this.page_ * PAGE_SIZE); this.drawCards() } }
+        }, m('i.fa.fa-angle-left'))),
+        pages.map(page => m('li.page-item', { class: this.page_ === page ? 'active' : '' }, m('a.page-link', {
+          href: '#',
+          onclick: e => {
+            e.preventDefault(); this.page_ = page; this.loadUserData(this.page_ * PAGE_SIZE); this.drawCards()
+          }
+        }, page + 1))),
+        m('li.page-item', { class: this.page_ >= pages.length - 1 ? 'disabled' : '' }, m('a.page-link', {
+          href: '#',
+          onclick: e => { e.preventDefault(); if (this.page_ < pages.length - 1) { ++this.page_; this.loadUserData(this.page_ * PAGE_SIZE); this.drawCards() } }
+        }, m('i.fa.fa-angle-right'))),
+      ]))
+    ])
+  }
+
+  drawCards() {
+    const element = document.getElementById('cards_list')
+    if (!element) { return }
+    m.mount(element, {
+      view: () => (this.isTableView_
+        ? this.createTableView()
+        : this.createCardView())
+    })
   }
 }
 

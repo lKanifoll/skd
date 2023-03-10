@@ -1,0 +1,40 @@
+get:
+  tags:
+    - alerts
+  description: "Returns alerts"
+  responses:
+    200:
+      description: "Successfully returned alerts"
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/alerts.yaml'
+        description: Alerts list
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - alerts
+  description: "Delete alerts"
+  responses:
+    200:
+      description: "Successfully returned deleted alerts"
+      schema:
+        type: array
+        items:
+          type: string
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'

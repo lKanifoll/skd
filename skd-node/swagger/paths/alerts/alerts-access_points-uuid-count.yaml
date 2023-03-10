@@ -1,0 +1,27 @@
+get:
+  tags:
+    - alerts
+  description: "Returns alerts count of access point"
+  parameters:
+    - in: path
+      name: uuid
+      type: string
+      description: "uuid access point"
+      required: true
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  responses:
+    200:
+      description: "Successfully returned alerts count of access point"
+      schema:
+        type: object
+        properties:
+          count:
+            type: integer
+    400:
+      description: "Invalid request"
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: "Something went wrong. It seems there is a bug on server"
+      schema:
+        $ref: '../../definitions/status.yaml'

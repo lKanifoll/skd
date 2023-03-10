@@ -38,6 +38,25 @@ export default class LicensePlateRecognition extends BasicComponent {
         ],
         required: true
       }
+    },
+    {
+      class: TextInput,
+      attrs: {
+        model_prop: 'login',
+        name: 'Логин',
+        text: '',
+        required: false
+      }
+    },
+    {
+      class: TextInput,
+      attrs: {
+        model_prop: 'password',
+        name: 'Пароль',
+        text: '',
+        required: false,
+        type: 'password'
+      }
     }]
 
     this.models_ = []
@@ -52,7 +71,7 @@ export default class LicensePlateRecognition extends BasicComponent {
       })
       .then(points => {
         this.mPoints_.clear()
-        points.forEach(point => this.mPoints_.set(point.uuid, point.name))
+        points.forEach(point => this.mPoints_.set(point.uuid, point.name, point.login, point.password))
       })
       .catch(this.onError('Не удалось сохранить'))
   }

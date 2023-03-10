@@ -1,6 +1,6 @@
 import m from 'mithril'
 import notification from '../../../services/notification'
-import listener from '../../../services/sse-listener'
+import sse from '../../../services/sse-listener'
 import NotificationEventModel from '../../../models/notification-event'
 import BasicComponent from '../../common/basic-component'
 import AccessPointsFactory from '../../../models/access-point/access-points-factory'
@@ -17,6 +17,8 @@ import Droppable from '../../common/drag-n-drop/droppable'
 import ExpandArrow from '../../common/graphic-elements/expand-arrow'
 import DeviceManagement from '../../../models/device-management'
 import DeviceModel from '../../../models/device'
+import AuthService from '../../../services/auth'
+import Util from '../../../utils/util'
 
 class AccessControlPlan extends BasicComponent {
   constructor() {
@@ -27,11 +29,6 @@ class AccessControlPlan extends BasicComponent {
     this.isEditable_ = true
     this.isMenuOpened_ = true
 
-    this.setConstructor()
-  }
-
-  /** костыль, не перезагружается страница через m.route.set */
-  setConstructor() {
     this.planModel_ = {}
     this.mPlanModels_ = new Map()
     this.planUuid_ = m.route.param('uuid')
@@ -93,24 +90,26 @@ class AccessControlPlan extends BasicComponent {
 
     this.canvasElem_ = null
 
+    this.accessPointID = {}
+    this.points_free_way_state = {}
+
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
+    this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
+    this.sseHardwareHandler = this.sseHardwareHandler.bind(this)
   }
 
-  onupdate() {
-    if (this.planUuid_ !== m.route.param('uuid')) {
-      this.onremove()
-      this.setConstructor()
-      this.oninit()
-      this.oncreate()
-    }
-  }
+  onupdate() { this.checkAlertStatus() }
 
   oninit() {
     this.isLoading_ = true
     this.planUuid_ = m.route.param('uuid')
+
     super.oninit()
-    listener.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
+
+    sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.subscribe('alerts', this.sseAlertsHandler)
+    sse.subscribe('hardware', this.sseHardwareHandler)
   }
 
   oncreate() {
@@ -134,13 +133,81 @@ class AccessControlPlan extends BasicComponent {
         this.isLoading_ = false
         m.redraw()
       })
+
+    this.getAccessPointsWithAlertState()
   }
 
   onremove() {
     super.onremove()
     window.removeEventListener('resize', this.handleResize_)
-    listener.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.unsubscribe(NotificationEventModel.TYPE, this.handleSSE_)
+    sse.unsubscribe('alerts', this.sseAlertsHandler)
+    sse.unsubscribe('hardware', this.sseHardwareHandler)
   }
+
+  /**
+   * Alerts handle
+   */
+
+  sseAlertsHandler(event) {
+    event = JSON.parse(event)
+    if (event.type === 'ALERT') this.accessPointID[event.access_point_uuid] = true
+    if (event.type === 'INFO') this.accessPointID[event.access_point_uuid] = false
+  }
+
+  checkAlertStatus() {
+    for (const id in this.accessPointID) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      if (this.accessPointID[id]) el.classList.add('access-control-plan-point_alert-state')
+      if (!this.accessPointID[id]) el.classList.remove('access-control-plan-point_alert-state')
+    }
+  }
+
+  getAccessPointsWithAlertState() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/access_points?alert_state=true',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(res => res.forEach(access_point => { this.accessPointID[access_point.uuid] = true }))
+      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
+  }
+
+  /**
+   * Hardware handle
+   * Access Control Plan - отображение анимации при разрежении прохода на графплане
+   */
+
+  sseHardwareHandler(event) {
+    event = JSON.parse(event)
+    if (event.is_device_event) this.deviceEventHandler(event)
+  }
+
+  deviceEventHandler(event) {
+    const id = event.access_point
+    if (event.description === 'Output is active' && this.points_free_way_state[id]) this.addPointFreeWayAnimation(id)
+    if (event.description === 'Output is inactive') this.removePointFreeWayAnimation(id)
+  }
+
+  addPointFreeWayAnimation(id) {
+    const el = document.getElementById(id)
+    if (el) el.classList.add('js-add-free-way-animation')
+    this.removePointFreeWayState(id)
+  }
+
+  removePointFreeWayAnimation(id) {
+    const el = document.getElementById(id)
+    if (el) el.classList.remove('js-add-free-way-animation')
+    this.removePointFreeWayState(id)
+  }
+
+  setPointFreeWayState(id) { this.points_free_way_state[id] = true }
+
+  removePointFreeWayState(id) { this.points_free_way_state[id] = false }
+
+  /** *********************************** */
 
   updateState() {
     const mPoints = this.mPoints_
@@ -470,14 +537,19 @@ class AccessControlPlan extends BasicComponent {
   onLoadImgFromFile(files) {
     if (files.length) {
       const reader = new FileReader()
+      const image_size = files[0].size
       const imageModel = this.imageModel_
 
-      reader.onload = () => {
-        imageModel.image_data = reader.result
+      reader.onload = async () => {
+        const loaded_image = reader.result
+        const image = await this.compressImage(loaded_image, image_size)
+        imageModel.image_data = image
         this.isLoading_ = false
         this.setImage()
 
-        imageModel.create()
+        imageModel.create().then(() => {
+          m.route.set(m.route.get(), { key: Date.now() })
+        })
           .catch(err => {
             this.isLoading_ = false
             this.onError(err)
@@ -493,6 +565,38 @@ class AccessControlPlan extends BasicComponent {
     }
   }
 
+  getImageAspectSize(size, max) {
+    if (size > max && size < 10000000) return (max / size).toFixed(4) - 0.27
+    if (size > max) return +(max / size).toFixed(4)
+    return 0.9
+  }
+
+  compressImage(img, image_size) {
+    const MAX_IMG_SIZE = 2100000
+
+    return new Promise((resolve, reject) => {
+      const originalImage = new Image()
+      originalImage.src = img
+
+      originalImage.onload = () => {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+
+        const image_quality = this.getImageAspectSize(image_size, MAX_IMG_SIZE)
+        const aspect = originalImage.width / originalImage.height
+
+        canvas.width = originalImage.width
+        canvas.height = originalImage.width / aspect
+
+        ctx.drawImage(originalImage, 0, 0)
+        const result = canvas.toDataURL('image/jpeg', image_quality)
+        resolve(result)
+      }
+
+      originalImage.onerror = () => reject()
+    })
+  }
+
   setImage() {
     const planModel = this.planModel_
     const image = this.image_
@@ -502,9 +606,12 @@ class AccessControlPlan extends BasicComponent {
         planModel.naturalWidth !== image.naturalWidth
         || planModel.naturalHeight !== image.naturalHeight
       ) {
+        this.isLoading_ = true
         planModel.naturalWidth = image.naturalWidth
         planModel.naturalHeight = image.naturalHeight
-        planModel.save()
+        planModel.save().then(() => {
+          m.route.set(m.route.get(), { key: Date.now() })
+        })
       }
       this.updatePlan()
     }
@@ -724,7 +831,7 @@ class AccessControlPlan extends BasicComponent {
     }
 
     return m(
-      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white`,
+      `${shouldPositioned ? '.position-absolute' : ''}${isSelected ? '' : '.opacity-50'}.z-index-100.marker-card-elem.bg-white.access-control-plan-point`,
       {
         id: `${point.uuid}`,
         oncontextmenu: this.onContextMenu.bind(this, 'marker', { point }),
@@ -737,16 +844,19 @@ class AccessControlPlan extends BasicComponent {
           : {}
       },
       [
+        m('div', { class: 'access-control-plan-point__alert' }),
         m(
           '.card.border-dark.z-index-100.w-100.h-100.px-2.py-1',
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
           [
             m('.d-flex.align-items-center.text-truncate', [
-              AccessPointState.getIcon(point.type, point.state),
+              AccessPointState.getIconByName('walking', point.state, { styleClass: '.plan-point-icon__walking' }),
+              AccessPointState.getIcon(point.type, point.state, { styleClass: '.plan-point-icon__state' }),
               m('.ml-2', point.name)
             ])
           ]
-        )
+        ),
+        m('.access-control-plan-point__free-way', m('.access-control-plan-point__free-way-box'))
       ]
     )
   }
@@ -811,8 +921,8 @@ class AccessControlPlan extends BasicComponent {
 
   createBadge(stateName, colorName, num, style) {
     return m(
-      `.badge.py-2.badge-${colorName || 'secondary'}${style || ''}`,
-      { title: `${AccessPointState.getRuName(stateName)}` },
+      `.badge.py-2.badge-${AccessPointState.getStyleClass(stateName) || 'secondary'}${style || ''}`,
+      { title: `${AccessPointState.getRuName(stateName)}`, style: 'color:#FFF;' },
       [
         m('.d-flex.align-items-center', [
           AccessPointState.getStateIcon(stateName, { color: '#FFF', size: 'Small' }),
@@ -834,8 +944,9 @@ class AccessControlPlan extends BasicComponent {
         return m('', [
           m('.d-flex.justify-content-between.align-items-center.dropdown-item.py-1', {
             onclick: () => {
+              const uuid = [...b.mFloors][0][1].planUuid
               const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
-              m.route.set(path, { uuid: [...b.mFloors][0][1].planUuid })
+              m.route.set(path, { uuid, key: Date.now(), isMenuOpened_: this.isMenuOpened_ })
               document.getElementById('building-menu').classList.toggle('show')
             }
           }, [
@@ -944,8 +1055,9 @@ class AccessControlPlan extends BasicComponent {
             style: { cursor: isOpened ? '' : 'pointer' },
             onclick: () => {
               if (!isOpened) {
+                const uuid = floor.planUuid
                 const path = `${this.componentPath_.slice(0, this.componentPath_.lastIndexOf('/'))}/:uuid`
-                m.route.set(path, { uuid: floor.planUuid })
+                m.route.set(path, { uuid, key: Date.now(), isMenuOpened_: this.isMenuOpened_ })
               }
             }
           }, [
@@ -1167,8 +1279,10 @@ class AccessControlPlan extends BasicComponent {
                   DeviceManagement.sendPassEvent({
                     subdev_type: lockDeviceModel.type,
                     device_addr: lockDeviceModel.device.address,
-                    subdev_addr: lockDeviceModel.address
+                    subdev_addr: lockDeviceModel.address,
+                    controller: lockDeviceModel.device.controller
                   })
+                    .then(() => { this.setPointFreeWayState(point.data_.uuid) })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }
@@ -1211,7 +1325,6 @@ class AccessControlPlan extends BasicComponent {
           isEditable ? this.createDraggableMarkers() : this.createMarkers(),
           this.movingExtraMarkerElem_
         ]),
-
       this.createMenu()
     ])
   }

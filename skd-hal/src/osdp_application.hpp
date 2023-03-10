@@ -221,9 +221,18 @@ public:
         case 35:
           NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_35bit::GetFullCode(cardData)));
           break;
+        case 36:
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_36bit::GetFullCode(cardData)));
+          break;
         case 37:
           NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_37bit::GetFullCode(cardData)));
           break;
+        case 44:
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_44bit::GetFullCode(cardData)));
+          break;          
+        case 48:
+          NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_48bit::GetFullCode(cardData)));
+          break;          
         case 56:
           NewMqttEvent = CardReadEvt(std::to_string(Wiegand::_56bit::GetFullCode(cardData)));
           break;

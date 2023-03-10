@@ -1,10 +1,9 @@
 const router = require('express').Router()
-const path = require('path')
 const intel = require('intel')
-const StaffPropertyModel = require(path.join(__dirname, '../../nosql/staff-property'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const ApiUtil = require(path.join(__dirname, './api-util'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
+const StaffPropertyModel = require('../../nosql/staff-property')
+const RequestError = require('../../util/request-error')
+const ApiUtil = require('./api-util')
+const EventSender = require('../../util/event-sender')
 
 function sendAuditEvent(reason, object, author) {
   EventSender.sendEvent({
@@ -13,7 +12,13 @@ function sendAuditEvent(reason, object, author) {
     object_id: object.id,
     object_name: object.name,
     author_id: author.login,
-    author_name: author.login
+
+    object_uuid: object.id,
+    author_role: author.role,
+    author_login: author.login,
+    author_name: author.author_full_name,
+    author_link: author.author_link,
+    author_image: author.author_image
   })
 }
 

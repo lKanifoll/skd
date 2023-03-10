@@ -7,14 +7,13 @@
 
 const intel = require('intel')
 const { redis_main } = require('config')
-const path = require('path')
 const crypto = require('crypto')
-const Util = require(path.join(__dirname, './util'))
-const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
-const RequestError = require(path.join(__dirname, '../util/request-error'))
-const replicator = require(path.join(__dirname, '../util/replicator'))
-const dbManager = require(path.join(__dirname, '../util/redis-manager'))
-const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
+const Util = require('./util')
+const LuaLoader = require('../util/lua-loader')
+const RequestError = require('../util/request-error')
+const replicator = require('../util/replicator')
+const dbManager = require('../util/redis-manager')
+const BasicModelImpl = require('./basic-model-impl')
 
 const log = intel.getLogger('REST.MODEL.AUTH')
 const db = dbManager.createConnection(redis_main, log)
@@ -171,6 +170,11 @@ class AuthUserModel extends BasicModelImpl {
     const user = await Util.readModel(db, `auth_user:${login}`, AuthUserModel, 'authorization user')
     if (!user) { return null }
 
+    if(user.data_.user) {
+      user.data_.staff = await Util.readModel(db, `staff:${user.data_.user}`, AuthUserModel, 'authorization staff')
+      user.data_.staff = user.data_.staff.data_
+    }
+
     if (makeHash(password, user.salt) !== user.password) {
       return null
     }
@@ -259,6 +263,27 @@ class AuthUserModel extends BasicModelImpl {
   get user() { return this.data_.user }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
+  /** @type {object} */
+  get staff() { return this.data_.staff || {} }
+  /** @type {string} */
+  get author_uuid() { // аналог get user()
+    return this.data_.staff?.uuid || ''
+  }
+  // this.data_.staff? - проверка из-за того, что "Профиль входа" может быть без привязки "Сотрудника" и при логировании будет вылетать ошибка, что не позволить сделать запись в журнал
+  /** @type {string} */
+  get author_name() { return this.data_.staff?.name || this.data_.login }
+  /** @type {string} */
+  get author_second_name() { return this.data_.staff?.second_name || '' }
+  /** @type {string} */
+  get author_surname() { return this.data_.staff?.surname || '' }
+  /** @type {string} */
+  get author_full_name() { return (this.data_.staff?.name || this.data_.staff?.second_name || this.data_.staff?.surname) ? `${this.data_.staff?.surname} ${this.data_.staff?.name} ${this.data_.staff?.second_name}` : this.data_.login }
+  /** @type {string} */
+  get author_link() { return this.data_.staff?.uuid || this.data_.user || '' }
+  /** @type {string} */
+  get author_image() { return this.data_.staff?.image_hash || '' }
+  /** @type {object} */
+  get author_biometry() { return this.data_.staff?.biometry || {} }
 
   /** @type {string} */
   set id(value) { this.data_.login = value }

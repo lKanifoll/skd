@@ -22,6 +22,7 @@ import DoubleSelectInput from '../common/controls/double-select-input'
 
 const WIDTH = 320
 const HEIGHT = 240
+const LOGGER_PAGE_SIZE = 100
 
 function capFirst(string) {
   if (!string) { return string }
@@ -93,7 +94,7 @@ export default class StaffImport {
     this.importCols_ = []
 
     /**
-     * Staff properites
+     * Staff properties
      * @type {StaffPropertyModel[]}
      */
     this.props_ = []
@@ -105,7 +106,7 @@ export default class StaffImport {
     this.dirs_ = []
 
     /**
-     * Present acces profiles
+     * Present access profiles
      * @type {AccessProfileModel[]}
      */
     this.profiles_ = []
@@ -195,6 +196,12 @@ export default class StaffImport {
     this.imageMapping_ = -1
 
     /**
+     * Personal access point uuid path field on import data
+     * @type {number}
+     */
+    this.accessPointMapping_ = -1
+
+    /**
      * On component removing stop flag
      * @type {boolean}
      */
@@ -253,6 +260,8 @@ export default class StaffImport {
     })
     this.exceptionRows_ = []
     this.showWarningLog = false
+    this.shownWarningElements = []
+    this.page = 1
     this.cardCodeFormat_ = '10'
     this.onLeave_ = event => {
       if (this.loading_ || this.importing_) {
@@ -392,7 +401,9 @@ export default class StaffImport {
         --left
         this.cardsMapping_ = left > 0 ? this.props_.length + 2 : -1
         --left
-        this.imageMapping_ = left > 0 ? this.props_.length + 3 : -1
+        this.accessPointMapping_ = left > 0 ? this.props_.length + 3 : -1
+        --left
+        this.imageMapping_ = left > 0 ? this.props_.length + 4 : -1
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
@@ -455,7 +466,9 @@ export default class StaffImport {
     if (ls) {
       ls = JSON.parse(ls)
       const idx = ls.findIndex(employee => employee.uuid === uuid)
+      const idxShownElements = this.shownWarningElements.findIndex(employee => employee.uuid === uuid)
       ls.splice(idx, 1)
+      this.shownWarningElements.splice(idxShownElements, 1)
 
       if (ls.length > 0) {
         localStorage.setItem('importPersonalLog', JSON.stringify(ls))
@@ -470,6 +483,7 @@ export default class StaffImport {
     if (ls) {
       localStorage.removeItem('importPersonalLog')
     }
+    this.shownWarningElements = []
   }
 
   check_fullNameMode() {
@@ -579,6 +593,8 @@ export default class StaffImport {
 
     this.status_.clear()
 
+    this.showWarningLog = false
+
     this.importing_ = true
     this.pause_ = false
     this.stop_ = false
@@ -607,6 +623,7 @@ export default class StaffImport {
                   employee.setProperty(prop.name, value)
                   break
                 case 'integer':
+                  employee.setProperty(prop.name, +employee.getProperty(prop.name))
                   if (!Number.isInteger(employee.getProperty(prop.name))) { employee.setProperty(prop.import_default) }
                   break
                 default: break
@@ -669,34 +686,13 @@ export default class StaffImport {
           // UUID
           employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
 
+          // Access point
+          employee.access_point = this.accessPointMapping_ > -1 && params[this.accessPointMapping_] ? params[this.accessPointMapping_] : ''
+
           let parseNameResult
           // Dynamic props
           for (const prop of this.props_) {
             let value = params[prop.mapping]
-
-            // check required props existence
-            if (prop.required) {
-              if (
-                (value === '' || value === undefined || value === null) && (
-                  this.fullNameMode !== 2
-                  || (this.fullNameMode === 2 && prop.name !== 'name' && prop.name !== 'surname')
-                )
-              ) {
-                if (!this.stop_) {
-                  const i = state.iteration
-                  this.log_.addWarning(`Строка ${i + 1} ${employee.full_name}`, `Отсутствует обязательное поле ${prop.name}`, {
-                    // eslint-disable-next-line no-loop-func
-                    onclick: (_e, rowNum, msgNum) => this.createLogDialog(employee, i, rowNum, msgNum)
-                  })
-                  if (this.log_.isExceptionPaused) {
-                    this.logDialogState_.isActive = true
-                    this.createLogDialog(employee)
-                    --state.iteration
-                  }
-                }
-                this.skipIteration_ = true
-              }
-            }
 
             if (prop.mapping > -1) {
               switch (prop.type) {
@@ -745,7 +741,7 @@ export default class StaffImport {
 
           // Cards
           if (this.cardsMapping_ > -1 && params[this.cardsMapping_]) {
-            params[this.cardsMapping_].split(', ').forEach(cardCode => { employee.addCard(cardCode) })
+            params[this.cardsMapping_].split(',').forEach(cardCode => { employee.addCard(cardCode) })
           }
           await this.handleCards(employee)
 
@@ -783,7 +779,7 @@ export default class StaffImport {
           }
 
           // Photo
-          if (this.imageMapping_ > -1) {
+          if (this.imageMapping_ > -1 && params[this.imageMapping_]) {
             const name = params[this.imageMapping_].replace(/^.*[\\/]/, '')
             if (this.photoFiles_.length) {
               const file = this.photoFiles_.find(item => item.name === name)
@@ -1235,6 +1231,19 @@ export default class StaffImport {
         ])
       ]),
 
+      // Access point
+      m('.input-group.mb-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Личная точка прохода')),
+        m('select.custom-select', {
+          value: this.accessPointMapping_,
+          disabled: this.loading_ || this.importing_,
+          oninput: event => { this.accessPointMapping_ = Number.parseInt(event.target.value, 10) }
+        }, [
+          m('option', { value: -1, selected: this.accessPointMapping_ === -1 }),
+          this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.accessPointMapping_ === idx }, `${col} (поле ${idx + 1})`))
+        ])
+      ]),
+
       // Photo
       m('.input-group', [
         m('.input-group-prepend', m('span.input-group-text', 'Путь к файлу с фото сотрудника')),
@@ -1296,6 +1305,16 @@ export default class StaffImport {
     ])
   }
 
+  async startImport() {
+    if (this.pause_) {
+      this.onImport()
+    } else if (localStorage.getItem('importPersonalLog')) {
+      this.createWarningDialog()
+    } else {
+      this.onImport()
+    }
+  }
+
   createProcessPanel_() {
     return m(
       ProcessPanel,
@@ -1306,7 +1325,7 @@ export default class StaffImport {
         isStarted: this.importing_,
         isPaused: this.pause_,
         isStopped: this.stop_,
-        startCb: () => this.onImport(),
+        startCb: () => this.startImport(),
         pauseCb: () => this.onPause_(),
         stopCb: () => this.onStop_(),
         children: [
@@ -1357,6 +1376,40 @@ export default class StaffImport {
         ]
       },
     )
+  }
+
+  createWarningDialog() {
+    const logDialog = this.logDialogState_
+    const confirmCb = async () => {
+      logDialog.isExist = false
+      logDialog.body = null
+      localStorage.removeItem('importPersonalLog')
+      this.onImport()
+    }
+    const cancelCb = () => {
+      logDialog.isExist = false
+      logDialog.body = null
+    }
+
+    logDialog.body = m(CustomDialog, {
+      header: 'Необходимо проверить данные',
+      showConfirmBtn: false,
+      showCancelBtn: false,
+      confirmCb,
+      cancelCb,
+      body: 'После последнего импорта остались данные, которые нужно проверить. При запуске нового импорта, информация о предыдущем будет удалена.',
+      footer: [
+        m('button.btn.btn-outline-secondary.ml-2', {
+          type: 'button',
+          onclick: () => cancelCb()
+        }, 'Проверить данные'),
+        m('button.btn.btn-outline-primary.ml-2', {
+          type: 'button',
+          onclick: () => confirmCb(),
+        }, 'Начать новый импорт'),
+      ]
+    })
+    m.redraw()
   }
 
   createLogDialog(employee, order, rowNum, msgNum) {
@@ -1460,6 +1513,51 @@ export default class StaffImport {
     m.redraw()
   }
 
+  showWarningLogElements() {
+    if (this.shownWarningElements.length === 0) {
+      if (JSON.parse(localStorage.getItem('importPersonalLog'))) {
+        this.shownWarningElements = JSON.parse(localStorage.getItem('importPersonalLog')).slice(0, LOGGER_PAGE_SIZE)
+        this.page++
+      }
+    }
+
+    return this.shownWarningElements.map((employee) => {
+      let string_error, string_btn
+      switch (employee.error) {
+        case 'pin':
+          string_btn = 'прочитано'
+          string_error = 'Некорректный пин-код'
+          break
+        case 'fullname':
+          string_btn = 'запись верна'
+          string_error = 'Рекомендуем проверить ФИО'
+          break
+        default: break
+      }
+      return m('.list-group-item', [
+        m('.row', [
+          m('a.d-flex.align-items-center.col.list-group-item-action', {
+            href: `/#!/employee/${employee.uuid}`
+          }, [
+            m('span.text-danger.mr-4', string_error),
+            m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
+          ]),
+          m('.col-auto.w-auto', m('button.btn-secondary.btn btn-success', {
+            style: 'cursor: pointer;',
+            onclick: () => {
+              this.deleteLocalLogImport(employee.uuid)
+            }
+          }, string_btn))
+        ])
+      ])
+    })
+  }
+
+  addElementsToWarningLog() {
+    this.shownWarningElements = JSON.parse(localStorage.getItem('importPersonalLog')).slice(0, LOGGER_PAGE_SIZE * this.page)
+    this.page++
+  }
+
   view() {
     return m('staff_import', [
       m('#staff_import_status'),
@@ -1550,6 +1648,7 @@ export default class StaffImport {
       m(LogAccordion, {
         logState: this.log_,
         name: 'Журнал импорта',
+        disabled: this.importing_,
         children: [
           // exporter
           this.exceptionRows_.length !== 0 && m('.card.mb-2',
@@ -1571,11 +1670,15 @@ export default class StaffImport {
             m('.card.shadow',
               m('.card-header.bg-danger.text-white', {
                 onclick: () => {
+                  if (this.importing_) {
+                    return
+                  }
                   this.showWarningLog = !this.showWarningLog
                   if (this.showWarningLog) {
                     document.getElementById('warningLogBody').style.display = 'block'
                     document.getElementById('warningLog').style.bottom = `-${JSON.parse(localStorage.getItem('importPersonalLog')).length * 49}px`
                     document.getElementById('forScrollToLog').scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
+                    document.getElementById('warningLog').style['z-index'] = '3'
                   } else {
                     document.getElementById('warningLogBody').style.display = 'none'
                     document.getElementById('warningLog').style.bottom = '-1px'
@@ -1584,46 +1687,27 @@ export default class StaffImport {
               },
               m('i.fas.fa-exclamation-circle'),
               m('span', `${[` Необходимо проверить данные (${JSON.parse(localStorage.getItem('importPersonalLog')).length}`]}) сотрудников`),
-              m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
+              this.importing_ ? null : m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
               m('#warningLogBody.list-group.list-group-flush.list-group-inside-row', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
               }, [
-                JSON.parse(localStorage.getItem('importPersonalLog')).map(employee => {
-                  let string_error, string_btn
-                  switch (employee.error) {
-                    case 'pin':
-                      string_btn = 'прочитано'
-                      string_error = 'Некорректный пин-код'
-                      break
-                    case 'fullname':
-                      string_btn = 'запись верна'
-                      string_error = 'Рекомендуем проверить ФИО'
-                      break
-                    default: break
-                  }
-                  return m('.list-group-item', [
-                    m('.row', [
-                      m('a.d-flex.align-items-center.col.list-group-item-action', {
-                        href: `/#!/employee/${employee.uuid}`
-                      }, [
-                        m('span.text-danger.mr-4', string_error),
-                        m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
-                      ]),
-                      m('.col-auto.w-auto', m('button.btn-secondary.btn btn-success', {
-                        style: 'cursor: pointer;',
-                        onclick: () => {
-                          this.deleteLocalLogImport(employee.uuid)
-                        }
-                      }, string_btn))
-                    ])
-                  ])
-                }),
-                m('.list-group-item.list-group-item-action.text-right', m('span', {
-                  style: 'cursor: pointer;',
-                  onclick: () => {
-                    this.clearLocalLogImport()
-                  }
-                }, ['Очистить всё']))
+                this.showWarningLog ? this.showWarningLogElements() : null,
+                m('.list-group-item.list-group-item-action', { style: 'display: flex;justify-content: space-between;' },
+                  m('span', {
+                    style: 'cursor: pointer;',
+                    onclick: () => {
+                      this.addElementsToWarningLog()
+                    }
+                  },
+                  JSON.parse(localStorage.getItem('importPersonalLog')).length <= LOGGER_PAGE_SIZE || this.shownWarningElements.length === JSON.parse(localStorage.getItem('importPersonalLog')).length
+                    ? null
+                    : 'Показать больше'),
+                  m('span', {
+                    style: 'cursor: pointer;',
+                    onclick: () => {
+                      this.clearLocalLogImport()
+                    }
+                  }, ['Очистить всё']))
               ]))))
         : null,
 

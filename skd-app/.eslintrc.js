@@ -17,7 +17,9 @@ module.exports = {
     sourceType: 'module'
   },
   rules: {
+    'import/no-extraneous-dependencies': ['error', { devDependencies: true }], // Настройка для исправления ошибки глобального доступа const webpack, ESLintPlugin = require(...) файл webpack.common.js
     'no-underscore-dangle': 'off',
+    'linebreak-style': 0, // Настройка, которая позволяет игнорировать ошибки пробелов при работе Windows/Linux
     semi: ['error', 'never'],
     'arrow-parens': 'off',
     'max-len': 'off',

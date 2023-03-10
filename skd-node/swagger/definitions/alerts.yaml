@@ -1,0 +1,40 @@
+type: object
+properties:
+  uuid:
+    type: string
+    pattern: >-
+      /^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  reason:
+    type: string
+  type:
+    type: string
+  source:
+    type: string
+    pattern: >-
+      /^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  source_type:
+    type: string
+  controller:
+    type: string
+  tz_offset:
+    type: string
+  timestamp:
+    type: integer
+  error_code:
+    type: string
+  access_point_uuid:
+    type: string
+    pattern: >-
+      /^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  access_point_name:
+    type: string
+  event_reason:
+    type: string
+  event_type:
+    type: string
+  event_system_type:
+    type: string
+  event_time:
+    type: string
+  event_date:
+    type: string

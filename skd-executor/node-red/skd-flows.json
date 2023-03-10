@@ -704,7 +704,7 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconsole.log('Закрыть замок')\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nconst commands = []\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.after_hold = point.ctx.hold\nmsg.payload.after_door_break = point.ctx.door_break\ndelete point.ctx.close_ts\npoint.ctx.state = 'CLOSED'\npoint.ctx.sensor = '-'\npoint.ctx.hold = false\npoint.ctx.door_break = false\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload.commands = commands\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\n\nconst commands = []\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.after_hold = point.ctx.hold\nmsg.payload.after_door_break = point.ctx.door_break\ndelete point.ctx.close_ts\npoint.ctx.state = 'CLOSED'\npoint.ctx.sensor = '-'\npoint.ctx.hold = false\npoint.ctx.door_break = false\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload.commands = commands\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -715,7 +715,6 @@
         "wires": [
             [
                 "5ada0893.a1d798",
-                "dc0e6f58.5efbd",
                 "eede526d.77b8e"
             ]
         ]
@@ -777,8 +776,7 @@
         "wires": [
             [
                 "c72e1b9e.201e68",
-                "59dbccb8.5f7914",
-                "584221d9.089f6"
+                "59dbccb8.5f7914"
             ]
         ]
     },
@@ -1668,7 +1666,8 @@
             "71013feb.24dd9",
             "82e9c206.bec43",
             "8f848cd8.6f23c",
-            "99877b5d.4633e8"
+            "99877b5d.4633e8",
+            "ef1a1475.331f18"
         ],
         "x": 55,
         "y": 340,
@@ -2238,7 +2237,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверить вскрытие/закрытие корпуса",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst reason = event.device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа ${event.device_addr} закрыт`\nconst error_code = event.device_addr === '/0' ? 1002 : 1003\nconst event_reason = event.device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа закрыт`\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n\n    msg.payload = {\n        type: 'INFO',\n        reason,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason,\n        isAlert: 'access-point'\n    }\n    \n    return msg\n    \n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason,\n        isAlert: 'access-point'\n    }\n    \n    return msg\n}",
+        "func": "const event = msg.payload\n\nconst reason = event.device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа ${event.device_addr} закрыт`\nconst error_code = event.device_addr === '/0' ? 1002 : 1003\nconst event_reason = event.device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа закрыт`\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n\n    msg.payload = {\n        type: 'INFO',\n        reason,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason,\n    }\n    \n    return msg\n    \n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason,\n    }\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -2270,7 +2269,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверить состояние связи",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Связь с устройством ${event.device_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1004,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason: 'Связь с устройством восстановлена',\n        isAlert: 'access-point'\n    }\n    return msg;\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Потеряна связь с устройством ${event.device_addr}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1004,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Потеряна связь с устройством',\n        isAlert: 'access-point'\n    }\n    return msg;\n}",
+        "func": "const event = msg.payload\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Связь с устройством ${event.device_addr} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1004,\n\n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason: 'Связь с устройством восстановлена',\n    }\n    return msg;\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Потеряна связь с устройством ${event.device_addr}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1004,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Потеряна связь с устройством',\n    }\n    return msg;\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -2289,7 +2288,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверка устройств на поломки/восстановление",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device.name} -> ${event.subdevice.name} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1001,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason: 'Работа устройства восстановлена',\n        isAlert: 'access-point'\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device.name} -> ${event.subdevice.name}: ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1001,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Неисправность устройства',\n        isAlert: 'access-point'\n    }\n    return msg\n}",
+        "func": "const event = msg.payload\n\n// Skip unused devices\nif (!event.subdevice.is_in_use) { return }\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    msg.payload = {\n        type: 'INFO',\n        reason: `Работа устройства ${event.device.name} -> ${event.subdevice.name} восстановлена`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1001,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason: 'Работа устройства восстановлена',\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    msg.payload = {\n        type: 'ALERT',\n        reason: `Неисправность устройства ${event.device.name} -> ${event.subdevice.name}: ${event.description}`,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code: 1001,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Неисправность устройства',\n    }\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -2621,9 +2620,12 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\nctx.hold = false\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\n// ctx.hold = false - ошибочно обнуляло удержание двери\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1500,
         "y": 1060,
         "wires": [
@@ -2679,9 +2681,12 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.hold = false\nctx.state = 'CLOSED'\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\n// ctx.hold = false - ошибочно обнуляло удержание двери\nctx.state = 'CLOSED'\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1420,
         "y": 980,
         "wires": [
@@ -6437,7 +6442,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Сгенерировать оповещение",
-        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Аварийное выключение при потере питания',\n    source_type: 'SERVICE',\n    source: 'HAL',\n    \n    error_code: 3004,\n    \n    event_system_type: 'SERVICE',\n    event_type: 'ALERT',\n    event_reason: 'Аварийное выключение при потере питания',\n    isAlert: ''\n}\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Аварийное выключение при потере питания',\n    source_type: 'SERVICE',\n    source: 'HAL',\n    \n    error_code: 3004,\n    \n    event_system_type: 'SERVICE',\n    event_type: 'ALERT',\n    event_reason: 'Аварийное выключение при потере питания',\n}\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -6540,7 +6545,7 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Оповещение о взломе двери",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: point.uuid,\n    \n    error_code: 5002,\n    \n    event_type: 'ALERT',\n    event_system_type: 'SECURITY',\n    event_reason: 'Взлом точки прохода',\n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: point.uuid,\n    \n    error_code: 5002,\n    \n    event_type: 'ALERT',\n    event_system_type: 'SECURITY',\n    event_reason: 'Взлом точки прохода',\n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -6873,7 +6878,7 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\npoint.ctx.hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\npoint.ctx.hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -6943,9 +6948,7 @@
         "x": 370,
         "y": 700,
         "wires": [
-            [
-                "7f80de71.19c95"
-            ]
+            []
         ]
     },
     {
@@ -6996,7 +6999,7 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение о взломе двери",
-        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: point.uuid,\n    \n    error_code: 5002,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Взлом точки прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\npoint.ctx = flow.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break = true\nflow.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: point.uuid,\n    \n    error_code: 5002,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Взлом точки прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -7055,10 +7058,11 @@
         "repair": false,
         "outputs": 1,
         "x": 1890,
-        "y": 660,
+        "y": 600,
         "wires": [
             [
-                "1792862d.3f01da"
+                "1792862d.3f01da",
+                "dc0e6f58.5efbd"
             ]
         ]
     },
@@ -7179,7 +7183,7 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\npoint.ctx.hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\npoint.ctx.hold = true\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -7288,13 +7292,13 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n// Если error_code без ошибки, значит это обычное закрытие двери\n// при завершении логической цепочки действий отправим сигнал\n// что точка прохода не в состоянии тревоги, если произошло удержание и т.д.\nlet error_code = ''\n\nif(msg.payload.after_hold || msg.payload.after_door_break) {\n    error_code = msg.payload.after_hold ? 5001 : 5002\n}\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code,\n\n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n// Если error_code без ошибки, значит это обычное закрытие двери\n// при завершении логической цепочки действий отправим сигнал\n// что точка прохода не в состоянии тревоги, если произошло удержание и т.д.\nlet error_code = ''\n\nif(msg.payload.after_hold || msg.payload.after_door_break) {\n    error_code = msg.payload.after_hold ? 5001 : 5002\n}\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code,\n\n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1980,
+        "x": 2180,
         "y": 600,
         "wires": [
             [
@@ -7310,7 +7314,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2115,
+        "x": 2315,
         "y": 600,
         "wires": []
     },
@@ -7319,13 +7323,13 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n// Если error_code без ошибки, значит это обычное закрытие двери\n// при завершении логической цепочки действий отправим сигнал\n// что точка прохода не в состоянии тревоги, если произошло удержание и т.д.\nlet error_code = ''\n\nif(msg.payload.after_hold || msg.payload.after_door_break) {\n    error_code = msg.payload.after_hold ? 5001 : 5002\n}\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\nlet error_code = ''\n\nif(msg.payload.after_hold || msg.payload.after_door_break) {\n    error_code = msg.payload.after_hold ? 5001 : 5002\n}\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2060,
+        "x": 2260,
         "y": 420,
         "wires": [
             [
@@ -7341,7 +7345,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2195,
+        "x": 2395,
         "y": 420,
         "wires": []
     },
@@ -7386,7 +7390,7 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -7465,7 +7469,7 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -7588,7 +7592,8 @@
             "a7e7035.cab1f",
             "b7592efa.7733b",
             "6bd2f73f.863ad8",
-            "e0304cf5.4a65d"
+            "e0304cf5.4a65d",
+            "24bb0512.e3cc2a"
         ],
         "x": 1515,
         "y": 600,
@@ -7887,6 +7892,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_a\ndelete point.ctx.access_response_a\n++point.ctx.session_id\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    return {\n        payload: {\n            access_execution: {\n                type: 'UNEXECUTED',\n                timestamp: Date.now(),\n                access_point_uuid: point.uuid\n            },\n            access_response: response\n        }\n    }\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2780,
         "y": 180,
         "wires": [
@@ -8169,7 +8177,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Сформировать оповещение",
-        "func": "const point = msg.payload.access_point\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: `Попытка доступа под принуждением через ТП \"${point.name}\"`,\n        source_type: 'SECURITY',\n        source: point.uuid,\n        \n        error_code: 5004,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Попытка доступа под принуждением через ТП',\n        isAlert: 'access-point'\n    }\n}\n",
+        "func": "const point = msg.payload.access_point\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: `Попытка доступа под принуждением через ТП \"${point.name}\"`,\n        source_type: 'SECURITY',\n        source: point.uuid,\n        \n        error_code: 5004,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Попытка доступа под принуждением через ТП',\n        is_alert: 'access-point'\n    }\n}\n",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -9082,6 +9090,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_b\n++point.ctx.session_id\ndelete point.ctx.access_response_b\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 3000,
         "y": 260,
         "wires": [
@@ -11593,7 +11604,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Взлом двери",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: point.uuid,\n    \n    error_code: 5002,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Взлом точки прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source_type: 'SECURITY',\n    source: point.uuid,\n    \n    error_code: 5002,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Взлом точки прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -11661,7 +11672,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Взлом двери",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: 'Взлом точки прохода \"' + point.name + '\"',\n        source: point.uuid,\n        source_type: 'SECURITY',\n        \n        error_code: 5002,\n\n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Взлом точки прохода',\n        isAlert: 'access-point'\n    }\n}",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: 'Взлом точки прохода \"' + point.name + '\"',\n        source: point.uuid,\n        source_type: 'SECURITY',\n        \n        error_code: 5002,\n\n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Взлом точки прохода',\n        is_alert: 'access-point'\n    }\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13640,7 +13651,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сброс взлома или удержания",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_a = false\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_a = false\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13722,7 +13733,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Удержание",
-        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_a) {\n    return\n}\n\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_a) {\n    return\n}\n\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13776,7 +13787,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Удержание",
-        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_b) {\n    return\n}\n\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_b) {\n    return\n}\n\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13860,7 +13871,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Сброс взлома или удержания",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_b = false\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_b = false\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -13890,10 +13901,11 @@
         "repair": false,
         "outputs": 1,
         "x": 1970,
-        "y": 480,
+        "y": 420,
         "wires": [
             [
-                "8eed5133.99e43"
+                "8eed5133.99e43",
+                "584221d9.089f6"
             ]
         ]
     },
@@ -14173,7 +14185,7 @@
         "type": "function",
         "z": "cd5095ee.7f39d8",
         "name": "Оповещение о человеке в шлюзе",
-        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Пользователь ${point.ctx.user.name} заблокирован в шлюзе \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5007,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Пользователь заблокирован в шлюзе',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Пользователь ${point.ctx.user.name} заблокирован в шлюзе \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5007,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Пользователь заблокирован в шлюзе',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -15988,7 +16000,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Взлом двери",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5002,\n\n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Взлом точки прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: 'Взлом точки прохода \"' + point.name + '\"',\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5002,\n\n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Взлом точки прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -16056,7 +16068,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Взлом двери",
-        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: 'Взлом точки прохода \"' + point.name + '\"',\n        source_type: 'SECURITY',\n        source: point.uuid,\n        \n        error_code: 5002,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Взлом точки прохода',\n        isAlert: 'access-point'\n    }\n}",
+        "func": "const point = msg.payload.access_point\n\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\npoint.ctx.door_break_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nreturn {\n    payload: {\n        type: 'ALERT',\n        reason: 'Взлом точки прохода \"' + point.name + '\"',\n        source_type: 'SECURITY',\n        source: point.uuid,\n        \n        error_code: 5002,\n        \n        access_point_uuid: point.uuid,\n        access_point_name: point.name,\n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason: 'Взлом точки прохода',\n        is_alert: 'access-point'\n    }\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18025,7 +18037,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Сброс взлома или удержания",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_a = false\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_a = false\n\nif (point.ctx.door_break_a) {\n    point.ctx.door_break_a = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_a) {\n    point.ctx.door_hold_a = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18107,7 +18119,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Удержание",
-        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_a) {\n    return\n}\n\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_a) {\n    return\n}\n\npoint.ctx.door_hold_a = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18161,7 +18173,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Удержание",
-        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_b) {\n    return\n}\n\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const point = msg.payload.access_point\n\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id || !point.ctx.waiting_door_hold_b) {\n    return\n}\n\npoint.ctx.door_hold_b = true\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: `Удержание двери на точке прохода \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason: 'Удержание двери на точке прохода',\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18245,7 +18257,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Сброс взлома или удержания",
-        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_b = false\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            isAlert: 'access-point'\n        }\n    }\n}\n\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
+        "func": "const point = msg.payload.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\npoint.ctx.waiting_door_hold_b = false\n\nif (point.ctx.door_break_b) {\n    point.ctx.door_break_b = false\n    global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5002,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\nif (point.ctx.door_hold_b) {\n    point.ctx.door_hold_b = false\n    point.ctx = global.set(`ap_ctx:${point.uuid}`, point.ctx)\n    \n    return {\n        payload: {\n            type: 'INFO',\n            reason: `Точка прохода \"${point.name}\" закрыта`,\n            source_type: 'SECURITY',\n            source: point.uuid,\n            \n            error_code: 5001,\n            \n            access_point_uuid: point.uuid,\n            access_point_name: point.name,\n            event_system_type: 'SECURITY',\n            event_type: 'INFO',\n            event_reason: 'Точка прохода закрыта',\n            is_alert: 'access-point'\n        }\n    }\n}\n\n\nglobal.set(`ap_ctx:${point.uuid}`, point.ctx)",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18512,7 +18524,7 @@
         "type": "function",
         "z": "f7453705.eee4c8",
         "name": "Оповещение о человеке в шлюзе",
-        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nconst event_reason = point.ctx.user ? `Пользователь заблокирован в шлюзе` : `Посетитель заблокирован в шлюзе`\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: point.ctx.user ? `Пользователь ${point.ctx.user.name} заблокирован в шлюзе \"${point.name}\"` : `Посетитель заблокирован в шлюзе \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5007,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason,\n    isAlert: 'access-point'\n}\n\nreturn msg",
+        "func": "const event = msg.payload.data\nconst point = event.access_point\nconst sessionId = point.ctx.session_id\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\n\nif (sessionId !== point.ctx.session_id) {\n    return\n}\n\nconst event_reason = point.ctx.user ? `Пользователь заблокирован в шлюзе` : `Посетитель заблокирован в шлюзе`\n\nmsg.payload = {\n    type: 'ALERT',\n    reason: point.ctx.user ? `Пользователь ${point.ctx.user.name} заблокирован в шлюзе \"${point.name}\"` : `Посетитель заблокирован в шлюзе \"${point.name}\"`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5007,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'ALERT',\n    event_reason,\n    is_alert: 'access-point'\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -18945,7 +18957,7 @@
         "y": 260,
         "wires": [
             [
-                "15dbb72a.bac139"
+                "5e3809cf.cb1a78"
             ]
         ]
     },
@@ -18957,8 +18969,8 @@
         "links": [
             "916a3ff4.10be5"
         ],
-        "x": 615,
-        "y": 260,
+        "x": 1195,
+        "y": 280,
         "wires": []
     },
     {
@@ -18982,7 +18994,7 @@
         "type": "function",
         "z": "e773a2da.6b7bf",
         "name": "Выполнить комманду",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n\nmsg.delay = event.command.data.time\n    || point && point.close_timeout\n    || 5000\n    \nevent.command.data.time = event.command.data.time ? event.command.data.time : (point && point.close_timeout) || 5000\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n\nmsg.delay = event.command.data.time\n    || point && point.close_timeout\n    || 5000\n    \nevent.command.data.time = event.command.data.time ? event.command.data.time : (point && point.close_timeout*1000) || 5000\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -21441,7 +21453,7 @@
         "y": 420,
         "wires": [
             [
-                "f2ad1d05.dfd9a"
+                "12683885.1db1a7"
             ]
         ]
     },
@@ -21453,7 +21465,7 @@
         "links": [
             "508fe526.2d675c"
         ],
-        "x": 2375,
+        "x": 2575,
         "y": 420,
         "wires": []
     },
@@ -22299,5 +22311,98 @@
                 "9b62920c.10401"
             ]
         ]
+    },
+    {
+        "id": "5e3809cf.cb1a78",
+        "type": "skd-access-point",
+        "z": "29c6be2a.8703a2",
+        "name": "Прочитать конфигурацию точки прохода",
+        "x": 760,
+        "y": 260,
+        "wires": [
+            [
+                "2c033d30.37bdd2"
+            ]
+        ]
+    },
+    {
+        "id": "12683885.1db1a7",
+        "type": "switch",
+        "z": "42a6776b.1a15e8",
+        "name": "NOT REQUEST",
+        "property": "payload.access_response.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "neq",
+                "v": "REQUEST",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 2440,
+        "y": 420,
+        "wires": [
+            [
+                "f2ad1d05.dfd9a"
+            ]
+        ]
+    },
+    {
+        "id": "2c033d30.37bdd2",
+        "type": "switch",
+        "z": "29c6be2a.8703a2",
+        "name": "Тип команды",
+        "property": "payload.source",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "PASS_EVENT",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "DEVICE_EVENT",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 1040,
+        "y": 260,
+        "wires": [
+            [
+                "ef1a1475.331f18"
+            ],
+            [
+                "15dbb72a.bac139"
+            ]
+        ]
+    },
+    {
+        "id": "ef1a1475.331f18",
+        "type": "link out",
+        "z": "29c6be2a.8703a2",
+        "name": "",
+        "links": [
+            "d6d97ed1.75d6e"
+        ],
+        "x": 1195,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "355fdced.b8d8c4",
+        "type": "comment",
+        "z": "6d261c29.3b4144",
+        "name": "Бузер на удержание отключен по тикету #15527",
+        "info": "",
+        "x": 660,
+        "y": 700,
+        "wires": []
     }
 ]

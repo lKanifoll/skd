@@ -107,6 +107,25 @@ class StaffModel {
   }
 
   /**
+   * Load sorted staff by page from server
+   * @return {Promise<StaffModel[]>} Promise with staff array or error
+   */
+  static loadSortedPage(page, direction, set_page_size = StaffModel.PAGE_SIZE) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/staff/sort',
+        timeout: 600000,
+        data: { page, page_size: set_page_size, direction },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(data.map(employee => new StaffModel(employee))))
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
    * Search for staff matching the pattern: surname*name*second_name*
    * @param  {object} options - search parameters
    * @param  {number} set_page_size
@@ -125,6 +144,39 @@ class StaffModel {
       m.request({
         method: 'GET',
         url: '/api/v1/staff/search',
+        timeout: 600000,
+        data: query,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(res => {
+          res.staff = res.staff.map(employee => new StaffModel(employee))
+          resolve(res)
+        })
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Multisearch for staff with one or two filters
+   * @param  {object} options - search parameters
+   * @param  {number} set_page_size
+   * @return {Promise<StaffModel[]>}         array of found employees
+   */
+  static multiSearch(options, set_page_size = StaffModel.PAGE_SIZE) {
+    const query = {
+      surname: options.surname,
+      page_size: set_page_size
+    }
+    if (options.name) { query.name = options.name }
+    if (options.cursor) { query.cursor = options.cursor }
+    if (options.filter) { query.filter = options.filter }
+    if (options.direction) { query.direction = options.direction }
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/staff/multisearch',
         timeout: 600000,
         data: query,
         headers: { Authorization: `Bearer ${AuthService.token}` },

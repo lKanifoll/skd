@@ -6,10 +6,9 @@
 
 const config = require('config')
 const intel = require('intel')
-const path = require('path')
 
 const BasicModelImpl = require('./basic-model-impl')
-const dbManager = require(path.join(__dirname, '../util/redis-manager'))
+const dbManager = require('../util/redis-manager')
 
 const log = intel.getLogger('REST.MODEL.ACCESS_CONTROL_PLAN')
 const db = dbManager.createConnection(config.redis_main, log)

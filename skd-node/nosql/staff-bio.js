@@ -7,7 +7,7 @@
 const config = require('config')
 const intel = require('intel')
 const path = require('path')
-const BasicModelImpl = require(path.join(__dirname, './basic-model-impl'))
+const BasicModelImpl = require('./basic-model-impl')
 const StaffModel = require(path.join(__dirname, './staff'))
 const dbManager = require(path.join(__dirname, '../util/redis-manager'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
@@ -175,7 +175,7 @@ class StaffBioModel extends BasicModelImpl {
       await model.readRevision()
       await model.update(data)
     } else {
-      throw new RequestError(400, 'Card does not belong to this user')
+      throw new RequestError(400, 'Карта не принадлежит этому пользователю')
     }
   }
 

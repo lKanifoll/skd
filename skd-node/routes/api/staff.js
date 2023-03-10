@@ -1,18 +1,17 @@
 const express = require('express')
 const intel = require('intel')
-const path = require('path')
 const validator = require('validator')
 const { v1: genUuid } = require('uuid')
-const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
-const AccessTokenModel = require(path.join(__dirname, '../../nosql/access-token'))
-const BiometryModel = require(path.join(__dirname, '../../nosql/biometry'))
-const ImageModel = require(path.join(__dirname, '../../nosql/image'))
-const StaffBioModel = require(path.join(__dirname, '../../nosql/staff-bio'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const Notifier = require(path.join(__dirname, '../../util/notifier'))
-const sseEmitter = require(path.join(__dirname, '../../util/sse-emitter'))
-const remoteJobsCtl = require(path.join(__dirname, '../../util/jobs/remote-jobs-ctl'))
+const StaffModel = require('../../nosql/staff')
+const AccessTokenModel = require('../../nosql/access-token')
+const BiometryModel = require('../../nosql/biometry')
+const ImageModel = require('../../nosql/image')
+const StaffBioModel = require('../../nosql/staff-bio')
+const RequestError = require('../../util/request-error')
+const EventSender = require('../../util/event-sender')
+const Notifier = require('../../util/notifier')
+const sseEmitter = require('../../util/sse-emitter')
+const remoteJobsCtl = require('../../util/jobs/remote-jobs-ctl')
 const ZKTecoPushServer = require("../../util/zkteco/zkteco-push-server")
 const HikVisionISAPI = require("../../util/hikvision/hikvision-isapi")
 const CardModel = require("../../nosql/card")
@@ -27,7 +26,13 @@ const sendAuditEvent = (reason, employee, user) => {
     object_id: employee.uuid,
     object_name: employee.full_name,
     author_id: user.login,
-    author_name: user.login
+
+    object_uuid: employee.uuid,
+    author_role: user.role,
+    author_login: user.login,
+    author_name: user.author_full_name,
+    author_link: user.author_link,
+    author_image: user.author_image
   })
 }
 
@@ -101,6 +106,36 @@ router.get('/search', (req, res) => {
   })
 })
 
+/**
+ * Search for staff
+ */
+router.get('/multisearch', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.MULTISEARCH')
+
+  if (!req.query.surname && !req.query.name && !req.query.filter) {
+    log.error(`No search parameters in request query: ${JSON.stringify(req.query)}`)
+    res.status(400).json({
+      success: false,
+      message: 'At least one of search parameters (surname, name or filter) should be in request'
+    })
+    return
+  }
+
+  StaffModel.multiSearch(req.query)
+    .then(search => {
+      log.debug(`Found ${search.staff.length} employees`)
+      search.staff = search.staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      })
+      res.status(200).json(search)
+    }).catch(err => {
+    log.error(`Error searching for staff: ${err.message}`)
+    res.status(500).json({ success: false, message: err.message })
+  })
+})
+
 
 /**
  * Get staff count
@@ -115,6 +150,26 @@ router.get('/count', (req, res) => {
       const message = `Error getting staff count: ${err.message}`
       log.error(message)
       res.status(500).json({ success: false, message })
+    })
+})
+
+/**
+ * Get sorted by surname staff by pages
+ */
+ router.get('/sort', (req, res) => {
+  const log = intel.getLogger('REST.API.STAFF.GET.SORT')
+
+  StaffModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction)
+    .then(staff => {
+      res.status(200).json(staff.map(employee => {
+        const data = employee.json()
+        data.pin = data.pin ? '********' : ''
+        return data
+      }))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
     })
 })
 
@@ -251,7 +306,7 @@ router.post('/biometry/', async (req, res) => {
       log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
       res.status(400).json({
         success: false,
-        message: `Biometry device ${bioDev.name} (${biometryId}) is not connected to any contorller`
+        message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
       })
       return
     }
@@ -420,9 +475,14 @@ router.put('/ban/:uuid', (req, res) => {
  * Add card code to employee
  */
 router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
-  StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(() => {
-    HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
-    res.status(200).json({ success: true })
+  StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(async () => {
+    try {
+      // Это нужно для автоматической смены карты в хиках при перещелкивании в карточке сотрудника
+      await HikVisionISAPI.updateUserOnHikDevices(req.params.user_uuid, req.params.card_code)
+      res.status(200).json({ success: true })
+    } catch (err) {
+      res.status(500).json({ success: false, message: err.message })
+    }
   }).catch(err => {
     res.status(500).json({ success: false, message: err.message })
   })
@@ -535,13 +595,20 @@ router.delete('/:uuid', (req, res) => {
       log.info(`Successfully deleted employee ${req.params.uuid}`)
 
       // Send audit event
+      // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
       EventSender.sendEvent({
         reason: EventSender.EVENT_TYPE_DELETE,
         object_type: StaffModel.TYPE,
         object_id: employee.uuid,
         object_name: employee.full_name,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: employee.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true, message: 'OK' })
     }).catch(err => {
@@ -568,13 +635,11 @@ router.delete('/:user_uuid/biometry', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   // TODO: Это всё запихнуть в StaffBioModel.deleteById
   // TODO: Проверять на типы считывателей
-  const zDeleteStatus = await ZKTecoPushServer.deleteUser(user_uuid).catch(e => e)
-  if (zDeleteStatus instanceof Error) {
-    return res.status(zDeleteStatus.status || 500).json({ success: false, message: zDeleteStatus.message })
-  }
-
-  if (HikVisionISAPI.selfDevices.length) {
+  try {
+    await ZKTecoPushServer.deleteUser(user_uuid)
     await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, message: err.message })
   }
 
   StaffBioModel.deleteById(user_uuid)
@@ -591,10 +656,16 @@ router.delete('/:user_uuid/biometry', async (req, res) => {
 router.delete('/:user_uuid/biometry/:biometry_model', async (req, res) => {
   const user_uuid = req.params.user_uuid.toLowerCase()
   const biometry_model = req.params.biometry_model
-  // TODO: Это всё запихнуть в StaffBioModel.deleteBioDataByModel
-  if (biometry_model.toLowerCase().includes("zkteco")) {
-    await ZKTecoPushServer.deleteUser(user_uuid)
-    return res.status(200).json({ success: true, message: 'OK' })
+  // TODO: Это всё запихнуть в StaffBioModel.deleteBioDataByModel (?)
+  try {
+    if (biometry_model.toLowerCase().includes("zkteco")) {
+      await ZKTecoPushServer.deleteUser(user_uuid)
+    }
+    if (biometry_model.toLowerCase().includes("hikvision isapi")) {
+      await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+    }
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message })
   }
   StaffBioModel.deleteBioDataByModel(user_uuid, biometry_model).then(() => {
     res.status(200).json({ success: true, message: 'OK' })

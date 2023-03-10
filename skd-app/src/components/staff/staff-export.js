@@ -111,7 +111,7 @@ export default class StaffExport {
       let found = this.profiles_.find(profile => profile.uuid === employee.access_profile)
       employee.access_profile = found ? found.name : ''
       found = this.points_.find(point => point.uuid === employee.access_point)
-      employee.access_point = found ? found.name : ''
+      employee.access_point = found ? found.uuid : ''
     })
 
     return staff
@@ -146,11 +146,11 @@ export default class StaffExport {
   }
 
   genHeader() {
-    const header = ['uuid', 'access_profile', 'access_point']
+    const header = ['uuid']
     this.props_.forEach(prop => header.push(prop.name))
+    header.push('access_profile', 'cards', 'access_point')
     // Если экспорт с фото добавляем дополнительное поле
     if (this.areImagesOnExport_) header.push('image_file')
-    header.push('cards')
     return header
   }
 
@@ -174,7 +174,7 @@ export default class StaffExport {
         if (this.areImagesOnExport_) {
           await this.generateImage(employee)
         }
-        for (let i = 1; i < header.length - 1; ++i) {
+        for (let i = 1; i <= header.length - 1; ++i) {
           let value = employee.getProperty(header[i])
           if (value === undefined) {
             value = ''
@@ -190,7 +190,6 @@ export default class StaffExport {
           }
           ret += `${this.delimeter_}${value}`
         }
-        ret += `${this.delimeter_}"${employee.cards.join(', ')}"`
         return `${ret}\n`
       })))
 

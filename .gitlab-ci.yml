@@ -73,6 +73,8 @@ before firmware build:
     ALLOWED_BRANCHES="
       master
       develop
+      test
+      prerelease
       hotfixes
       ci-test
     "

@@ -70,6 +70,20 @@ const app = express()
 const log = intel.getLogger('EXECUTOR')
 log.info(`Using node-red path: ${opt.options.path}`)
 
+// Необработанные исключения
+process.on("unhandledRejection", async (err) => {
+  log.error("Promise.reject:" + err.message + (err.stack ? err.stack : err));
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+process.on('uncaughtException', async function (err) {
+  log.error("System error: " + err.message + (err.stack ? err.stack : err))
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+
 /**
  * @typedef RedisDB
  * @type {object}
@@ -149,6 +163,7 @@ const settings = {
   userDir: opt.options.path,
   flowFilePretty: true,
   functionGlobalContext: { getLogger: name => intel.getLogger(name), requestId: 0, skdConfig: config, LuaLoader },
+  // TODO: привязать авторизацию админа из системы
   adminAuth: {
     sessionExpiryTime: 36000,
     type: 'credentials',

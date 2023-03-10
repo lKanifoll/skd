@@ -1,6 +1,8 @@
 # Staff
 /staff:
   $ref: './staff/staff.yaml'
+/staff/sort:
+  $ref: './staff/staff-sort.yaml'
 /staff/biometry:
   $ref: './staff/staff-biometry.yaml'
 /staff/biometry/status:
@@ -21,6 +23,8 @@
   $ref: './staff/staff-count.yaml'
 /staff/search:
   $ref: './staff/staff-search.yaml'
+/staff/multisearch:
+  $ref: './staff/staff-multisearch.yaml'
 /staff/{uuid}:
   $ref: './staff/staff-uuid.yaml'
 /staff/{uuid}/last_access:
@@ -151,6 +155,22 @@
   $ref: './events/events_types.yaml'
 /notification_events/{uuid}:
   $ref: './events/notification_events-uuid.yaml'
+
+# Alerts
+/alerts:
+  $ref: './alerts/alerts.yaml'
+/alerts/{uuid}:
+  $ref: './alerts/alerts-uuid.yaml'
+/alerts/sortByAccessPoint:
+  $ref: './alerts/alerts-sortByAccessPoint.yaml'
+/alerts/count:
+  $ref: './alerts/alerts-count.yaml'
+/alerts/access_points/list:
+  $ref: './alerts/alerts-access_points-list.yaml'
+/alerts/access_points/{uuid}:
+  $ref: './alerts/alerts-access_points-uuid.yaml'
+/alerts/access_points/{uuid}/count:
+  $ref: './alerts/alerts-access_points-uuid-count.yaml'
 
 # Time tracking
 /tt_export/configs/{uuid}:

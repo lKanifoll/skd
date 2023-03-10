@@ -283,7 +283,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (data.points.some(point => point === accessPoint)) {
         const from = DateTime.fromFormat(data.interval_from, 'h:mm', { zone })
         const to = DateTime.fromFormat(data.interval_to, 'h:mm', { zone })
-        if (from.isValid && to.isValid && dt >= from && dt <= to) {
+        // Для случая, когда конец разового доступа = 23:59 - сравниваем с 23:59:59 для доступа до конца дня.
+        const isEndOfDay = data.interval_to === '23:59' && dt <= DateTime.fromFormat('23:59:59', 'h:mm:ss')
+
+        if (from.isValid && to.isValid && dt >= from && ( dt <= to || isEndOfDay )) {
           return true
         }
       }
@@ -521,7 +524,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         break
       case 'BLOCKED_SIDE_B':
         if (accessPoint.type === 'single') {
-          if (event.type === 'BUTTON PRESSED') {
+          if (event.reason === 'BUTTON PRESSED') {
             return { access: false, reason: 'ACCESS POINT SIDE BLOCKED' }
           }
         } else {
@@ -867,6 +870,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
     try {
       const accessPoint = await this.readAccessPoint(event.access_point_uuid)
       const ret = await this.checkHasAccess(event, accessPoint)
+
+      if (this.pointsMultiFactorStorage_[event.access_point_uuid] && this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus) {
+        reply.pin = this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus
+      }
+
       if (ret.skip) {
         reply.type = 'REQUEST'
         reply.detach_card = event.detach_card

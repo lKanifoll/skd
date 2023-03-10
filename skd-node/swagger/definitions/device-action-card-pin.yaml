@@ -1,0 +1,19 @@
+type: object
+required:
+  - data
+  - timestamp
+  - type
+properties:
+  binary_data:
+    type: string
+  data:
+    type: string
+  device_addr:
+    type: string
+  subdev_type:
+    type: string
+  timestamp:
+    type: integer
+  type:
+    type: string
+    enum: ["CARD READ", "KEY PRESSED"]

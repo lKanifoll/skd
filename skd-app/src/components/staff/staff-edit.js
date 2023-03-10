@@ -403,9 +403,8 @@ export default class Employee {
   onNewBiometry(data) {
     // SSE
     const biometry = this.biometry_
-    const parsedData = JSON.parse(data)
 
-    biometry.sseData = parsedData
+    biometry.sseData = JSON.parse(data)
     this.setBiometryReadersInUse()
       .then(() => {
         this.setNewBiometryDialogStatus()
@@ -1154,6 +1153,8 @@ export default class Employee {
                   dialog.status = 'finished'
                 })
                 .catch(err => {
+                  dialog.mErrors.set('error', err)
+                  dialog.status = 'finished'
                   notification.addError({
                     header: `Ошибка ${err.status} при попытке начать обновление`,
                     body: err.message

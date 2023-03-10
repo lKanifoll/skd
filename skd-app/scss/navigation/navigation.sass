@@ -1,0 +1,130 @@
+@import '../common'
+
+#componentShowAlertBlock
+  &.alerts__role-installer
+    display: none !important
+
+.navigation-popup
+  display: none
+  justify-content: space-around
+  align-items: flex-start
+  width: 100%
+  height: 100vh
+  position: fixed
+  top: 0
+  left: 0
+  background-color: rgba(0,0,0,0.5)
+  z-index: 2000
+  padding: 74px 0px
+
+  .alerts
+    margin-bottom: 0px
+
+.navigation-popup__block
+  position: relative
+  width: 100%
+  max-width: 1080px
+  //max-height: 720px
+  max-height: calc(100vh - 148px)
+  background-color: white
+  overflow: hidden
+  overflow-y: auto
+
+.navigation-popup__block-btn
+  position: absolute
+  top: 16px
+  right: 20px
+  display: flex
+  justify-content: space-around
+  align-items: center
+
+.navigation-popup__block-btn-close
+  cursor: pointer
+  transition: 300ms ease
+  cursor: pointer
+  border: 1px solid #343a40
+  border-radius: 4px
+  font-size: 20px
+  padding: 4px 8px
+  color: #343a40
+
+  &:hover
+    color: white
+    background-color: #343a40
+    border: 1px solid #343a40
+
+
+
+.navigation__show-alert
+  text-align: center
+  color: white
+  background-color: $red
+  border-radius: 4px
+  cursor: pointer
+  transition: 300ms ease
+
+  &:hover
+    background-color: $red-hover
+
+.navigation__show-alert-text
+  margin: 0px
+  padding-bottom: 3px
+  display: inline-block
+
+.navigation__alerts-attention
+  display: none
+  width: 360px
+  height: 80px
+  background-color: $red
+  position: fixed
+  bottom: 40px
+  right: 35px
+  z-index: 2000
+  border-radius: 4px
+  overflow: hidden
+  gap: 15px
+  animation: showAttention 0.3s ease
+
+  p
+    margin: 0px
+
+.navigation__alerts-attention__info
+  display: flex
+  flex-flow: column
+  width: 75%
+  justify-content: center
+  align-items: flex-start
+  position: relative
+
+.navigation__alerts-attention__info-point
+  max-height: 50px
+  text-align: start
+  line-height: 1.4
+
+.navigation__alerts-attention__info-icon-close
+  position: absolute
+  top: 8px
+  right: 10px
+  color: $red-hover
+
+.navigation__alerts-attention__icon
+  width: 25%
+  height: 100%
+  display: flex
+  justify-content: space-around
+  align-items: center
+  background-color: $red-hover
+
+.navigation__alerts-attention__icon-img
+  font-size: 24px
+
+@keyframes showAttention
+  0%
+    opacity: 0
+    right: 0px
+
+  100%
+    opacity: 1
+    right: 35px
+
+

@@ -58,6 +58,9 @@ if old_car_car_number then
   redis.call('lrem', 'staff_by_car_number:'..old_car_car_number, 1, uuid)
 end
 
+local surname = redis.call('hget', staffKey, 'surname')
+redis.call('zrem', 'indexes:staff:surname', surname..':'..uuid)
+
 redis.call('lrem', 'staff_all', 1, uuid)
 redis.call('del', staffKey, tokenKey, tokenKey..':apb')
 redis.call('del', 'token:bio:'..uuid)

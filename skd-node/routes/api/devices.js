@@ -1,11 +1,14 @@
 const router = require('express').Router()
 const intel = require('intel')
-const path = require('path')
 const validator = require('validator')
 const config = require('config')
-const DeviceModel = require(path.join(__dirname, '../../nosql/device'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const RequestError = require(path.join(__dirname, '../../util/request-error'))
+const DeviceModel = require('../../nosql/device')
+const EventSender = require('../../util/event-sender')
+const RequestError = require('../../util/request-error')
+const mqtt = require('mqtt')
+const client = mqtt.connect(config.mqtt_server)
+const topic = '/' + config.serial + config.hardware_events_topic
+const { v1: genUuid } = require('uuid')
 
 /**
  * Returns all devices in system [{device}, ...]
@@ -94,6 +97,42 @@ router.get('/have_notifications', (req, res) => {
 })
 
 /**
+ * Simulate hardware event
+ */
+ router.post('/action', (req, res) => {
+  const log = intel.getLogger('REST.API.DEVICES.ACTION.POST')
+  const { timestamp } = req.body
+
+  if( timestamp < Date.now() - 3000 ){
+    throw new RequestError(400, 'Event cannot be later than 3 seconds')
+  }
+
+  const message = JSON.stringify(req.body)
+  client.publish(topic, message, { qos: 2 }, err => {
+    if (err) {
+      log.error(`Error sending event "${message}" to MQTT server: ${err}`)
+    }
+
+    res.status(200).json({ success: true, message: 'OK' })
+    const uuid = genUuid()
+    EventSender.sendEvent({
+      reason: req.body.type,
+      object_type: DeviceModel.TYPE,
+      object_id: uuid,
+      object_name: `аппаратное событие ${req.body.type} ${uuid}`,
+      author_id: req.user.login,
+
+      object_uuid: uuid,
+      author_role: req.user?.role || '',
+      author_login: req.user?.login || '',
+      author_name: req.user?.author_full_name || '',
+      author_link: req.user?.author_link || '',
+      author_image: req.user?.author_image || ''
+    })
+  })
+})
+
+/**
  * Find device on controller by address
  */
 router.get('/find', (req, res) => {
@@ -133,7 +172,7 @@ router.get('/:uuid', (req, res) => {
       if (device) {
         res.status(200).json(device.json())
       } else {
-        res.status(404).json({ success: false, message: `Device with UUID ${req.params.uuid} was not found`})
+        res.status(404).json({ success: false, message: `Устройство с UUID ${req.params.uuid} не было найдено`})
       }
     })
     .catch(err => {
@@ -181,19 +220,26 @@ router.put('/:uuid', (req, res) => {
           throw new RequestError(400, message)
         }
       } else {
-        res.status(404).json({ success: false, message: `Device with UUID ${req.params.uuid} was not found`})
+        res.status(404).json({ success: false, message: `Устройство с  UUID ${req.params.uuid} не было найдено`})
       }
     })
     .then(() => {
       log.debug(`Successfully updated device ${device.uuid} data`)
       // Send audit event
+      // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
       EventSender.sendEvent({
         reason: EventSender.EVENT_TYPE_MODIFY_DATA,
         object_type: DeviceModel.TYPE,
         object_id: device.uuid,
         object_name: `устройство #${config.serial}:${device.address}`,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: device.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true, message: 'OK' })
     })
@@ -237,7 +283,13 @@ router.delete('/:uuid', (req, res) => {
         object_id: device.uuid,
         object_name: `устройство #${config.serial}:${device.address}`,
         author_id: req.user.login,
-        author_name: req.user.login
+
+        object_uuid: device.uuid,
+        author_role: req.user?.role || '',
+        author_login: req.user?.login || '',
+        author_name: req.user?.author_full_name || '',
+        author_link: req.user?.author_link || '',
+        author_image: req.user?.author_image || ''
       })
       res.status(200).json({ success: true })
     })

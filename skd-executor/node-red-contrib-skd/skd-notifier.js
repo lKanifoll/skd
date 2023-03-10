@@ -21,19 +21,43 @@ module.exports = function(RED) {
       const event = msg.payload
       if (!event || !event.type || !event.reason) { return log.warn(`Bad notification event data: ${JSON.stringify(event)}`) }
 
+      const currentDate = new Date()
+      const setTime = time => time < 10 ? '0' + time : time
+      let alert_data = false
+
       const data = {
         uuid: genUuid(),
         timestamp: Date.now(),
         tz_offset: process.env.TZ_OFFSET,
-        type: event.type,
-        reason: event.reason,
         controller: config.serial,
-        source_type: event.source_type || 'HARDWARE',
-        source: event.source || ''
+
+        type: event.type, // event_type
+        reason: event.reason, // event_reason
+        source_type: event.source_type || 'HARDWARE', // event_system_type
+        source: event.source || '', // access_point_uuid
+      }
+
+      if (event.is_alert) {
+        alert_data = {
+          ...data,
+          access_point_uuid: event.access_point_uuid,
+          access_point_name: event.access_point_name,
+          event_system_type: event.event_system_type || 'HARDWARE',
+          event_type: event.event_type,
+          event_reason: event.event_reason,
+          event_date: setTime(currentDate.getDate()) + "." + setTime((currentDate.getMonth()+1)) + "."  + setTime(currentDate.getFullYear()),
+          event_time: setTime(currentDate.getHours()) + ":" + setTime(currentDate.getMinutes()) + ":" + setTime(currentDate.getSeconds()),
+          is_alert: event.is_alert
+        }
       }
 
       if (event.error_code) { data.error_code = event.error_code }
       client.publish(topic, JSON.stringify(data), { qos: 2 })
+
+      if (alert_data) {
+        const topic = '/' + config.serial + config.alerts_events_topic
+        client.publish(topic, JSON.stringify(alert_data), { qos: 2 })
+      }
     })
 
     node.on('close', done => client.end(done))

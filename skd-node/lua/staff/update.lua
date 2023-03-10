@@ -45,7 +45,7 @@ for i, v in ipairs(tokenParams.cards) do
 
   local user = redis.call('hget', id, 'user_uuid')
   if user ~= '' and user ~= false and user ~= uuid then
-    return { 'error', 'One or few of supplied cards alreay attached to another user' }
+    return { 'error', 'Одна или несколько из предоставленных карт уже подключены к другому пользователю' }
   end
 
   if bioCard == v then
@@ -57,7 +57,7 @@ for i, v in ipairs(tokenParams.cards) do
 end
 
 if #newCards ~= 0 and redis.call('exists', unpack(newCards)) ~= #newCards then
-  return { 'error', 'One or few of supplied cards do not exist!' }
+  return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }
 end
 
 -- Remove bio card
@@ -96,10 +96,17 @@ end
 
 -- Record staff data
 local args = {}
-for k, v in pairs(cjson.decode(ARGV[2])) do
+local employeeParamets = cjson.decode(ARGV[2])
+for k, v in pairs(employeeParamets) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
+-- Surname indexes update
+local surname = redis.call('hget', staffKey, 'surname')
+redis.call('zrem', 'indexes:staff:surname', surname..':'..uuid)
+redis.call('zadd', 'indexes:staff:surname', 0, employeeParamets.surname..':'..uuid)
+
 redis.call('del', staffKey)
 redis.call('hmset', staffKey, unpack(args))
 

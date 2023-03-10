@@ -9,6 +9,7 @@ const { DateTime } = require('luxon')
 // Set current time zone
 process.env.TZ_OFFSET = DateTime.local().offset
 
+const AlertsEventsHandler = require(path.join(__dirname, './handlers/alerts-events-handler'))
 const AuditEventsHandler = require(path.join(__dirname, './handlers/audit-events-handler'))
 const AccessEventsHandler = require(path.join(__dirname, './handlers/access-events-handler'))
 const CheckAccessHandler = require(path.join(__dirname, './handlers/check-access-handler'))
@@ -19,6 +20,7 @@ const LuaLoader = require(path.join(__dirname, './util/lua-loader'))
 const { MqttIntelHandlerAll, MqttIntelHandlerError } = require(path.join(__dirname, './util/mqtt-intel-handlers'))
 const replicator = require(path.join(__dirname, './util/replicator'))
 const ReplicaQueueCleaner = require(path.join(__dirname, './util/replica-queue-cleaner'))
+const HardwareEventsHandler = require('./handlers/hardware-events-handler')
 
 // Configure logging
 intel.config({
@@ -61,6 +63,17 @@ intel.config({
 const log = intel.getLogger('DISPATCHER')
 log.info(`Current console log level: ${config.log_level}`)
 
+// Необработанные исключения
+process.on("unhandledRejection", async (err) => {
+  log.error("Promise.reject:" + err.message + (err.stack ? err.stack : err));
+});
+process.on('uncaughtException', async function (err) {
+  log.error("System error: " + err.message + (err.stack ? err.stack : err))
+  setTimeout(() => {
+    process.exit(1)
+  }, 1000)
+});
+
 // Load lua scripts
 LuaLoader.loadScripts()
   .then(loaded => {
@@ -79,6 +92,8 @@ LuaLoader.loadScripts()
     const accessHandler = new AccessEventsHandler(client)
 
     const mTopicHandlers = new Map()
+    mTopicHandlers.set('/' + config.serial + config.hardware_events_topic, new HardwareEventsHandler())
+    mTopicHandlers.set('/' + config.serial + config.alerts_events_topic, AlertsEventsHandler)
     mTopicHandlers.set('/' + config.serial + config.audit_events_topic, new AuditEventsHandler())
     mTopicHandlers.set('/' + config.serial + config.access_events_topic, accessHandler)
     mTopicHandlers.set('/' + config.serial + '/check_access/request', new CheckAccessHandler(client))
@@ -94,7 +109,7 @@ LuaLoader.loadScripts()
           const event = JSON.parse(message.toString())
           await handler.handleEvent(event)
         } catch(err) {
-          log.error(`Error processing message "${message}" from topic "${topic}": ${err.message}`)
+          log.error(`Error processing message "${message}" from topic "${topic}": ${err.message} ${err.stack ? err.stack : ""}`)
         }
       } else {
         log.warn(`Unexpected topic "${topic}"`)

@@ -17,3 +17,7 @@ properties:
   link_to_access_point_uuid:
     type: string
     pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  login:
+    type: string
+  password:
+    type: string

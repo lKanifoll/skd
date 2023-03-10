@@ -11,6 +11,8 @@ export default class DirectoryEdit {
     this.editForm_ = false
     this.id_ = genUuid()
     this.encoding_ = 'UTF-8'
+    this.invalidInputText = ''
+    this.validName = true
   }
 
   oninit(vnode) {
@@ -19,6 +21,8 @@ export default class DirectoryEdit {
     this.onSave_ = vnode.attrs.on_save_cb || (() => {})
     this.onCancel_ = vnode.attrs.on_cancel_cb || (() => {})
     this.editForm_ = vnode.attrs.edit_form || false
+    this.prevName = this.dir_.name
+    this.dirsFrozen = JSON.parse(JSON.stringify(this.dirs_))
   }
 
   onupdate(vnode) {
@@ -32,15 +36,15 @@ export default class DirectoryEdit {
     if (this.editForm_) {
       return [
         m('.float-right.mb-2', [
-          m('button.btn.btn-outline-success.mr-2', { type: 'submit' }, m('i.far.fa-save')),
+          m('button.btn.btn-outline-success.mr-2', { type: 'submit', disabled: !this.validName }, m('i.far.fa-save')),
           m('button.btn.btn-outline-dark', { type: 'button', onclick: () => { this.onCancel_() } }, m('i.fa.fa-times'))
         ])
       ]
     }
 
-    return m('button.btn.btn-outline-success.float-right.mb-2', {
+    return m('.float-right.mb-2', m('button.btn.btn-outline-success', {
       type: 'submit',
-    }, m('i.fa.fa-plus'))
+    }, m('i.fa.fa-plus')))
   }
 
   createFileInput() {
@@ -84,7 +88,7 @@ export default class DirectoryEdit {
           event.target.classList.remove('is-invalid')
         }
       }),
-      m('.invalid-feedback', 'Значения могут быть только числовыми')
+      m('.invalid-feedback', this.invalidInputText),
     ])
   }
 
@@ -101,6 +105,7 @@ export default class DirectoryEdit {
       for (const value of this.dir_.values) {
         const number = Number.parseInt(value, 10)
         if (Number.isNaN(number) || number === null) {
+          this.invalidInputText = 'Значения могут быть только числовыми'
           document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
           ok = false
           break
@@ -108,8 +113,14 @@ export default class DirectoryEdit {
       }
     }
 
-    for (let i = 0; i < this.dir_.values.length; ++i) {
-      this.dir_.values[i] = this.dir_.values[i].replace(/\t/g, ' ').trim().replace(/\s{2,}/g)
+    if (this.dir_.values.length > 2000) {
+      ok = false
+      this.invalidInputText = 'Максимальное количество записей 2000'
+      document.getElementById(`${this.id_}_dir_values`).classList.add('is-invalid')
+    } else {
+      for (let i = 0; i < this.dir_.values.length; ++i) {
+        this.dir_.values[i] = this.dir_.values[i].replace(/\t/g, ' ').trim().replace(/\s{2,}/g)
+      }
     }
 
     return ok
@@ -131,7 +142,17 @@ export default class DirectoryEdit {
             value: this.dir_.name,
             oninput: event => {
               this.dir_.name = event.target.value
-              if (this.dir_.name && this.dirs_.find(dir => dir.name === this.dir_.name) === undefined) {
+              if (this.editForm_) {
+                if ((this.prevName === this.dir_.name) || (this.dir_.name && (this.dirsFrozen.find(dir => dir.data_.name === this.dir_.name) === undefined))) {
+                  this.validName = true
+                  event.target.classList.remove('is-invalid')
+                  event.target.classList.add('is-valid')
+                } else {
+                  this.validName = false
+                  event.target.classList.add('is-invalid')
+                  event.target.classList.remove('is-valid')
+                }
+              } else if (this.dir_.name && this.dirs_.find(dir => dir.name === this.dir_.name) === undefined) {
                 event.target.classList.remove('is-invalid')
                 event.target.classList.add('is-valid')
               } else {

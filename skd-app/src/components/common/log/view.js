@@ -8,6 +8,8 @@ import m from 'mithril'
 import BasicLogView from './basic-view'
 import ExpandArrow from '../graphic-elements/expand-arrow'
 
+const PAGE_SIZE = 100
+
 /**
  * Лог событий. Mithril компонента, отображающая состояние экземпляра класса Log. Принимает состояние Log в качестве параметра.
  * @class LogView
@@ -22,6 +24,9 @@ class LogView extends BasicLogView {
 
   oninit(vnode) {
     this.state = vnode.attrs.logState
+    this.page = 0
+    this.pageEnd = PAGE_SIZE
+    this.shownLog = []
   }
 
   getRowAccordion_(row, rowNum) {
@@ -66,12 +71,39 @@ class LogView extends BasicLogView {
     ])
   }
 
+  createShowMoreBtn() {
+    return this.state.log_.length <= PAGE_SIZE || this.state.log_.length === this.shownLog.length ? null
+      : m('.row', m('a.link', {
+        href: '#',
+        onclick: e => { e.preventDefault(); this.showMoreItems() }
+      }, 'Показать больше'))
+  }
+
+  showMoreItems() {
+    this.page++
+    this.pageEnd += PAGE_SIZE
+    this.shownLog = this.shownLog.concat(this.state.log_.slice(this.page * PAGE_SIZE, this.pageEnd))
+  }
+
+  clearPages() {
+    this.page = 0
+    this.pageEnd = PAGE_SIZE
+    this.shownLog = []
+  }
+
   view(vnode) {
     const state = this.state
+    if (state.log_.length <= 100) {
+      this.shownLog = state.log_.slice(0)
+    }
 
-    return m('.d-flex.flex-column', { style: { height: '400px', overflowY: 'auto', margin: '0 4px 0 4px' } }, [
+    return m('.d-flex.flex-column', {
+      style: {
+        height: '400px', overflowY: 'auto', margin: '0 4px 0 4px', overflowX: 'hidden'
+      }
+    }, [
       m('.flex-fill', [
-        state.log_.map((row, rowNum) => {
+        this.shownLog.map((row, rowNum) => {
           if (row.messages.length > 1) {
             return this.getRowAccordion_(row, rowNum)
           }
@@ -99,11 +131,12 @@ class LogView extends BasicLogView {
       ]),
 
       // footer
+      this.createShowMoreBtn(),
       m('', [
         m('', vnode.attrs.children),
         m('.form-inline.mt-2', [
           // clear button
-          m('.btn.btn-outline-secondary.mr-2', { type: 'button', onclick: () => state.clear() }, 'Очистить'),
+          m('.btn.btn-outline-secondary.mr-2', { type: 'button', onclick: () => { state.clear(); this.clearPages() } }, 'Очистить'),
 
           // checkbox
           state.pauseFunc_ && state.showExceptionCheckbox_
