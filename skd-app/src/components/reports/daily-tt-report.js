@@ -817,6 +817,7 @@ export default class DailyTtReport {
                 'data-toggle': 'popover',
                 'data-content': info.popoverText,
                 'data-html': 'true',
+                'data-trigger': 'hover',
                 title: 'Проходы',
               }, m('i.fa.fa-clock', {
                 style: {
@@ -866,6 +867,7 @@ export default class DailyTtReport {
                 'data-toggle': 'popover',
                 'data-content': info.popoverText,
                 'data-html': 'true',
+                'data-trigger': 'hover',
                 title: 'Проходы',
               }, m('i.fa.fa-clock', {
                 style: {
