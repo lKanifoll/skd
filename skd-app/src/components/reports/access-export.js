@@ -39,6 +39,8 @@ export default class AccessExport {
 
     this.stop_ = false
     this.eventsCount_ = 0
+
+    this.format_ = 'CSV'
   }
 
   oninit() {
@@ -158,32 +160,47 @@ export default class AccessExport {
 
       this.progress_ = 100
       m.redraw()
+      if (this.format_ === 'CSV') {
+        const rows = ['\uFEFF']
+        rows.push(this.createHeader())
+        // Sorting
+        if (this.sortByName_) {
+          accepted.sort((a, b) => {
+            if (a.user_name < b.user_name) { return -1 }
+            if (a.user_name === b.user_name) { return 0 }
+            return 1
+          })
+        }
+        accepted.forEach(event => rows.push(this.createEventRow(rows.length - 1, event)))
 
-      const rows = ['\uFEFF']
-      rows.push(this.createHeader())
-      // Sorting
-      if (this.sortByName_) {
-        accepted.sort((a, b) => {
-          if (a.user_name < b.user_name) { return -1 }
-          if (a.user_name === b.user_name) { return 0 }
-          return 1
+        const file = new Blob(rows, { endings: 'native', type: 'binary' })
+
+        // Download
+        const url = window.URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `journal_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.csv`
+        document.body.append(link)
+        link.click()
+        window.setImmediate(() => {
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+        })
+      } else {
+        const file = new Blob([JSON.stringify(accepted)])
+
+        // Download
+        const url = window.URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `journal_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.json`
+        document.body.append(link)
+        link.click()
+        window.setImmediate(() => {
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
         })
       }
-      accepted.forEach(event => rows.push(this.createEventRow(rows.length - 1, event)))
-
-      const file = new Blob(rows, { endings: 'native', type: 'binary' })
-
-      // Download
-      const url = window.URL.createObjectURL(file)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `journal_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.csv`
-      document.body.append(link)
-      link.click()
-      window.setImmediate(() => {
-        document.body.removeChild(link)
-        window.URL.revokeObjectURL(url)
-      })
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: `/journal/export/?from=${this.from_.toMillis().toString()}&to=${this.to_.toMillis().toString()}` }); return }
       this.progress_ = 0
@@ -229,7 +246,7 @@ export default class AccessExport {
         m('.card-header', m('h4', 'Настройки экспорта')),
         m('form.card-body', { disabled: this.exporting_, onsubmit: event => { event.preventDefault(); this.onExport() } }, [
 
-          m('.card-title', m('h5', `За период (всего событий: ${this.eventsCount_})`)),
+          m('.card-title', m('h5', 'За период')),
 
           // Period
           m('.form-row.align-items-center', [
@@ -290,16 +307,22 @@ export default class AccessExport {
           })),
 
           m('.form-inline', [
-            m('select.custom-select.mr-2.mb-2', m('option', { selected: true }, 'Формат CSV')),
-            // Delimeter
             m('select.custom-select.mr-2.mb-2', {
+              value: this.format_,
+              oninput: m.withAttr('value', value => { this.format_ = value })
+            }, [
+              m('option', { selected: this.format_ === 'CSV', value: 'CSV' }, 'Формат CSV'),
+              m('option', { selected: this.format_ === 'JSON', value: 'JSON' }, 'Формат JSON')]),
+
+            // Delimeter
+            this.format_ === 'CSV' ? m('select.custom-select.mr-2.mb-2', {
               value: this.delimeter_,
               oninput: m.withAttr('value', value => { this.delimeter_ = value })
             }, [
               m('option', { value: ';', selected: this.delimeter_ === ';' }, 'разделитель ";"'),
               m('option', { value: ',', selected: this.delimeter_ === ',' }, 'разделитель ","'),
               m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
-            ]),
+            ]) : null,
 
             m('select.custom-select.mr-2.mb-2', {
               value: this.sortByName_,

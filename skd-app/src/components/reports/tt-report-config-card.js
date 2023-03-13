@@ -165,7 +165,19 @@ export default class TtReportConfigCard {
           })
         ]),
 
-        m('h5.card-title.mt-4', 'Определение входа/выхода'),
+        m('h5.card-title.mt-4', ['Определение входа/выхода ',
+          this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0 ? m('button.btn.btn-light.mb-1.ml-1', {
+            type: 'button',
+            title: 'Поменять местами зоны',
+            onclick: () => {
+              const tempOut = this.config_.outer_zones.slice()
+              const tempIn = this.config_.inner_zones.slice()
+              this.config_.outer_zones.splice(0, this.config_.outer_zones.length)
+              this.config_.outer_zones.push(...tempIn)
+              this.config_.inner_zones.splice(0, this.config_.inner_zones.length)
+              this.config_.inner_zones.push(...tempOut)
+            }
+          }, m('i.fas.fa-exchange-alt')) : null]),
 
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны' })),
@@ -187,32 +199,18 @@ export default class TtReportConfigCard {
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,
             model_prop: 'count_time_mode',
-            type: 'radio',
-            checked: this.config_.count_time_mode !== true,
-            id: `first_last_count_${this.config_.uuid}`,
-            onchange: event => {
-              if (event.target.checked) {
-                // this.config_.count_time_mode = 'FIRST_LAST'
-                this.config_.count_time_mode = false
-              }
-            }
-          }),
-          m('label', { for: `first_last_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Первый вход - последний выход')]),
-
-          m('.input-group.mb-1', [m('input.mr-1', {
-            model: this.config_,
-            model_prop: 'count_time_mode',
-            type: 'radio',
+            type: 'checkbox',
             checked: this.config_.count_time_mode,
             id: `pairs_count_${this.config_.uuid}`,
             onchange: event => {
               if (event.target.checked) {
-                // this.config_.count_time_mode = 'PAIRS'
                 this.config_.count_time_mode = true
+              } else {
+                this.config_.count_time_mode = false
               }
             }
           }),
-          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать пары "вход-выход"')]),
+          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')]),
 
           m('.input-group.mb-1', [m('input.mr-1', {
             model: this.config_,

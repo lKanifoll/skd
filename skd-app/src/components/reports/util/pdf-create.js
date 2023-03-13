@@ -82,6 +82,9 @@ class pdf {
     const week = {
       week: startW.weekNumber
     }
+    const weekDuration = {
+      week: ''
+    }
     const basicWeek = ['Mn', 'Tu', 'We', 'Th', 'Fr', 'St', 'Sd']
     for (let i = 0; i < 7; i++) {
       if (current_day.weekday === i + 1 && endM.ts - current_day > 0) {
@@ -111,14 +114,16 @@ class pdf {
         }
 
         week[basicWeek[i]] = current_day.day
-        week[`${basicWeek[i]}Data`] = (first && last) ? `${first} -\n${last}\n\n${duration}` : '----\n----'
+        week[`${basicWeek[i]}Data`] = (first && last) ? `${first} -\n${last}` : '----\n----'
+        weekDuration[`${basicWeek[i]}Data`] = (first && last) ? `${duration}` : ''
         current_day = current_day.plus({ days: 1 })
       } else {
         week[basicWeek[i]] = ''
         week[`${basicWeek[i]}Data`] = ''
+        weekDuration[`${basicWeek[i]}Data`] = ''
       }
     }
-    return week
+    return [week, weekDuration]
   }
 
   createWeekRowPairs(startW, endM, track) {
@@ -159,7 +164,7 @@ class pdf {
     let weekN = 1
     const table = []
     while (current_data.month === startM.month && endM.ts - current_data.ts > 0) {
-      table.push(this.createWeekRow(current_data, endM, track))
+      table.push(this.createWeekRow(current_data, endM, track)[0], this.createWeekRow(current_data, endM, track)[1])
       current_data = startM.plus({ weeks: weekN }).startOf('week')
       weekN++
     }
@@ -259,7 +264,15 @@ class pdf {
             { dataKey: 'StData' },
             { dataKey: 'Sd' },
             { dataKey: 'SdData' },
-          ]
+          ],
+          didParseCell(data) {
+            if (data.row.index % 2 !== 0) {
+              // data.cell.styles.fillColor = [240, 248, 255]
+              data.cell.styles.fontStyle = 'bold'
+              data.cell.styles.font = 'PTSans-Bold'
+              data.cell.styles.fontSize = 11
+            }
+          }
         })
         finalY = doc.lastAutoTable.finalY
 
@@ -283,20 +296,13 @@ class pdf {
             head: [
               [
                 { id: 'week', content: 'Неделя' },
-                { id: 'Mn', content: 'Пн', colSpan: 1 },
-                { id: 'Mn1', content: '', colSpan: 1 },
-                { id: 'Tu', content: 'Вт', colSpan: 1 },
-                { id: 'Tu1', content: '', colSpan: 1 },
-                { id: 'We', content: 'Ср', colSpan: 1 },
-                { id: 'We1', content: '', colSpan: 1 },
-                { id: 'Th', content: 'Чт', colSpan: 1 },
-                { id: 'Th1', content: '', colSpan: 1 },
-                { id: 'Fr', content: 'Пт', colSpan: 1 },
-                { id: 'Fr1', content: '', colSpan: 1 },
-                { id: 'St', content: 'Сб', colSpan: 1 },
-                { id: 'St1', content: '', colSpan: 1 },
-                { id: 'Sd', content: 'Вс', colSpan: 1 },
-                { id: 'Sd1', content: '', colSpan: 1 },
+                { id: 'Mn', content: 'Пн', colSpan: 2 },
+                { id: 'Tu', content: 'Вт', colSpan: 2 },
+                { id: 'We', content: 'Ср', colSpan: 2 },
+                { id: 'Th', content: 'Чт', colSpan: 2 },
+                { id: 'Fr', content: 'Пт', colSpan: 2 },
+                { id: 'St', content: 'Сб', colSpan: 2 },
+                { id: 'Sd', content: 'Вс', colSpan: 2 },
               ]
             ],
             body: dataMonthPairs,
