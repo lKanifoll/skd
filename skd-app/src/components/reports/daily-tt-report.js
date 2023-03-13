@@ -757,7 +757,7 @@ export default class DailyTtReport {
               m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
             ])) : null,
             m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
-              onclick: () => this.onExport()
+              onclick: (event) => { event.preventDefault(); this.onExport() }
             }, 'скачать')),
           ]))]) : null,
       // Report table
