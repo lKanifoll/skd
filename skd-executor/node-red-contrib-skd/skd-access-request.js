@@ -358,7 +358,10 @@ class AccessRequestCreator {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
-        accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        accessRequest.request_timeout = event.access_point.request_timeout || false
+        if (event.type === 'KEY PRESSED') {
+          accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        }
         break
       case 'card':
       case 'bio':

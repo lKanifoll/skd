@@ -469,6 +469,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
   async checkHasAccess(event, accessPoint) {
+    if (event.identification_method === 'card_and_pin' && event.request_timeout) {
+      return { access: false, reason: 'REQUEST TIMEOUT' }
+    }
+
     if (!accessPoint) {
       return { access: false, reason: 'NO ACCESS POINT' }
     }
