@@ -37,6 +37,8 @@ export default class DailyTtReport {
     this.filteredGrouped_ = {}
     this.nameFilter_ = ''
     this.allEvents_ = true
+    this.colCount = 9// количество столбцов в таблице
+    this.isCreatedReport = false
 
     this.props_ = []
     this.addProps_name_ = undefined
@@ -127,6 +129,7 @@ export default class DailyTtReport {
     const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
     // eslint-disable-next-line no-unused-vars
     const popoverList = [...popoverTriggerList].map(item => new Popover(item))
+    this.isCreatedReport = true
   }
 
   handleEvent(event) {
@@ -711,6 +714,10 @@ export default class DailyTtReport {
                 name: 'Доп. поле',
                 model: this.props_,
                 model_prop: 'selectedProps_',
+                onchange: (event) => {
+                  // eslint-disable-next-line no-unused-expressions
+                  event.selectedProps_ === 'null' ? this.colCount = 9 : this.colCount = 10
+                },
                 options: [{ value: null, name: 'Без доп. поля' }].concat(
                   this.props_.map(prop_item => ({
                     value: prop_item.name,
@@ -783,7 +790,8 @@ export default class DailyTtReport {
               ['Отработано', 10],
               ['Пропущено', 10],
               ['', 2]].map(item => m('th', { style: `width: ${item[1]}%;` }, item[0]))))])),
-        Object.entries(this.filteredGrouped_).map(item => m('details', { open: 'open' }, [
+        // eslint-disable-next-line no-nested-ternary
+        Object.entries(this.filteredGrouped_).length > 0 ? Object.entries(this.filteredGrouped_).map(item => m('details', { open: 'open' }, [
           m('summary', item[0] && item[0] !== 'undefined' ? item[0] : 'Не указанно'),
           m('table.table.table-sm.table-hover',
             m('tbody', [item[1].map((info, idx) => m('tr', { key: info.employee.uuid }, [
@@ -834,13 +842,17 @@ export default class DailyTtReport {
                 title: 'Не все проходы имеют пару'
               }) : '')
             ]))]))
-        ])))
+        ])) : this.isCreatedReport ? m('table.table-sm.table-hover', { style: 'width: 100%' },
+          m('tbody', m('tr',
+            m('td', { colspan: this.colCount, style: 'text-align: center; padding-top: 20px;padding-bottom: 20px;' },
+              this.countTimeMode_ ? 'Нет данных для отображения за выбранный день по указанным зонам' : 'Нет данных для отображения за выбранный день')))) : null)
         : m('.table-responsive-lg', m('table.table.table-sm.table-hover', [
           this.addProps_name_
             ? m('thead', m('tr', ['#', 'ФИО', this.addProps_displayName_, 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено', ''].map(item => m('th', item))))
             : m('thead', m('tr', ['#', 'ФИО', 'Приход', 'Опоздание', 'Уход', 'Уход раньше', 'Отработано', 'Пропущено', ''].map(item => m('th', item)))),
           m('tbody', [
-            this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
+            // eslint-disable-next-line no-nested-ternary
+            this.filtered_.length > 0 ? this.filtered_.map((info, idx) => m('tr', { key: info.employee.uuid }, [
               m('td', m('strong', idx + 1)),
               m('td', m('a', { href: info.employee.href, oncreate: m.route.link }, info.employee.full_name)),
               this.addProps_name_ ? m('td', info.employee.data_[this.addProps_name_]) : null,
@@ -886,7 +898,9 @@ export default class DailyTtReport {
                 style: { 'font-size': '12px', 'line-height': '200%', 'padding-left': '5px' },
                 title: 'Не все проходы имеют пару'
               }) : '')
-            ]))
+            ])) : this.isCreatedReport
+              ? m('tr', m('td', { colspan: this.colCount, style: 'text-align: center; padding-top: 20px;padding-bottom: 20px;' },
+                this.countTimeMode_ ? 'Нет данных для отображения за выбранный день по указанным зонам' : 'Нет данных для отображения за выбранный день')) : null
           ])
         ]))
     ]) // daily_tt_report
