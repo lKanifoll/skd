@@ -1018,7 +1018,9 @@ export default class PeriodTtReport {
                 // To
                 m('.input-group.with-prepend', [
                   m('.input-group-prepend', m('.input-group-text', 'По')),
-                  m(DateTimeInput, { date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date' })
+                  m(DateTimeInput, {
+                    date_time: this.to_, on_change: dt => { this.to_ = dt.endOf('day') }, mode: 'date', min_date_time: this.from_, max_date_time: this.to_
+                  })
                 ]),
               ]),
               m('.col-xl-auto.mb-2.mb-xl-0', [

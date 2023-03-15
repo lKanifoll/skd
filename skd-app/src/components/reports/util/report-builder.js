@@ -191,6 +191,7 @@ export default class ReportBuilder {
               'data-toggle': 'popover',
               'data-content': popoverText,
               'data-html': 'true',
+              'data-trigger': 'hover',
               title: 'Проходы',
             }, m('i.fa.fa-clock', {
               style: {

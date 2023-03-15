@@ -757,7 +757,7 @@ export default class DailyTtReport {
               m('option', { value: '\t', selected: this.delimeter_ === '\t' }, 'разделитель табуляция'),
             ])) : null,
             m('.col-lg-auto', m('button.btn.btn-outline-secondary', {
-              onclick: () => this.onExport()
+              onclick: (event) => { event.preventDefault(); this.onExport() }
             }, 'скачать')),
           ]))]) : null,
       // Report table
@@ -803,7 +803,7 @@ export default class DailyTtReport {
                       ? info.durationWithPairs.toFormat('h:mm')
                       : '0:00'
                     : '0:00'
-                  : info.duration.toFormat('h:mm')),
+                  : info.duration > 0 ? info.duration.toFormat('h:mm') : '0:00'),
               m('td.text-danger', { style: 'width: 10%;' },
               // eslint-disable-next-line no-nested-ternary
                 this.showPairsPopovers
@@ -812,11 +812,16 @@ export default class DailyTtReport {
                     ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
                       ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm') : this.dayDuration_.toFormat('h:mm')
                     : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
-                  : info.length_violation ? info.length_violation.toFormat('h:mm') : ''),
+                  // eslint-disable-next-line no-nested-ternary
+                  : info.length_violation
+                    ? (info.duration > 0
+                      ? info.length_violation.toFormat('h:mm') : this.dayDuration_.toFormat('h:mm'))
+                    : ''),
               m('td', { style: 'width: 2%;' }, this.showPairsPopovers ? m('a.text-info.clock-btn', {
                 'data-toggle': 'popover',
                 'data-content': info.popoverText,
                 'data-html': 'true',
+                'data-trigger': 'hover',
                 title: 'Проходы',
               }, m('i.fa.fa-clock', {
                 style: {
@@ -852,7 +857,7 @@ export default class DailyTtReport {
                       ? info.durationWithPairs.toFormat('h:mm')
                       : '0:00'
                     : '0:00'
-                  : info.duration.toFormat('h:mm')),
+                  : info.duration > 0 ? info.duration.toFormat('h:mm') : '0:00'),
               m('td.text-danger',
               // eslint-disable-next-line no-nested-ternary
                 this.showPairsPopovers
@@ -861,11 +866,15 @@ export default class DailyTtReport {
                     ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
                       ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm') : this.dayDuration_.toFormat('h:mm')
                     : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
-                  : info.length_violation ? info.length_violation.toFormat('h:mm') : ''),
+                  // eslint-disable-next-line no-nested-ternary
+                  : info.length_violation ? (info.duration > 0
+                    ? info.length_violation.toFormat('h:mm') : this.dayDuration_.toFormat('h:mm'))
+                    : ''),
               m('td', this.showPairsPopovers ? m('a.text-info.clock-btn', {
                 'data-toggle': 'popover',
                 'data-content': info.popoverText,
                 'data-html': 'true',
+                'data-trigger': 'hover',
                 title: 'Проходы',
               }, m('i.fa.fa-clock', {
                 style: {
