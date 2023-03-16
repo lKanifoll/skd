@@ -101,7 +101,7 @@ export default class DailyTtReport {
         } else {
           info.duration = info.last.diff(info.first)
         }
-        this.calculateViolations(info)
+        // this.calculateViolations(info)
         if (this.countTimeMode_) {
           this.calculatePassagesPairs(info)
           const pairs = []
@@ -116,6 +116,7 @@ export default class DailyTtReport {
           }
           info.popoverText = popoverText
         }
+        this.calculateViolations(info)
       })
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
@@ -207,6 +208,16 @@ export default class DailyTtReport {
         if (this.lunchBreakMode_ && info.durationWithPairs) {
           info.durationWithPairs = info.durationWithPairs.minus({ minutes: this.lunchBreak_ })
           info.hasViolationsWithPairs = info.durationWithPairs < this.dayDuration_
+        }
+        if (info.pairsPassages[0]) {
+          info.first = info.pairsPassages[0].enterance.time
+        } else { /* info.first = null */ }
+        // eslint-disable-next-line for-direction
+        for (let t = info.pairsPassages.length - 1; t >= 0; t--) {
+          if (info.pairsPassages[t] && info.pairsPassages[t].exit) {
+            info.last = info.pairsPassages[t].exit.time
+            break
+          }
         }
       }
     }
