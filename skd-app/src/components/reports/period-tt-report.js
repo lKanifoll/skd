@@ -393,6 +393,16 @@ export default class PeriodTtReport {
                 const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
                 dayData.hasViolationsWithPairs = dayData.durationWithPairs < dayLength
               }
+              if (dayData.pairsPassages[0]) {
+                dayData.first = dayData.pairsPassages[0].enterance.time
+              }
+              // eslint-disable-next-line for-direction
+              for (let t = dayData.pairsPassages.length - 1; t >= 0; t--) {
+                if (dayData.pairsPassages[t] && dayData.pairsPassages[t].exit) {
+                  dayData.last = dayData.pairsPassages[t].exit.time
+                  break
+                }
+              }
             }
           }
         }
