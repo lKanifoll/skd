@@ -93,9 +93,9 @@ export default class DailyTtReport {
         if (a.employee.full_name > b.employee.full_name) { return 1 }
         return 0
       })
-
+      const idsForRemove = []
       // Calculate interval
-      this.apb_.forEach(info => {
+      this.apb_.forEach((info, idx) => {
         if (this.lunchBreakMode_) {
           info.duration = info.last.diff(info.first).minus({ minutes: this.lunchBreak_ })
         } else {
@@ -117,7 +117,11 @@ export default class DailyTtReport {
           info.popoverText = popoverText
         }
         this.calculateViolations(info)
+        if (this.countTimeMode_ && info.pairsPassages.length === 0) {
+          idsForRemove.push(idx)
+        }
       })
+      idsForRemove.forEach(item => this.apb_.splice(item, 1))
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
       this.status_.error = `Ошибка во время составления отчёта: ${err.message}`
