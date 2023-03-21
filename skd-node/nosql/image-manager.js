@@ -1,4 +1,5 @@
 const fs = require('fs').promises
+// eslint-disable-next-line node/no-unpublished-require
 const Jimp = require('jimp')
 
 class ImageManagerModel {
