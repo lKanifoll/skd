@@ -1,0 +1,21 @@
+post:
+  tags:
+    - access control plan compress images
+  description: compress access control plans images
+  responses:
+    200:
+      description: Successfully compressed images
+      schema:
+        $ref: '../../definitions/access-control-plan-image.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified access control plan image does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -3,6 +3,8 @@ const validator = require('validator')
 const intel = require('intel')
 const PlanImageModel = require('../../nosql/access-control-plan-image')
 const AccessControlPlanModel = require('../../nosql/access-control-plan')
+const AccessControlPlanImageModel = require('../../nosql/access-control-plan-image')
+const ImageManagerModel = require('../../nosql/image-manager')
 const EventSender = require('../../util/event-sender')
 
 const sendAuditEvent = (planModel, user) => {
@@ -83,6 +85,37 @@ router.post('/', (req, res) => {
 			log.error(`Error posting new access control plan image ${req.body.uuid}: ${err.message}`)
 			res.status(err.status).json({ success: false, message: err.message })
 		})
+})
+
+/**
+ * Add new access control plan image
+ */
+router.post('/compress', async (req, res) => {
+	const log = intel.getLogger('REST.API.PLAN_IMAGES.POST.COMPRESS_IMAGES')
+
+	const point_uuid_list = await AccessControlPlanImageModel.readAllIds()
+
+	const access_control_plan_image_list = await AccessControlPlanImageModel.readList(point_uuid_list)
+
+	for (let i = 0; i < access_control_plan_image_list.length; ++i) {
+		const uuid = access_control_plan_image_list[i].data_.uuid
+		const image = access_control_plan_image_list[i].data_.image_data
+		const buffer = Buffer.from(image.replace(/^data:image\/jpeg;base64,/, ''), 'base64')
+
+		const compressed_image = await ImageManagerModel.compressImage(buffer)
+
+		await PlanImageModel.updateData(uuid, compressed_image)
+			.then(modified => {
+				if (modified) {
+					// eslint-disable-next-line promise/no-nesting
+					AccessControlPlanModel.findById(uuid)
+						.then(planModel => sendAuditEvent(planModel, req.user))
+						.catch(err => log.error(`Error getting access control plan image to send audit event: ${err.message}`))
+				}
+				log.info(`Successfully updated access control plan image ${uuid}`)
+			})
+	}
+	res.status(201).json({ success: true, message: 'OK 2' })
 })
 
 /**
