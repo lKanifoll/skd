@@ -406,7 +406,7 @@ export default class PeriodTtReport {
             }
           }
         }
-        this.progress_ = Math.ceil(((i) * 100) / ids.length)
+        this.progress_ = Math.ceil(((i + 1) * 100) / ids.length)
         m.redraw()
       }
       resolve()
