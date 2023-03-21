@@ -101,6 +101,9 @@ router.post('/compress', async (req, res) => {
 		const uuid = access_control_plan_image_list[i].data_.uuid
 		const image = access_control_plan_image_list[i].data_.image_data
 		const buffer = Buffer.from(image.replace(/^data:image\/jpeg;base64,/, ''), 'base64')
+		const image_size = buffer.length / 1000000
+
+		if (image_size < 2) continue
 
 		const compressed_image = await ImageManagerModel.compressImage(buffer)
 
@@ -115,7 +118,7 @@ router.post('/compress', async (req, res) => {
 				log.info(`Successfully updated access control plan image ${uuid}`)
 			})
 	}
-	res.status(201).json({ success: true, message: 'OK 2' })
+	res.status(201).json({ success: true, message: 'OK' })
 })
 
 /**
