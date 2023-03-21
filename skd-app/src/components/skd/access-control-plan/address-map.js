@@ -6,6 +6,8 @@ import AccessPointState from './access-point-state'
 import AccessControlPlanUtils from './utils'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
 import CustomDropdown from '../../common/custom-dropdown'
+import AuthService from '../../../services/auth'
+import Util from '../../../utils/util'
 
 class AddressMap extends BasicComponent {
   constructor() {
@@ -26,6 +28,8 @@ class AddressMap extends BasicComponent {
     this.storageKey_ = 'access-control-plan-address-map'
 
     this.isLoading_ = false
+
+    this.$compressButtonState = true
   }
 
   oninit() {
@@ -359,8 +363,31 @@ class AddressMap extends BasicComponent {
     ])
   }
 
+  componentCompressButton() {
+    let state = ''
+    if (!this.$compressButtonState) state = '.access-control-plans__compress-button__loading'
+    return m('.access-control-plans__compress', m(`p.access-control-plans__compress-button${state}`, {
+      onclick: () => {
+        if (!this.$compressButtonState) return
+        this.$compressButtonState = false
+        m.request({
+          method: 'POST',
+          url: '/api/v1/plan_images/compress',
+          headers: { Authorization: `Bearer ${AuthService.token}` },
+          extract: Util.extractor
+        })
+          .then(() => {
+            this.$compressButtonState = true
+          })
+          .catch(err => {
+            if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+          })
+      }
+    }, state ? 'Идет обработка изображений' : 'Оптимизировать изображения графпланов'))
+  }
+
   componentView() {
-    return m('.row', [
+    return m('.col', [
 
       this.isLoading_
         ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
@@ -370,7 +397,8 @@ class AddressMap extends BasicComponent {
             : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода с заполненными полями "здание" и "этаж"')
         ]),
 
-      this.createContextMenu()
+      this.createContextMenu(),
+      this.componentCompressButton()
     ])
   }
 }
