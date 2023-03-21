@@ -24,6 +24,11 @@ module.exports = function(RED) {
       const currentDate = new Date()
       const setTime = time => time < 10 ? '0' + time : time
       let alert_data = false
+      // Список тревог, которые будут отображаться, как тревоги (во flow с is_alert их количество больше)
+      const alerts_reasons = {
+        'Взлом точки прохода': true,
+        'Удержание двери на точке прохода': true
+      }
 
       const data = {
         uuid: genUuid(),
@@ -37,7 +42,7 @@ module.exports = function(RED) {
         source: event.source || '', // access_point_uuid
       }
 
-      if (event.is_alert) {
+      if (event.is_alert && alerts_reasons[event.reason]) {
         alert_data = {
           ...data,
           access_point_uuid: event.access_point_uuid,
@@ -54,7 +59,7 @@ module.exports = function(RED) {
       if (event.error_code) { data.error_code = event.error_code }
       client.publish(topic, JSON.stringify(data), { qos: 2 })
 
-      if (alert_data) {
+      if (alert_data && alerts_reasons[event.reason]) {
         const topic = '/' + config.serial + config.alerts_events_topic
         client.publish(topic, JSON.stringify(alert_data), { qos: 2 })
       }
