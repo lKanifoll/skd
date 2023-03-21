@@ -12,16 +12,16 @@ class ImageManagerModel {
     }
 
     static getImageSizeByJimp(image) {
-        return (image.bitmap.data.length / 8) / 1024 / 1024
+        return image.bitmap.data.length / 1000000
     }
 
     static compressImage(image) {
         return new Promise((resolve, reject) => {
             Jimp.read(image)
                 .then((image) => {
-                    const image_size = ImageManagerModel.getImageSizeByJimp(image)
-                    if (image_size < 1) return image.quality(95)
-                    return image.resize(1440, Jimp.AUTO).quality(90)
+                    let width = 1440
+                    if (image.bitmap.width < width) width = image.bitmap.width
+                    return image.resize(width, Jimp.AUTO).quality(90)
                 })
                 .then(image => {
                     image.getBase64(Jimp.AUTO, (err, res) => {
