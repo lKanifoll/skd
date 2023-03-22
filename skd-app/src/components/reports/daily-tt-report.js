@@ -301,6 +301,27 @@ export default class DailyTtReport {
 
   async generateJSON() {
     const result = []
+    if (Object.keys(this.filteredGrouped_).length !== 0 && Object.keys(this.filteredGrouped_)[0] !== 'undefined') {
+      Object.keys(this.filteredGrouped_).forEach(item => {
+        result.push({
+          group_name: item,
+          group_data: this.filteredGrouped_[item].map(i => ({
+            full_name: i.employee.full_name,
+            additional_field: i.employee.data_[this.addProps_name_],
+            first: i.first,
+            last: i.last,
+            duration: i.duration,
+            start_violation: i.start_violation,
+            end_violation: i.end_violation,
+            length_violation: i.length_violation,
+            passages: i.passages,
+            pairs_of_passages: i.pairsPassages,
+            duration_with_pairs: i.durationWithPairs
+          }))
+        })
+      })
+      return JSON.stringify(result)
+    }
     this.filtered_.forEach(item => {
       result.push({
         full_name: item.employee.full_name,
@@ -325,9 +346,10 @@ export default class DailyTtReport {
     rows.push(`Учет перерыва на обед: ${this.lunchBreakMode_ ? 'да\n' : 'нет\n'}`)
     rows.push('\n')
     rows.push(`ФИО${this.delimeter_}${this.addProps_name_ ? this.addProps_displayName_ + this.delimeter_ : ''}Приход${this.delimeter_}Опоздание${this.delimeter_}Уход${this.delimeter_}Уход раньше${this.delimeter_}Отработано${this.delimeter_}Пропущено${this.countTimeMode_ ? `${this.delimeter_}Пары проходов\n` : '\n'}`)
-    const dataTable = this.generateDataForExport()
+    const dataTable = this.generateDataForExport().flat()
+    const uniqueArray = dataTable.filter((item, pos) => dataTable.indexOf(item) === pos)
     if (this.showPairsPopovers) {
-      dataTable.forEach(row => {
+      uniqueArray.forEach(row => {
         let pairsText = ''
         row[row.length - 1].forEach(item => {
           pairsText += `${item.enter} - ${item.exit} = ${item.duration} | `
@@ -335,14 +357,16 @@ export default class DailyTtReport {
         row[row.length - 1] = pairsText
       })
     }
-    dataTable.forEach(row => {
-      rows.push(`${row[0]}${this.delimeter_}${this.addProps_name_ ? row[1] + this.delimeter_ : ''}${row[2]}${this.delimeter_}${row[3]}${this.delimeter_}${row[4]}${this.delimeter_}${row[5]}${this.delimeter_}${row[6]}${this.delimeter_}${row[7]}${this.countTimeMode_ ? `${this.delimeter_}${row[8]}\n` : '\n'}`)
+    uniqueArray.forEach(row => {
+      if (Array.isArray(row)) {
+        rows.push(`${row[0]}${this.delimeter_}${this.addProps_name_ ? row[1] + this.delimeter_ : ''}${row[2]}${this.delimeter_}${row[3]}${this.delimeter_}${row[4]}${this.delimeter_}${row[5]}${this.delimeter_}${row[6]}${this.delimeter_}${row[7]}${this.countTimeMode_ ? `${this.delimeter_}${row[8]}\n` : '\n'}`)
+      } else rows.push(`${row !== 'undefined' ? row : ''}\n`)
     })
     return rows
   }
 
   generateDataForExport() {
-    return this.filtered_.map(item => {
+    return Object.keys(this.filteredGrouped_).map(elem => this.filteredGrouped_[elem].map(item => {
       let duration = '', length_violation = ''
       const name = item.employee.full_name
       const field = this.addProps_name_ ? item.employee.data_[this.addProps_name_] : ''
@@ -396,7 +420,7 @@ export default class DailyTtReport {
           duration: item.pairsPassages[i].lengthPair ? item.pairsPassages[i].lengthPair.toFormat('h:mm') : '??:??'
         })
       }
-      return [
+      return [elem, [
         name,
         field,
         first,
@@ -406,8 +430,8 @@ export default class DailyTtReport {
         duration,
         length_violation,
         pairs
-      ]
-    })
+      ]]
+    })).flat()
   }
 
   generatePDF() {
@@ -427,9 +451,10 @@ export default class DailyTtReport {
 
     doc.setTextColor(0, 0, 0)
 
-    const rows = this.generateDataForExport()
+    const rows = this.generateDataForExport().flat()
+    const uniqueArray = rows.filter((item, pos) => rows.indexOf(item) === pos)
     if (this.showPairsPopovers) {
-      rows.forEach(row => {
+      uniqueArray.forEach(row => {
         let pairsText = ''
         row[row.length - 1].forEach(item => {
           pairsText += `${item.enter} - ${item.exit} = ${item.duration}\n`
@@ -437,7 +462,11 @@ export default class DailyTtReport {
         row[row.length - 1] = pairsText
       })
     }
-
+    uniqueArray.forEach((row, idx) => {
+      if (!Array.isArray(row)) {
+        uniqueArray[idx] = [row !== 'undefined' ? row : '', '']
+      }
+    })
     const headers = [
       'ФИО',
       this.addProps_displayName_,
@@ -454,7 +483,7 @@ export default class DailyTtReport {
       startY: finalY + 25,
       styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
       head: [headers],
-      body: rows
+      body: uniqueArray
     })
     finalY = doc.lastAutoTable.finalY
 
@@ -475,7 +504,8 @@ export default class DailyTtReport {
       'Пропущено',
       this.showPairsPopovers ? 'Пары проходов' : null
     ])
-    const xlsData = this.generateDataForExport()
+    const xlsData = this.generateDataForExport().flat()
+    const uniqueArray = xlsData.filter((item, pos) => xlsData.indexOf(item) === pos)
     const excelUnil = new ExcelUtil()
     this.stage_ = 'Генерация XLSX'
 
@@ -503,32 +533,45 @@ export default class DailyTtReport {
         fgColor: { argb: 'D3D3D3' }
       }
     })
-    for (let i = 0; i < xlsData.length; i++) {
+    for (let i = 0; i < uniqueArray.length; i++) {
       const rowData = sheet.getRow(rowNum)
-      if (!this.addProps_displayName_) {
-        xlsData[i].splice(1, 1)
-      }
-      if (this.countTimeMode_) {
-        let pairText = ''
-        const pairs = xlsData[i].slice(-1)
-        if (pairs[0].length > 0) {
-          for (let j = 0; j < pairs[0].length; j++) {
-            pairText += `${pairs[0][j].enter} - ${pairs[0][j].exit} = ${pairs[0][j].duration}\r`
-          }
+      if (Array.isArray(uniqueArray[i])) {
+        if (!this.addProps_displayName_) {
+          uniqueArray[i].splice(1, 1)
         }
-        xlsData[i][xlsData[i].length - 1] = pairText
-      } else { xlsData[i][xlsData[i].length - 1] = null }
-      rowData.values = xlsData[i]
-      rowData.eachCell((cell) => {
-        cell.alignment = { vertical: 'middle', horizontal: 'center' }
-        cell.border = {
+        if (this.countTimeMode_) {
+          let pairText = ''
+          const pairs = uniqueArray[i].slice(-1)
+          if (pairs[0].length > 0) {
+            for (let j = 0; j < pairs[0].length; j++) {
+              pairText += `${pairs[0][j].enter} - ${pairs[0][j].exit} = ${pairs[0][j].duration}\r`
+            }
+          }
+          uniqueArray[i][uniqueArray[i].length - 1] = pairText
+        } else { uniqueArray[i][uniqueArray[i].length - 1] = null }
+        rowData.values = uniqueArray[i]
+        rowData.eachCell((cell) => {
+          cell.alignment = { vertical: 'middle', horizontal: 'center' }
+          cell.border = {
+            top: { style: 'thin' },
+            right: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+          }
+        })
+        rowNum++
+      } else {
+        sheet.getCell(`A${rowNum}`).value = uniqueArray[i] !== 'undefined' ? uniqueArray[i] : ''
+        sheet.getCell(`A${rowNum}`).font = { bold: true }
+        sheet.getCell(`A${rowNum}`).border = {
           top: { style: 'thin' },
           right: { style: 'thin' },
           left: { style: 'thin' },
           bottom: { style: 'thin' },
         }
-      })
-      rowNum++
+        sheet.mergeCells(`A${rowNum}:${this.countTimeMode_ ? 'H' : 'G'}${rowNum}`)
+        rowNum++
+      }
     }
     sheet.getColumn('A').width = 34
     sheet.getColumn('B').width = 10

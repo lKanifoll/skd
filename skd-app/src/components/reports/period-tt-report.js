@@ -573,6 +573,22 @@ export default class PeriodTtReport {
 
   async generateJSON() {
     const result = []
+    if (this.staffArrayGrouped_.length !== 0) {
+      this.staffArrayGrouped_.forEach(item => {
+        result.push({
+          group_name: item[0].employee.data_[this.groupBy_],
+          group_data: item.map(i => ({
+            full_name: i.employee.full_name,
+            track: i.track,
+            additional_fields: this.selectedAdditionalFields_.map(field => {
+              const addProp = field.value
+              return { [addProp]: i.employee.data_[addProp] }
+            })
+          }))
+        })
+      })
+      return JSON.stringify(result)
+    }
     this.staffArrayFiltered_.forEach(item => {
       result.push({
         full_name: item.employee.full_name,
@@ -1047,7 +1063,7 @@ export default class PeriodTtReport {
                   m('.input-group-prepend', m('.input-group-text', 'Группировать по')),
                   m('select.custom-select', {
                     value: this.groupBy_,
-                    onchange: m.withAttr('value', value => { this.groupBy_ = value })
+                    onchange: m.withAttr('value', value => { this.groupBy_ = value; this.staffArrayGrouped_ = [] })
                   },
                   [{ name: null, display_name: 'Без группировки' }].concat(this.props_).map(item => m('option', { key: item.name, value: item.name, selected: item.name === this.groupBy_ }, item.display_name)))
                 ])
