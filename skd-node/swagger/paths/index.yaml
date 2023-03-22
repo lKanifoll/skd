@@ -335,8 +335,6 @@
   $ref: './access_control_plans/access_control_plan_images.yaml'
 /plan_images/{uuid}:
   $ref: './access_control_plans/access_control_plan_images-uuid.yaml'
-/plan_images/compress:
-  $ref: './access_control_plans/access_control_plan_images-compress.yaml'
 
 # Device management
 /device_management/send_event:

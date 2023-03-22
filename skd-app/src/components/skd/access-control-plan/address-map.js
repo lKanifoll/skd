@@ -373,7 +373,6 @@ class AddressMap extends BasicComponent {
 
         m.request({
           method: 'GET',
-          // url: '/api/v1/plan_images/compress',
           url: '/api/v1/access_control_plans',
           headers: { Authorization: `Bearer ${AuthService.token}` },
           extract: Util.extractor
@@ -382,8 +381,10 @@ class AddressMap extends BasicComponent {
             for (let i = 0; i < plans.length; ++i) {
               const plan_image = await this.getAccessPlanImage(plans[i].uuid)
               console.log('plan_image', plan_image)
-              const image_size = plan_image.image_data.length / 1000000
+              if (!plan_image) continue
+              const image_size = plan_image?.image_data?.length
               console.log('image_size', image_size)
+              if (image_size < 2100000 || image_size === undefined) continue
               const compressed_image = await this.compressImage(plan_image.image_data, image_size)
               await this.updateAccessPlanImage(plan_image.uuid, { uuid: plan_image.uuid, image_data: compressed_image })
             }
@@ -412,7 +413,7 @@ class AddressMap extends BasicComponent {
   }
 
   updateAccessPlanImage(uuid, data) {
-    console.log('data', data)
+    console.log('updateAccessPlanImage data', data)
     return m.request({
       method: 'PUT',
       data,
@@ -432,7 +433,7 @@ class AddressMap extends BasicComponent {
   }
 
   compressImage(img, image_size) {
-    const MAX_IMG_SIZE = 2000000
+    const MAX_IMG_SIZE = 2100000
 
     return new Promise((resolve, reject) => {
       const originalImage = new Image()
