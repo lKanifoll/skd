@@ -56,6 +56,9 @@ properties:
   lunch_break_mode:
     type: boolean
     description: "Lunch break duration in format: HH:mm"
+  use_zones:
+    type: boolean
+    description: "Whether to consider zones"
   work_start_time:
     type: string
     description: "Work start time in format: HH:mm"
