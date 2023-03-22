@@ -283,6 +283,8 @@
   $ref: './check_access.yaml'
 
 # SKD backup
+/backup/redis-dump:
+  $ref: './backup/redis-dump.yaml'
 /backup/pack:
   $ref: './backup/backup-pack.yaml'
 /backup/calculation:

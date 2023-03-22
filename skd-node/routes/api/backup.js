@@ -4,6 +4,7 @@ const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
 const intel = require('intel')
 const config = require('config')
 const mqtt = require('mqtt')
+const multer = require('multer');
 const StaffBioModel = require('../../nosql/staff-bio')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
@@ -11,28 +12,47 @@ const replicator = require(path.join(__dirname, '../../util/replicator'))
 const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
+const RedisBackupRestore = require('../../util/redis-backup-restore');
+const fs = require("fs");
+
+// Настройка хранилища multer
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, '/tmp');
+  },
+  filename: (req, file, cb) => {
+    cb(null, 'uploaded_dump.rdb');
+  },
+});
+
+const upload = multer({storage});
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
-const MAX_IMAGES_IN_PACK =  Math.round(MAX_OBJECTS_IN_PACK/10)
+const MAX_IMAGES_IN_PACK = Math.round(MAX_OBJECTS_IN_PACK / 10)
 const db = dbManager.createConnection(config.redis_main, intel.getLogger('REST.API.BACKUP'))
 
 async function getImagesBackupData(currentPack = 0) {
   const sha = LuaLoader.getScriptSha('image/list.lua')
-  if (!sha) { throw new Error('Images listing script not loaded') }
+  if (!sha) {
+    throw new Error('Images listing script not loaded')
+  }
 
   const packData = {}
   const startObject = currentPack * MAX_IMAGES_IN_PACK
   const staffCount = await StaffModel.count()
   const blockSize = 500
-  const blocks = Math.ceil(staffCount/blockSize)
+  const blocks = Math.ceil(staffCount / blockSize)
   let currentObject = 0
   const modelIds = []
 
   for (let i = 0; i < blocks; ++i) {
     const ids = await new Promise((resolve, reject) => {
-      db.evalsha(sha, 2, i*blockSize, blockSize, (err, res) => {
-        if (err) { reject(new Error(`Error listing images: ${err.message}`)) }
-        else { resolve(res) }
+      db.evalsha(sha, 2, i * blockSize, blockSize, (err, res) => {
+        if (err) {
+          reject(new Error(`Error listing images: ${err.message}`))
+        } else {
+          resolve(res)
+        }
       })
     })
 
@@ -41,14 +61,18 @@ async function getImagesBackupData(currentPack = 0) {
         const start = startObject - currentObject
         const stop = ids.length - start - 1 < MAX_IMAGES_IN_PACK ? ids.length : start + MAX_IMAGES_IN_PACK
         modelIds.push(...ids.slice(start, stop))
-        if (modelIds.length >= MAX_IMAGES_IN_PACK) { break }
+        if (modelIds.length >= MAX_IMAGES_IN_PACK) {
+          break
+        }
       } else {
         currentObject += ids.length
       }
     } else {
       const stop = MAX_IMAGES_IN_PACK - modelIds.length
       modelIds.push(...ids.slice(0, stop < ids.length ? stop : ids.length))
-      if (modelIds >= MAX_IMAGES_IN_PACK) { break }
+      if (modelIds >= MAX_IMAGES_IN_PACK) {
+        break
+      }
     }
   }
 
@@ -74,7 +98,9 @@ async function getBackupData(models, currentPack = 0) {
 
   for (const currentModel of models) {
     const key = currentModel.TYPE
-    if (key === 'images') { continue }
+    if (key === 'images') {
+      continue
+    }
 
     packData[key] = []
     const modelIds = await currentModel.readAllIds()
@@ -131,18 +157,23 @@ async function getBackupData(models, currentPack = 0) {
 
 async function calcluateImages() {
   const sha = LuaLoader.getScriptSha('image/list.lua')
-  if (!sha) { throw new Error('Images listing script not loaded') }
+  if (!sha) {
+    throw new Error('Images listing script not loaded')
+  }
 
   const staffCount = await StaffModel.count()
   const blockSize = 500
-  const blocks = Math.ceil(staffCount/blockSize)
+  const blocks = Math.ceil(staffCount / blockSize)
 
   let count = 0
   for (let i = 0; i < blocks; ++i) {
     const ids = await new Promise((resolve, reject) => {
-      db.evalsha(sha, 2, i*blockSize, blockSize, (err, res) => {
-        if (err) { reject(new Error(`Error listing images: ${err.message}`)) }
-        else { resolve(res) }
+      db.evalsha(sha, 2, i * blockSize, blockSize, (err, res) => {
+        if (err) {
+          reject(new Error(`Error listing images: ${err.message}`))
+        } else {
+          resolve(res)
+        }
       })
     })
 
@@ -162,7 +193,9 @@ async function calculateBackupObjects(models) {
     const multi = db.multi()
     for (const currentModel of models) {
       const key = currentModel.TYPE
-      if (key === 'images' || key === 'r3' || key === 'osdp_lines_backup') { continue }
+      if (key === 'images' || key === 'r3' || key === 'osdp_lines_backup') {
+        continue
+      }
 
       if (key === 'audit' || key === 'access' || key === 'notification' | key === 'alerts') {
         multi.select(config.redis_journal.db)
@@ -180,7 +213,9 @@ async function calculateBackupObjects(models) {
 
     multi.select(config.redis_main.db)
     multi.exec((err, res) => {
-      if (err) { return reject(new Error(`Error calculating objects count: ${err}`)) }
+      if (err) {
+        return reject(new Error(`Error calculating objects count: ${err}`))
+      }
       resolve(res.reduce((acc, value) => {
         acc = acc === 'OK' ? 0 : acc
         return typeof value === 'number' ? acc + value : acc
@@ -200,14 +235,14 @@ function requestDevicesStatus() {
   const client = mqtt.connect(config.mqtt_server)
   client.on('connect',
     () => client.publish(
-      '/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 },
+      '/' + config.serial + config.hardware_commands_topic, JSON.stringify({type: 'STATUS'}), {qos: 2},
       () => client.end()
     )
   )
 }
 
 router.get('/pack_size', (_req, res) => {
-  res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
+  res.status(200).json({common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK})
 })
 
 /**
@@ -217,9 +252,13 @@ router.get('/pack/:number', async (req, res) => {
   const models = []
 
   for (const category in req.query) {
-    if (!req.query[category]) { continue }
+    if (!req.query[category]) {
+      continue
+    }
     const tmp = DataTypes[category]
-    if (tmp) { models.push(...tmp) }
+    if (tmp) {
+      models.push(...tmp)
+    }
   }
 
   if (models.length === 0) {
@@ -230,7 +269,7 @@ router.get('/pack/:number', async (req, res) => {
   try {
     res.status(200).json(await getBackupData(models, req.params.number))
   } catch (err) {
-    res.status(500).json({ success: false, message: `Error reading models from db: ${err.message}` })
+    res.status(500).json({success: false, message: `Error reading models from db: ${err.message}`})
   }
 })
 
@@ -243,7 +282,7 @@ router.get('/image_pack/:number', async (req, res) => {
   const id = Number.parseInt(req.params.number, 10)
   if (Number.isNaN(id) || id < 0) {
     log.error(`${req.params.number} is not a valid pack number`)
-    res.status(400).json({ success: false, message: 'Pack number must be integer not less than zero' })
+    res.status(400).json({success: false, message: 'Pack number must be integer not less than zero'})
     return
   }
 
@@ -251,7 +290,7 @@ router.get('/image_pack/:number', async (req, res) => {
     res.status(200).json(await getImagesBackupData(req.params.number))
   } catch (err) {
     log.error(`Error reading image pack ${id}: ${err.message}`)
-    res.status(500).json({ success: false, message: err.message })
+    res.status(500).json({success: false, message: err.message})
   }
 })
 
@@ -269,9 +308,13 @@ router.get('/calculation', async (req, res) => {
     }
 
     for (const category in req.query) {
-      if (!req.query[category]) { continue }
+      if (!req.query[category]) {
+        continue
+      }
       const tmp = DataTypes[category]
-      if (req.query[category] && tmp) { models.push(...tmp) }
+      if (req.query[category] && tmp) {
+        models.push(...tmp)
+      }
     }
 
     if (!models.length) {
@@ -283,11 +326,11 @@ router.get('/calculation', async (req, res) => {
     const numImages = await calcluateImages()
 
     ret.objects_count = numObjects
-    ret.packs_count = Math.ceil(numObjects/MAX_OBJECTS_IN_PACK),
-    ret.images_packs_count = Math.ceil(numImages/MAX_IMAGES_IN_PACK)
+    ret.packs_count = Math.ceil(numObjects / MAX_OBJECTS_IN_PACK),
+      ret.images_packs_count = Math.ceil(numImages / MAX_IMAGES_IN_PACK)
     res.status(200).json(ret)
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message })
+    res.status(500).json({success: false, message: err.message})
   }
 })
 
@@ -310,11 +353,11 @@ router.post('/notify/:type', (req, res) => {
       Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
       break
     default:
-      res.status(400).json({ success: false, message: 'Unexpected notification type' })
+      res.status(400).json({success: false, message: 'Unexpected notification type'})
       return
   }
 
-  res.status(200).json({ success: true, message: 'OK' })
+  res.status(200).json({success: true, message: 'OK'})
 })
 
 /**
@@ -328,8 +371,10 @@ router.post('/pack', async (req, res) => {
   const query = req.query
   let importClasses = {}
   for (const category in query) {
-    if (category === 'replace' || !query[category]) { continue }
-    importClasses = { ...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
+    if (category === 'replace' || !query[category]) {
+      continue
+    }
+    importClasses = {...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category)}
   }
 
   const jsonContent = req.body
@@ -337,7 +382,9 @@ router.post('/pack', async (req, res) => {
 
   try {
     for (const key in jsonContent) {
-      if (!(key in importClasses)) { continue }
+      if (!(key in importClasses)) {
+        continue
+      }
 
       const isEvent = key === 'audit' || key === 'access' || key === 'notification' || key === 'alerts'
       const objects = jsonContent[key]
@@ -393,7 +440,52 @@ router.post('/pack', async (req, res) => {
   } finally {
     replicator.unsetIgnoreMode()
   }
-  res.status(200).json({ success: true, message: 'OK' })
+  res.status(200).json({success: true, message: 'OK'})
 })
+
+/**
+ * Dump redis as dumpfile
+ */
+router.get('/redis-dump', async (req, res) => {
+  const log = intel.getLogger('REST.API.REDIS_DUMP.GET')
+  const redisBackupRestore = new RedisBackupRestore();
+  try {
+    const dumpFileName = 'dump.rdb';
+    const dumpFolderPath = await redisBackupRestore.getRedisDumpFolderPath();
+    const dumpFilePath = path.join(dumpFolderPath, dumpFileName);
+
+    await redisBackupRestore.waitForDumpCompletion();
+
+    res.download(dumpFilePath, (err) => {
+      if (err) {
+        log.error(err);
+        res.status(500).send('Ошибка скачивания файла дампа');
+      }
+    });
+  } catch (err) {
+    log.error(err);
+    res.status(500).send('Ошибка при сохранении дампа Redis');
+  }
+})
+
+router.post('/restore-dump', upload.single('dumpfile'), async (req, res) => {
+  const log = intel.getLogger('REST.API.REDIS_DUMP.POST')
+  const redisBackupRestore = new RedisBackupRestore();
+  try {
+    const dumpFilePath = req.file.path;
+
+    await redisBackupRestore.restoreRedisDump(dumpFilePath);
+    res.status(200).send('Дамп успешно восстановлен. Пожалуйста, перезапустите сервер Redis вручную');
+    // Удаление загруженного файла дампа после восстановления
+    fs.unlink(dumpFilePath, (err) => {
+      if (err) {
+        log.error(`Upload dump file remove error: ${err}`);
+      }
+    });
+  } catch (err) {
+    log.error(`Restore redis dump error ${err}`);
+    res.status(500).send('Ошибка при восстановлении дампа Redis');
+  }
+});
 
 module.exports = router

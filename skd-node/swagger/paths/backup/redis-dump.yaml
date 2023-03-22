@@ -1,0 +1,19 @@
+get:
+  tags:
+    - backup
+  summary: Download Redis dump file
+  description: Downloads the Redis dump file from the server after saving it to disk.
+  responses:
+    200:
+      description: A Redis dump file
+      content:
+        application/octet-stream:
+          schema:
+            type: string
+            format: binary
+    500:
+      description: An error occurred while saving or downloading the Redis dump
+      content:
+        text/plain:
+          schema:
+            type: string
