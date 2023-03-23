@@ -1,25 +1,16 @@
 post:
-  tags:
-    - backup
-  summary: Restore Redis data from a JSON backup
-  description: Uploads a JSON backup file as form-data and restores the data in Redis, replacing the existing data.
-  requestBody:
-    required: true
-    content:
-      multipart/form-data:
-        schema:
-          type: object
-          properties:
-            backup:
-              type: string
-              format: binary
-              description: The JSON backup file.
+  summary: Restore Redis data
+  description: Restores Redis data from a JSON backup file.
+  consumes:
+    - multipart/form-data
+  parameters:
+    - in: formData
+      name: backup
+      type: file
+      description: The JSON backup file
+      required: true
   responses:
     200:
-      description: Invalid request
-      schema:
-        $ref: '../../definitions/status.yaml'
-    500:
-      description: Invalid request
-      schema:
-        $ref: '../../definitions/status.yaml'
+      description: Successful operation
+    400:
+      description: Invalid JSON backup file

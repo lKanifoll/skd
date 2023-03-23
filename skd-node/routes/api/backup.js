@@ -15,17 +15,7 @@ const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RedisBackupRestore = require('../../util/redis-backup-restore');
 const {Readable} = require("stream");
 
-// Настройка хранилища multer
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, '/tmp');
-  },
-  filename: (req, file, cb) => {
-    cb(null, 'uploaded_dump.rdb');
-  },
-});
-
-const upload = multer({storage});
+const upload = multer({storage: multer.memoryStorage()});
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK = Math.round(MAX_OBJECTS_IN_PACK / 10)
@@ -460,13 +450,14 @@ router.get('/redis-dump', async (req, res) => {
 /**
  * Restore redis from json
  */
-router.post('/restore-dump', upload.single('dumpfile'), async (req, res) => {
+router.post('/redis-restore', upload.single('backup'), async (req, res) => {
   const log = intel.getLogger('REST.API.REDIS_RESTORE.POST')
   const redisBackup = new RedisBackupRestore(db)
   try {
     // Очистка содержимого
     await redisBackup.flushAll();
     // Создание потока из буфера файла
+    // TODO: тут развалилось
     const fileStream = new Readable.from(req.file.buffer);
     // Восстановление данных из потока файла
     await redisBackup.restore(fileStream);

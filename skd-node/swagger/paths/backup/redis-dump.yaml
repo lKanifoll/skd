@@ -1,27 +1,17 @@
 get:
   tags:
     - backup
-  summary: Get Redis backup
-  description: Returns a backup of all non-empty Redis DBs (from 0 to 16) in JSON format.
+  summary: Dump Redis data
+  description: Creates a JSON backup of all Redis data across all databases.
   responses:
     200:
-      description: Successful retrieval of Redis backup
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              type:
-                type: string
-                description: Redis storage type (string, hash, list, zset)
-              key:
-                type: string
-                description: Storage key
-              value:
-                oneOf:
-                  - type: string
-                  - type: object
-                  - type: array
-                description: Storage value
-    500:
-      description: Error creating Redis backup
+      description: Successful operation
+      schema:
+        type: file
+      headers:
+        Content-Type:
+          description: The content type of the backup file
+          type: string
+        Content-Disposition:
+          description: The content disposition of the backup file
+          type: string
