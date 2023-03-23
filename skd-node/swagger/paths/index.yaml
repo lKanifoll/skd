@@ -299,6 +299,8 @@
 # SKD backup
 /backup/redis-dump:
   $ref: './backup/redis-dump.yaml'
+/backup/redis-restore:
+  $ref: './backup/redis-restore.yaml'
 /backup/pack:
   $ref: './backup/backup-pack.yaml'
 /backup/calculation:
