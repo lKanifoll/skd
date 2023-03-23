@@ -127,7 +127,7 @@ class RedisBackupRestore {
         break;
 
       case 'list':
-        value = await this.getList(key); // Используйте новый метод getList()
+        value = await this.getList(key);
         break;
 
       case 'zset':
@@ -138,7 +138,7 @@ class RedisBackupRestore {
         return null;
     }
 
-    return {type, key, value, db}; // добавьте db
+    return {type, key, value, db};
   }
 
   /**
@@ -151,7 +151,7 @@ class RedisBackupRestore {
       if (!keys.length) continue;
 
       for (const key of keys) {
-        const dump = await this.dumpKey(key, db); // передайте db
+        const dump = await this.dumpKey(key, db);
         if (dump) {
           yield dump;
         }
@@ -225,7 +225,7 @@ class RedisBackupRestore {
    */
   async restore(request) {
     try {
-      await this.flushAll(); // Очистка всех баз данных перед восстановлением
+      await this.flushAll();
     } catch (error) {
       return Promise.reject(error);
     }

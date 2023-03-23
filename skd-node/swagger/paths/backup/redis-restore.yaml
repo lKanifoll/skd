@@ -1,4 +1,6 @@
 post:
+  tags:
+    - backup
   summary: Restore Redis data
   description: Restores Redis data from a JSON backup file.
   consumes:
