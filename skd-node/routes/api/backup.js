@@ -13,7 +13,7 @@ const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RedisBackupRestore = require('../../util/redis-backup-restore');
-const fs = require("fs");
+const {Readable} = require("stream");
 
 // Настройка хранилища multer
 const storage = multer.diskStorage({
@@ -444,47 +444,36 @@ router.post('/pack', async (req, res) => {
 })
 
 /**
- * Dump redis as dumpfile
+ * Dump redis as json
  */
 router.get('/redis-dump', async (req, res) => {
   const log = intel.getLogger('REST.API.REDIS_DUMP.GET')
-  const redisBackupRestore = new RedisBackupRestore();
+  const redisBackup = new RedisBackupRestore(db)
   try {
-    const dumpFileName = 'dump.rdb';
-    const dumpFolderPath = await redisBackupRestore.getRedisDumpFolderPath();
-    const dumpFilePath = path.join(dumpFolderPath, dumpFileName);
-
-    await redisBackupRestore.waitForDumpCompletion();
-
-    res.download(dumpFilePath, (err) => {
-      if (err) {
-        log.error(err);
-        res.status(500).send('Ошибка скачивания файла дампа');
-      }
-    });
-  } catch (err) {
-    log.error(err);
-    res.status(500).send('Ошибка при сохранении дампа Redis');
+    await redisBackup.backup(res);
+  } catch (error) {
+    log.error(error);
+    res.status(500).send('An error occurred while creating the Redis backup.');
   }
 })
 
+/**
+ * Restore redis from json
+ */
 router.post('/restore-dump', upload.single('dumpfile'), async (req, res) => {
-  const log = intel.getLogger('REST.API.REDIS_DUMP.POST')
-  const redisBackupRestore = new RedisBackupRestore();
+  const log = intel.getLogger('REST.API.REDIS_RESTORE.POST')
+  const redisBackup = new RedisBackupRestore(db)
   try {
-    const dumpFilePath = req.file.path;
-
-    await redisBackupRestore.restoreRedisDump(dumpFilePath);
-    res.status(200).send('Дамп успешно восстановлен. Пожалуйста, перезапустите сервер Redis вручную');
-    // Удаление загруженного файла дампа после восстановления
-    fs.unlink(dumpFilePath, (err) => {
-      if (err) {
-        log.error(`Upload dump file remove error: ${err}`);
-      }
-    });
+    // Очистка содержимого
+    await redisBackup.flushAll();
+    // Создание потока из буфера файла
+    const fileStream = new Readable.from(req.file.buffer);
+    // Восстановление данных из потока файла
+    await redisBackup.restore(fileStream);
+    res.status(200).send({success: true, message: 'OK'});
   } catch (err) {
-    log.error(`Restore redis dump error ${err}`);
-    res.status(500).send('Ошибка при восстановлении дампа Redis');
+    log.error(err);
+    res.status(500).send({success: false, message: `${err}`});
   }
 });
 

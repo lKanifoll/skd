@@ -1,19 +1,27 @@
 get:
   tags:
     - backup
-  summary: Download Redis dump file
-  description: Downloads the Redis dump file from the server after saving it to disk.
+  summary: Get Redis backup
+  description: Returns a backup of all non-empty Redis DBs (from 0 to 16) in JSON format.
   responses:
     200:
-      description: A Redis dump file
+      description: Successful retrieval of Redis backup
       content:
-        application/octet-stream:
+        application/json:
           schema:
-            type: string
-            format: binary
+            type: object
+            properties:
+              type:
+                type: string
+                description: Redis storage type (string, hash, list, zset)
+              key:
+                type: string
+                description: Storage key
+              value:
+                oneOf:
+                  - type: string
+                  - type: object
+                  - type: array
+                description: Storage value
     500:
-      description: An error occurred while saving or downloading the Redis dump
-      content:
-        text/plain:
-          schema:
-            type: string
+      description: Error creating Redis backup
