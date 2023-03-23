@@ -197,101 +197,44 @@ class pdf {
     let count = 0
     const arr = this.staff_.map(async item => new Promise((res) => window.setTimeout(() => {
       count++
-      for (let i = 0; i < this.countMounth_; i++) {
-        const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
-        const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
-        const dataMonth = this.createMounthTable(start_, end_, item.track)
-        let dataMonthPairs = ''
-        if (this.countTimeMode_ && (this.exportPairs_ === '1')) {
-          dataMonthPairs = this.createMounthTablePairs(start_, end_, item.track)
-        }
-        const addProps = this.additional_fields_.map(field => {
-          if (item.employee.data_[field.value]) {
-            return item.employee.data_[field.value]
+      if (typeof item === 'object') {
+        for (let i = 0; i < this.countMounth_; i++) {
+          const start_ = i !== 0 ? this.from_.plus({ months: i }).startOf('month') : this.from_
+          const end_ = i !== this.countMounth_ - 1 ? this.from_.plus({ months: i }).endOf('month') : this.to_
+          const dataMonth = this.createMounthTable(start_, end_, item.track)
+          let dataMonthPairs = ''
+          if (this.countTimeMode_ && (this.exportPairs_ === '1')) {
+            dataMonthPairs = this.createMounthTablePairs(start_, end_, item.track)
           }
-          return ' '
-        })
-
-        doc.setFontSize(14)
-        doc.setTextColor(0, 0, 0)
-        doc.text(item.employee.full_name, 15, finalY + 15)
-        doc.setFontSize(10)
-        doc.setTextColor(100)
-        doc.text(addProps.join(', '), 15, finalY + 20)
-        doc.setTextColor(0, 0, 0)
-        doc.setFontSize(10)
-        doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 25)
-        doc.autoTable({
-          startY: finalY + 30,
-          startX: 0,
-          styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
-          columnStyles: {
-            0: { fontSize: 12 },
-            1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-            3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-            5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-            7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-            9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-            11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-            13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
-          },
-          head: [
-            [
-              { id: 'week', content: 'Неделя' },
-              { id: 'Mn', content: 'Пн', colSpan: 2 },
-              { id: 'Tu', content: 'Вт', colSpan: 2 },
-              { id: 'We', content: 'Ср', colSpan: 2 },
-              { id: 'Th', content: 'Чт', colSpan: 2 },
-              { id: 'Fr', content: 'Пт', colSpan: 2 },
-              { id: 'St', content: 'Сб', colSpan: 2 },
-              { id: 'Sd', content: 'Вс', colSpan: 2 },
-            ]
-          ],
-          body: dataMonth,
-          columns: [
-            { dataKey: 'week' },
-            { dataKey: 'Mn' },
-            { dataKey: 'MnData' },
-            { dataKey: 'Tu' },
-            { dataKey: 'TuData' },
-            { dataKey: 'We' },
-            { dataKey: 'WeData' },
-            { dataKey: 'Th' },
-            { dataKey: 'ThData' },
-            { dataKey: 'Fr' },
-            { dataKey: 'FrData' },
-            { dataKey: 'St' },
-            { dataKey: 'StData' },
-            { dataKey: 'Sd' },
-            { dataKey: 'SdData' },
-          ],
-          didParseCell(data) {
-            if (data.row.index % 2 !== 0) {
-              // data.cell.styles.fillColor = [240, 248, 255]
-              data.cell.styles.fontStyle = 'bold'
-              data.cell.styles.font = 'PTSans-Bold'
-              data.cell.styles.fontSize = 11
+          const addProps = this.additional_fields_.map(field => {
+            if (item.employee.data_[field.value]) {
+              return item.employee.data_[field.value]
             }
-          }
-        })
-        finalY = doc.lastAutoTable.finalY
+            return ' '
+          })
 
-        if (this.countTimeMode_ && (this.exportPairs_ === '1')) {
-          doc.text('Пары проходов в течении дня', 15, finalY + 10)
+          doc.setFontSize(14)
+          doc.setTextColor(0, 0, 0)
+          doc.text(item.employee.full_name, 15, finalY + 25)
+          doc.setFontSize(10)
+          doc.setTextColor(100)
+          doc.text(addProps.join(', '), 15, finalY + 30)
+          doc.setTextColor(0, 0, 0)
+          doc.setFontSize(10)
+          doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 35)
           doc.autoTable({
-            startY: finalY + 15,
+            startY: finalY + 40,
             startX: 0,
-            styles: { font: 'PTSans-Regular', fontStyle: 'normal', fontSize: 7 },
-            theme: 'grid',
+            styles: { font: 'PTSans-Regular', fontStyle: 'normal' },
             columnStyles: {
-              0: { fontSize: 10 },
-              1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
-              3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
-              5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
-              7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
-              9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
-              11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
-              13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              0: { fontSize: 12 },
+              1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+              3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+              5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+              7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+              9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+              11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
+              13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 12 },
             },
             head: [
               [
@@ -305,7 +248,7 @@ class pdf {
                 { id: 'Sd', content: 'Вс', colSpan: 2 },
               ]
             ],
-            body: dataMonthPairs,
+            body: dataMonth,
             columns: [
               { dataKey: 'week' },
               { dataKey: 'Mn' },
@@ -322,10 +265,73 @@ class pdf {
               { dataKey: 'StData' },
               { dataKey: 'Sd' },
               { dataKey: 'SdData' },
-            ]
+            ],
+            didParseCell(data) {
+              if (data.row.index % 2 !== 0) {
+              // data.cell.styles.fillColor = [240, 248, 255]
+                data.cell.styles.fontStyle = 'bold'
+                data.cell.styles.font = 'PTSans-Bold'
+                data.cell.styles.fontSize = 11
+              }
+            }
           })
           finalY = doc.lastAutoTable.finalY
+
+          if (this.countTimeMode_ && (this.exportPairs_ === '1')) {
+            doc.text('Пары проходов в течении дня', 15, finalY + 10)
+            doc.autoTable({
+              startY: finalY + 15,
+              startX: 0,
+              styles: { font: 'PTSans-Regular', fontStyle: 'normal', fontSize: 7 },
+              theme: 'grid',
+              columnStyles: {
+                0: { fontSize: 10 },
+                1: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+                3: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+                5: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+                7: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+                9: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+                11: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+                13: { font: 'PTSans-Bold', fontStyle: 'bold', fontSize: 10 },
+              },
+              head: [
+                [
+                  { id: 'week', content: 'Неделя' },
+                  { id: 'Mn', content: 'Пн', colSpan: 2 },
+                  { id: 'Tu', content: 'Вт', colSpan: 2 },
+                  { id: 'We', content: 'Ср', colSpan: 2 },
+                  { id: 'Th', content: 'Чт', colSpan: 2 },
+                  { id: 'Fr', content: 'Пт', colSpan: 2 },
+                  { id: 'St', content: 'Сб', colSpan: 2 },
+                  { id: 'Sd', content: 'Вс', colSpan: 2 },
+                ]
+              ],
+              body: dataMonthPairs,
+              columns: [
+                { dataKey: 'week' },
+                { dataKey: 'Mn' },
+                { dataKey: 'MnData' },
+                { dataKey: 'Tu' },
+                { dataKey: 'TuData' },
+                { dataKey: 'We' },
+                { dataKey: 'WeData' },
+                { dataKey: 'Th' },
+                { dataKey: 'ThData' },
+                { dataKey: 'Fr' },
+                { dataKey: 'FrData' },
+                { dataKey: 'St' },
+                { dataKey: 'StData' },
+                { dataKey: 'Sd' },
+                { dataKey: 'SdData' },
+              ]
+            })
+            finalY = doc.lastAutoTable.finalY
+          }
         }
+      } else {
+        doc.setFontSize(16)
+        doc.setTextColor(0, 0, 0)
+        doc.text(item || '', 15, finalY + 15)
       }
       this.progress_ = Math.ceil((count * 100) / this.staff_.length)
       m.render(document.getElementById('download_progress-bar'), this.progress_ && this.progress_ < 100
