@@ -57,7 +57,7 @@ class ZKTecoPushServer extends EventEmitter {
           case commandTransport: {
             const data = JSON.parse(message)
             if (data.serial !== config.serial) {
-              this.commandQueue(data.command)
+              this.commandQueue(data.command, false)
             }
           }
         }
