@@ -265,6 +265,22 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
+      if (this.config_.use_zones) {
+        for (const user in this.staff_) {
+          const days = this.staff_[user].track
+          for (const day in days) {
+            if (days[day].passages) {
+              const tempFirst = days[day].passages.reverse().find(elem => elem.type === 'ENTRANCE')
+              if (tempFirst) { days[day].first = tempFirst.time }
+            }
+            if (day.passages) {
+              const tempLast = days[day].passages.find(elem => elem.type === 'EXIT')
+              if (tempLast) { days[day].last = tempLast.time }
+            }
+          }
+        }
+      }
+
       this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
 

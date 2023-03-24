@@ -220,6 +220,7 @@ export default class TtReportConfigCard {
             onchange: event => {
               if (event.target.checked) {
                 this.config_.count_time_mode = true
+                this.config_.use_zones = false
               } else {
                 this.config_.count_time_mode = false
               }
