@@ -59,6 +59,7 @@ export default class DailyTtReport {
 
   async onCreateReport() {
     this.loading_ = true
+    this.defaultDuration = Duration.fromObject(this.dayDuration_.values)
     this.staffMap_ = {}
     this.apb_ = []
     this.showPairsPopovers = this.countTimeMode_ && this.inner_zones.length && this.outer_zones.length
@@ -876,12 +877,12 @@ export default class DailyTtReport {
                 // eslint-disable-next-line no-nested-ternary
                   ? info.hasViolationsWithPairs
                     ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
-                      ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm') : this.dayDuration_.toFormat('h:mm')
-                    : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
+                      ? this.defaultDuration.minus(info.durationWithPairs).toFormat('h:mm') : this.defaultDuration.toFormat('h:mm')
+                    : info.durationWithPairs ? '' : this.defaultDuration.toFormat('h:mm')
                   // eslint-disable-next-line no-nested-ternary
                   : info.length_violation
                     ? (info.duration > 0
-                      ? info.length_violation.toFormat('h:mm') : this.dayDuration_.toFormat('h:mm'))
+                      ? info.length_violation.toFormat('h:mm') : this.defaultDuration.toFormat('h:mm'))
                     : ''),
               m('td', { style: 'width: 2%;' }, this.showPairsPopovers ? m('a.text-info.clock-btn', {
                 'data-toggle': 'popover',
@@ -934,11 +935,11 @@ export default class DailyTtReport {
                   // eslint-disable-next-line no-nested-ternary
                   ? info.hasViolationsWithPairs
                     ? info.durationWithPairs.toFormat('h:mm').split(':')[0] >= 0 && info.durationWithPairs.toFormat('h:mm').split(':')[1] >= 0
-                      ? this.dayDuration_.minus(info.durationWithPairs).toFormat('h:mm') : this.dayDuration_.toFormat('h:mm')
-                    : info.durationWithPairs ? '' : this.dayDuration_.toFormat('h:mm')
+                      ? this.defaultDuration.minus(info.durationWithPairs).toFormat('h:mm') : this.defaultDuration.toFormat('h:mm')
+                    : info.durationWithPairs ? '' : this.defaultDuration.toFormat('h:mm')
                   // eslint-disable-next-line no-nested-ternary
                   : info.length_violation ? (info.duration > 0
-                    ? info.length_violation.toFormat('h:mm') : this.dayDuration_.toFormat('h:mm'))
+                    ? info.length_violation.toFormat('h:mm') : this.defaultDuration.toFormat('h:mm'))
                     : ''),
               m('td', this.showPairsPopovers ? m('a.text-info.clock-btn', {
                 'data-toggle': 'popover',
