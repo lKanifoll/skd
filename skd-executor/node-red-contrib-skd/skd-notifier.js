@@ -24,6 +24,16 @@ module.exports = function(RED) {
       const currentDate = new Date()
       const setTime = time => time < 10 ? '0' + time : time
       let alert_data = false
+      // Список тревог, которые будут отображаться, как из события ALERT, так и INFO (одна тревога - 2 ключа alert + info)
+      const alerts_reasons = {
+        'Взлом точки прохода': true,
+        'Удержание двери на точке прохода': true,
+        'Дверь на точке прохода закрыта': true,
+        'Точка прохода закрыта': true
+      }
+
+      console.log('event.event_reason', event.event_reason)
+      console.log('alerts_reasons[event.reason]', alerts_reasons[event.event_reason])
 
       const data = {
         uuid: genUuid(),
@@ -37,7 +47,7 @@ module.exports = function(RED) {
         source: event.source || '', // access_point_uuid
       }
 
-      if (event.is_alert) {
+      if (event.is_alert && alerts_reasons[event.event_reason]) {
         alert_data = {
           ...data,
           access_point_uuid: event.access_point_uuid,
@@ -54,7 +64,7 @@ module.exports = function(RED) {
       if (event.error_code) { data.error_code = event.error_code }
       client.publish(topic, JSON.stringify(data), { qos: 2 })
 
-      if (alert_data) {
+      if (alert_data && alerts_reasons[event.event_reason]) {
         const topic = '/' + config.serial + config.alerts_events_topic
         client.publish(topic, JSON.stringify(alert_data), { qos: 2 })
       }
