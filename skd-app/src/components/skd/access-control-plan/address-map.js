@@ -363,6 +363,10 @@ class AddressMap extends BasicComponent {
     ])
   }
 
+  /**
+   * Compress Server Images
+   */
+
   componentCompressButton() {
     let state = ''
     if (!this.$compressButtonState) state = '.access-control-plans__compress-button__loading'
@@ -370,34 +374,43 @@ class AddressMap extends BasicComponent {
       onclick: () => {
         if (!this.$compressButtonState) return
         this.$compressButtonState = false
-
-        m.request({
-          method: 'GET',
-          url: '/api/v1/access_control_plans',
-          headers: { Authorization: `Bearer ${AuthService.token}` },
-          extract: Util.extractor
-        })
-          .then(async plans => {
-            for (let i = 0; i < plans.length; ++i) {
-              const plan_image = await this.getAccessPlanImage(plans[i].uuid)
-              console.log('plan_image', plan_image)
-              if (!plan_image) continue
-              const image_size = plan_image?.image_data?.length
-              console.log('image_size', image_size)
-              if (image_size < 2100000 || image_size === undefined) continue
-              const compressed_image = await this.compressImage(plan_image.image_data, image_size)
-              await this.updateAccessPlanImage(plan_image.uuid, { uuid: plan_image.uuid, image_data: compressed_image })
-            }
-          })
-          .then(() => {
-            console.log('Compress has been finished')
-            this.$compressButtonState = true
-          })
-          .catch(err => {
-            if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
-          })
+        this.compressAccessPlansImages()
       }
     }, state ? 'Идет обработка изображений' : 'Оптимизировать изображения графпланов'))
+  }
+
+  async compressAccessPlansImages() {
+    const plans = await this.getAccessPlans()
+
+    if (!plans.length) {
+      this.$compressButtonState = true
+      return
+    }
+
+    for (let i = 0; i < plans.length; ++i) {
+      const plan_image = await this.getAccessPlanImage(plans[i].uuid)
+      if (!plan_image) continue
+
+      const image_size = plan_image?.image_data?.length
+      if (image_size < 2100000 || image_size === undefined) continue
+
+      const compressed_image = await this.compressImage(plan_image.image_data, image_size)
+      await this.updateAccessPlanImage(plan_image.uuid, { uuid: plan_image.uuid, image_data: compressed_image })
+    }
+
+    this.$compressButtonState = true
+  }
+
+  getAccessPlans() {
+    return m.request({
+      method: 'GET',
+      url: '/api/v1/access_control_plans',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+      })
   }
 
   getAccessPlanImage(uuid) {
@@ -413,7 +426,6 @@ class AddressMap extends BasicComponent {
   }
 
   updateAccessPlanImage(uuid, data) {
-    console.log('updateAccessPlanImage data', data)
     return m.request({
       method: 'PUT',
       data,
@@ -458,6 +470,10 @@ class AddressMap extends BasicComponent {
     })
   }
 
+  /**
+   * End Compress Server Images
+   */
+
   componentView() {
     return m('.col', [
 
@@ -470,7 +486,7 @@ class AddressMap extends BasicComponent {
         ]),
 
       this.createContextMenu(),
-      this.componentCompressButton()
+      // this.componentCompressButton() Кнопка для сжатия изображений всех граф планов
     ])
   }
 }
