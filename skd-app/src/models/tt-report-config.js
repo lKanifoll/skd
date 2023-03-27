@@ -24,7 +24,8 @@ class TtReportConfigModel extends BasicModel {
         work_day_length_min: 8 * 60,
         lunch_break_mode: false,
         lunch_break: '',
-        count_time_mode: false
+        count_time_mode: false,
+        use_zones: false
       }
     }
 
@@ -73,6 +74,8 @@ class TtReportConfigModel extends BasicModel {
   /** @type {string} */
   get count_time_mode() { return this.data_.count_time_mode }
 
+  /** @type {string} */
+  get use_zones() { return this.data_.use_zones }
   // Setters
 
   /** @type {string} */
@@ -101,6 +104,9 @@ class TtReportConfigModel extends BasicModel {
 
   /** @type {string} */
   set count_time_mode(value) { this.data_.count_time_mode = value }
+
+  /** @type {string} */
+  set use_zones(value) { this.data_.use_zones = value }
 }
 
 export default TtReportConfigModel
