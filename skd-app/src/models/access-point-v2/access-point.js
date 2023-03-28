@@ -69,6 +69,18 @@ export default class AccessPointModel extends AccessPointConstructor {
     })
   }
 
+  static get TYPES_NAMES() {
+    return [
+      { type: 'double', name: 'Двусторонняя', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'single', name: 'Односторонняя', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'turnstile', name: 'Турникет', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'mantrap', name: 'Шлюз', mode_list: [{ mode: 'default', name: 'Стандартный' }, { mode: '3_buttons', name: '3 кнопки' }, { mode: 'legacy', name: 'Устаревший' }] },
+      { type: 'barrier', name: 'Шлагбаум', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'lift', name: 'Лифт', mode_list: [{ mode: 'default', name: 'По умолчанию' }] }
+    ]
+  }
+
   /**
    * Конструктор для созданий новой точки прохода (обязательно наличие любого из типа точек прохода)
    */

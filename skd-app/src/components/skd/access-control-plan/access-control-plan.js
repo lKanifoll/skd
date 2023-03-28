@@ -3,7 +3,7 @@ import notification from '../../../services/notification'
 import listener from '../../../services/sse-listener'
 import NotificationEventModel from '../../../models/notification-event'
 import BasicComponent from '../../common/basic-component'
-import AccessPointsFactory from '../../../models/access-point/access-points-factory'
+import AccessPoints from '../../../models/access-point-v2/access-point'
 import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
@@ -166,7 +166,7 @@ class AccessControlPlan extends BasicComponent {
         this.mMarkers_ = planModel.mMarkers
         this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
         this.floorName_ = planModel.floor || AccessControlPlanUtils.getNoFloorName()
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         const mMarkers = this.mMarkers_

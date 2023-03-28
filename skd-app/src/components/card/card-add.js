@@ -2,7 +2,7 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import Status from '../status'
 import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
@@ -72,7 +72,7 @@ class CardAdd {
     m.mount(document.getElementById('card_add_status_container'), this.status_)
     sse.subscribe('access', this.onAccess_)
 
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         this.points_ = points.filter(point => point.identification_method !== 'card_and_pin' && point.side_a_identification_method !== 'card_and_pin' && point.side_b_identification_method !== 'card_and_pin')
       })

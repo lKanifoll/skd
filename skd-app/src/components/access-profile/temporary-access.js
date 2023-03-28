@@ -2,7 +2,7 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import notification from '../../services/notification'
 import TemporaryAccessModel from '../../models/temporary-access'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import StaffModel from '../../models/staff'
 import AccessEventModel from '../../models/access-event'
 import ImageModel from '../../models/image'
@@ -48,7 +48,7 @@ class TemporaryAccess extends BasicComponent {
   async oninit() {
     super.oninit()
 
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         this.accessPointsList_ = points
         return TemporaryAccessModel.loadAll()

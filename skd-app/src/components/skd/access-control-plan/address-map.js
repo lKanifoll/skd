@@ -1,7 +1,7 @@
 import m from 'mithril'
 import notification from '../../../services/notification'
 import BasicComponent from '../../common/basic-component'
-import AccessPointsFactory from '../../../models/access-point/access-points-factory'
+import AccessPoints from '../../../models/access-point-v2/access-point'
 import AccessPointState from './access-point-state'
 import AccessControlPlanUtils from './utils'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
@@ -39,7 +39,7 @@ class AddressMap extends BasicComponent {
     AccessControlPlanModel.loadAll()
       .then(plans => {
         planModels = plans
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => this.updatePlans(points, planModels))
       .then(() => {

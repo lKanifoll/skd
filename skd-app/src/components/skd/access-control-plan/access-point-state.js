@@ -1,6 +1,7 @@
 import m from 'mithril'
 import Icon from '../../common/icon'
-import AbstractAccessPointModel from '../../../models/access-point/abstract-access-point'
+// import AbstractAccessPointModel from '../../../models/access-point/abstract-access-point'
+import AccessPoints from '../../../models/access-point-v2/access-point'
 
 const STATE_RU_NAMES = {
   _ERROR: 'Ошибка',
@@ -132,7 +133,7 @@ const ACCESS_POINT_NESTED_ICON = {
   BLOCKED_SIDE_B: (params = {}) => m(Icon, { name: 'lock-b-bordered', size: 'Small', ...params }),
 }
 
-const S_ACCESS_POINTS_TYPES = new Set(AbstractAccessPointModel.TYPES_NAMES.map(obj => obj.type))
+const S_ACCESS_POINTS_TYPES = new Set(AccessPoints.TYPES_NAMES.map(obj => obj.type))
 
 const S_STATE_NAMES = new Set(['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR'])
 const STATE_NAMES = [...S_STATE_NAMES]

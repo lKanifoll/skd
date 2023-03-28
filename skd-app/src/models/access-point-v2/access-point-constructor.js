@@ -53,7 +53,7 @@ export default class AccessPointConstructor {
   html_types(params) {
     return m('.access-point__field', [
       m('.access-point__field-name', (params.name || 'Тип')),
-      this.isPointExists(this.point.uuid) ? m('input.access-point__field-input.access-point__field-input-disabled', { value: this.types[this.type], placeholder: this.type, disabled: true })
+      this.isPointExists(this.point.uuid) ? m('input.access-point__field-input.access-point__field-input-disabled', { value: this.types[this.point.type], placeholder: this.type, disabled: true })
         : m('select.access-point__field-select', {
           disabled: '',
           value: this.point[params.value],
@@ -402,7 +402,6 @@ export default class AccessPointConstructor {
           this.point[ext_param.name] = value
         }),
         onblur: () => {
-          console.log(ext_param)
           // TODO при пустом значениее возвращать минимальное значение
           if (this.point[ext_param.name] === '') this.point[ext_param.name] = ext_param.min_value || 0
           m.redraw()
