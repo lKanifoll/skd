@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import JSZip from 'jszip'
 import StaffPropertiesModel from '../../models/staff-property'
 import AccessProfileModel from '../../models/access-profile'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import StaffModel from '../../models/staff'
 import ImageModel from '../../models/image'
 import Status from '../status'
@@ -58,7 +58,7 @@ export default class StaffExport {
       .then(profiles => {
         this.profiles_ = profiles
         m.redraw()
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         this.points_ = points

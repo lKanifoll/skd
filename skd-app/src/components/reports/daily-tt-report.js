@@ -17,7 +17,7 @@ import StaffModel from '../../models/staff'
 import Status from '../status'
 import DurationInput from '../date-time/duration-input'
 import ZonesSelect from './zones-select'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPointModel from '../../models/access-point-v2/access-point'
 import DirectionFilter from './util/direction-filter'
 import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
@@ -245,7 +245,7 @@ export default class DailyTtReport {
       })
       .then(dirs => {
         this.dirs_ = dirs.sort()
-        return AccessPointsFactory.loadAll()
+        return AccessPointModel.loadAll()
       })
       .then(points => {
         points.forEach(point => point.tags.forEach(tag => {

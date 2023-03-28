@@ -4,7 +4,7 @@ import validator from 'validator'
 import { DateTime } from 'luxon'
 import CardModel from '../../models/card'
 import AccessEventModel from '../../models/access-event'
-import AccessPointFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import listener from '../../services/sse-listener'
 import StaffCardsSettingsForm from './staff-cards-settings-form'
 
@@ -47,7 +47,7 @@ export default class StaffCardsSelect {
     dd.on('hidden.bs.dropdown', () => m.redraw())
 
     this.loadCards()
-      .then(() => AccessPointFactory.loadAll())
+      .then(() => AccessPoints.loadAll())
       .then(points => {
         this.points_ = points.filter(point => point.identification_method !== 'card_and_pin' && point.side_a_identification_method !== 'card_and_pin' && point.side_b_identification_method !== 'card_and_pin')
         m.redraw()

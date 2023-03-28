@@ -4,7 +4,7 @@ import listener from '../../services/sse-listener'
 import notification from '../../services/notification'
 import StaffModel from '../../models/staff'
 import AccessProfileModel from '../../models/access-profile'
-import AbstractAccessPointModel from '../../models/access-point/abstract-access-point'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import BiometryModel from '../../models/biometry'
 import ConfirmDialog from '../common/confirm-dialog'
 import SelectByName from '../select-by-name'
@@ -790,7 +790,7 @@ export default class Employee {
 
           // Access points select
           m('.input-group.mb-2', m(SelectByName, {
-            Model: AbstractAccessPointModel,
+            Model: AccessPoints,
             on_select_cb: point => {
               if (point) {
                 this.employee_.access_point = point.uuid

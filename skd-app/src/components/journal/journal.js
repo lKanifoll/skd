@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import NotificationEventModel from '../../models/notification-event'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import AuthUserModel from '../../models/auth-user'
 import StaffModel from '../../models/staff'
 import VpnMember from '../../models/vpn-members'
@@ -99,7 +99,7 @@ export default class Journal {
     }
 
     this.initFilterList(ctx.Model)
-    AccessPointsFactory.loadAll().then(points => {
+    AccessPoints.loadAll().then(points => {
       this.accessPointsList_ = points
       return AuthUserModel.loadAll()
     })

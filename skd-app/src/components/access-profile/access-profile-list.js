@@ -1,6 +1,6 @@
 import m from 'mithril'
 import AccessProfileModel from '../../models/access-profile'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import ScheduleModel from '../../models/schedule'
 import Status from '../status'
 import AccessProfileEdit from './access-profile-edit'
@@ -167,7 +167,7 @@ export default class AccessProfileList {
     m.mount(document.getElementById('profile_list_status_container'), this.status_)
     document.addEventListener('mousedown', this.onMouseDown_)
 
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         this.points_ = points
         return ScheduleModel.loadAll()

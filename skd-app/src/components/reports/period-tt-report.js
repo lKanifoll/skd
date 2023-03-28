@@ -6,7 +6,7 @@ import SelectInput from './select-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import TtReportConfigModel from '../../models/tt-report-config'
 import StaffModel from '../../models/staff'
 import Status from '../status'
@@ -107,7 +107,7 @@ export default class PeriodTtReport {
       })
       .then(dirs => {
         this.dirs_ = dirs.sort()
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         points.forEach(point => point.tags.forEach(tag => {
@@ -134,7 +134,7 @@ export default class PeriodTtReport {
   }
 
   onError(err, dsc) {
-    dsc = dsc || 'Ошибка при загрузке данных'
+    dsc = dsc || 'Ошибка при загрузке данных 22'
     if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
