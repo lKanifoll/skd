@@ -118,7 +118,7 @@ export default class DailyTtReport {
           info.popoverText = popoverText
         }
         this.calculateViolations(info)
-        if (this.countTimeMode_ && info.pairsPassages.length === 0) {
+        if (this.countTimeMode_ && info.pairsPassages && info.pairsPassages.length === 0) {
           idsForRemove.push(idx)
         }
       })
