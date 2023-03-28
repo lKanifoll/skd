@@ -649,7 +649,8 @@ class HikVisionISAPI extends EventEmitter {
       if (users instanceof Error) {
         return Promise.reject(users)
       }
-      const selfUserList = users.UserInfoSearch.UserInfo.filter((item) => item.name !== 'admin')
+      log.debug(`CLEAN ALL USERS ON HIK DEVICES ${users} ${JSON.stringify(users)}`)
+      const selfUserList = users?.UserInfoSearch?.UserInfo?.filter((item) => item.name !== 'admin') || []
       for (const user of selfUserList) {
         await this.#deleteUser(user.employeeNo)
         // TODO: разобраться почему без таймера не работает
