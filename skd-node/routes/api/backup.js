@@ -4,7 +4,7 @@ const DataTypes = require(path.join(__dirname, '../../nosql/data-types'))
 const intel = require('intel')
 const config = require('config')
 const mqtt = require('mqtt')
-const multer = require('multer');
+const multer = require('multer')
 const StaffBioModel = require('../../nosql/staff-bio')
 const dbManager = require(path.join(__dirname, '../../util/redis-manager'))
 const Notifier = require(path.join(__dirname, '../../util/notifier'))
@@ -12,10 +12,33 @@ const replicator = require(path.join(__dirname, '../../util/replicator'))
 const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
-const RedisBackupRestore = require('../../util/redis-backup-restore');
-const {Readable} = require("stream");
+const RedisBackupRestore = require('../../util/redis-backup-restore')
+const fs = require('fs')
 
-const upload = multer({storage: multer.memoryStorage()});
+const storage = multer.diskStorage({
+  filename: function (req, file, cb) {
+    cb(null, file.originalname);
+  },
+});
+
+const fileFilter = function (req, file, cb) {
+  if (file.mimetype === 'application/json') {
+    cb(null, true); // Разрешить загрузку файла
+  } else {
+    cb(null, false); // Запретить загрузку файла
+    cb(new Error('Only JSON files are allowed'));
+  }
+};
+
+const upload = multer({
+  storage: storage,
+  fileFilter: fileFilter,
+  limits: {
+    fileSize: 1024 * 1024 * 100, // 10MB
+    fieldSize: 1024 * 1024 * 100, // 10MB
+  },
+});
+
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK = Math.round(MAX_OBJECTS_IN_PACK / 10)
@@ -225,14 +248,14 @@ function requestDevicesStatus() {
   const client = mqtt.connect(config.mqtt_server)
   client.on('connect',
     () => client.publish(
-      '/' + config.serial + config.hardware_commands_topic, JSON.stringify({type: 'STATUS'}), {qos: 2},
+      '/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 },
       () => client.end()
     )
   )
 }
 
 router.get('/pack_size', (_req, res) => {
-  res.status(200).json({common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK})
+  res.status(200).json({ common: MAX_OBJECTS_IN_PACK, images: MAX_IMAGES_IN_PACK })
 })
 
 /**
@@ -259,7 +282,7 @@ router.get('/pack/:number', async (req, res) => {
   try {
     res.status(200).json(await getBackupData(models, req.params.number))
   } catch (err) {
-    res.status(500).json({success: false, message: `Error reading models from db: ${err.message}`})
+    res.status(500).json({ success: false, message: `Error reading models from db: ${err.message}` })
   }
 })
 
@@ -272,7 +295,7 @@ router.get('/image_pack/:number', async (req, res) => {
   const id = Number.parseInt(req.params.number, 10)
   if (Number.isNaN(id) || id < 0) {
     log.error(`${req.params.number} is not a valid pack number`)
-    res.status(400).json({success: false, message: 'Pack number must be integer not less than zero'})
+    res.status(400).json({ success: false, message: 'Pack number must be integer not less than zero' })
     return
   }
 
@@ -280,7 +303,7 @@ router.get('/image_pack/:number', async (req, res) => {
     res.status(200).json(await getImagesBackupData(req.params.number))
   } catch (err) {
     log.error(`Error reading image pack ${id}: ${err.message}`)
-    res.status(500).json({success: false, message: err.message})
+    res.status(500).json({ success: false, message: err.message })
   }
 })
 
@@ -320,7 +343,7 @@ router.get('/calculation', async (req, res) => {
       ret.images_packs_count = Math.ceil(numImages / MAX_IMAGES_IN_PACK)
     res.status(200).json(ret)
   } catch (err) {
-    res.status(500).json({success: false, message: err.message})
+    res.status(500).json({ success: false, message: err.message })
   }
 })
 
@@ -343,11 +366,11 @@ router.post('/notify/:type', (req, res) => {
       Notifier.notify(Notifier.INFO, 'Восстановление из бекапа завершено')
       break
     default:
-      res.status(400).json({success: false, message: 'Unexpected notification type'})
+      res.status(400).json({ success: false, message: 'Unexpected notification type' })
       return
   }
 
-  res.status(200).json({success: true, message: 'OK'})
+  res.status(200).json({ success: true, message: 'OK' })
 })
 
 /**
@@ -364,7 +387,7 @@ router.post('/pack', async (req, res) => {
     if (category === 'replace' || !query[category]) {
       continue
     }
-    importClasses = {...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category)}
+    importClasses = { ...importClasses, ...DataTypes.MODELS_BY_CATEGORY(category) }
   }
 
   const jsonContent = req.body
@@ -430,7 +453,7 @@ router.post('/pack', async (req, res) => {
   } finally {
     replicator.unsetIgnoreMode()
   }
-  res.status(200).json({success: true, message: 'OK'})
+  res.status(200).json({ success: true, message: 'OK' })
 })
 
 /**
@@ -440,10 +463,10 @@ router.get('/redis-dump', async (req, res) => {
   const log = intel.getLogger('REST.API.REDIS_DUMP.GET')
   const redisBackup = new RedisBackupRestore(db)
   try {
-    await redisBackup.backup(res);
+    await redisBackup.backup(res)
   } catch (error) {
-    log.error(error);
-    res.status(500).send('An error occurred while creating the Redis backup.');
+    log.error(error)
+    res.status(500).send('An error occurred while creating the Redis backup.')
   }
 })
 
@@ -454,18 +477,31 @@ router.post('/redis-restore', upload.single('backup'), async (req, res) => {
   const log = intel.getLogger('REST.API.REDIS_RESTORE.POST')
   const redisBackup = new RedisBackupRestore(db)
   try {
-    // Очистка содержимого
-    await redisBackup.flushAll();
-    // Создание потока из буфера файла
-    // TODO: тут развалилось
-    const fileStream = new Readable.from(req.file.buffer);
+    // Проверка, существует ли файл
+    if (!req.file || req.file.fieldname !== 'backup') {
+      res.status(400).send({ success: false, message: 'Backup file is missing.' });
+      return;
+    }
+
+    // Создание потока из файла на диске
+    const fileStream = fs.createReadStream(req.file.path);
+
     // Восстановление данных из потока файла
     await redisBackup.restore(fileStream);
-    res.status(200).send({success: true, message: 'OK'});
+
+    // Удаление файла после восстановления данных
+    fs.unlink(req.file.path, (err) => {
+      if (err) {
+        log.error(`Failed to delete file: ${err}`);
+      }
+    });
+
+    res.status(200).send({ success: true, message: 'OK' });
   } catch (err) {
     log.error(err);
-    res.status(500).send({success: false, message: `${err}`});
+    res.status(500).send({ success: false, message: `${err}` });
   }
 });
+
 
 module.exports = router
