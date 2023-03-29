@@ -1,7 +1,7 @@
 import { v1 as genUuid } from 'uuid'
 import m from 'mithril'
-import NoPhotoImage from '../../../images/no-photo.jpg'
-import ImageModel from '../../models/image'
+import NoPhotoImage from '../../images/no-photo.jpg'
+import ImageModel from '../models/image'
 
 export default class StaffFloatingImage {
   constructor() {

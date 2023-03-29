@@ -106,7 +106,7 @@ class StaffModel {
    * @return {Promise<number>} promise with staff count
    */
   static async count(filter) {
-    if (!filter) { return Util.countModels(db, 'staff_all') }
+    if (!filter) { return Util.countModels(db, this.LIST_KEY) }
 
     const sha = LuaLoader.getScriptSha('staff/filter-count.lua')
     if (!sha) { throw new Error(`'staff/filter-count.lua' script is not present in db`) }
@@ -133,7 +133,7 @@ class StaffModel {
    * @return {Promise<string[]>} - UUIDs list
    */
   static readAllIds() {
-    return Util.readModelList(db, 'staff_all')
+    return Util.readModelList(db, this.LIST_KEY)
   }
 
   /**
@@ -142,7 +142,7 @@ class StaffModel {
    * @returns {Promise<StaffModel[]>} promise with staff array
    */
   static async readAll() {
-    const staff = await Util.listModels(db, 'staff_all', 'staff:', StaffModel, 'employee')
+    const staff = await Util.listModels(db, this.LIST_KEY, `${this.TYPE}:`, this, 'employee')
     await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
@@ -164,7 +164,7 @@ class StaffModel {
    * @return {Promise<StaffModel[]>}       promise with read models array
    */
   static async readList(staff) {
-    const models = await Util.readModels(db, staff.map(uuid => `staff:${uuid}`), StaffModel, 'employee')
+    const models = await Util.readModels(db, staff.map(uuid => `${this.TYPE}:${uuid}`), StaffModel, 'employee')
     await Promise.all(models.map(employee => employee.onRead()))
     return models
   }
@@ -176,7 +176,7 @@ class StaffModel {
    * @return {Promise<StaffModel[]>}      promise with read models array
    */
   static async readPage(id, size) {
-    const staff = await Util.readModelsPage(db, id, size, StaffModel.LIST_KEY, 'staff:', StaffModel, 'staff')
+    const staff = await Util.readModelsPage(db, id, size, this.LIST_KEY, `${this.TYPE}:`, this, this.TYPE)
     await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
@@ -192,7 +192,7 @@ class StaffModel {
     const commandName = direction === 'DESC' ? 'zrevrange': 'zrange'
 
     return new Promise((resolve, reject) => {
-      db[commandName]('indexes:staff:surname', start, end, (err, results) => {
+      db[commandName](`indexes:${this.TYPE}:surname`, start, end, (err, results) => {
         if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
         else { resolve(results) }
       })
@@ -213,8 +213,8 @@ class StaffModel {
     const start = (id - 1)*size
     const end = id*size - 1
 
-    const staff = await StaffModel.readSortedStaff(start, end, direction)
-    const uuids = staff.map(uuid => StaffModel.findById(uuid.split(':')[1]))
+    const staff = await this.readSortedStaff(start, end, direction)
+    const uuids = staff.map(uuid => this.findById(uuid.split(':')[1]))
 
     const sortedStaff = await Promise.all(uuids).catch((err) => {
       log.error(err.message)
@@ -232,7 +232,7 @@ class StaffModel {
     if (!sha) { throw new Error(`'staff/init-surname-indexes.lua' script is not present in db`) }
 
     let start = 0
-    for(;;){
+    for (;;) {
       const uuids = await StaffModel.readInRange(
         start,
         start + StaffModel.SEARCH_CHUNK_SIZE
@@ -265,7 +265,7 @@ class StaffModel {
    * @returns {Promise<StaffModel|null>}      found employee or null
    */
   static async findById(uuid) {
-    const employee = await Util.readModel(db, `staff:${uuid}`, StaffModel, 'employee')
+    const employee = await Util.readModel(db, `${this.TYPE}:${uuid}`, this, 'employee')
     if (employee) {
       await employee.onRead()
       return employee
@@ -291,7 +291,7 @@ class StaffModel {
    */
   static async readInRange(start, end) {
     return new Promise((resolve, reject) => {
-      db.lrange('staff_all', start, end, (err, res) => {
+      db.lrange(this.LIST_KEY, start, end, (err, res) => {
         if (err) {
           return reject(new Error(`Error read staff in range: ${err}`))
         }
@@ -312,7 +312,7 @@ class StaffModel {
     for (let i = 0; i < uuids.length; i++) {
       const promise = new Promise((resolve, reject) => {
         db.hmget(
-          `staff:${uuids[i]}`,
+          `${this.TYPE}:${uuids[i]}`,
           'name',
           'surname',
           ...filterProps,
@@ -365,7 +365,7 @@ class StaffModel {
         options.page_size - found.length
 
         if(direction){
-          const staff = await StaffModel.readSortedStaff(
+          const staff = await this.readSortedStaff(
             start,
             start + StaffModel.SEARCH_CHUNK_SIZE,
             direction
@@ -375,7 +375,7 @@ class StaffModel {
           })
           uuids = staff.map((uuid) => uuid.split(':')[1])
         } else {
-          uuids = await StaffModel.readInRange(
+          uuids = await this.readInRange(
             start,
             start + StaffModel.SEARCH_CHUNK_SIZE,
           ).catch((err) => {
@@ -384,7 +384,7 @@ class StaffModel {
         })
         }
 
-        const fields = await StaffModel.readFieldsWithFilters(
+        const fields = await this.readFieldsWithFilters(
           uuids,
           filterProps
         ).catch((err) => {
@@ -426,7 +426,7 @@ class StaffModel {
       return {
         count,
         cursor: count === found.length ? 0 : options.cursor,
-        staff: found.length ? await StaffModel.readList(found) : [],
+        staff: found.length ? await this.readList(found) : [],
       }
     }
 
@@ -437,9 +437,9 @@ class StaffModel {
       const start = options.cursor
       options.page_size - found.length
       if(direction){
-        const staff = await StaffModel.readSortedStaff(
+        const staff = await this.readSortedStaff(
           start,
-          start + StaffModel.SEARCH_CHUNK_SIZE,
+          start + this.SEARCH_CHUNK_SIZE,
           direction
         ).catch((err) => {
           log.error(err.message)
@@ -447,7 +447,7 @@ class StaffModel {
         })
         uuids = staff.map((uuid) => uuid.split(':')[1])
       } else {
-        uuids = await StaffModel.readInRange(
+        uuids = await this.readInRange(
           start,
           start + StaffModel.SEARCH_CHUNK_SIZE,
         ).catch((err) => {
@@ -455,7 +455,7 @@ class StaffModel {
         throw new Error(err)
       })
       }
-      const fields = await StaffModel.readFieldsWithFilters(uuids, filterProps).catch((err) => {
+      const fields = await this.readFieldsWithFilters(uuids, filterProps).catch((err) => {
         log.error(err.message)
         throw new Error(err)
       })
@@ -490,7 +490,7 @@ class StaffModel {
         options.cursor = start + uuids.length
       }
 
-      if (options.cursor >= (await StaffModel.count())) {
+      if (options.cursor >= (await this.count())) {
         options.cursor = 0
       }
 
@@ -506,7 +506,7 @@ class StaffModel {
     return {
       cursor: options.cursor,
       staff: found.length
-        ? await StaffModel.readStaffData(found.map((uuid) => `staff:${uuid}`))
+        ? await this.readStaffData(found.map((uuid) => `${this.TYPE}:${uuid}`))
         : [],
     }
   }
@@ -614,7 +614,7 @@ class StaffModel {
    * @return {Promise<StaffModel[]>}       promise with array of StaffModels or error
    */
   static async readStaffData(staff) {
-    const read = await Util.readModels(db, staff, StaffModel, 'employee')
+    const read = await Util.readModels(db, staff, this, 'employee')
 
     const promises = read.map(employee => {
       return employee.onRead().then(() => { return employee })
@@ -677,7 +677,8 @@ class StaffModel {
         cards: data.cards,
         pin: data.pin,
         banned: data.banned,
-        car_number: data.car_number
+        car_number: data.car_number,
+        code: data.code
       })
       delete this.data_.access_point
       delete this.data_.access_profile
@@ -685,6 +686,7 @@ class StaffModel {
       delete this.data_.pin
       delete this.data_.banned
       delete this.data_.car_number
+      delete this.data_.code
     }
 
     Object.keys(this.data_).forEach(key => {
@@ -794,7 +796,7 @@ class StaffModel {
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
-        db.evalsha(sha, 1, this.uuid, dataStr, tokenStr, (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, dataStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -850,7 +852,7 @@ class StaffModel {
         const updateStr = JSON.stringify(update.data_)
         const tokenStr = JSON.stringify(update.token_.json())
 
-        db.evalsha(sha, 1, this.uuid, tokenCardsStr, updateStr, tokenStr, (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenCardsStr, updateStr, tokenStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -883,7 +885,7 @@ class StaffModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('staff/delete.lua')
       if (sha) {
-        db.evalsha(sha, 1, this.uuid, (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY,  (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
             replicator.replicate('staff/delete.lua', [this.uuid], [])

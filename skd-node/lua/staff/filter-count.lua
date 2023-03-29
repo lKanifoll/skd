@@ -9,6 +9,8 @@
 -- KEYS[3] - id to start from
 -- KEYS[4] - data analyzation chunk size
 -- KEYS[5] - max search results count
+-- ARGV[1] - User type
+-- ARGV[2] - User list
 -- Returns { <next_search_id>, <search_count>, <cursor_to_load_next_search_results_from>, {<found_elements>} }
 --------------------------------------------------------------------------------
 
@@ -21,12 +23,13 @@ local maxSize = tonumber(KEYS[5])
 local count = 0
 local cursor = 0
 local filtered = {}
+local userType = ARGV[1]
 
-local staff = redis.call('lrange', 'staff_all', start, start + chunkSize)
+local staff = redis.call('lrange', userType..'_all', start, start + chunkSize)
 if #staff == 0 then return { 0 } end
 
 for i, v in ipairs(staff) do
-  if filter == redis.call('hget', 'staff:'..v, prop) then
+  if filter == redis.call('hget',  userType..':'..v, prop) then
     count = count + 1
     if count < maxSize then
       table.insert(filtered, v)

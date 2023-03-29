@@ -6,9 +6,10 @@ import AccessPointsFactory from '../../models/access-point/access-points-factory
 import Status from '../status'
 import sse from '../../services/sse-listener'
 import Auth from '../../services/auth'
-import ExpireTimePicker from '../date-time/expire-time-picker'
 import ChecklistControl from '../common/mass-editor/checklist-control'
 import Field from '../../models/field'
+import DateTimeInput from '../date-time/date-time-input'
+import QrBarCode from '../qr-bar-code'
 
 class CardAdd {
   constructor() {
@@ -20,7 +21,10 @@ class CardAdd {
     this.listening_ = false
     this.defaultPrivilege_ = 1
     this.defaultDisposable_ = false
-    this.defaultExpire_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+    this.defaultFormat_ = 'card'
+    this.defaultNoExpireDelete_ = false
+    this.defaultActiveFrom_ = DateTime.local().startOf('day').toMillis()
+    this.defaultActiveTo_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
 
     this.extPrivFieldDef = null
@@ -41,9 +45,12 @@ class CardAdd {
 
     this.manualCard_.privilege = this.defaultPrivilege_
     this.manualCard_.disposable = this.defaultDisposable_
-    this.manualCard_.expire = this.defaultExpire_
+    this.manualCard_.active_from = this.defaultActiveFrom_
+    this.manualCard_.active_to = this.defaultActiveTo_
     this.manualCard_.comment = this.defaultComment_
+    this.manualCard_.format = this.defaultFormat_
     this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
+    this.manualCard_.no_expire_delete = this.defaultNoExpireDelete_
 
     this.operationSuccess_ = false
   }
@@ -93,8 +100,11 @@ class CardAdd {
       code: code.toString(),
       privilege: this.defaultPrivilege_,
       disposable: this.defaultDisposable_,
-      expire: this.defaultExpire_,
+      active_from: this.defaultActiveFrom_,
+      active_to: this.defaultActiveTo_,
+      no_expire_delete: this.defaultNoExpireDelete_,
       comment: this.defaultComment_,
+      format: this.defaultFormat_,
       ext_privileges: [...this.extPrivDataDef.ext_privileges]
     }))
     m.redraw()
@@ -132,8 +142,10 @@ class CardAdd {
     this.manualCard_ = new CardModel()
     this.manualCard_.privilege = this.defaultPrivilege_
     this.manualCard_.disposable = this.defaultDisposable_
-    this.manualCard_.expire = this.defaultExpire_
+    this.manualCard_.active_from = this.defaultActiveFrom_
+    this.manualCard_.active_to = this.defaultActiveTo_
     this.manualCard_.comment = this.defaultComment_
+    this.manualCard_.no_expire_delete = this.defaultNoExpireDelete_
     this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
     this.operationSuccess_ = true
   }
@@ -158,11 +170,11 @@ class CardAdd {
     return m(`${tag}.card.shadow#add_card_form_${id}`, {
       onsubmit: event => { event.preventDefault(); this.onAddManualCard() }
     }, [
-      manual ? m('h4.card-header', 'Ручной ввод карты') : null,
+      manual ? m('h4.card-header', 'Ручной ввод идентификатора') : null,
       m('.card-body', [
         // Card code
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Код карты')),
+          m('.input-group-prepend', m('span.input-group-text', 'Код идентификатора')),
           m(`input.form-control#card_code_${id}`, {
             type: 'text',
             autocomplete: 'off',
@@ -202,17 +214,47 @@ class CardAdd {
             value: card.disposable,
             oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
           }, [
-            m('option', { value: 'false', selected: card.disposable }, 'Многоразовая'),
-            m('option', { value: 'true', selected: card.disposable }, 'Разовая')
+            m('option', { value: 'false', selected: card.disposable }, 'Многоразовый'),
+            m('option', { value: 'true', selected: card.disposable }, 'Разовый')
           ])
         ]),
 
-        // Expire
+        // Format
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-          m(ExpireTimePicker, {
-            expire: card.expire,
-            on_input_cb: expire => { card.expire = expire }
+          m('.input-group-prepend', m('span.input-group-text', 'Формат')),
+          m(`select.custom-select#identifier_format_${id}`, {
+            value: card.format,
+            oninput: m.withAttr('value', value => { card.format = value })
+          }, [
+            m('option', { value: 'qr' }, 'QR-код'),
+            m('option', { value: 'barcode' }, 'Штрихкод'),
+            m('option', { value: 'card' }, 'Карта')
+          ])
+        ]),
+
+        m('.input-group.mb-1', [
+          // From
+          m('.input-group-prepend', m('span.input-group-text', 'Действует с')),
+          m(DateTimeInput, {
+            date_time: DateTime.fromMillis(card.active_from),
+            on_change: dt => {
+              card.active_from = dt.startOf('day').toMillis()
+            },
+            mode: 'date'
+          })
+        ]),
+
+        m('.input-group.mb-1', [
+          // To
+          m('.input-group-prepend', m('span.input-group-text', 'По')),
+          m(DateTimeInput, {
+            date_time: DateTime.fromMillis(card.active_to),
+            on_change: dt => {
+              card.active_to = dt.endOf('day').toMillis()
+            },
+            mode: 'date',
+            min_date_time: card.active_from,
+            max_date_time: card.active_to
           })
         ]),
 
@@ -228,8 +270,19 @@ class CardAdd {
           })
         ]),
 
+        card.format !== 'card' && m('label.checklist-item.d-flex.p-1', [
+          m('.checkbox-wrapper.p-1', m('input', {
+            type: 'checkbox',
+            value: card.no_expire_delete,
+            checked: card.no_expire_delete,
+            onchange: (e) => { card.no_expire_delete = e.target.checked },
+          })),
+          m('.text-wrapper.p-1', {
+          }, 'Не удалять по истечению срока')
+        ]),
+
         // Ext privileges
-        m(ChecklistControl, extPrivOptions),
+        card.format === 'card' ? m(ChecklistControl, extPrivOptions) : !manual && m(QrBarCode, { format: card.format, code: card.code }),
 
         manual
           ? m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))
@@ -253,7 +306,7 @@ class CardAdd {
       card.create()
         .then(() => {
           this.newCards_ = this.newCards_.filter(item => item.code !== card.code)
-          if (!this.newCards_.length) { this.status_.success = 'Все карты успешно добавлены' }
+          if (!this.newCards_.length) { this.status_.success = 'Все идентификатора успешно добавлены' }
           m.redraw()
         })
         .catch(err => {
@@ -294,7 +347,7 @@ class CardAdd {
 
         // Disposable
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип карты')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
           m('select.custom-select#card_disposable_default', {
             value: this.defaultDisposable_,
             oninput: m.withAttr('value', value => {
@@ -302,19 +355,50 @@ class CardAdd {
               this.manualCard_.disposable_ = this.defaultDisposable_
             })
           }, [
-            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовая'),
-            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовая')
+            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовый'),
+            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовый')
           ])
         ]),
 
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Время действия')),
-          m(ExpireTimePicker, {
-            expire: this.defaultExpire_,
-            on_input_cb: expire => {
-              this.defaultExpire_ = expire
-              this.manualCard_.expire = this.defaultExpire_
-            }
+          m('.input-group-prepend', m('span.input-group-text', 'Формат')),
+          m('select.custom-select#identifier_format', {
+            value: this.defaultFormat_,
+            oninput: m.withAttr('value', value => {
+              this.defaultFormat_ = value
+              this.manualCard_.format = this.defaultFormat_
+            })
+          }, [
+            m('option', { value: 'qr' }, 'QR-код'),
+            m('option', { value: 'barcode' }, 'Штрихкод'),
+            m('option', { value: 'card' }, 'Карта')
+          ])
+        ]),
+
+        m('.input-group.mb-1', [
+          // From
+          m('.input-group-prepend', m('span.input-group-text', 'Действует с')),
+          m(DateTimeInput, {
+            date_time: DateTime.fromMillis(this.defaultActiveFrom_),
+            on_change: dt => {
+              this.defaultActiveFrom_ = dt.startOf('day').toMillis()
+              this.manualCard_.active_from = this.defaultActiveFrom_
+            },
+            mode: 'date'
+          })
+        ]),
+        m('.input-group.mb-1', [
+          // To
+          m('.input-group-prepend', m('span.input-group-text', 'По')),
+          m(DateTimeInput, {
+            date_time: DateTime.fromMillis(this.defaultActiveTo_),
+            on_change: dt => {
+              this.defaultActiveTo_ = dt.endOf('day').toMillis()
+              this.manualCard_.active_to = this.defaultActiveTo_
+            },
+            mode: 'date',
+            min_date_time: this.defaultActiveFrom_,
+            max_date_time: this.defaultActiveTo_
           })
         ]),
 
@@ -331,8 +415,34 @@ class CardAdd {
           })
         ]),
 
+        this.defaultFormat_ !== 'card' && m('label.checklist-item.d-flex.p-1', [
+          m('.checkbox-wrapper.p-1', m('input', {
+            type: 'checkbox',
+            value: this.defaultNoExpireDelete_,
+            checked: this.defaultNoExpireDelete_,
+            onchange: (e) => {
+              this.defaultNoExpireDelete_ = e.target.checked
+              this.manualCard_.no_expire_delete = this.defaultNoExpireDelete_
+            },
+          })),
+          m('.text-wrapper.p-1', {
+          }, 'Не удалять по истечению срока')
+        ]),
+
         // Ext privileges
-        m(ChecklistControl, this.extPrivOptionsDef),
+        this.defaultFormat_ === 'card' ? m(ChecklistControl, this.extPrivOptionsDef) : m('', [
+          (this.defaultFormat_ === 'barcode' || this.defaultFormat_ === 'qr') && m('button.btn.btn-outline-success.mb-1', {
+            onclick: async (event) => {
+              event.preventDefault()
+              const code = (await CardModel.generateCode(this.defaultFormat_)).toString()
+              m.mount(document.getElementById('code_container'),
+                { view: () => m(QrBarCode, { format: this.defaultFormat_, code }) })
+              this.onNewCard(code)
+            }
+          }, 'Сгенерировать код'),
+
+          m('#code_container'),
+        ]),
 
         m('.card-title', m('h6', 'Получать с точки прохода')),
 
@@ -357,7 +467,7 @@ class CardAdd {
           type: 'button',
           style: this.newCards_.length ? '' : 'display: none',
           onclick: () => this.onCardsCreate()
-        }, 'Сохранить добавленные карты в систему')
+        }, 'Сохранить добавленные идентификаторы в систему')
       ]) // card-body
     ]) // card
   }

@@ -38,6 +38,14 @@
 /staff_properties/{name}:
   $ref: './staff/staff_properties-name.yaml'
 
+# Visitors
+/visitors:
+  $ref: './visitors/visitors.yaml'
+/visitors/count:
+  $ref: './visitors/visitors-count.yaml'
+/visitors/{uuid}:
+  $ref: './visitors/visitors-uuid.yaml'
+
 # Cards
 /cards:
   $ref: './cards/cards.yaml'
@@ -49,6 +57,19 @@
   $ref: './cards/cards-ext_privileges.yaml'
 /cards/{code}:
   $ref: './cards/cards-code.yaml'
+
+# /identifier:
+#   $ref: './cards/cards.yaml'
+# /cards/search:
+#   $ref: './cards/cards-search.yaml'
+# /cards/count:
+#   $ref: './cards/cards-count.yaml'
+# /cards/ext_privileges:
+#   $ref: './cards/cards-ext_privileges.yaml'
+# /cards/generate:
+#   $ref: './cards/cards-generate.yaml'
+# /cards/{code}:
+#   $ref: './cards/cards-code.yaml'
 
 # Devices
 /devices:
