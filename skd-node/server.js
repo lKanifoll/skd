@@ -197,6 +197,7 @@ async function startServer() {
   app.use('/api/v1/firmware_update', AuthCheck.checkFunc, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.checkFunc, osdp_update)
   app.use('/api/v1/licence', AuthCheck.checkFunc, licence)
+  app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
 
   // Init swagger
   log.info(`Starting swagger middleware initialization`)
@@ -267,7 +268,6 @@ async function startServer() {
   app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access)
   app.use('/api/v1/access_confirmation', AuthCheck.checkFunc, access_confirmation)
   app.use('/api/v1/request_access', AuthCheck.checkFunc, request_access)
-  app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
   app.use('/api/v1/license_plate_recognition', AuthCheck.checkFunc, license_plate_recognition)
   app.use('/api/v1/biometry', AuthCheck.checkFunc, biometry)
   app.use('/api/v1/biometry_update', AuthCheck.checkFunc, biometry_update)
