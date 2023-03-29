@@ -540,6 +540,7 @@ public:
     packet.Header().ADDR = device.Addr;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<unsigned char>(Osdp::CmdType::ID)};
+    packet += {0};
     return packet;
   };
 

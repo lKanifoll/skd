@@ -147,6 +147,11 @@
       ]
     },
     {
+      "oui": "18:68:CB",
+      "name": "HIKVISION",
+      "devices": []
+    },    
+    {
       "oui": "03:1D:20",
       "name": "РОНЕКС",
       "devices": [
