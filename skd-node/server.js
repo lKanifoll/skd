@@ -11,6 +11,7 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
+const fs = require('fs')
 const { DateTime } = require('luxon')
 const CronJob = require('cron').CronJob;
 
@@ -129,7 +130,7 @@ const options = [
   ['h', 'help', 'display this help']
 ]
 if (process.env.NODE_ENV === 'test') {
-  options.push(['R', 'reporter'],['O', 'reporter-options'])
+  options.push(['R', 'reporter'], ['O', 'reporter-options'])
 }
 const opt = getopt.create(options).bindHelp().parseSystem()
 
@@ -140,6 +141,7 @@ log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
 let swaggerUiMiddleware = swaggerUi.setup({})
+
 function setupSwaggerUi() {
   const url = `${config.https ? 'https' : 'http'}://localhost:${config.port}/api-docs`
 
@@ -149,8 +151,11 @@ function setupSwaggerUi() {
         log.info('Starting api docs UI')
         swaggerUiMiddleware = swaggerUi.setup(yamljs.parse(body))
       } else {
-        if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
-        else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
+        if (err) {
+          log.error(`Could not start swagger api-doc UI: ${err}`)
+        } else {
+          log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`)
+        }
       }
       resolve()
     })
@@ -207,8 +212,11 @@ async function startServer() {
     for (let i = 0; i < swaggerCtx[key].length; ++i) {
       app.use((req, res, next) => {
         const func = swaggerCtx[key][i]
-        if (func) { func(req, res, next) }
-        else { next() }
+        if (func) {
+          func(req, res, next)
+        } else {
+          next()
+        }
       })
     }
   })
@@ -288,8 +296,8 @@ async function startServer() {
     inflate: true,
     limit: '100mb',
     type: 'application/push'
-  }));
-  app.use(bodyParser.text({limit: '100mb'}));
+  }))
+  app.use(bodyParser.text({ limit: '100mb' }))
   app.use('/iclock', await zserver.init())
 
   log.info(`Successfully initialized API routes`)
@@ -322,6 +330,27 @@ async function startServer() {
   });
 
   job.start();
+
+  // Boot preconfig
+  if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {
+    let manifest = {}
+    try {
+      manifest = JSON.parse(fs.readFileSync(`${__dirname}/config/preconfig/current.json`).toString("utf8"))
+    } catch (err) {
+      log.error(`Preconfig manifest read error: ${err.message}`)
+    }
+    if (manifest.loader) {
+      let loader
+      try {
+        loader = new (require(`${__dirname}/config/preconfig/${manifest.name}/${manifest.loader}`))()
+      } catch (err) {
+        log.error(`Preconfig loader read error: ${err.message}`)
+      }
+      await loader.main(manifest.preconfig).catch(err => {
+        log.error(`Preconfig main execution error: ${err.message}`)
+      })
+    }
+  }
 
   // Onvif HTTP server
   const onvifApp = express()

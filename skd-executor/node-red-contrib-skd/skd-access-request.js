@@ -405,6 +405,7 @@ class AccessRequestCreator {
     if (event.type === 'API REQUEST') {
       accessRequest.card_privilege = event.privilege
       accessRequest.api_request_from = event.from_ip
+      accessRequest.reason = 'API REQUEST'
     }
 
     return accessRequest

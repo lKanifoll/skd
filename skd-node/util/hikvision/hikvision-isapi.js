@@ -10,7 +10,7 @@ const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
 const sseEmitter = require('../../util/sse-emitter')
 const mqtt = require("mqtt")
-const { v1: genUuid } = require('uuid')
+const {v1: genUuid} = require('uuid')
 const suppressUuid = (uuid) => uuid.replace(/-/g, '')
 const commandTransport = config.hikvision_transport_topic
 
@@ -270,7 +270,7 @@ class HikVisionISAPI extends EventEmitter {
           resolve(true)
         }
       })
-      this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+      this.mqtt.publish(commandTransport, JSON.stringify(data), {qos: 2})
     })
   }
 
@@ -279,7 +279,7 @@ class HikVisionISAPI extends EventEmitter {
     data.serial = config.serial
     data.type = 'response'
     data.command_uuid = command_uuid
-    this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+    this.mqtt.publish(commandTransport, JSON.stringify(data), {qos: 2})
   }
 
   #clusterErrorSender(command_uuid, err) {
@@ -288,7 +288,7 @@ class HikVisionISAPI extends EventEmitter {
     data.type = 'error'
     data.command_uuid = command_uuid
     data.error = err.message
-    this.mqtt.publish(commandTransport, JSON.stringify(data), { qos: 2 })
+    this.mqtt.publish(commandTransport, JSON.stringify(data), {qos: 2})
   }
 
   async #readSelfDevices() {
@@ -578,8 +578,8 @@ class HikVisionISAPI extends EventEmitter {
 
   async updateUserOnHikDevices(user_uuid, card_code, replica = true) {
     try {
-    await this.deleteUserFromHikDevices(user_uuid, false)
-    await this.addUserOnHikDevices(user_uuid, card_code, false)
+      await this.deleteUserFromHikDevices(user_uuid, false)
+      await this.addUserOnHikDevices(user_uuid, card_code, false)
     } catch (err) {
       return Promise.reject(err)
     }
@@ -602,6 +602,9 @@ class HikVisionISAPI extends EventEmitter {
       const cardIds = await StaffBioModel.readAllIds()
       const biometry = (await StaffBioModel.readList(cardIds)).filter((item) => item.data_['Hikvision ISAPI']).map((i) => i.json())
       for (let i = 0; i < biometry.length; i++) {
+        if (!biometry[i].card_code) {
+          continue
+        }
         await this.addUserOnHikDevices(biometry[i].uuid, biometry[i].card_code, false)
         // TODO: это должно быть снаружи
         sseEmitter.sendMessage('biometry_update', JSON.stringify({
@@ -646,7 +649,8 @@ class HikVisionISAPI extends EventEmitter {
       if (users instanceof Error) {
         return Promise.reject(users)
       }
-      const selfUserList = users.UserInfoSearch.UserInfo.filter((item) => item.name !== 'admin')
+      log.debug(`CLEAN ALL USERS ON HIK DEVICES ${users} ${JSON.stringify(users)}`)
+      const selfUserList = users?.UserInfoSearch?.UserInfo?.filter((item) => item.name !== 'admin') || []
       for (const user of selfUserList) {
         await this.#deleteUser(user.employeeNo)
         // TODO: разобраться почему без таймера не работает

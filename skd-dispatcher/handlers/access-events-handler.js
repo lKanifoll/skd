@@ -704,6 +704,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
+    if (event.reason === 'API REQUEST') {
+      if (event.card_privilege < event.access_point_privilege) {
+        return { access: false, reason: 'LOW CARD PRIVILEGE' }
+      }
+    }
+
     // Check APB violation
     this.log_.verbose(`Checking user terra ${userTerra} and ts ${userTs} for APB`)
     const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10) * 60000 : 1800000

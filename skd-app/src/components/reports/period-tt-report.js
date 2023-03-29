@@ -265,6 +265,22 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
+      if (this.config_.use_zones) {
+        for (const user in this.staff_) {
+          const days = this.staff_[user].track
+          for (const day in days) {
+            if (days[day].passages) {
+              const tempFirst = days[day].passages.reverse().find(elem => elem.type === 'ENTRANCE')
+              if (tempFirst) { days[day].first = tempFirst.time }
+            }
+            if (day.passages) {
+              const tempLast = days[day].passages.find(elem => elem.type === 'EXIT')
+              if (tempLast) { days[day].last = tempLast.time }
+            }
+          }
+        }
+      }
+
       this.stage_ = 'Расчёт нарушений'
       await this.calculateViolations()
 
@@ -393,10 +409,20 @@ export default class PeriodTtReport {
                 const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
                 dayData.hasViolationsWithPairs = dayData.durationWithPairs < dayLength
               }
+              if (dayData.pairsPassages[0]) {
+                dayData.first = dayData.pairsPassages[0].enterance.time
+              }
+              // eslint-disable-next-line for-direction
+              for (let t = dayData.pairsPassages.length - 1; t >= 0; t--) {
+                if (dayData.pairsPassages[t] && dayData.pairsPassages[t].exit) {
+                  dayData.last = dayData.pairsPassages[t].exit.time
+                  break
+                }
+              }
             }
           }
         }
-        this.progress_ = Math.ceil(((i) * 100) / ids.length)
+        this.progress_ = Math.ceil(((i + 1) * 100) / ids.length)
         m.redraw()
       }
       resolve()
@@ -563,6 +589,22 @@ export default class PeriodTtReport {
 
   async generateJSON() {
     const result = []
+    if (this.staffArrayGrouped_.length !== 0) {
+      this.staffArrayGrouped_.forEach(item => {
+        result.push({
+          group_name: item[0].employee.data_[this.groupBy_],
+          group_data: item.map(i => ({
+            full_name: i.employee.full_name,
+            track: i.track,
+            additional_fields: this.selectedAdditionalFields_.map(field => {
+              const addProp = field.value
+              return { [addProp]: i.employee.data_[addProp] }
+            })
+          }))
+        })
+      })
+      return JSON.stringify(result)
+    }
     this.staffArrayFiltered_.forEach(item => {
       result.push({
         full_name: item.employee.full_name,
@@ -582,65 +624,70 @@ export default class PeriodTtReport {
     rows.push(`Режим расчета рабочего времени: ${this.config_.count_time_mode ? 'учет проходов в течении дня\n' : 'первый проход - последний проход\n'}`)
     rows.push(`Учет перерыва на обед: ${this.config_.lunch_break_mode ? 'да\n' : 'нет\n'}`)
     rows.push('\n')
-    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+    const parsedArr = this.groupBy_ === 'null' ? this.staffArrayFiltered_ : this.parseStaffGrouped(this.staffArrayGrouped_)
+    const arr = parsedArr.map(async item => new Promise((res) => window.setTimeout(() => {
       counter++
       const additionalFields = []
-      rows.push(`${item.employee.full_name}\n`)
-      if (this.selectedAdditionalFields_.length) {
-        this.selectedAdditionalFields_.forEach(i => {
-          additionalFields.push(item.employee.data_[i.value])
-        })
-        rows.push(`${additionalFields.join(', ')}\n`)
-      }
-      if (this.config_.count_time_mode) {
-        rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность;Пары проходов\n')
-      } else {
-        rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
-      }
-      let day = this.from_
-      while (day.ts < this.to_.ts) {
-        const data = item.track[day.toFormat('dd.MM.yyyy')]
-        const first = data ? data.first.toFormat('HH:mm') : ''
-        const last = data ? data.last.toFormat('HH:mm') : ''
-        let duration = ''
-        const pairs = []
-        let pairsText = ''
-
+      if (typeof item === 'object') {
+        rows.push(`${item.employee.full_name}\n`)
+        if (this.selectedAdditionalFields_.length) {
+          this.selectedAdditionalFields_.forEach(i => {
+            additionalFields.push(item.employee.data_[i.value])
+          })
+          rows.push(`${additionalFields.join(', ')}\n`)
+        }
         if (this.config_.count_time_mode) {
-          duration = data ? data.durationWithPairs : null
-          if (data) {
-            for (const pair in data.pairsPassages) {
-              pairs.push({
-                enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
-                exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
-                duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
-              })
-              pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration} | `
+          rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность;Пары проходов\n')
+        } else {
+          rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность\n')
+        }
+        let day = this.from_
+        while (day.ts < this.to_.ts) {
+          const data = item.track[day.toFormat('dd.MM.yyyy')]
+          const first = data ? data.first.toFormat('HH:mm') : ''
+          const last = data ? data.last.toFormat('HH:mm') : ''
+          let duration = ''
+          const pairs = []
+          let pairsText = ''
+
+          if (this.config_.count_time_mode) {
+            duration = data ? data.durationWithPairs : null
+            if (data) {
+              for (const pair in data.pairsPassages) {
+                pairs.push({
+                  enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
+                  exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
+                  duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
+                })
+                pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration} | `
+              }
             }
-          }
-        } else {
-          duration = data ? data.last.diff(data.first) : ''
-        }
-        if (this.config_.lunch_break_mode && duration) {
-          duration = duration.minus({ minutes: this.config_.lunch_break })
-        }
-        if (duration) {
-          const temp = duration.toFormat('h:mm').split(':')
-          if (temp[0] >= 0 && temp[1] >= 0) {
-            duration = duration.toFormat('h:mm')
           } else {
-            duration = '0:00'
+            duration = data ? data.last.diff(data.first) : ''
           }
-        } else {
-          duration = ''
+          if (this.config_.lunch_break_mode && duration) {
+            duration = duration.minus({ minutes: this.config_.lunch_break })
+          }
+          if (duration) {
+            const temp = duration.toFormat('h:mm').split(':')
+            if (temp[0] >= 0 && temp[1] >= 0) {
+              duration = duration.toFormat('h:mm')
+            } else {
+              duration = '0:00'
+            }
+          } else {
+            duration = ''
+          }
+
+          const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}${this.delimeter_}${pairsText}`
+
+          rows.push(
+            `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
+          )
+          day = day.plus({ days: 1 })
         }
-
-        const interval = `${first}${this.delimeter_}${last}${this.delimeter_}${duration}${this.delimeter_}${pairsText}`
-
-        rows.push(
-          `${day.toFormat('dd.MM.yyyy')}${this.delimeter_}${day.weekdayLong}${this.delimeter_}${interval}\n`
-        )
-        day = day.plus({ days: 1 })
+      } else {
+        rows.push(`${item}\n` || '\n')
       }
       this.progress_ = Math.ceil((counter * 100) / this.staffArrayFiltered_.length)
       m.redraw()
@@ -713,40 +760,54 @@ export default class PeriodTtReport {
   generateCalendarXLSX(sheet) {
     let rowNum = 7
     let count = 0
-    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+    const parsedArr = this.groupBy_ === 'null' ? this.staffArrayFiltered_ : this.parseStaffGrouped(this.staffArrayGrouped_)
+    const arr = parsedArr.map(async item => new Promise((res) => window.setTimeout(() => {
       count++
-      const rowName = sheet.getRow(rowNum)
-      const additionalFields = []
-      rowName.values = [item.employee.full_name]
-      rowName.font = { bold: true }
-      this.excelUnil.setRowBackground(rowName, DARK_GREY)
-      sheet.mergeCells(`A${rowNum}:P${rowNum}`)
-      sheet.getCell(`A${rowNum}`).border = {
-        top: { style: 'thin' },
-        right: { style: 'thin' }
-      }
-      if (this.selectedAdditionalFields_.length) {
-        rowNum++
-        this.selectedAdditionalFields_.forEach(i => {
-          additionalFields.push(item.employee.data_[i.value])
-        })
-        const rowAddFielsd = sheet.getRow(rowNum)
-        rowAddFielsd.values = [additionalFields.join(', ')]
-        this.excelUnil.setRowBackground(rowAddFielsd, DARK_GREY)
+      if (typeof item === 'object') {
+        const rowName = sheet.getRow(rowNum)
+        const additionalFields = []
+        rowName.values = [item.employee.full_name]
+        rowName.font = { bold: true }
+        this.excelUnil.setRowBackground(rowName, DARK_GREY)
         sheet.mergeCells(`A${rowNum}:P${rowNum}`)
         sheet.getCell(`A${rowNum}`).border = {
-          bottom: { style: 'thin' },
+          top: { style: 'thin' },
           right: { style: 'thin' }
         }
+        if (this.selectedAdditionalFields_.length) {
+          rowNum++
+          this.selectedAdditionalFields_.forEach(i => {
+            additionalFields.push(item.employee.data_[i.value])
+          })
+          const rowAddFielsd = sheet.getRow(rowNum)
+          rowAddFielsd.values = [additionalFields.join(', ')]
+          this.excelUnil.setRowBackground(rowAddFielsd, DARK_GREY)
+          sheet.mergeCells(`A${rowNum}:P${rowNum}`)
+          sheet.getCell(`A${rowNum}`).border = {
+            bottom: { style: 'thin' },
+            right: { style: 'thin' }
+          }
+        } else {
+          sheet.getCell(`A${rowNum}`).border = {
+            top: { style: 'thin' },
+            bottom: { style: 'thin' },
+            right: { style: 'thin' }
+          }
+        }
+
+        rowNum++
+        rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
       } else {
+        sheet.getCell(`A${rowNum}`).value = item || ''
         sheet.getCell(`A${rowNum}`).border = {
           top: { style: 'thin' },
+          right: { style: 'thin' },
+          left: { style: 'thin' },
           bottom: { style: 'thin' },
-          right: { style: 'thin' }
         }
+        sheet.getCell(`A${rowNum}`).font = { bold: true }
+        sheet.mergeCells(`A${rowNum}: P${rowNum}`)
       }
-      rowNum++
-      rowNum = this.excelUnil.generateMonths(sheet, rowNum, item.track)
       rowNum++
       this.progress_ = Math.ceil((count * 100) / this.staffArrayFiltered_.length)
       m.redraw()
@@ -765,33 +826,19 @@ export default class PeriodTtReport {
       colunmCount = 'J'
     }
     const totalRows = Interval.fromDateTimes(this.from_, this.to_).toDuration('days').toObject().days * this.staffArrayFiltered_.length
-    const arr = this.staffArrayFiltered_.map(async item => new Promise((res) => window.setTimeout(() => {
+    const parsedArr = this.groupBy_ === 'null' ? this.staffArrayFiltered_ : this.parseStaffGrouped(this.staffArrayGrouped_)
+    const arr = parsedArr.map(async item => new Promise((res) => window.setTimeout(() => {
       count++
-      let total = Duration.fromObject({ milliseconds: 0 })
-      let overwork = Duration.fromObject({ milliseconds: 0 })
-      let underwork = Duration.fromObject({ milliseconds: 0 })
-      const rowName = sheet.getRow(rowNum)
-      const additionalFields = []
-      let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
-      let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
-      rowName.values = [item.employee.full_name]
-      rowName.font = { bold: true }
-      sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
-      sheet.getCell(`A${rowNum}`).border = {
-        top: { style: 'thin' },
-        right: { style: 'thin' },
-        left: { style: 'thin' },
-        bottom: { style: 'thin' },
-      }
-      this.excelUnil.setRowBackground(rowName, DARK_GREY)
-      if (this.selectedAdditionalFields_.length) {
-        rowNum++
-        this.selectedAdditionalFields_.forEach(i => {
-          additionalFields.push(item.employee.data_[i.value])
-        })
-        const rowAddFielsd = sheet.getRow(rowNum)
-        rowAddFielsd.values = [additionalFields.join(', ')]
-        this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
+      if (typeof item === 'object') {
+        let total = Duration.fromObject({ milliseconds: 0 })
+        let overwork = Duration.fromObject({ milliseconds: 0 })
+        let underwork = Duration.fromObject({ milliseconds: 0 })
+        const rowName = sheet.getRow(rowNum)
+        const additionalFields = []
+        let workStart = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+        let workEnd = DateTime.fromFormat(this.config_.work_end_time, 'HH:mm')
+        rowName.values = [item.employee.full_name]
+        rowName.font = { bold: true }
         sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
         sheet.getCell(`A${rowNum}`).border = {
           top: { style: 'thin' },
@@ -799,91 +846,32 @@ export default class PeriodTtReport {
           left: { style: 'thin' },
           bottom: { style: 'thin' },
         }
-      }
-      rowNum++
-      const rowHeader = sheet.getRow(rowNum)
-      const headerText = ['Дата', 'День недели', 'Первый проход', 'Опоздание', 'Последний проход', 'Уход раньше', 'Продолжительность', 'Недоработка', 'Пеработка']
-      if (this.config_.count_time_mode) {
-        rowHeader.values = headerText.concat(['Пары проходов'])
-      } else {
-        rowHeader.values = headerText
-      }
-      rowHeader.eachCell((cell) => {
-        cell.alignment = { vertical: 'middle', horizontal: 'center' }
-        cell.border = {
-          top: { style: 'thin' },
-          right: { style: 'thin' },
-          left: { style: 'thin' },
-          bottom: { style: 'thin' },
+        this.excelUnil.setRowBackground(rowName, DARK_GREY)
+        if (this.selectedAdditionalFields_.length) {
+          rowNum++
+          this.selectedAdditionalFields_.forEach(i => {
+            additionalFields.push(item.employee.data_[i.value])
+          })
+          const rowAddFielsd = sheet.getRow(rowNum)
+          rowAddFielsd.values = [additionalFields.join(', ')]
+          this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
+          sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
+          sheet.getCell(`A${rowNum}`).border = {
+            top: { style: 'thin' },
+            right: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+          }
         }
-      })
-      this.excelUnil.setRowBackground(rowHeader, LIGHT_BLUE)
-      let day = this.from_
-      while (day.ts < this.to_.ts) {
         rowNum++
-        const rowInfo = sheet.getRow(rowNum)
-        const data = item.track[day.toFormat('dd.MM.yyyy')]
-        if (data) {
-          workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
-          workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
-        }
-        const first = data ? data.first.toFormat('HH:mm') : ''
-        const last = data ? data.last.toFormat('HH:mm') : ''
-        // eslint-disable-next-line no-nested-ternary
-        const earlier = data ? (workEnd.diff(data.last) <= 0 ? '' : workEnd.diff(data.last).toFormat('h:mm')) : ''
-        // eslint-disable-next-line no-nested-ternary
-        const later = data ? (data.first.diff(workStart) <= 0 ? '' : data.first.diff(workStart).toFormat('h:mm')) : ''
-        let duration = ''
-        const pairs = []
-        let pairsText = ''
-        const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
-        let diff = Duration.fromObject({ milliseconds: 0 })
+        const rowHeader = sheet.getRow(rowNum)
+        const headerText = ['Дата', 'День недели', 'Первый проход', 'Опоздание', 'Последний проход', 'Уход раньше', 'Продолжительность', 'Недоработка', 'Пеработка']
         if (this.config_.count_time_mode) {
-          duration = data ? data.durationWithPairs : null
-          if (data) {
-            for (const pair in data.pairsPassages) {
-              pairs.push({
-                enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
-                exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
-                duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
-              })
-              pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration}\r`
-            }
-          }
+          rowHeader.values = headerText.concat(['Пары проходов'])
         } else {
-          duration = data ? data.last.diff(data.first) : ''
+          rowHeader.values = headerText
         }
-        if (this.config_.lunch_break_mode && duration) {
-          duration = duration.minus({ minutes: this.config_.lunch_break })
-        }
-        if (duration) {
-          const temp = duration.toFormat('h:mm').split(':')
-          diff = dayLength.minus(duration)
-          if (temp[0] >= 0 && temp[1] >= 0) {
-            total = total.plus(duration)
-            duration = duration.toFormat('h:mm')
-          } else {
-            duration = '0:00'
-          }
-        } else {
-          duration = ''
-        }
-        if (diff < 0) { overwork = overwork.plus(diff) } else {
-          underwork = underwork.plus(diff)
-        }
-        const under = data && diff > 0 ? diff.toFormat('h:mm') : ''
-        const over = data && diff < 0 ? diff.toFormat('h:mm') : ''
-        const interval = [first, later, last, earlier, duration,
-          under, over.replaceAll('-', ''), this.config_.count_time_mode ? pairsText : null]
-
-        rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
-        if (day.weekdayLong === 'суббота' || day.weekdayLong === 'воскресенье') {
-          this.excelUnil.setRowBackground(rowInfo, LIGHT_GREY)
-        }
-        sheet.getCell(`G${rowNum}`).font = { color: diff > 0 ? DARK_RED : DARK_GREEN }
-
-        day = day.plus({ days: 1 })
-        rowInfo.eachCell((cell) => {
+        rowHeader.eachCell((cell) => {
           cell.alignment = { vertical: 'middle', horizontal: 'center' }
           cell.border = {
             top: { style: 'thin' },
@@ -892,22 +880,108 @@ export default class PeriodTtReport {
             bottom: { style: 'thin' },
           }
         })
-        this.progress_ = Math.ceil((count * 100) / totalRows)
-      }
-      rowNum++
-      const rowTotal = sheet.getRow(rowNum)
-      rowTotal.font = { bold: true }
-      rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm').replaceAll('-', ''), this.config_.count_time_mode ? '' : null]
-      this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
-      rowTotal.eachCell((cell) => {
-        cell.alignment = { vertical: 'middle', horizontal: 'right' }
-        cell.border = {
+        this.excelUnil.setRowBackground(rowHeader, LIGHT_BLUE)
+        let day = this.from_
+        while (day.ts < this.to_.ts) {
+          rowNum++
+          const rowInfo = sheet.getRow(rowNum)
+          const data = item.track[day.toFormat('dd.MM.yyyy')]
+          if (data) {
+            workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
+            workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
+          }
+          const first = data ? data.first.toFormat('HH:mm') : ''
+          const last = data ? data.last.toFormat('HH:mm') : ''
+          // eslint-disable-next-line no-nested-ternary
+          const earlier = data ? (workEnd.diff(data.last) <= 0 ? '' : workEnd.diff(data.last).toFormat('h:mm')) : ''
+          // eslint-disable-next-line no-nested-ternary
+          const later = data ? (data.first.diff(workStart) <= 0 ? '' : data.first.diff(workStart).toFormat('h:mm')) : ''
+          let duration = ''
+          const pairs = []
+          let pairsText = ''
+          const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+          let diff = Duration.fromObject({ milliseconds: 0 })
+          if (this.config_.count_time_mode) {
+            duration = data ? data.durationWithPairs : null
+            if (data) {
+              for (const pair in data.pairsPassages) {
+                pairs.push({
+                  enter: data.pairsPassages[pair].enterance ? data.pairsPassages[pair].enterance.time.toFormat('HH:mm') : '??:??',
+                  exit: data.pairsPassages[pair].exit ? data.pairsPassages[pair].exit.time.toFormat('HH:mm') : '??:??',
+                  duration: data.pairsPassages[pair].lengthPair ? data.pairsPassages[pair].lengthPair.toFormat('h:mm') : '??:??'
+                })
+                pairsText += `${pairs[pair].enter} - ${pairs[pair].exit} = ${pairs[pair].duration}\r`
+              }
+            }
+          } else {
+            duration = data ? data.last.diff(data.first) : ''
+          }
+          if (this.config_.lunch_break_mode && duration) {
+            duration = duration.minus({ minutes: this.config_.lunch_break })
+          }
+          if (duration) {
+            const temp = duration.toFormat('h:mm').split(':')
+            diff = dayLength.minus(duration)
+            if (temp[0] >= 0 && temp[1] >= 0) {
+              total = total.plus(duration)
+              duration = duration.toFormat('h:mm')
+            } else {
+              duration = '0:00'
+            }
+          } else {
+            duration = ''
+          }
+          if (diff < 0) { overwork = overwork.plus(diff) } else {
+            underwork = underwork.plus(diff)
+          }
+          const under = data && diff > 0 ? diff.toFormat('h:mm') : ''
+          const over = data && diff < 0 ? diff.toFormat('h:mm') : ''
+          const interval = [first, later, last, earlier, duration,
+            under, over.replaceAll('-', ''), this.config_.count_time_mode ? pairsText : null]
+
+          rowInfo.values = [day.toFormat('dd.MM.yyyy'), day.weekdayLong].concat(interval)
+          if (day.weekdayLong === 'суббота' || day.weekdayLong === 'воскресенье') {
+            this.excelUnil.setRowBackground(rowInfo, LIGHT_GREY)
+          }
+          sheet.getCell(`G${rowNum}`).font = { color: diff > 0 ? DARK_RED : DARK_GREEN }
+
+          day = day.plus({ days: 1 })
+          rowInfo.eachCell((cell) => {
+            cell.alignment = { vertical: 'middle', horizontal: 'center' }
+            cell.border = {
+              top: { style: 'thin' },
+              right: { style: 'thin' },
+              left: { style: 'thin' },
+              bottom: { style: 'thin' },
+            }
+          })
+          this.progress_ = Math.ceil((count * 100) / totalRows)
+        }
+        rowNum++
+        const rowTotal = sheet.getRow(rowNum)
+        rowTotal.font = { bold: true }
+        rowTotal.values = ['Всего', '', '', '', '', '', total.toFormat('h:mm'), underwork.toFormat('h:mm'), overwork.toFormat('h:mm').replaceAll('-', ''), this.config_.count_time_mode ? '' : null]
+        this.excelUnil.setRowBackground(rowTotal, LIGHT_GREY)
+        rowTotal.eachCell((cell) => {
+          cell.alignment = { vertical: 'middle', horizontal: 'right' }
+          cell.border = {
+            top: { style: 'thin' },
+            right: { style: 'thin' },
+            left: { style: 'thin' },
+            bottom: { style: 'thin' },
+          }
+        })
+      } else {
+        sheet.getCell(`A${rowNum}`).value = item || ''
+        sheet.getCell(`A${rowNum}`).border = {
           top: { style: 'thin' },
           right: { style: 'thin' },
           left: { style: 'thin' },
           bottom: { style: 'thin' },
         }
-      })
+        sheet.getCell(`A${rowNum}`).font = { bold: true }
+        sheet.mergeCells(`A${rowNum}: ${colunmCount}${rowNum}`)
+      }
       rowNum++
       rowNum++
       this.progress_ = Math.ceil((count * 100) / this.staffArrayFiltered_.length)
@@ -932,6 +1006,15 @@ export default class PeriodTtReport {
     return arr
   }
 
+  parseStaffGrouped(arr) {
+    const parsedArr = []
+    arr.forEach(elem => {
+      parsedArr.push(elem[0].employee.data_[this.groupBy_])
+      parsedArr.push(...elem)
+    })
+    return parsedArr
+  }
+
   async onExport() {
     this.exporting_ = true
 
@@ -947,7 +1030,7 @@ export default class PeriodTtReport {
             const data = {
               from: this.from_,
               to: this.to_,
-              staff: this.staffArrayFiltered_,
+              staff: this.groupBy_ === 'null' ? this.staffArrayFiltered_ : this.parseStaffGrouped(this.staffArrayGrouped_),
               additional_fields: this.selectedAdditionalFields_,
               count_time_mode: this.config_.count_time_mode,
               lunch_break_mode_: this.config_.lunch_break_mode,
@@ -1037,7 +1120,7 @@ export default class PeriodTtReport {
                   m('.input-group-prepend', m('.input-group-text', 'Группировать по')),
                   m('select.custom-select', {
                     value: this.groupBy_,
-                    onchange: m.withAttr('value', value => { this.groupBy_ = value })
+                    onchange: m.withAttr('value', value => { this.groupBy_ = value; this.staffArrayGrouped_ = [] })
                   },
                   [{ name: null, display_name: 'Без группировки' }].concat(this.props_).map(item => m('option', { key: item.name, value: item.name, selected: item.name === this.groupBy_ }, item.display_name)))
                 ])
