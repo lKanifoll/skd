@@ -1,0 +1,50 @@
+@import '../common'
+
+.access-points
+  display: flex
+  flex-flow: column
+  gap: 20px
+
+  tbody
+    tr
+      cursor: pointer
+      transition: 300ms ease
+
+      &:hover
+        th
+          background-color: #E7E9EB
+          border-color: rgba(0,0,0,0.125)
+          transition: 300ms ease
+        td
+          background-color: #E7E9EB
+          border-color: rgba(0,0,0,0.125)
+          transition: 300ms ease
+
+.access-points__headers
+  display: flex
+  background-color: #f8f9fa
+  padding: 8px 16px
+  box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 15%)
+
+.access-points__header
+  display: none
+
+.access-points__header-table
+  display: none
+  justify-content: space-between
+  width: 100%
+
+.access-points__header-point
+  display: none
+  width: 100%
+
+.access-points-table
+  display: none
+  overflow-x: auto
+
+.access-points-list
+  width: 100%
+  display: grid
+  grid-template-columns: repeat(auto-fit, minmax(760px, 1fr))
+  gap: 20px
+  align-items: flex-start

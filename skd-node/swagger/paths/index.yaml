@@ -83,6 +83,10 @@
   $ref: './access_points/access_points-single.yaml'
 /access_points/single/{uuid}:
   $ref: './access_points/access_points-single-uuid.yaml'
+/access_points/lift:
+  $ref: './access_points/access_points-lift.yaml'
+/access_points/lift/{uuid}:
+  $ref: './access_points/access_points-lift-uuid.yaml'
 /access_points/double:
   $ref: './access_points/access_points-double.yaml'
 /access_points/double/{uuid}:

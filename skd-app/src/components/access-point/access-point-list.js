@@ -12,6 +12,7 @@ import TurnstileAccessPoint from './turnstile-access-point'
 import MantrapAccessPoint from './mantrap-access-point'
 import TurnstileWithCardBoxAccessPoint from './turnstile-with-card-box-access-point'
 import BarrierAccessPoint from './barrier-access-point'
+import LiftAccessPoint from './lift-access-point'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 import sse from '../../services/sse-listener'
 
@@ -33,6 +34,7 @@ function getViewClass(point) {
     case 'mantrap': return MantrapAccessPoint
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'barrier': return BarrierAccessPoint
+    case 'lift': return LiftAccessPoint
     default: return AbstractAccessPoint
   }
 }
@@ -394,7 +396,7 @@ export default class AccessPointList {
               m('td', point.privilege),
               m('td', point.building),
               m('td', point.floor),
-              point.type === 'single'
+              point.type === 'single' || point.type === 'lift'
                 ? m('td.text-center', { colspan: 3 }, point.terra.split(':', 1)[0])
                 : [
                   m('td', point.side_a_terra.split(':', 1)[0]),

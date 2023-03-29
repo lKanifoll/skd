@@ -15,9 +15,10 @@ module.exports = {
     "SharedArrayBuffer": "readonly"
   },
   "parserOptions": {
-    "ecmaVersion": 2022
+    "ecmaVersion": 2020
   },
   "rules": {
+    'linebreak-style': 0,
     "no-unused-vars": ["error", { "argsIgnorePattern": "_" }],
     "prefer-const": "error",
     "no-var": "error",

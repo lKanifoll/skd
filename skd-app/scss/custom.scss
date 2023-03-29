@@ -12,6 +12,10 @@
 
 @import 'staff/staff-edit';
 @import 'staff/staff-cards-settings-form';
+@import 'access-points/access-points';
+@import 'access-points/access-point';
+@import 'access-points/lift';
+@import 'access-points/new-access-point';
 @import 'access-point/access-point-list';
 @import 'alerts/alerts';
 @import 'navigation/navigation';
@@ -294,7 +298,7 @@
   .week-day-names {
     display: flex;
     width: 100%;
-    
+
     .day-name {
       width:14.285%;
       font-size: 12px;
@@ -360,7 +364,7 @@
         .clock-btn:hover {
           text-decoration: none;
         }
-        
+
       }
 
       &.sunday {
@@ -374,7 +378,7 @@
         width: 40px;
         padding-left: 5px;
         padding-right: 5px;
-        font-size: 12px; 
+        font-size: 12px;
         border-bottom: 1px solid #a0a0a0;
         border-right: 1px solid #a0a0a0;
         line-height: 2;
@@ -390,7 +394,7 @@
         align-items: center;
         justify-content: center;
       }
-      
+
       .empty-result-time {
        color: #a0a0a0;
       }

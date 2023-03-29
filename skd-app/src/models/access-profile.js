@@ -98,12 +98,12 @@ class AccessProfileModel extends BasicModel {
    * @param {string} pointUuid    - access point UUID
    * @param {string} scheduleUuid - schedule UUID
    */
-  addAccessPoint(pointUuid, scheduleUuid) {
+  addAccessPoint(pointUuid, scheduleUuid, floors) {
     const found = this.data_.access_points.find(point => point.uuid === pointUuid)
     if (found) {
       found.schedule_uuid = scheduleUuid
     } else {
-      this.data_.access_points.push({ uuid: pointUuid, schedule_uuid: scheduleUuid })
+      this.data_.access_points.push({ floors: Object.fromEntries(floors), uuid: pointUuid, schedule_uuid: scheduleUuid })
     }
   }
 
