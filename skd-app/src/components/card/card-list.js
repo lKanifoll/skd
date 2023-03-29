@@ -2,11 +2,17 @@ import m from 'mithril'
 import validator from 'validator'
 import CardModel from '../../models/card'
 import StaffModel from '../../models/staff'
+import VisitorModel from '../../models/visitor'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 
 const MAX_PAGES = 7
+const IDENTIFIER_FORMAT_MAP = {
+  qr: 'QR-Код',
+  barcode: 'Штрихкод',
+  card: 'Карта'
+}
 
 class CardList {
   constructor() {
@@ -87,13 +93,14 @@ class CardList {
     const promises = cards.map(async card => {
       if (card.user_uuid) {
         try {
-          const employee = await StaffModel.load(card.user_uuid)
+          const employee = card.user_type === 'visitor' ? await VisitorModel.load(card.user_uuid) : await StaffModel.load(card.user_uuid)
           card.user_name = employee.full_name
         } catch (err) {
           this.status_.error = `Не удалось загрузить данные сотрудника: ${err.message}`
         }
       }
     })
+
     return Promise.all(promises)
   }
 
@@ -184,7 +191,7 @@ class CardList {
 
     this.deleteDialog_ = m(CustomDialog, {
       header: 'Удаление сотрудников',
-      body: `Вы действительно хотите удалить ${count} карт(ы)?`,
+      body: `Вы действительно хотите удалить ${count} идентификатор(ы)?`,
       confirmCb: () => { this.deleteSelected() },
       cancelCb: () => { this.deleteDialog_ = null },
     })
@@ -248,7 +255,7 @@ class CardList {
     card.delete()
       .then(() => m.redraw())
       .catch(err => {
-        this.status_.error = `Ошибка при удалении карты: ${err.message}`
+        this.status_.error = `Ошибка при удалении идентификатора: ${err.message}`
       })
   }
 
@@ -447,9 +454,11 @@ class CardList {
       },
       { name: '_idx', display_name: '#' },
       { name: 'code', display_name: 'Код' },
+      { name: 'format', display_name: 'Формат' },
       { name: 'privilege', display_name: 'Уровень' },
       { name: 'disposable', display_name: 'Тип' },
-      { name: 'expire', display_name: 'Время действия' },
+      { name: 'active_from', display_name: 'Действет с' },
+      { name: 'active_to', display_name: 'Действует до' },
       { name: 'user', display_name: 'Пользователь', setAttr: { width: 400 } },
       { name: 'comment', display_name: 'Описание' }
     ]
@@ -459,7 +468,7 @@ class CardList {
     const obj = {}
     let user = null
     if (validator.isUUID(card.user_uuid)) {
-      user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
+      user = m(`a[href=/${card.user_type === 'visitor' ? 'visitor' : 'employee'}/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
     } else {
       user = 'не привязана'
     }
@@ -479,9 +488,11 @@ class CardList {
     obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.code)
     obj.privilege = card.privilege
     obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
-    obj.expire = card.expire < Date.now() ? m('span.text-danger', card.expire_string) : card.expire_string
+    obj.active_from = card.active_from_string
+    obj.active_to = card.active_to_string
     obj.user = user
     obj.comment = card.comment
+    obj.format = IDENTIFIER_FORMAT_MAP[card.format]
 
     obj.class = ''
     if (card.deleted) { obj.class = 'table-danger' } else if (card.checked || this.allChecked_) { obj.class = 'table-warning' }
@@ -550,7 +561,7 @@ class CardList {
             ? m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
             : [
               m('button.btn.btn-outline-success.mr-4.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего карт: ${this.cardsCount_}`)
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего идентификаторов: ${this.cardsCount_}`)
             ]
         ]), // form
       ]),

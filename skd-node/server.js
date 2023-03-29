@@ -13,6 +13,7 @@ const http = require('http')
 const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
+const CronJob = require('cron').CronJob;
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -89,6 +90,8 @@ const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
+const VisitorModel = require('./nosql/visitor')
+const CardModel = require('./nosql/card')
 
 // Utility
 const [
@@ -109,7 +112,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts, user_defined_event, error_logger, skd_modules
+  device_management, alerts, user_defined_event, error_logger, skd_modules, identifiers
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -118,7 +121,7 @@ const [
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
   'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts',
-  'user_defined_event', 'error_logger', 'skd_modules'
+  'user_defined_event', 'error_logger', 'skd_modules', 'identifiers'
 ].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
@@ -231,7 +234,9 @@ async function startServer() {
   app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
   app.use('/api/v1/extend_session', AuthCheck.checkFunc, extend_session)
   app.use('/api/v1/cards', AuthCheck.checkFunc, cards)
-  app.use('/api/v1/staff', AuthCheck.checkFunc, staff)
+  app.use('/api/v1/identifiers', AuthCheck.checkFunc, identifiers)
+  app.use('/api/v1/staff', AuthCheck.checkFunc,(req, _res, next) => { req.Model = StaffModel; next() }, staff)
+  app.use('/api/v1/visitors', AuthCheck.checkFunc,(req, _res, next) => { req.Model = VisitorModel; next() }, staff)
   app.use('/api/v1/devices', AuthCheck.checkFunc, devices)
   app.use('/api/v1/access_points', AuthCheck.checkFunc, access_points)
   app.use('/api/v1/access_profiles', AuthCheck.checkFunc, access_profiles)
@@ -341,6 +346,11 @@ async function startServer() {
       })
     }
   }
+  const job = new CronJob("0 0 * * *", function() {
+    CardModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
+  });
+
+  job.start();
 
   // Onvif HTTP server
   const onvifApp = express()

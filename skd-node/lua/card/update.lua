@@ -19,6 +19,7 @@ if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
 if params.disposable then params.disposable = '1' else params.disposable = '' end
+if params.no_expire_delete then params.no_expire_delete = '1' else params.no_expire_delete = '' end
 
 -- On replication, check which revision to take
 local rev_id = tonumber(redis.call('hget', cardKey, 'rev_id'))

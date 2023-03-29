@@ -9,6 +9,7 @@ import DropdownInputSearch from '../dropdown-input-search'
 import DISnew from '../dropdown-input-search-new'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
+import VisitorModel from '../../models/visitor'
 import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
@@ -322,11 +323,12 @@ export default class SecurityPost extends BasicComponent {
     }
   }
 
-  crossEmployeeEvent(user_uuid) {
+  crossEmployeeEvent(user_uuid, user_type) {
     const employee_event = {}
 
     if (user_uuid) {
-      StaffModel.load(user_uuid)
+      const model = user_type === 'visitor' ? VisitorModel : StaffModel
+      model.load(user_uuid)
         .then(employee => {
           employee_event.employee = employee
         }).catch(err => {
@@ -363,7 +365,7 @@ export default class SecurityPost extends BasicComponent {
       if (eventsOfPoint.length > MAX_AUTO_UPDATE_EVENTS) { eventsOfPoint.pop() }
 
       this.last_uuid_ = event.user_uuid
-      const emp = this.crossEmployeeEvent(event.user_uuid)
+      const emp = this.crossEmployeeEvent(event.user_uuid, event.user_type)
       let empEventItem = null
       emp.event = event
 

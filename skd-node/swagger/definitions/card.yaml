@@ -3,7 +3,7 @@ required:
   - code
   - privilege
   - disposable
-  - expire
+  - active_to
 properties:
   code:
     type: string
@@ -13,10 +13,16 @@ properties:
     type: integer
   disposable:
     type: boolean
-  expire:
+  no_expire_delete:
+    type: boolean
+  active_from:
     type: integer
     format: int64
-    description: Card expiration UNIX timestamp in milliseconds
+    description: Card expiration UNIX timestamp in milliseconds from
+  active_to:
+    type: integer
+    format: int64
+    description: Card expiration UNIX timestamp in milliseconds to
   user_uuid:
     type: string
   comment:

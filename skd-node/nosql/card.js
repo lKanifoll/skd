@@ -349,6 +349,49 @@ class CardModel {
     })
   }
 
+  static getRandomIntCode(min = 100000, max = 999999) {
+    return Math.floor(Math.random() * (max - min) + min)
+  }
+
+  /**
+   * Generate new unique code.
+   * @returns {Promise<number>} promise with code.
+   */
+  static async generateCode(format) {
+    const args = format === 'qr' ? [100_000, 999_999] : [100_000_000_000, 999_999_999_999]
+    let code = CardModel.getRandomIntCode(...args)
+    const exists = await CardModel.findById(code)
+
+    if (exists) {
+      do code = CardModel.getRandomIntCode(...args)
+      while (await CardModel.findById(code))
+    }
+
+    return code
+  }
+
+  static async deleteExpiredIdentifiers(){
+    let id = 0
+    for (;;) {
+      const codeModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
+      .catch(err =>{
+        throw err
+      })
+
+      codeModels.forEach(codeModel => {
+        if (!codeModel.no_expire_delete && codeModel.active_to < Date.now()) {
+          codeModel.delete()
+        }
+      })
+
+      if(!codeModels.length){
+        break
+      }
+
+      id++
+    }
+  }
+
   /**
    * Create new virtual card.
    * @returns {Promise} empty promise
@@ -449,6 +492,9 @@ class CardModel {
     this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
     this.data_.expire = options.expire ? Number.parseInt(options.expire, 10) : 0
+    this.data_.active_from = options.active_from ? Number.parseInt(options.active_from, 10) : 0
+    this.data_.active_to = options.active_to ? Number.parseInt(options.active_to, 10) : 0
+    this.data_.no_expire_delete = !!options.no_expire_delete
     if (!this.data_.user_uuid) {
       this.data_.user_uuid = ''
     }
@@ -462,6 +508,19 @@ class CardModel {
   /** @type {number} */
   get code() {
     return this.data_.code
+  }
+
+  /** @type {boolean} */
+  get no_expire_delete() {
+    return this.data_.no_expire_delete
+  }
+
+  get active_to(){
+    return this.data_.active_to
+  }
+
+  get active_from(){
+    return this.data_.active_from
   }
 
   /** @type {number} */

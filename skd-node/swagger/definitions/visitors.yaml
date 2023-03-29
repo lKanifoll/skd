@@ -1,0 +1,58 @@
+staff:
+  type: object
+  required:
+    - surname
+    - name
+    - uuid
+    - access_point
+    - identificators
+  properties:
+    comment:
+      type: string
+    date:
+      type: integer
+    surname:
+      type: string
+    name:
+      type: string
+    second_name:
+      type: string
+    uuid:
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+      description: User UUID
+    identificators:
+      type: array
+      items:
+        type: string
+        pattern: '^[1-9]\d*$'
+      description: Employee cards codes list
+    access_profile:
+      type: string
+      pattern: >-
+        /^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      description: User's access profile
+    pin:
+      type: string
+      maxLength: 8
+      description: Personal pin code
+    banned:
+      type: boolean
+      description: User banned for accessing any access point or not
+    biometry:
+      properties:
+        card_code:
+          type: string
+          pattern: '^[1-9]\d*$'
+          description: Staff biometry card code
+        models:
+          type: array
+          items:
+            type: string
+          description: >-
+            Models of biometry readers for which employee has bio data saved in
+            system
+      description: Describes staff biometry data
+    car_number:
+      type: string
+      pattern: '/^[0-9A-Za-zАВЕКМНОРСТУХавекмнорстух]{3,9}$/i'
