@@ -83,7 +83,14 @@ class DeviceSearchModel {
           if (res[0] === 'ok') {
             // Save device to main db
             const oldBaudrate = Number.parseInt(res[1], 10)
-            const dataStr = res[2]
+            let dataStr = res[2]
+            if(device.newAddress) {
+              const dev = JSON.parse(dataStr)
+              dev.address = device.newAddress
+              dataStr = JSON.stringify(dev)
+              DeviceSearchModel.addFoundDevice(new Date().getTime(), dev)
+                .catch((err) => log.error(`Error adding custom device for found devices: ${err.message} ${err.stack}`))
+            }
             db.evalsha(createSha, 2, device.uuid, config.serial, dataStr, (err, res) => {
               if (err) { return reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid} (data: ${dataStr}): ${err}`)) }
 
