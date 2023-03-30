@@ -67,13 +67,13 @@ class CardModel extends BasicModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/cards',
+        url: this.API_PATH,
         data: { page: id, page_size: set_page_size },
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(res => {
-          resolve(res.map(card => new CardModel(card)))
+          resolve(res.map(card => new this(card)))
         })
         .catch(err => { reject(err) })
     })
@@ -92,13 +92,13 @@ class CardModel extends BasicModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/cards/search',
+        url: `${this.API_PATH}/search`,
         data: req,
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(data => {
-          if (data.cards.length) { data.cards = data.cards.map(card => new CardModel(card)) }
+          if (data.cards.length) { data.cards = data.cards.map(card => new this(card)) }
           resolve(data)
         })
         .catch(err => reject(err))
@@ -112,26 +112,6 @@ class CardModel extends BasicModel {
   static async getExtPrivileges() {
     EXT_PRIVILEGES = await this.getSubpath('/ext_privileges')
     return EXT_PRIVILEGES
-  }
-
-  /**
-   * Get extended privileges
-   * @return {Promise<object[]>} extended privileges
-   */
-  static async generateCode(format = 'qr') {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: '/api/v1/cards/generate',
-        data: { format },
-        headers: { Authorization: `Bearer ${AuthService.token}` },
-        extract: Util.extractor
-      })
-        .then(({ code }) => {
-          resolve(code)
-        })
-        .catch(err => reject(err))
-    })
   }
 
   /**
@@ -169,8 +149,7 @@ class CardModel extends BasicModel {
     this.checked_ = false
     this.deleted_ = false
     if (data) {
-      this.data_.active_from = data.active_from || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
-      this.data_.active_to = data.active_to || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
+      this.data_.expire = data.expire || DateTime.local().minus({ years: 1, days: 1, months: 1 }).endOf('day').toMillis()
     } else {
       this.data_ = {
         code: '',
@@ -179,10 +158,6 @@ class CardModel extends BasicModel {
         expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
         comment: '',
         user_uuid: '',
-        user_type: 'staff',
-        active_from: DateTime.local().startOf('day').toMillis(),
-        active_to: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
-        no_expire_delete: false,
         ext_privileges: []
       }
     }
@@ -204,32 +179,11 @@ class CardModel extends BasicModel {
   /** @type {number} */
   get expire() { return this.data_.expire }
 
-  /** @type {number} */
-  get active_from() { return this.data_.active_from }
-
-  /** @type {number} */
-  get active_to() { return this.data_.active_to }
-
-  /** @type {string} */
-  get active_from_string() { return DateTime.fromMillis(this.active_from).toFormat('dd.MM.yyyy') }
-
-  /** @type {string} */
-  get active_to_string() { return DateTime.fromMillis(this.active_to).toFormat('dd.MM.yyyy') }
-
-  /** @type {string} */
-  get format() { return this.data_.format }
-
-  /** @type {number} */
-  get no_expire_delete() { return this.data_.no_expire_delete }
-
   /** @type {string} */
   get comment() { return this.data_.comment }
 
   /** @type {string} */
   get user_uuid() { return this.data_.user_uuid }
-
-  /** @type {string} */
-  get user_type() { return this.data_.user_type }
 
   /** @type {string} */
   get description() {
@@ -307,18 +261,6 @@ class CardModel extends BasicModel {
     const expire = Number.parseInt(value, 10)
     if (Number.isNaN(expire)) { this.data_.expire = null } else { this.data_.expire = expire }
   }
-
-  /** @type {number} */
-  set active_from(value) { this.data_.active_from = value }
-
-  /** @type {number} */
-  set active_to(value) { this.data_.active_to = value }
-
-  /** @type {string} */
-  set format(value) { this.data_.format = value }
-
-  /** @type {number} */
-  set no_expire_delete(value) { this.data_.no_expire_delete = value }
 
   /** @type {string} */
   set comment(value) { this.data_.comment = value }

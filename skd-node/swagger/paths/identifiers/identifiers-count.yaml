@@ -1,0 +1,18 @@
+get:
+  tags:
+    - Identifiers
+  description: Get cards overall count
+  responses:
+    200:
+      description: Successfully got cards overall count
+      schema:
+        type: object
+        required:
+          - count
+        properties:
+          count:
+            type: integer
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

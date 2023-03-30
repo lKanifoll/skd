@@ -2,12 +2,6 @@ get:
   tags:
     - visitors
   description: Returns visitors count
-  parameters:
-    - in: query
-      name: filter
-      schema:
-        $ref: '../../definitions/staff-filter.yaml'
-      required: false
   responses:
     200:
       description: Successfully got staff count

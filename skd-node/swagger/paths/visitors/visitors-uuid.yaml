@@ -37,7 +37,7 @@ put:
       name: staff
       required: true
       schema:
-        $ref: '../../definitions/visitors.yaml'
+        $ref: '../../definitions/visitor.yaml'
   responses:
     200:
       description: Successfully edited employee

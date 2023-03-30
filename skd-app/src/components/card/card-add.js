@@ -1,6 +1,6 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import AccessEventModel from '../../models/access-event'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
 import Status from '../status'
@@ -15,7 +15,7 @@ class CardAdd {
   constructor() {
     this.status_ = new Status()
     this.newCards_ = []
-    this.manualCard_ = new CardModel()
+    this.manualCard_ = new IdentifierModel()
     this.points_ = []
     this.point_ = null
     this.listening_ = false
@@ -57,9 +57,9 @@ class CardAdd {
 
   async oninit() {
     try {
-      await CardModel.loadDescriptions()
+      await IdentifierModel.loadDescriptions()
       this.extPrivFieldDef = new Field('ext_privileges', 'Доп. привилегии', ChecklistControl, {
-        values: CardModel.EXT_PRIVILEGES
+        values: IdentifierModel.EXT_PRIVILEGES
       })
     } catch (err) {
       this.status_.error = `Ошибка при загрузке данных: ${err.message}`
@@ -96,7 +96,7 @@ class CardAdd {
   onNewCard(code) {
     if (this.newCards_.find(card => card.code === code)) { return }
 
-    this.newCards_.push(new CardModel({
+    this.newCards_.push(new IdentifierModel({
       code: code.toString(),
       privilege: this.defaultPrivilege_,
       disposable: this.defaultDisposable_,
@@ -139,7 +139,7 @@ class CardAdd {
 
     this.newCards_.push(this.manualCard_)
 
-    this.manualCard_ = new CardModel()
+    this.manualCard_ = new IdentifierModel()
     this.manualCard_.privilege = this.defaultPrivilege_
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.active_from = this.defaultActiveFrom_
@@ -156,7 +156,7 @@ class CardAdd {
     const tag = manual ? 'form' : ''
 
     const extPrivField = new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
-      values: CardModel.EXT_PRIVILEGES
+      values: IdentifierModel.EXT_PRIVILEGES
     })
 
     const extPrivOptions = {
@@ -434,7 +434,7 @@ class CardAdd {
           (this.defaultFormat_ === 'barcode' || this.defaultFormat_ === 'qr') && m('button.btn.btn-outline-success.mb-1', {
             onclick: async (event) => {
               event.preventDefault()
-              const code = (await CardModel.generateCode(this.defaultFormat_)).toString()
+              const code = (await IdentifierModel.generateCode(this.defaultFormat_)).toString()
               m.mount(document.getElementById('code_container'),
                 { view: () => m(QrBarCode, { format: this.defaultFormat_, code }) })
               this.onNewCard(code)

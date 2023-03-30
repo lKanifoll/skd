@@ -1,0 +1,85 @@
+get:
+  tags:
+    - Identifiers
+  description: Get specified identifier data
+  parameters:
+  - name: code
+    in: path
+    required: true
+    type: string
+  responses:
+    200:
+      description: Successfully got identifier with specified code
+      schema:
+        $ref: '../../definitions/identifier.yaml'
+    400:
+      description: Bad request (card code is not valid integer)
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified identifier does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+put:
+  tags:
+    - Identifiers
+  description: Modify specified identifier data
+  parameters:
+  - name: code
+    in: path
+    required: true
+    type: string
+    pattern: '^[1-9]\d*$'
+  - in: body
+    name: card
+    required: true
+    schema:
+      $ref: '../../definitions/identifier.yaml'
+  responses:
+    200:
+      description: Successfully modified card data
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified card does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+delete:
+  tags:
+    - Identifiers
+  description: Delete card
+  parameters:
+  - name: code
+    in: path
+    required: true
+    type: string
+    pattern: '^[1-9]\d*$'
+  responses:
+    200:
+      description: Successfully deleted card
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid card code
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified card does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

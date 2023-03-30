@@ -1,6 +1,6 @@
 import m from 'mithril'
 import validator from 'validator'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import StaffModel from '../../models/staff'
 import VisitorModel from '../../models/visitor'
 import Status from '../status'
@@ -82,7 +82,7 @@ class CardList {
   }
 
   async loadCardsCount() {
-    const count = await CardModel.count()
+    const count = await IdentifierModel.count()
     this.cardsCount_ = count
     this.pagesCount_ = Math.ceil(this.cardsCount_ / this.maxShowItems_) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
@@ -114,7 +114,7 @@ class CardList {
       this.status_.clear()
       if (page === 1 || this.cardsCount_ === 0) { await this.loadCardsCount() }
 
-      this.pages_[page] = await CardModel.loadPage(page, this.maxShowItems_)
+      this.pages_[page] = await IdentifierModel.loadPage(page, this.maxShowItems_)
       await this.loadUsers(this.pages_[page])
 
       this.loading_ = false
@@ -353,7 +353,7 @@ class CardList {
 
     try {
       this.searching_ = true
-      const res = await CardModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
+      const res = await IdentifierModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
       await this.loadUsers(res.cards)
       if ('count' in res) {
         this.cardsCount_ = res.count

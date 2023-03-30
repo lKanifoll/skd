@@ -3,7 +3,8 @@ required:
   - code
   - privilege
   - disposable
-  - active_to
+  - active_from
+  - format
 properties:
   code:
     type: string
@@ -27,6 +28,9 @@ properties:
     type: string
   comment:
     type: string
+  format:
+    type: string
+    enum: [qr, barcode, card]
   ext_privileges:
     type: array
     items:

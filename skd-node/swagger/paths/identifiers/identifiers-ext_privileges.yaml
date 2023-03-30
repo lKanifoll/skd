@@ -1,0 +1,19 @@
+get:
+  tags:
+    - Identifiers
+  description: Get identifiers extended privileges description
+  responses:
+    200:
+      description: Successfully got identifiers ext privileges description
+      schema:
+        type: array
+        items:
+          type: object
+          required:
+            - name
+            - description
+          properties:
+            name:
+              type: string
+            description:
+              type: string
