@@ -18,7 +18,7 @@ local params = cjson.decode(ARGV[1])
 
 params.user_uuid = ''
 if params.disposable then params.disposable = '1' else params.disposable = '' end
-if params.no_expire_delete then params.no_expire_delete = '1' else params.no_expire_delete = '' end
+--if params.no_expire_delete then params.no_expire_delete = '1' else params.no_expire_delete = '' end
 
 params.rev_id = 0
 local args = {}
