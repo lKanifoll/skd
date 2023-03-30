@@ -5,7 +5,7 @@ visitor:
     - name
     - uuid
     - access_point
-    - identifier_code
+    - code
   properties:
     comment:
       type: string
@@ -25,7 +25,7 @@ visitor:
       type: string
       pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
       description: User UUID
-    identifier_code:
+    code:
       type: string
       description: identifier code
     access_profile:

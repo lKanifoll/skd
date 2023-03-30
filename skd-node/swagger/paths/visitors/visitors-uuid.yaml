@@ -11,7 +11,7 @@ get:
     200:
       description: Successfully returned employee by uuid
       schema:
-        $ref: '../../definitions/visitors.yaml'
+        $ref: '../../definitions/visitor.yaml'
     404:
       description: Specified employee was no found
       schema:
