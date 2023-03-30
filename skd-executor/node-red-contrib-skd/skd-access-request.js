@@ -401,8 +401,12 @@ class AccessRequestCreator {
     }
 
     if (event.type === 'API REQUEST') {
-      accessRequest.card_privilege = event.privilege
+      if(event.card_code) {
+        user = await this.getCardUser(event.card_code)
+      }
+      accessRequest.card_privilege = user.privilege || event.privilege
       accessRequest.api_request_from = event.from_ip
+      accessRequest.card_code = event.card_code || ""
       accessRequest.reason = 'API REQUEST'
     }
 
