@@ -91,7 +91,7 @@ const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
 const VisitorModel = require('./nosql/visitor')
-const CardModel = require('./nosql/card')
+const IdentifierModel = require('./nosql/identifier')
 
 // Utility
 const [
@@ -325,6 +325,12 @@ async function startServer() {
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
+
+  const job = new CronJob("0 0 * * *", function() {
+    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
+  });
+
+  job.start();
 
   // Boot preconfig
   if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {

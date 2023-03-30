@@ -1,0 +1,35 @@
+--------------------------------------------------------------------------------
+-- CREATE identifier LUA REDIS EXTENSION                                            --
+--------------------------------------------------------------------------------
+-- Checks identifier for existence and if it does not exist - creates new
+-- Expects identifier code as string in KEYS[1] and identifier data as JSON
+-- string in ARGV[1]
+-- Returns nil if identifier already exists, 'ok' on success
+--------------------------------------------------------------------------------
+
+local code = KEYS[1]
+local cardKey = 'card:'..code
+
+redis.call('select', 0)
+
+if redis.call('exists', cardKey) == 1 then return nil end
+
+local params = cjson.decode(ARGV[1])
+
+params.user_uuid = ''
+if params.disposable then params.disposable = '1' else params.disposable = '' end
+if params.no_expire_delete then params.no_expire_delete = '1' else params.no_expire_delete = '' end
+
+params.rev_id = 0
+local args = {}
+for k,v in pairs(params) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+redis.call('rpush', 'cards_all', code)
+redis.call('hmset', cardKey, unpack(args))
+if params.virtual == 1 then
+    redis.call('rpush', 'cards_all_virtual', code)
+end
+
+return 'ok'

@@ -1,7 +1,7 @@
 const StaffModel = require('./staff')
 
 /**
- * Staff model module
+ * Visitor model module
  * @module nosql/staff
  * @see module:nosql/staff
  * @see module:nosql/card
