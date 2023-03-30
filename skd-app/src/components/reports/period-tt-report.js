@@ -256,7 +256,14 @@ export default class PeriodTtReport {
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
-          await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
+          // await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
+          if (this.config_.use_zones) {
+            await tracker.handleAccess(event, calcModeByZone)
+          } else if (this.config_.count_time_mode) {
+            await tracker.handleAccess(event, calcModeByZone)
+          } else {
+            await tracker.handleAccess(event, true)
+          }
         }
 
         processed += res.events.length
