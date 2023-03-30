@@ -58,18 +58,19 @@
 /cards/{code}:
   $ref: './cards/cards-code.yaml'
 
-# /identifier:
-#   $ref: './cards/cards.yaml'
-# /cards/search:
-#   $ref: './cards/cards-search.yaml'
-# /cards/count:
-#   $ref: './cards/cards-count.yaml'
-# /cards/ext_privileges:
-#   $ref: './cards/cards-ext_privileges.yaml'
-# /cards/generate:
-#   $ref: './cards/cards-generate.yaml'
-# /cards/{code}:
-#   $ref: './cards/cards-code.yaml'
+# Identifiers
+/identifiers:
+  $ref: './identifiers/identifiers.yaml'
+/identifiers/search:
+  $ref: './identifiers/identifiers-search.yaml'
+/identifiers/count:
+  $ref: './identifiers/identifiers-count.yaml'
+/identifiers/ext_privileges:
+  $ref: './identifiers/identifiers-ext_privileges.yaml'
+/identifiers/generate:
+  $ref: './identifiers/identifiers-generate.yaml'
+/identifiers/{code}:
+  $ref: './identifiers/identifiers-code.yaml'
 
 # Devices
 /devices:

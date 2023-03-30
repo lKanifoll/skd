@@ -1,0 +1,58 @@
+get:
+  tags:
+    - Identifiers
+  description: Search for identifiers by part of code as substring of code string
+  parameters:
+    - in: query
+      name: search_query
+      type: string
+      minLength: 1
+      required: true
+      description: Identifier code search query
+    - in: query
+      name: page_size
+      type: integer
+      minimum: 1
+      maximum: 50
+      required: true
+      description: Search results maximum page size
+    - in: query
+      name: cursor
+      type: integer
+      minimum: 0
+      required: false
+      description: Cursor to proceed search from, if skipped, starts search from beginning and calculates all results count
+  responses:
+    200:
+      description: Successfully returned found identifiers page
+      schema:
+        type: object
+        required:
+          - page
+          - cursor
+          - cards
+        properties:
+          count:
+            type: integer
+            minimum: 0
+            description: Overall search results count, calculated only when cursor was not specified in requst
+          page:
+            type: integer
+            minimum: 1
+            maximum: 50
+          cursor:
+            type: integer
+            minimum: 0
+            description: Next element to search from to get next search page, or 0 if search stopped
+          cards:
+            type: array
+            items:
+              $ref: '../../definitions/card.yaml'
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

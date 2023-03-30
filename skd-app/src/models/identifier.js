@@ -1,0 +1,82 @@
+import m from 'mithril'
+import { DateTime } from 'luxon'
+import CardModel from './card'
+import AuthService from '../services/auth'
+import Util from '../utils/util'
+
+export default class IdentifierModel extends CardModel {
+  static get API_PATH() { return '/api/v1/identifiers' }
+
+  constructor(data) {
+    super(data)
+
+    if (data) {
+      this.data_.user_type = data.user_type || ''
+      this.data_.active_from = data.active_from || DateTime.local().startOf('day').toMillis()
+      this.data_.active_to = data.active_to || DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+      this.data_.no_expire_delete = data.no_expire_delete ?? false
+    } else {
+      this.data_.active_from = DateTime.local().startOf('day').toMillis()
+      this.data_.active_to = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+    }
+  }
+
+  /**
+   * Get extended privileges
+   * @return {Promise<object[]>} extended privileges
+   */
+  static async generateCode(format = 'qr') {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `${this.API_PATH}/generate`,
+        data: { format },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(({ code }) => {
+          resolve(code)
+        })
+        .catch(err => reject(err))
+    })
+  }
+
+  /** @type {number} */
+  set active_from(value) { this.data_.active_from = value }
+
+  /** @type {number} */
+  set active_to(value) { this.data_.active_to = value }
+
+  /** @type {string} */
+  set format(value) { this.data_.format = value }
+
+  /** @type {number} */
+  set no_expire_delete(value) { this.data_.no_expire_delete = value }
+
+  /** @type {string} */
+  set comment(value) { this.data_.comment = value }
+
+  /** @type {string} */
+  get format() { return this.data_.format }
+
+  /** @type {number} */
+  get no_expire_delete() { return this.data_.no_expire_delete }
+
+  /** @type {number} */
+  get active_from() { return this.data_.active_from }
+
+  /** @type {number} */
+  get active_to() { return this.data_.active_to }
+
+  /** @type {string} */
+  get user_type() { return this.data_.user_type }
+
+  /** @type {string} */
+  get comment() { return this.data_.comment }
+
+  /** @type {string} */
+  get active_from_string() { return DateTime.fromMillis(this.active_from).toFormat('dd.MM.yyyy') }
+
+  /** @type {string} */
+  get active_to_string() { return DateTime.fromMillis(this.active_to).toFormat('dd.MM.yyyy') }
+}

@@ -9,7 +9,7 @@ import ImageModel from '../../models/image'
 import ComponentPhotoPicker from '../photo-picker'
 import Status from '../status'
 import VisitorsIdentifierSelect from './visitor-identifier-select'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import DropdownInput from '../dropdown-input'
 import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
@@ -109,7 +109,7 @@ export default class Visitor {
 
   async isCardExists(code) {
     // Функция работает на проверку true/false
-    return CardModel.load(code).then(data => data).catch(() => '')
+    return IdentifierModel.load(code).then(data => data).catch(() => '')
   }
 
   async loadCode() {
@@ -119,7 +119,7 @@ export default class Visitor {
     }
     try {
       if (this.visitor_.code) {
-        this.myIdentifier_ = await CardModel.load(this.visitor_.code)
+        this.myIdentifier_ = await IdentifierModel.load(this.visitor_.code)
       }
       m.redraw()
     } catch (err) {
@@ -218,6 +218,11 @@ export default class Visitor {
             .catch(() => this.photo_.create())
         }
         return undefined
+      })
+      .then(() => {
+        this.saving_ = false
+        this.operationSuccess_ = true
+        m.redraw()
       })
       .catch(err => {
         if (err.status === 401) { return m.route.set('/login', { redirect: `/employee/${this.visitor_.uuid}` }) }

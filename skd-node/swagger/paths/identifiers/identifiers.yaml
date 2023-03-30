@@ -1,0 +1,61 @@
+get:
+  tags:
+    - Identifiers
+  description: Returns list of identifiers
+  parameters:
+    - in: query
+      name: page
+      type: integer
+      minimum: 1
+      description: Cards page id to load
+      required: true
+    - in: query
+      name: page_size
+      type: integer
+      minimum: 1
+      maximum: 200
+      description: Maximum number of cards in page
+      required: true
+  responses:
+    200:
+      description: Successfully returned specified page of registered cards
+      schema:
+        type: array
+        items:
+          $ref: '../../definitions/identifier.yaml'
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+post:
+  tags:
+    - Identifiers
+  description: Add new identifier to system
+  parameters:
+    - in: body
+      name: card
+      description: Creates new card in database
+      required: true
+      schema:
+        $ref: '../../definitions/identifier.yaml'
+  responses:
+    201:
+      description: Identifier has been successfully added
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Identifier already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

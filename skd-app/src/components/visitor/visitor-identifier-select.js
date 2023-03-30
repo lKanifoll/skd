@@ -2,7 +2,7 @@ import m from 'mithril'
 import jquery from 'jquery'
 import validator from 'validator'
 import { DateTime } from 'luxon'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import AccessEventModel from '../../models/access-event'
 import AccessPointFactory from '../../models/access-point/access-points-factory'
 import listener from '../../services/sse-listener'
@@ -97,7 +97,7 @@ export default class VisitorsIdentifierSelect {
 
   async generateCode() {
     this.onDetachCode()
-    const code = (await CardModel.generateCode(this.format)).toString()
+    const code = (await IdentifierModel.generateCode(this.format)).toString()
     m.mount(document.getElementById('code_container'),
       { view: () => m(QrBarCode, { format: this.format, code }) })
     this.generatingCode_ = true
@@ -109,13 +109,13 @@ export default class VisitorsIdentifierSelect {
     if (this.searching_) { return }
     this.searching_ = true
     try {
-      const count = await CardModel.count()
+      const count = await IdentifierModel.count()
       if (!count) this.searching_ = false
-      const pages = Math.ceil(count / CardModel.PAGE_SIZE)
+      const pages = Math.ceil(count / IdentifierModel.PAGE_SIZE)
       if (!pages) { return }
-      if (pages < 2) { this.cards_ = await CardModel.loadPage(1) } else {
-        this.cards_ = await CardModel.loadPage(pages - 1)
-        Array.prototype.push.apply(this.cards_, await CardModel.loadPage(pages))
+      if (pages < 2) { this.cards_ = await IdentifierModel.loadPage(1) } else {
+        this.cards_ = await IdentifierModel.loadPage(pages - 1)
+        Array.prototype.push.apply(this.cards_, await IdentifierModel.loadPage(pages))
       }
       const cards = this.cards_.filter(card => !card.user_uuid && card.format === this.format)
       this.cardsCount_ = cards.length
@@ -134,7 +134,7 @@ export default class VisitorsIdentifierSelect {
 
   async isCodeExists(code) {
     // Функция работает на проверку true/false
-    return CardModel.load(code).then(data => data).catch(() => '')
+    return IdentifierModel.load(code).then(data => data).catch(() => '')
   }
 
   async createNewIdentifier(code) {
@@ -146,8 +146,8 @@ export default class VisitorsIdentifierSelect {
     this.identifierSettings_.format = this.format
 
     try {
-      const cardModel = new CardModel(this.identifierSettings_)
-      await cardModel.create()
+      const identifierModel = new IdentifierModel(this.identifierSettings_)
+      await identifierModel.create()
     } catch (err) { this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`) }
   }
 
@@ -169,7 +169,7 @@ export default class VisitorsIdentifierSelect {
 
     this.searching_ = true
     try {
-      const res = await CardModel.search(query)
+      const res = await IdentifierModel.search(query)
       this.cards_ = res.cards.slice(0, MAX_CARDS_IN_LIST).filter(({ format }) => format === this.format)
       this.cardsCount_ = this.cards_.length
       // Show dropdown with found cards

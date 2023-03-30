@@ -1,10 +1,10 @@
 get:
   tags:
-    - cards
-  description: Get cards overall count
+    - Identifiers
+  description: Get identifiers overall count
   responses:
     200:
-      description: Successfully got cards overall count
+      description: Successfully got identifier random code
       schema:
         type: object
         required:

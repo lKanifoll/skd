@@ -22,7 +22,7 @@ get:
       schema:
         type: array
         items:
-          $ref: '../../definitions/visitors.yaml'
+          $ref: '../../definitions/visitor.yaml'
     400:
       description: Bad request parameters
       schema:
@@ -41,7 +41,7 @@ post:
     description: New employee data in staff database
     required: true
     schema:
-      $ref: '../../definitions/staff.yaml#/staff'
+      $ref: '../../definitions/visitor.yaml'
   responses:
     201:
       description: Successfully added new employee to staff

@@ -8,7 +8,7 @@ const EventSender = require('../../util/event-sender')
 const router = express.Router()
 
 const sendAuditEvent = (reason, card, user) => {
-  let name = `карта #${card.code}`
+  let name = `идентификатор #${card.code}`
   if (card.comment) { name = `${name} "${card.comment}"` }
   EventSender.sendEvent({
     reason: reason,
@@ -85,7 +85,7 @@ router.get('/generate', (req, res) => {
   CardModel.generateCode(req.query.format).then(code => {
     res.status(200).json({code })
   }).catch(err => {
-    log.error(`Error counting cards: ${err.message}`)
+    log.error(`Error counting identifiers: ${err.message}`)
     res.status(500).json({ success: false, message: err.message })
   })
 })

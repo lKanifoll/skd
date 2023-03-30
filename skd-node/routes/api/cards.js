@@ -79,16 +79,6 @@ router.get('/count', (_req, res) => {
     })
 })
 
-router.get('/generate', (req, res) => {
-  const log = intel.getLogger('REST.API.IDENTIFIER.GET.COUNT')
-  CardModel.generateCode(req.query.format).then(code => {
-    res.status(200).json({code })
-  }).catch(err => {
-    log.error(`Error counting cards: ${err.message}`)
-    res.status(500).json({ success: false, message: err.message })
-  })
-})
-
 /**
  * Get card extended privileges description
  */

@@ -1,4 +1,5 @@
 get:
+  deprecated: true
   tags:
     - cards
   description: Search for cards by part of code as substring of code string
