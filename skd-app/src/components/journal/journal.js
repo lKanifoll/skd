@@ -408,6 +408,9 @@ export default class Journal {
     if (this.searchDisabled_) {
       this.searchDisabled_ = false
       this.applySubFilter()
+      if (this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
+        this.events_ = this.events_.filter(event => event.user_type === this.userType)
+      }
     }
 
     m.redraw()
@@ -742,9 +745,9 @@ export default class Journal {
                       m('input', {
                         type: 'radio',
                         id: 'visitors_filter_radio',
-                        checked: this.userType === 'visitors',
+                        checked: this.userType === 'visitor',
                         onchange: () => {
-                          this.userType = 'visitors'
+                          this.userType = 'visitor'
                         }
                       }),
                       m('label', { for: 'visitors_filter_radio' }, 'Посетители')
@@ -757,7 +760,7 @@ export default class Journal {
                       search_value: 'search_staff_value_',
                       funcSearch: 'onStaffSearch'
                     }),
-                    this.userType === 'visitors' && this.createNewDropdownFilter({
+                    this.userType === 'visitor' && this.createNewDropdownFilter({
                       func_mode: 'searchInput, multiselect',
                       optionsList: this.visitors_,
                       filterName: 'visitorsFilter',

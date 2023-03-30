@@ -219,11 +219,8 @@ class AccessEventModel extends EventModel {
         case 'barcode':
           ret.card_link = 'По штрихкоду:'
           break
-        case 'card':
-          ret.card_link = 'По карте:'
-          break
         default:
-          ret.card_link = 'По идентификатору:'
+          ret.card_link = 'По карте:'
           break
       }
     }
