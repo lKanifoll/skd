@@ -1,6 +1,6 @@
 const express = require('express')
 const intel = require('intel')
-const CardModel = require('../../nosql/card')
+const IdentifierModel = require('../../nosql/identifier')
 const StaffModel = require('../../nosql/staff')
 const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
@@ -12,7 +12,7 @@ const sendAuditEvent = (reason, card, user) => {
   if (card.comment) { name = `${name} "${card.comment}"` }
   EventSender.sendEvent({
     reason: reason,
-    object_type: CardModel.TYPE,
+    object_type: IdentifierModel.TYPE,
     object_id: card.code,
     object_name: name,
     author_id: user.login,
@@ -34,7 +34,7 @@ router.get('/', (req, res) => {
 
   log.verbose(`Getting cards page ${req.query.page} of size ${req.query.page_size}`)
 
-  CardModel.readPage(req.query.page, req.query.page_size)
+  IdentifierModel.readPage(req.query.page, req.query.page_size)
     .then(cards => {
       log.debug(`Sending ${cards.length} cards`)
       res.status(200).json(cards.map(card => card.json()))
@@ -52,7 +52,7 @@ router.get('/search', (req, res) => {
 
   log.verbose(`Searching for cards by "${req.query.search_query}", page size: ${req.query.page_size}, cursor: ${req.query.cursor}`)
 
-  CardModel.search(req.query.search_query, req.query.page_size, req.query.cursor)
+  IdentifierModel.search(req.query.search_query, req.query.page_size, req.query.cursor)
     .then(result => {
       log.verbose(`Found ${result.cards.length} cards`)
       result.cards = result.cards.map(card => card.json())
@@ -70,7 +70,7 @@ router.get('/search', (req, res) => {
 router.get('/count', (_req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.GET.COUNT')
 
-  CardModel.count()
+  IdentifierModel.count()
     .then(count => {
       res.status(200).json({ count })
     }).catch(err => {
@@ -82,7 +82,7 @@ router.get('/count', (_req, res) => {
 router.get('/generate', (req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.GET.COUNT')
 
-  CardModel.generateCode(req.query.format).then(code => {
+  IdentifierModel.generateCode(req.query.format).then(code => {
     res.status(200).json({code })
   }).catch(err => {
     log.error(`Error counting identifiers: ${err.message}`)
@@ -94,7 +94,7 @@ router.get('/generate', (req, res) => {
  * Get card extended privileges description
  */
 router.get('/ext_privileges', (_req, res) => {
-  res.status(200).json(CardModel.EXT_PRIVILEGES)
+  res.status(200).json(IdentifierModel.EXT_PRIVILEGES)
 })
 
 /**
@@ -104,7 +104,7 @@ router.get('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.IDENTIFIER.GET.${req.params.code}`)
   log.debug(`Getting card ${req.params.code}`)
 
-  CardModel.findById(req.params.code)
+  IdentifierModel.findById(req.params.code)
     .then(card => {
       if (card) {
         res.status(200).json(card.json())
@@ -129,7 +129,7 @@ router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.POST')
   log.debug(`Posting new card: ${JSON.stringify(req.body)}`)
 
-  const card = new CardModel(req.body)
+  const card = new IdentifierModel(req.body)
     card.create()
     .then(() => {
       log.info(`Successfully added new card ${card.code}`)
@@ -159,7 +159,7 @@ router.put('/:code', (req, res) => {
   }
 
   let card = undefined
-  CardModel.findById(req.params.code)
+  IdentifierModel.findById(req.params.code)
     .then(found => {
       card = found
       if (card) {
@@ -198,7 +198,7 @@ router.delete('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.IDENTIFIER.DELETE.${req.params.code}`)
   log.debug(`Deleting card ${req.params.code}`)
 
-  CardModel.deleteById(req.params.code)
+  IdentifierModel.deleteById(req.params.code)
     .then(res => {
       if (res.affected_user) {
         log.info(`Card deletion affected user ${res.affected_user.uuid}`)
