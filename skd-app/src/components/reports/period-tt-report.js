@@ -412,12 +412,17 @@ export default class PeriodTtReport {
               if (dayData.pairsPassages[0]) {
                 dayData.first = dayData.pairsPassages[0].enterance.time
               }
+              let isLastUpdate = false
               // eslint-disable-next-line for-direction
               for (let t = dayData.pairsPassages.length - 1; t >= 0; t--) {
                 if (dayData.pairsPassages[t] && dayData.pairsPassages[t].exit) {
                   dayData.last = dayData.pairsPassages[t].exit.time
+                  isLastUpdate = true
                   break
                 }
+              }
+              if (!isLastUpdate && dayData.pairsPassages[0]) {
+                dayData.last = dayData.pairsPassages[0].enterance.time
               }
             }
           }
