@@ -454,7 +454,6 @@ export default class AccessPoint extends AccessPointModel {
   }
 
   async test() {
-    console.log('TEST')
     await this.vnode.reloadPoints()
   }
 
