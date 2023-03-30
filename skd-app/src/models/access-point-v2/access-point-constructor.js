@@ -402,7 +402,6 @@ export default class AccessPointConstructor {
           this.point[ext_param.name] = value
         }),
         onblur: () => {
-          console.log(ext_param)
           // TODO при пустом значениее возвращать минимальное значение
           if (this.point[ext_param.name] === '') this.point[ext_param.name] = ext_param.min_value || 0
           m.redraw()

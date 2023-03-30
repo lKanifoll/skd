@@ -357,14 +357,12 @@ export default class AccessPoint extends AccessPointModel {
   // Вынести файл в Модель
 
   deletePoint() {
-    console.log('deletePoint')
     const point = document.getElementById(`access-point:${this.point.uuid}`)
     const element = point.querySelector('.access-point__delete-point-window')
     if (element) element.style.display = 'flex'
   }
 
   clonePoint() {
-    console.log('clonePoint')
     const point = document.getElementById(`access-point:${this.point.uuid}`)
     const element = point.querySelector('.access-point__clone-point-window')
     if (element) element.style.display = 'flex'
@@ -393,8 +391,6 @@ export default class AccessPoint extends AccessPointModel {
     this.clearPointDevices()
     this.create()
     this.hideClonePointBlock()
-    console.log('clone')
-    console.log('clone', this.point.uuid)
   }
 
   async createNewPoint() {
@@ -404,8 +400,6 @@ export default class AccessPoint extends AccessPointModel {
 
   // TODO сделать create Промисом и разделить его логики then у каждого свой в новой и клонированной точке
   create() {
-    console.log('create from point')
-    console.log('this.point', this.point)
     return m.request({
       method: 'POST',
       url: `/api/v1/access_points/${this.point.type}`,
@@ -485,7 +479,6 @@ export default class AccessPoint extends AccessPointModel {
 
   clearFloorDevices(floor_uuid) {
     const device_list = ['button', 'busy_indication_relay']
-    console.log('point.floors', this.point.floors)
     const floor = this.point.floors[floor_uuid]
     device_list.forEach(device => {
       if (floor[device]) {

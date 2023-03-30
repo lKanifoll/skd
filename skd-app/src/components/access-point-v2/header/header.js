@@ -14,7 +14,6 @@ export default class AccessPointListHeader {
   async oncreate() {
     this.showHeaderForTable()
     const mode = this.getAccessPointsMode('table')
-    console.log(mode)
     this.vnode.changeShownElements({ mode })
   }
 
@@ -91,7 +90,6 @@ export default class AccessPointListHeader {
         const mode = this.vnode.elements.mode === 'table' ? 'points' : 'table'
         this.vnode.changeShownElements({ mode })
         this.setAccessPointsMode(mode)
-        console.log('this.getAccessPointsMode()', this.getAccessPointsMode())
       }
     }, m('i.fa.fa-table'))
   }

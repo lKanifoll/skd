@@ -28,19 +28,15 @@ export default class AccessPointListModel {
    * @return {Object}
    */
   static async getPointsData(points) {
-    const controller_list = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(err => {
-      console.log(err)
+    const controller_list = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() =>
       // TODO написать компонент для вывода сообщений
       // Messanger.sendMessageError('Ошибка запроса контроллеров')
       // В данном случае вернуть пустой массив []
       // Так же в других поменять промисы на обычный м.реквест с возвратом пустых значений и вывода ошибок в сообщение
-      return []
-    })
+      // eslint-disable-next-line implicit-arrow-linebreak
+      [])
 
-    const lpr_list = await LicensePlateRecognitionModel.loadAll().catch(err => {
-      console.log(err)
-      return []
-    })
+    const lpr_list = await LicensePlateRecognitionModel.loadAll().catch(() => [])
     const sorted_lpr_by_uuid = LicensePlateRecognitionModel.getLpr(lpr_list)
 
     const devices = await AccessPointListModel.getDevices()

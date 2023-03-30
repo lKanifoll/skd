@@ -10,7 +10,6 @@ class NewAccessPoint extends AccessPoint {
   }
 
   hideNewPointBlock(event = false) {
-    console.log('hideNewPointBlock')
     const element = document.querySelector('.access-points-new-point')
     if (!event && element) {
       element.style.display = 'none'

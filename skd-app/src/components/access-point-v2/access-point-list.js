@@ -108,7 +108,6 @@ export default class AccessPointListV2 extends AccessPointListModel {
   // Принудительное обновление всех точек после их редактирования
   async reloadPoints() {
     await this.loadPoints()
-    console.log('reloadPoints')
     m.redraw()
   }
   /** ********* */
