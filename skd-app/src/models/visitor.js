@@ -2,6 +2,7 @@
  * Staff model module
  * @module models/visitors
  */
+import { DateTime } from 'luxon'
 import UserModel from './user'
 
 /**
@@ -28,6 +29,21 @@ class VisitorModel extends UserModel {
 
   /** @type {string} */
   get code() { return this.data_.code }
+
+  /** @type {string} */
+  get last_access() { return this.data_.last_access }
+
+  /** @type {string} */
+  get status() { return this.data_.status }
+
+  /** @type {string} */
+  get last_access_date_string() { return this.last_access && DateTime.fromMillis(+this.last_access).toFormat('dd.MM.yyyy HH:mm') }
+
+  /** @type {string} */
+  get first_access() { return this.data_.first_access }
+
+  /** @type {string} */
+  get first_access_date_string() { return this.first_access && DateTime.fromMillis(+this.first_access).toFormat('dd.MM.yyyy HH:mm') }
 
   // Setters
   /** @type {string} */

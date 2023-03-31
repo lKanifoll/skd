@@ -19,17 +19,18 @@ properties:
   active_from:
     type: integer
     format: int64
-    description: Card expiration UNIX timestamp in milliseconds from
+    description: Identifier expiration UNIX timestamp in milliseconds from
   active_to:
     type: integer
     format: int64
-    description: Card expiration UNIX timestamp in milliseconds to
+    description: Identifier expiration UNIX timestamp in milliseconds to
   user_uuid:
     type: string
   comment:
     type: string
   format:
     type: string
+    description: Identifier format
     enum: [qr, barcode, card]
   ext_privileges:
     type: array

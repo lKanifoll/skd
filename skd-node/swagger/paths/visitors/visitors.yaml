@@ -18,11 +18,11 @@ get:
       required: true
   responses:
     200:
-      description: Successfully returned staff page
+      description: Successfully returned visitors page
       schema:
         type: array
         items:
-          $ref: '../../definitions/visitor.yaml'
+          $ref: '../../definitions/visitor.yaml#/visitor'
     400:
       description: Bad request parameters
       schema:
@@ -37,11 +37,11 @@ post:
   description: Add new employee to staff
   parameters:
   - in: body
-    name: staff
+    name: visitor
     description: New employee data in staff database
     required: true
     schema:
-      $ref: '../../definitions/visitor.yaml'
+      $ref: '../../definitions/visitor.yaml#/visitor'
   responses:
     201:
       description: Successfully added new employee to staff

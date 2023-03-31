@@ -9,11 +9,11 @@ get:
       type: string
   responses:
     200:
-      description: Successfully returned employee by uuid
+      description: Successfully returned visitor by uuid
       schema:
-        $ref: '../../definitions/visitor.yaml'
+        $ref: '../../definitions/visitor.yaml#/visitor'
     404:
-      description: Specified employee was no found
+      description: Specified visitor was no found
       schema:
         $ref: '../../definitions/status.yaml'
     400:
@@ -37,7 +37,7 @@ put:
       name: staff
       required: true
       schema:
-        $ref: '../../definitions/visitor.yaml'
+        $ref: '../../definitions/visitor.yaml#/visitor'
   responses:
     200:
       description: Successfully edited employee
@@ -59,7 +59,7 @@ put:
 delete:
   tags:
     - visitors
-  description: Delete specified employee
+  description: Delete specified visitor
   parameters:
     - name: uuid
       in: path
@@ -67,7 +67,7 @@ delete:
       type: string
   responses:
     200:
-      description: Successfully deleted emplyee
+      description: Successfully deleted visitor
       schema:
         $ref: '../../definitions/status.yaml'
     400:
@@ -75,7 +75,7 @@ delete:
       schema:
         $ref: '../../definitions/status.yaml'
     404:
-      description: Specified employee does not exist
+      description: Specified visitor does not exist
       schema:
         $ref: '../../definitions/status.yaml'
     500:

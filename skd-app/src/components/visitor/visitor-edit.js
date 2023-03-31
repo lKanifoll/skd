@@ -116,6 +116,10 @@ export default class Visitor {
     const exists = await this.isCardExists(this.visitor_.code)
     if (!exists) {
       this.visitor_.code = ''
+      const container = document.getElementById('code_container')
+      if (container) {
+        m.mount(container, null)
+      }
     }
     try {
       if (this.visitor_.code) {
@@ -181,8 +185,6 @@ export default class Visitor {
     if (!this.validate()) { return }
 
     this.saving_ = true
-
-    this.visitor_.setProperty('date', Date.now())
 
     this.visitor_.create()
       .then(() => {

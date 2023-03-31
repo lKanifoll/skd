@@ -8,12 +8,14 @@ visitor:
   properties:
     comment:
       type: string
-    first_access_date:
-      type: integer
-    last_access_date:
-      type: integer
+    first_access:
+      type: string
+      description: First visitor access ms
+    last_access:
+      type: string
+      description: Last visitor access ms
     status:
-      type: integer
+      type: string
     surname:
       type: string
     name:

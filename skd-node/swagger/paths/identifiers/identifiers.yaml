@@ -1,6 +1,6 @@
 get:
   tags:
-    - Identifiers
+    - identifiers
   description: Returns list of identifiers
   parameters:
     - in: query

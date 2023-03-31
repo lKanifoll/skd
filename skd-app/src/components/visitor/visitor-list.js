@@ -422,7 +422,7 @@ class VisitorsList {
 
     this.deleteDialog_ = m(CustomDialog, {
       header: 'Удаление сотрудников',
-      body: `Вы действительно хотите удалить ${count} сотрудника(ов)?`,
+      body: `Вы действительно хотите удалить ${count} посетителя(-ей)?`,
       confirmCb: () => { this.deleteSelected() },
       cancelCb: () => { this.deleteDialog_ = null },
     })
@@ -660,7 +660,6 @@ class VisitorsList {
         }
       },
       { name: 'access_profile', display_name: 'Профиль доступа' },
-      // { name: 'identifier', display_name: 'Идентификатор' },
       { name: 'identifier_format', display_name: 'Формат' },
       { name: 'company', display_name: 'Компания' },
       { name: 'status', display_name: 'Статус' },
@@ -670,8 +669,8 @@ class VisitorsList {
 
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
-    this._tableProps_[1].setAttr = { width: '75' }
-    this._tableProps_[2].setAttr = { width: '30%' }
+    this._tableProps_[1].setAttr = { width: '50' }
+    this._tableProps_[2].setAttr = { width: '135' }
   }
 
   setRow4Table(employee, idx) {
@@ -699,6 +698,9 @@ class VisitorsList {
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
+    obj.status = employee.status || 'Действует'
+    obj.last_access = employee.last_access_date_string || ''
+    obj.first_access = employee.first_access_date_string || ''
 
     this._tableProps_.forEach(prop => {
       if (!obj[prop.name]) {
