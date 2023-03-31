@@ -18,7 +18,7 @@ export default class CardEdit extends BasicComponent {
     super()
     this.componentName_ = 'card_edit_form'
     this.componentPath_ = '/cards'
-    this.card_ = new IdentifierModel()
+    this.idetifier_ = new IdentifierModel()
 
     this.controls_ = [
       { class: NumberInput, attrs: { model_prop: 'privilege', name: 'Уровень привилегий' } },
@@ -54,8 +54,8 @@ export default class CardEdit extends BasicComponent {
     super.oninit(vnode)
     try {
       const code = m.route.param('code')
-      this.card_ = await IdentifierModel.load(code)
-      if (!this.card_.format || this.card_.format === 'card') {
+      this.idetifier_ = await IdentifierModel.load(code)
+      if (!this.idetifier_.format || this.idetifier_.format === 'card') {
         await IdentifierModel.getExtPrivileges()
         this.controls_.push({
           class: ChecklistInput,
@@ -70,23 +70,23 @@ export default class CardEdit extends BasicComponent {
           {
             class: QrBarCode,
             attrs: {
-              format: this.card_.format,
-              code: this.card_.code
+              format: this.idetifier_.format,
+              code: this.idetifier_.code
             }
           },
           {
             class: DownloadCanvasButton,
             attrs: {
               id: 'qr_bar_code',
-              pic_name: `code_${this.card_.code}`
+              pic_name: `code_${this.idetifier_.code}`
             }
           },
         )
       }
 
-      if (this.card_.user_uuid) {
-        const uuid = this.card_.user_uuid
-        const isVisitor = this.card_.user_type === 'visitor'
+      if (this.idetifier_.user_uuid) {
+        const uuid = this.idetifier_.user_uuid
+        const isVisitor = this.idetifier_.user_type === 'visitor'
         const ctl = this.controls_.find(item => item.attrs.model_prop === 'user_uuid')
         ctl.attrs.link = `/${isVisitor ? 'visitor' : 'employee'}/${uuid}`
         ctl.attrs.text = uuid
@@ -105,8 +105,8 @@ export default class CardEdit extends BasicComponent {
   componentView() {
     return m('.', { style: { width: '640px' } }, [
       m(CardForm, {
-        model: this.card_,
-        name: `#${this.card_.code}`,
+        model: this.idetifier_,
+        name: `#${this.idetifier_.code}`,
         edit_form: true,
         controls: this.controls_,
         deleteDialog: {

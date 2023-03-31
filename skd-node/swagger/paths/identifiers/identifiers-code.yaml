@@ -35,7 +35,7 @@ put:
     type: string
     pattern: '^[1-9]\d*$'
   - in: body
-    name: card
+    name: identifier
     required: true
     schema:
       $ref: '../../definitions/identifier.yaml'

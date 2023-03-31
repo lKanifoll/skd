@@ -664,9 +664,8 @@ class VisitorsList {
       { name: 'identifier_format', display_name: 'Формат' },
       { name: 'company', display_name: 'Компания' },
       { name: 'status', display_name: 'Статус' },
-      { name: 'entry_time', display_name: 'Время входа' },
-      { name: 'exit_time', display_name: 'Время выхода' },
-      // { name: 'date', display_name: 'Дата добавления' }
+      { name: 'first_access', display_name: 'Время первого прохода' },
+      { name: 'last_access', display_name: 'Время последнего прохода' },
     ]
 
     this._tableProps_[0].setAttr = { width: '30' }
