@@ -459,7 +459,7 @@ class CardList {
       { name: 'active_from', display_name: 'Действет с' },
       { name: 'active_to', display_name: 'Действует до' },
       { name: 'user', display_name: 'Пользователь' },
-      { name: 'comment', display_name: 'Описание', setAttr: { width: 400 } }
+      { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }
     ]
   }
 

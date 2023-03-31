@@ -11,7 +11,7 @@ const StaffModel = require('./staff')
  * Class VisitorModel represents visitor
  * @alias VisitorModel
  */
-class VisitorModel extends StaffModel{
+class VisitorModel extends StaffModel {
   /**
    * Audit events object type
    * @type {String}
@@ -25,5 +25,4 @@ class VisitorModel extends StaffModel{
    */
   static get LIST_KEY() { return 'visitors_all' }
 }
-
 module.exports = VisitorModel

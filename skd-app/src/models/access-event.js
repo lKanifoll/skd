@@ -236,7 +236,7 @@ class AccessEventModel extends EventModel {
       type: 'Событие:',
       access_point_name_export: 'Точка прохода:',
       direction_travel_export: 'Направление прохода:',
-      user_name: 'ФИО пользовотеля:',
+      user_name: 'ФИО пользователя:',
       card_export: 'Идентификатор:',
     }
   }

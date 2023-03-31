@@ -123,7 +123,7 @@ export default class VisitorsIdentifierSettingsForm {
   componentCardBody() {
     return m('div', { class: 'staff-cards-settings-form__body' }, [
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
-      this.componentSelect({ label: 'Тип карты', attr: 'disposable' }),
+      this.componentSelect({ label: 'Тип идентификатора', attr: 'disposable' }),
       this.componentDate({ label: 'Действует с', attr: 'active_from' }),
       this.componentDate({ label: 'До', attr: 'active_to' }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),

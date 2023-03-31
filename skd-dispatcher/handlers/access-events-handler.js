@@ -797,6 +797,43 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
+   /**
+   * Read visitor access field
+   * @param {string} uuid      - visitor UUID
+   */
+  readVisitorAccess(uuid){
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hget(`visitor:${uuid}`, 'first_access', (err, res) => {
+        if (err) {
+          reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+  }
+
+   /**
+   * Set visitor access fields
+   * @param {string} uuid      - visitor UUID
+   * @param {number} timestamp - access timestamp
+   * @param {string} haveFirstAccess - whether first access
+   */
+   setVisitorAccess(uuid, timestamp, haveFirstAccess) {
+    const args = haveFirstAccess ?
+      [`visitor:${uuid}`, 'last_access', timestamp, 'status', 'Активен'] :
+      [`visitor:${uuid}`, 'last_access', timestamp, 'first_access', timestamp, 'status', 'Активен']
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hmset( ...args, err => {
+        if (err) {
+          reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+        } else {
+          resolve()
+        }
+      })
+    })
+  }
+
   /**
    * Handle event replication
    * @param  {Object} cmd - event data
@@ -1238,6 +1275,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (event.type === 'EXECUTED') {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+      if (event.user_type === 'visitor') {
+        const res = await this.readVisitorAccess(event.user_uuid)
+        await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
+      }
       this.handleOnGuardAutomation(event)
     }
 

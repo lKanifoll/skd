@@ -8,6 +8,7 @@ import TextInput from '../common/controls/text-input'
 import NumberInput from '../common/controls/number-input'
 import BooleanSelect from '../common/controls/boolean-select'
 import LinkControl from '../common/controls/link-control'
+import Checkbox from '../common/controls/checkbox'
 import ChecklistInput from '../common/controls/checklist-input'
 import DateInput from '../common/controls/date-input'
 import QrBarCode from '../qr-bar-code'
@@ -18,7 +19,7 @@ export default class CardEdit extends BasicComponent {
     super()
     this.componentName_ = 'card_edit_form'
     this.componentPath_ = '/cards'
-    this.idetifier_ = new IdentifierModel()
+    this.identifier = new IdentifierModel()
 
     this.controls_ = [
       { class: NumberInput, attrs: { model_prop: 'privilege', name: 'Уровень привилегий' } },
@@ -54,10 +55,16 @@ export default class CardEdit extends BasicComponent {
     super.oninit(vnode)
     try {
       const code = m.route.param('code')
-      this.idetifier_ = await IdentifierModel.load(code)
-      if (!this.idetifier_.format || this.idetifier_.format === 'card') {
+      this.identifier = await IdentifierModel.load(code)
+      if (!this.identifier.format || this.identifier.format === 'card') {
         await IdentifierModel.getExtPrivileges()
         this.controls_.push({
+          class: Checkbox,
+          attrs: {
+            model_prop: 'no_expire_delete',
+            label: 'Не удалять по истечению срока',
+          }
+        }, {
           class: ChecklistInput,
           attrs: {
             model_prop: 'ext_privileges',
@@ -68,25 +75,32 @@ export default class CardEdit extends BasicComponent {
       } else {
         this.controls_.push(
           {
+            class: Checkbox,
+            attrs: {
+              model_prop: 'no_expire_delete',
+              label: 'Не удалять по истечению срока',
+            }
+          },
+          {
             class: QrBarCode,
             attrs: {
-              format: this.idetifier_.format,
-              code: this.idetifier_.code
+              format: this.identifier.format,
+              code: this.identifier.code
             }
           },
           {
             class: DownloadCanvasButton,
             attrs: {
               id: 'qr_bar_code',
-              pic_name: `code_${this.idetifier_.code}`
+              pic_name: `code_${this.identifier.code}`
             }
           },
         )
       }
 
-      if (this.idetifier_.user_uuid) {
-        const uuid = this.idetifier_.user_uuid
-        const isVisitor = this.idetifier_.user_type === 'visitor'
+      if (this.identifier.user_uuid) {
+        const uuid = this.identifier.user_uuid
+        const isVisitor = this.identifier.user_type === 'visitor'
         const ctl = this.controls_.find(item => item.attrs.model_prop === 'user_uuid')
         ctl.attrs.link = `/${isVisitor ? 'visitor' : 'employee'}/${uuid}`
         ctl.attrs.text = uuid
@@ -105,8 +119,8 @@ export default class CardEdit extends BasicComponent {
   componentView() {
     return m('.', { style: { width: '640px' } }, [
       m(CardForm, {
-        model: this.idetifier_,
-        name: `#${this.idetifier_.code}`,
+        model: this.identifier,
+        name: `#${this.identifier.code}`,
         edit_form: true,
         controls: this.controls_,
         deleteDialog: {
