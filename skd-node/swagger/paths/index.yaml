@@ -352,3 +352,6 @@
 
 /error_logger:
   $ref: './error_logger.yaml'
+# SKD Modules
+/skd_modules:
+  $ref: './skd_modules.yaml'
