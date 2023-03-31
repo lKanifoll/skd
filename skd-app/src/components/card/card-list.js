@@ -100,7 +100,6 @@ class CardList {
         }
       }
     })
-
     return Promise.all(promises)
   }
 
@@ -459,8 +458,8 @@ class CardList {
       { name: 'disposable', display_name: 'Тип' },
       { name: 'active_from', display_name: 'Действет с' },
       { name: 'active_to', display_name: 'Действует до' },
-      { name: 'user', display_name: 'Пользователь', setAttr: { width: 400 } },
-      { name: 'comment', display_name: 'Описание' }
+      { name: 'user', display_name: 'Пользователь' },
+      { name: 'comment', display_name: 'Описание', setAttr: { width: 400 } }
     ]
   }
 
@@ -487,7 +486,7 @@ class CardList {
     obj._idx = this.startIdx_ + idx
     obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.code)
     obj.privilege = card.privilege
-    obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
+    obj.disposable = card.disposable ? 'Разовый' : 'Многоразовый'
     obj.active_from = card.active_from_string
     obj.active_to = card.active_to_string
     obj.user = user

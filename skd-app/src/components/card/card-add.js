@@ -429,9 +429,8 @@ class CardAdd {
           }, 'Не удалять по истечению срока')
         ]),
 
-        // Ext privileges
         this.defaultFormat_ === 'card' ? m(ChecklistControl, this.extPrivOptionsDef) : m('', [
-          (this.defaultFormat_ === 'barcode' || this.defaultFormat_ === 'qr') && m('button.btn.btn-outline-success.mb-1', {
+          m('button.btn.btn-outline-success.mb-2', {
             onclick: async (event) => {
               event.preventDefault()
               const code = (await IdentifierModel.generateCode(this.defaultFormat_)).toString()

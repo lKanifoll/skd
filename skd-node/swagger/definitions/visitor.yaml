@@ -4,7 +4,6 @@ visitor:
     - surname
     - name
     - uuid
-    - access_point
     - code
   properties:
     comment:

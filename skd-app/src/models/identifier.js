@@ -11,7 +11,7 @@ export default class IdentifierModel extends CardModel {
     super(data)
 
     if (data) {
-      this.data_.user_type = data.user_type || ''
+      this.data_.code = data.code || ''
       this.data_.active_from = data.active_from || DateTime.local().startOf('day').toMillis()
       this.data_.active_to = data.active_to || DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       this.data_.no_expire_delete = data.no_expire_delete ?? false
@@ -49,6 +49,8 @@ export default class IdentifierModel extends CardModel {
 
   /** @type {string} */
   set format(value) { this.data_.format = value }
+
+  get id() { return this.data_.code }
 
   /** @type {number} */
   set no_expire_delete(value) { this.data_.no_expire_delete = value }

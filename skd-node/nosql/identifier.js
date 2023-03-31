@@ -62,6 +62,7 @@ class IdentifierModel {
    * Audit events object type
    * @type {string}
    * @readonly
+   * TODO rename on CardModel deletion
    */
   static get TYPE() {
     return 'cards'
