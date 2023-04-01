@@ -4,7 +4,6 @@ visitor:
     - surname
     - name
     - uuid
-    - code
   properties:
     comment:
       type: string
