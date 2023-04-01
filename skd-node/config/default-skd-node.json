@@ -1,5 +1,5 @@
 {
-  "serial": "221177ee-f8a8-4ddb-9c9b-cbef37d2e4b1",
+  "serial": "00000583",
 
   "https": true,
   "ca_password": "test",
@@ -8,7 +8,7 @@
   "licence_file_path": "licence/licence.json",
   "basic_licence_max_cluster_size": 8,
 
-  "port": 5000,
+  "port": 5500,
   "onvif_port": 6666,
   "onvif_auth": false,
 
