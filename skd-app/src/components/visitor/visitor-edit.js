@@ -14,6 +14,7 @@ import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
 import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
 
+// TODO Вынести одинаковую логику и стили для staff и visitor
 export default class Visitor {
   constructor() {
     this.visitor_ = new VisitorModel()

@@ -26,7 +26,7 @@ get:
         $ref: '../../definitions/status.yaml'
 put:
   tags:
-    - Identifiers
+    - identifiers
   description: Modify specified identifier data
   parameters:
   - name: code
@@ -58,7 +58,7 @@ put:
         $ref: '../../definitions/status.yaml'
 delete:
   tags:
-    - Identifiers
+    - identifiers
   description: Delete card
   parameters:
   - name: code

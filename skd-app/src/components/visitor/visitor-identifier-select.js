@@ -13,6 +13,7 @@ import DownloadCanvasButton from '../download-canvas-button'
 
 const MAX_CARDS_IN_LIST = 10
 
+// TODO Вынести одинаковую логику и стили для staff и visitor
 export default class VisitorsIdentifierSelect {
   constructor() {
     this.identifiersCount_ = 0
