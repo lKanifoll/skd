@@ -49,6 +49,21 @@ const testSinglePoint = {
   identification_method: 'card'
 }
 
+const testLiftPoint = {
+  uuid: genUuid(),
+  name: 'Кабинет 1',
+  type: 'single',
+  privilege: 1,
+  state: 'NORMAL',
+  terra: '1 этаж',
+  remote_button: '',
+  reader: ``,
+  button: ``,
+  lock: ``,
+  open_sensor: ``,
+  identification_method: 'card'
+}
+
 const testDoublePoint = {
   uuid: genUuid(),
   name: 'Дверь в туалет',
@@ -170,6 +185,7 @@ const testBarrierPoint = {
 
 const pointsMap = {
   'single' : testSinglePoint,
+  'lift' : testLiftPoint,
   'double' : testDoublePoint,
   'turnstile' : testTurnstilePoint,
   'turnstile_with_card_box' : testBoxPoint,

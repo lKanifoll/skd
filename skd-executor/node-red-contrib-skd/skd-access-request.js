@@ -96,6 +96,17 @@ class AccessRequestCreator {
           throw new Error(`Reader and terra mismatch for access point`)
         }
         break
+      case 'lift':
+        reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
+        button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
+        remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
+        from = point.terra
+        to = point.terra
+        fromSide = active === reader ? 'a' : 'b'
+        if (active !== reader && active !== button && active !== remote_button) {
+          throw new Error(`Reader and terra mismatch for access point`)
+        }
+        break
       case 'double':
       case 'barrier':
         if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active || point.side_a_lpr === event.device_uuid) {
@@ -403,8 +414,12 @@ class AccessRequestCreator {
     }
 
     if (event.type === 'API REQUEST') {
-      accessRequest.card_privilege = event.privilege
+      if(event.card_code) {
+        user = await this.getCardUser(event.card_code)
+      }
+      accessRequest.card_privilege = user.privilege || event.privilege
       accessRequest.api_request_from = event.from_ip
+      accessRequest.card_code = event.card_code || ""
       accessRequest.reason = 'API REQUEST'
     }
 

@@ -78,6 +78,7 @@ const STATE_ICON_NAME = {
 const ACCESS_POINT_ICON_NAME = {
   double: 'door-outline',
   single: 'door-one-way-outline',
+  lift: 'door-one-way-outline',
   turnstile: 'turnstile-outline',
   turnstile_with_card_box: 'turnstile-card-box-outline',
   mantrap: 'mantrap-outline',

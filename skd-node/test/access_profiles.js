@@ -21,7 +21,8 @@ const testProfile = {
   name: 'Test profile',
   access_points: [{
     uuid: 'f36fd50e-0c41-4905-859a-8e31543ef8cc',
-    schedule_uuid: 'c70c3391-c7a0-4e6f-93d7-586298eb6a86'
+    schedule_uuid: 'c70c3391-c7a0-4e6f-93d7-586298eb6a86',
+    floors: { 'c70c3391-c7a0-4e6f-93d7-586298eb6a86': '1:1'}
   }]
 }
 
@@ -30,7 +31,8 @@ const update = {
   name: 'Updated test profile',
   access_points: [{
     uuid: genUuid(),
-    schedule_uuid: genUuid()
+    schedule_uuid: genUuid(),
+    floors: {},
   }]
 }
 

@@ -1,0 +1,38 @@
+get:
+  tags:
+    - SKD Modules
+  description: Returns list of SKD Modules
+  responses:
+    200:
+      description: Successfully returned all installed SKD Modules
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/skd_module.yaml'
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  tags:
+    - SKD Modules
+  summary: Upload new SDK Module
+  description: Upload new SDK Module as ZIP archive
+  consumes:
+    - multipart/form-data
+  parameters:
+    - in: formData
+      name: module
+      type: file
+      description: Zip file containing the new SDK Module
+      required: true
+  responses:
+    200:
+      description: Successful operation
+    400:
+      description: Invalid JSON backup file

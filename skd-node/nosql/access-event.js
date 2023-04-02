@@ -30,6 +30,7 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'ALLOWED', description: 'Разрешён проход по пин коду под принуждением' },
       { reason: 'TEMPORARY ACCESS', type: 'ALLOWED', description: 'Разрешён проход по временному пропуску'},
       { reason: 'EXTERNAL RESOLUTION', type: 'ALLOWED', description: 'Проход разрешён внешней системой' },
+      { reason: 'CARD CONFIRM', type: 'ALLOWED', description: 'Проход разрешён картой' },
 
       { reason: 'ACCESS POINT', type: 'EXECUTED', description: 'Совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'EXECUTED', description: 'Совершён проход по профилю доступа' },
@@ -40,6 +41,7 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'EXECUTED', description: 'Совершён проход по пин коду под принуждением' },
       { reason: 'TEMPORARY ACCESS', type: 'EXECUTED', description: 'Совершён проход по временному пропуску'},
       { reason: 'EXTERNAL RESOLUTION', type: 'EXECUTED', description: 'Совершён проход по разрешению внешней системы' },
+      { reason: 'CARD CONFIRM', type: 'EXECUTED', description: 'Совершён проход по разрешению картой' },
 
       { reason: 'ACCESS POINT', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'PARTIALLY EXECUTED', description: 'Частично совершён проход по профилю доступа' },
@@ -60,6 +62,7 @@ class AccessEventModel extends EventModel
       { reason: 'DURESS PIN CODE', type: 'UNEXECUTED', description: 'Несовершённый проход по пин коду под принуждением' },
       { reason: 'EXTERNAL RESOLUTION', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению внешней системы' },
       { reason: 'TEMPORARY ACCESS', type: 'UNEXECUTED', description: 'Несовершённый проход по временному пропуску'},
+      { reason: 'CARD CONFIRM', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению картой' },
 
       { reason: 'BY SECURITY', type: 'FORBIDDEN', description: 'Доступ запрещён охраной' },
       { reason: 'BANNED', type: 'FORBIDDEN', description: 'Доступ запрещён: пользователь заблокирован' },
@@ -82,6 +85,8 @@ class AccessEventModel extends EventModel
       { reason: 'INSUFFICIENT MULTIPLICITY', type: 'FORBIDDEN', description: 'Доступ запрещён: недостаточное кол-во людей для прохода' },
       { reason: 'ACCESS POINT GUARDED', type: 'FORBIDDEN', description: 'Доступ запрещён: точка прохода на охране' },
       { reason: 'EXTERNAL RESOLUTION', type: 'FORBIDDEN', description: 'Доступ запрещён внешней системой' },
+      { reason: 'CARD CONFIRM', type: 'FORBIDDEN', description: 'Доступ запрещён картой' },
+      { reason: 'CARD CONFIRM TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён: время ожидания подтверждения картой истекло' },
       { reason: 'EXTERNAL RESOLUTION TIMEOUT', type: 'FORBIDDEN', description: 'Доступ запрещён: время ожидания подтверждения внешней системой истекло' },
       { reason: 'AMBIGUOUS IDENTIFIER', type: 'FORBIDDEN', description: 'Доступ запрещён: невозможно однозначно идентифицировать пользователя' },
       { reason: 'USER MISMATCH', type: 'FORBIDDEN', description: 'Доступ запрещён: несовпадение пользователя при верификации' },

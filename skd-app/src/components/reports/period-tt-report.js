@@ -92,7 +92,7 @@ export default class PeriodTtReport {
     this.modalDialog_ = null
 
     this.selectedAdditionalFields_ = []
-    this.groupBy_ = null
+    this.groupBy_ = 'null'
   }
 
   oninit() {
@@ -256,7 +256,14 @@ export default class PeriodTtReport {
       do {
         res = await AccessEvent.find(this.from_.toJSDate(), this.to_.toJSDate(), res.cursor)
         for (const event of res.events) {
-          await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
+          // await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
+          if (this.config_.use_zones) {
+            await tracker.handleAccess(event, calcModeByZone)
+          } else if (this.config_.count_time_mode) {
+            await tracker.handleAccess(event, calcModeByZone)
+          } else {
+            await tracker.handleAccess(event, true)
+          }
         }
 
         processed += res.events.length
@@ -412,12 +419,17 @@ export default class PeriodTtReport {
               if (dayData.pairsPassages[0]) {
                 dayData.first = dayData.pairsPassages[0].enterance.time
               }
+              let isLastUpdate = false
               // eslint-disable-next-line for-direction
               for (let t = dayData.pairsPassages.length - 1; t >= 0; t--) {
                 if (dayData.pairsPassages[t] && dayData.pairsPassages[t].exit) {
                   dayData.last = dayData.pairsPassages[t].exit.time
+                  isLastUpdate = true
                   break
                 }
+              }
+              if (!isLastUpdate && dayData.pairsPassages[0]) {
+                dayData.last = dayData.pairsPassages[0].enterance.time
               }
             }
           }

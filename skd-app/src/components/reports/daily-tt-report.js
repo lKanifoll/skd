@@ -94,7 +94,7 @@ export default class DailyTtReport {
         if (a.employee.full_name > b.employee.full_name) { return 1 }
         return 0
       })
-      const idsForRemove = []
+      const idsForStay = []
       // Calculate interval
       this.apb_.forEach((info, idx) => {
         if (this.lunchBreakMode_) {
@@ -118,11 +118,13 @@ export default class DailyTtReport {
           info.popoverText = popoverText
         }
         this.calculateViolations(info)
-        if (this.countTimeMode_ && info.pairsPassages && info.pairsPassages.length === 0) {
-          idsForRemove.push(idx)
+        if (!((this.countTimeMode_ && info.passages && info.passages.length === 0) || (this.countTimeMode_ && info.pairsPassages && info.pairsPassages.length === 0))) {
+          idsForStay.push(idx)
         }
       })
-      idsForRemove.forEach(item => this.apb_.splice(item, 1))
+      const temparr = []
+      idsForStay.forEach(item => temparr.push(this.apb_[item]))
+      this.apb_ = temparr
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/reports/daily_tt_report' }); return }
       this.status_.error = `Ошибка во время составления отчёта: ${err.message}`
@@ -151,12 +153,14 @@ export default class DailyTtReport {
       if (!info.passages) {
         info.passages = []
       }
-      info.passages.push({
-        type: this.classifyDirection_(event, this.inner_zones, this.outer_zones),
-        time: dt,
-        from: event.from,
-        to: event.to
-      })
+      if (this.classifyDirection_(event, this.inner_zones, this.outer_zones)) {
+        info.passages.push({
+          type: this.classifyDirection_(event, this.inner_zones, this.outer_zones),
+          time: dt,
+          from: event.from,
+          to: event.to
+        })
+      }
     }
   }
 
@@ -216,13 +220,18 @@ export default class DailyTtReport {
         }
         if (info.pairsPassages[0]) {
           info.first = info.pairsPassages[0].enterance.time
-        } else { /* info.first = null */ }
+        }
         // eslint-disable-next-line for-direction
+        let isLastUpdate = false
         for (let t = info.pairsPassages.length - 1; t >= 0; t--) {
           if (info.pairsPassages[t] && info.pairsPassages[t].exit) {
             info.last = info.pairsPassages[t].exit.time
+            isLastUpdate = true
             break
           }
+        }
+        if (!isLastUpdate && info.pairsPassages[0]) {
+          info.last = info.pairsPassages[0].enterance.time
         }
       }
     }
