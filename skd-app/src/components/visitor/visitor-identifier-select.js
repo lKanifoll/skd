@@ -15,10 +15,11 @@ const MAX_CARDS_IN_LIST = 10
 
 export default class VisitorsIdentifierSelect {
   constructor() {
-    this.cardsCount_ = 0
-    this.cards_ = []
+    this.identifiersCount_ = 0
+    this.identifiers = []
 
     this.onError_ = () => {}
+    this.onSuccess_ = () => {}
     this.onCodeAdd_ = () => {}
     this.onChangeFormat = () => {}
     this.onDetachCode = () => {}
@@ -30,7 +31,7 @@ export default class VisitorsIdentifierSelect {
     this.points_ = []
     this.point_ = null
     this.format = 'qr'
-    this.myIdentifier = null
+    this.identifierCode = ''
     this.generatingCode_ = false
     this.identifierSettings_ = {
       code: '',
@@ -58,10 +59,11 @@ export default class VisitorsIdentifierSelect {
 
   oncreate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
+    this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_code_add_cb || this.onCodeAdd_
     this.onChangeFormat = vnode.attrs.on_change_format || this.onChangeFormat
     this.format = vnode.attrs.format || this.format
-    this.myIdentifier = vnode.attrs.code || this.myIdentifier
+    this.identifierCode = vnode.attrs.code || this.identifierCode
     this.onDetachCode = vnode.attrs.on_detach_code
 
     m.mount(document.getElementById('identifier_select_status_container'), this.status_)
@@ -88,21 +90,25 @@ export default class VisitorsIdentifierSelect {
 
   onupdate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
+    this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_card_add_cb || this.onCodeAdd_
     this.onChangeFormat = vnode.attrs.on_change_format || this.onChangeFormat
     this.format = vnode.attrs.format || this.format
     this.onDetachCode = vnode.attrs.on_detach_code
-    this.myIdentifier = vnode.attrs.code
+    this.identifierCode = vnode.attrs.code || ''
   }
 
   async generateCode() {
-    this.onDetachCode()
-    const code = (await IdentifierModel.generateCode(this.format)).toString()
-    m.mount(document.getElementById('code_container'),
-      { view: () => m(QrBarCode, { format: this.format, code }) })
-    this.generatingCode_ = true
-
-    this.onAddIdentifier(code)
+    try {
+      const code = (await IdentifierModel.generateCode(this.format)).toString()
+      m.mount(document.getElementById('code_container'),
+        { view: () => m(QrBarCode, { format: this.format, code }) })
+      this.generatingCode_ = true
+      this.onAddIdentifier(code)
+      this.onSuccess_('Код успешно сгенерирован')
+    } catch (err) {
+      this.onError_(`Ошибка генерации кода  ${err.message}`)
+    }
   }
 
   async loadIdentifiers() {
@@ -113,13 +119,13 @@ export default class VisitorsIdentifierSelect {
       if (!count) this.searching_ = false
       const pages = Math.ceil(count / IdentifierModel.PAGE_SIZE)
       if (!pages) { return }
-      if (pages < 2) { this.cards_ = await IdentifierModel.loadPage(1) } else {
-        this.cards_ = await IdentifierModel.loadPage(pages - 1)
-        Array.prototype.push.apply(this.cards_, await IdentifierModel.loadPage(pages))
+      if (pages < 2) { this.identifiers = await IdentifierModel.loadPage(1) } else {
+        this.identifiers = await IdentifierModel.loadPage(pages - 1)
+        Array.prototype.push.apply(this.identifiers, await IdentifierModel.loadPage(pages))
       }
-      const cards = this.cards_.filter(card => !card.user_uuid && card.format === this.format)
+      const cards = this.identifiers.filter(card => !card.user_uuid && card.format === this.format)
       this.cardsCount_ = cards.length
-      this.cards_ = cards.slice(Math.max(cards.length - MAX_CARDS_IN_LIST, 0))// get last MAX_CARDS_IN_LIST cards
+      this.identifiers = cards.slice(Math.max(cards.length - MAX_CARDS_IN_LIST, 0))// get last MAX_CARDS_IN_LIST cards
     } catch (err) {
       this.onError_(err)
     }
@@ -137,18 +143,26 @@ export default class VisitorsIdentifierSelect {
     return IdentifierModel.load(code).then(data => data).catch(() => '')
   }
 
+  getIdentifierSettings() {
+    return {
+      privilege: +this.identifierSettings_.privilege,
+      disposable: this.identifierSettings_.disposable === 'true',
+      active_from: +new Date(this.identifierSettings_.active_from),
+      active_to: +new Date(this.identifierSettings_.active_to),
+      comment: this.identifierSettings_.comment,
+      no_expire_delete: this.identifierSettings_.no_expire_delete,
+      format: this.format
+    }
+  }
+
   async createNewIdentifier(code) {
-    this.identifierSettings_.code = code
-    this.identifierSettings_.privilege = +this.identifierSettings_.privilege
-    this.identifierSettings_.disposable = this.identifierSettings_.disposable === 'true'
-    this.identifierSettings_.active_from = +new Date(this.identifierSettings_.active_from)
-    this.identifierSettings_.active_to = +new Date(this.identifierSettings_.active_to)
-    this.identifierSettings_.format = this.format
+    const settings = this.getIdentifierSettings()
+    settings.code = code
 
     try {
-      const identifierModel = new IdentifierModel(this.identifierSettings_)
+      const identifierModel = new IdentifierModel(settings)
       await identifierModel.create()
-    } catch (err) { this.onError_(`Ошибка при добавлении карты ${this.cardCode_}: ${err.message}`) }
+    } catch (err) { this.onError_(`Ошибка при добавлении идентификатора ${this.cardCode_}: ${err.message}`) }
   }
 
   async onAddIdentifier(code) {
@@ -170,10 +184,9 @@ export default class VisitorsIdentifierSelect {
     this.searching_ = true
     try {
       const res = await IdentifierModel.search(query)
-      this.cards_ = res.cards.slice(0, MAX_CARDS_IN_LIST).filter(({ format }) => format === this.format)
-      this.cardsCount_ = this.cards_.length
-      // Show dropdown with found cards
-      if (this.cardsCount_) this.showDropDownMenu()
+      this.identifiers = res.cards.slice(0, MAX_CARDS_IN_LIST).filter(({ format }) => format === this.format)
+      this.identifiersCount_ = this.identifiers.length
+      if (this.identifiersCount_) this.showDropDownMenu()
       else this.hideDropDownMenu()
 
       m.redraw()
@@ -248,21 +261,22 @@ export default class VisitorsIdentifierSelect {
                   document.querySelector('.staff-cards-settings-form').style.display = 'flex'
                 }
               }, 'Сгенерировать код'),
-              // m('.input-group-prepend.ml-2', m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus')))
             ]),
             (this.format === 'barcode' || this.format === 'qr')
             && m('.d-flex.flex-column', [
-              m('#code_container', [this.myIdentifier && !this.generatingCode_ && m(QrBarCode, { format: this.format, code: this.myIdentifier })]),
-              this.myIdentifier && m(DownloadCanvasButton, {
+              m('#code_container', [
+                this.identifierCode && !this.generatingCode_
+                 && m(QrBarCode, { format: this.format, code: this.identifierCode })
+              ]),
+              this.identifierCode && m(DownloadCanvasButton, {
                 id: 'qr_bar_code',
-                pic_name: `code_${this.myIdentifier}`,
+                pic_name: `code_${this.identifierCode}`,
               })
             ])
           ])
         ])
       ]),
 
-      // Cards search input
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
         m('form.flex-grow-1', {
           onsubmit: event => {
@@ -283,8 +297,6 @@ export default class VisitorsIdentifierSelect {
             m('.dropup#cards_select_dropdown.flex-grow-1', [
               m('input.form-control#cards_select_input', {
                 type: 'text',
-                // 'data-toggle': 'dropdown',
-                // 'aria-expanded': 'false',
                 value: this.cardCode_,
                 autocomplete: 'off',
                 required: true,
@@ -297,7 +309,7 @@ export default class VisitorsIdentifierSelect {
                   } else {
                     this.status_.clear()
                   }
-                  if ((!this.cardsCount_ && !validator.isNumeric(this.cardCode_, { no_symbols: true }))
+                  if ((!this.identifiersCount_ && !validator.isNumeric(this.cardCode_, { no_symbols: true }))
                   ) {
                     this.status_.clear()
                     event.target.classList.add('is-invalid')
@@ -313,14 +325,14 @@ export default class VisitorsIdentifierSelect {
                     this.onIdentifierSearch(this.cardCode_)
                   } else {
                     await this.loadIdentifiers()
-                    if (this.cards_.length > 0) {
+                    if (this.identifiers.length > 0) {
                       this.showDropDownMenu()
                     }
                   }
                 }
               }),
               m('.dropdown-menu.shadow#cards_select_dropdown_menu', { type: 'button' }, [
-                this.cards_.map(card => m('a.dropdown-item[href=#]', {
+                this.identifiers.map(card => m('a.dropdown-item[href=#]', {
                   class: card.user_uuid ? 'disabled' : '',
                   onclick: event => {
                     event.preventDefault()
@@ -329,7 +341,7 @@ export default class VisitorsIdentifierSelect {
                     document.getElementById('cards_select_input').classList.remove('is-invalid')
                   }
                 }, card.description)),
-                this.cardsCount_ > MAX_CARDS_IN_LIST
+                this.identifiersCount_ > MAX_CARDS_IN_LIST
                   ? m('a.dropdown-item.disabled[href=#].text-center', {
                     onclick: event => { event.preventDefault() }
                   }, '...')
@@ -340,15 +352,10 @@ export default class VisitorsIdentifierSelect {
                   }, m('.spinner-border.spinner-border-sm.text-danger'))
                   : null
               ]),
-              m('div', {
-                class: 'staff-cards-select_show-settings-btn',
-                onclick: () => {
-                  document.querySelector('.staff-cards-settings-form').style.display = 'flex'
-                }
-              }, [m('i.fa.fa-cog.staff-cards-select_show-settings-icon')]),
               m(VisitorsIdentifierSettingsForm, {
-                on_create_code: cardSettings => {
+                on_button_press: cardSettings => {
                   this.identifierSettings_ = cardSettings
+                  this.onDetachCode()
                   this.generateCode()
                 },
                 format: this.format,

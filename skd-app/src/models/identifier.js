@@ -10,11 +10,14 @@ export default class IdentifierModel extends CardModel {
   constructor(data) {
     super(data)
 
+    delete this.data_.expire
     if (data) {
       this.data_.code = data.code || ''
       this.data_.active_from = data.active_from || DateTime.local().startOf('day').toMillis()
       this.data_.active_to = data.active_to || DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
-      this.data_.no_expire_delete = data.no_expire_delete ?? false
+      this.data_.no_expire_delete = data.no_expire_delete
+      this.data_.comment = data.comment || ''
+      this.data_.disposable = data.disposable || false
     } else {
       this.data_.active_from = DateTime.local().startOf('day').toMillis()
       this.data_.active_to = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
@@ -75,6 +78,18 @@ export default class IdentifierModel extends CardModel {
 
   /** @type {string} */
   get comment() { return this.data_.comment }
+
+  get settings() {
+    return {
+      code: this.code,
+      privilege: this.privilege,
+      disposable: this.disposable,
+      active_from: DateTime.fromMillis(this.active_from).toFormat('yyyy-LL-dd'),
+      active_to: DateTime.fromMillis(this.active_to).toFormat('yyyy-LL-dd'),
+      comment: this.comment,
+      no_expire_delete: this.no_expire_delete
+    }
+  }
 
   /** @type {string} */
   get active_from_string() { return DateTime.fromMillis(this.active_from).toFormat('dd.MM.yyyy') }

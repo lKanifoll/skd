@@ -32,6 +32,10 @@ if uuid ~= nil and uuid ~= '' then
   end
 end
 
+if uuid ~= nil and uuid ~= '' then
+  redis.call('hdel', 'token:'..uuid, 'code')
+end
+
 redis.call('del', cardKey)
 redis.call('lrem', 'cards_all', 1, KEYS[1])
 redis.call('lrem', 'cards_all_virtual', 1, KEYS[1])

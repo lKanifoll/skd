@@ -326,11 +326,11 @@ async function startServer() {
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
 
-  const job = new CronJob("0 0 * * *", function() {
+  const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
     IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
   });
 
-  job.start();
+  deleteExpiredIdentifiersJob.start();
 
   // Boot preconfig
   if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {

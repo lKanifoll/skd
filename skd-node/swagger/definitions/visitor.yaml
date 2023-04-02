@@ -13,8 +13,12 @@ visitor:
     last_access:
       type: string
       description: Last visitor access ms
+    identifier_format:
+      type: string
+      enum: ['qr', barcode, card]
     status:
       type: string
+      enum: [ACTIVE, WAITING, ARCHIVE, WORK]
     surname:
       type: string
     name:
