@@ -1,6 +1,6 @@
 get:
   tags:
-    - Identifiers
+    - identifiers
   description: Get identifiers extended privileges description
   responses:
     200:

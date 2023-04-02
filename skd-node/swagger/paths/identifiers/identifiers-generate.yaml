@@ -1,6 +1,6 @@
 get:
   tags:
-    - Identifiers
+    - identifiers
   description: Get identifiers overall count
   responses:
     200:
