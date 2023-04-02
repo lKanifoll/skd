@@ -33,7 +33,7 @@ get:
         $ref: '../../definitions/status.yaml'
 post:
   tags:
-    - Identifiers
+    - identifiers
   description: Add new identifier to system
   parameters:
     - in: body
