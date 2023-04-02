@@ -286,7 +286,7 @@ export default class Journal {
 
     try {
       const res = await VisitorModel.multiSearch(search)
-      this.visitors_ = res.staff.slice(0).map(staff => `${staff.surname} ${staff.name} ${staff.second_name}`)
+      this.visitors_ = res.visitors.slice(0).map(visitor => `${visitor.surname} ${visitor.name} ${visitor.second_name}`)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`

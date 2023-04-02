@@ -183,7 +183,7 @@ router.get('/:uuid', (req, res) => {
         data.pin = data.pin ? '********' : ''
         res.status(200).json(data)
       } else {
-        throw new RequestError(404, `Employee with UUID ${req.params.uuid} was not found`)
+        throw new RequestError(404, `Visitor with UUID ${req.params.uuid} was not found`)
       }
     }).catch(err => {
     log.error(`Error getting visitor: ${err.message}`)
@@ -243,7 +243,7 @@ router.post('/', (req, res) => {
 //         visitor.banned = true
 //         return visitor.update(visitor.json())
 //       } else {
-//         throw new RequestError(404, `Employee does not exists`)
+//         throw new RequestError(404, `Visitor does not exists`)
 //       }
 //     })
 //     .then(() => {
@@ -277,7 +277,7 @@ router.post('/', (req, res) => {
 //         visitor.banned = false
 //         return visitor.update(visitor.json())
 //       } else {
-//         throw new RequestError(404, `Employee does not exists`)
+//         throw new RequestError(404, `Visitor does not exists`)
 //       }
 //     })
 //     .then(() => {
@@ -317,7 +317,7 @@ router.put('/:uuid', (req, res) => {
       if (visitor) {
         return visitor.update(req.body)
       } else {
-        throw new RequestError(404, `Employee does not exists`)
+        throw new RequestError(404, `Visitor does not exists`)
       }
     })
     .then(() => {
@@ -354,7 +354,7 @@ router.delete('/:uuid', (req, res) => {
   VisitorModel.findById(uuid)
     .then(found => {
       if (!found) {
-        throw new RequestError(404, `Employee ${req.params.uuid} does not exists`)
+        throw new RequestError(404, `Visitor ${req.params.uuid} does not exists`)
       }
       visitor = found
 
