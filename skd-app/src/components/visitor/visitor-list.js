@@ -66,7 +66,7 @@ class VisitorsList {
     this.deleteDialog_ = null
     this.stopDelete_ = false
 
-    this.directionId_ = +localStorage.getItem('sortId')
+    this.directionId_ = +localStorage.getItem('visitor-sortId')
   }
 
   oninit() {
@@ -656,10 +656,10 @@ class VisitorsList {
           : 'sort-by-desc sort-by-asc'}`,
         onclick_func: async () => {
           if (this.directionId_ === 2) {
-            localStorage.setItem('sortId', '0')
+            localStorage.setItem('visitor-sortId', '0')
             this.directionId_ = 0
           } else {
-            localStorage.setItem('sortId', ++this.directionId_)
+            localStorage.setItem('visitor-sortId', ++this.directionId_)
           }
 
           await this.initSorting(this.page_)
