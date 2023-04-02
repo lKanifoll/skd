@@ -17,6 +17,7 @@ const FORMAT_MAP = {
   barcode: 'Штрихкод'
 }
 
+// TODO rename to identifiers
 class CardAdd {
   constructor() {
     this.status_ = new Status()

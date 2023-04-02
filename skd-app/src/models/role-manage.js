@@ -117,7 +117,7 @@ const roleMenu = {
           path: 'search', name: 'Поиск', component: VisitorsList
         },
         {
-          path: 'export', name: 'Экспорт', hidden: true, component: StaffExport
+          path: 'export', name: 'Экспорт', component: StaffExport
         },
         {
           path: 'import', name: 'Импорт', hidden: true, component: StaffImport

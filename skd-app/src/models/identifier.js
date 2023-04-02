@@ -25,7 +25,7 @@ export default class IdentifierModel extends CardModel {
   }
 
   /**
-   * Get extended privileges
+   * Get generated code
    * @return {Promise<object[]>} extended privileges
    */
   static async generateCode(format = 'qr') {
@@ -44,6 +44,7 @@ export default class IdentifierModel extends CardModel {
     })
   }
 
+  // Setters
   /** @type {number} */
   set active_from(value) { this.data_.active_from = value }
 
@@ -53,9 +54,7 @@ export default class IdentifierModel extends CardModel {
   /** @type {string} */
   set format(value) { this.data_.format = value }
 
-  get id() { return this.data_.code }
-
-  /** @type {number} */
+  /** @type {boolean} */
   set no_expire_delete(value) { this.data_.no_expire_delete = value }
 
   /** @type {string} */
@@ -64,7 +63,11 @@ export default class IdentifierModel extends CardModel {
   /** @type {string} */
   get format() { return this.data_.format }
 
-  /** @type {number} */
+  // Getters
+  /** @type {string} */
+  get id() { return this.data_.code }
+
+  /** @type {boolean} */
   get no_expire_delete() { return this.data_.no_expire_delete }
 
   /** @type {number} */
