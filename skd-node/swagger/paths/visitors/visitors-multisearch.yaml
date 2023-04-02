@@ -41,7 +41,7 @@ get:
       schema:
         type: object
         required:
-          - visitor
+          - visitors
           - cursor
         properties:
           visitor:

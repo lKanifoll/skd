@@ -403,6 +403,14 @@ export default class Visitor {
   }
 
   createCodeView() {
+    const idAttrs = this.myIdentifier_?.format === 'card' ? {
+      oncreate: m.route.link
+    } : {
+      onclick: () => {
+        document.getElementById('edit-form').style.display = 'flex'
+      }
+    }
+
     return this.myIdentifier_ && m('ul.mb-1.list-group.list-group-flush[data-toggle=buttons]', [
       m(
         'li.list-group-item.d-flex.align-items-center.justify-content-between.staff-edit__cards-list-card',
@@ -410,11 +418,7 @@ export default class Visitor {
           key: `card#${this.myIdentifier_.code}`,
         },
         m(`a[href=/card/${this.myIdentifier_.code}].mr-2.align-middle.staff-edit__cards-list-link`,
-          {
-            onclick: () => {
-              document.getElementById('edit-form').style.display = 'flex'
-            }
-          },
+          idAttrs,
           `${this.myIdentifier_.code} - уровень ${this.myIdentifier_.privilege}`),
         m('button.btn.btn-outline-danger.btn-sm.float-right', {
           type: 'button',

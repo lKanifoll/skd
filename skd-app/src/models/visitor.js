@@ -15,6 +15,7 @@ class VisitorModel extends UserModel {
   constructor(data) {
     super(data)
     this.data_.identifier_format = data ? data.identifier_format || 'qr' : 'qr'
+    this.data_.status = data ? data.status || 'WAITING' : 'WAITING'
   }
 
   // Getters

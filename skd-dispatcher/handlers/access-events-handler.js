@@ -606,15 +606,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
         })
       })
       // Expired for old card without format
-      if (!format && expire < Date.now()) {
+      if (!format && expire < Date.now() || format && Date.now() > active_to) {
         return { access: false, reason: 'CARD EXPIRED' }
       }
-      if (format && Date.now() > active_to) {
-        return { access: false, reason: 'CARD EXPIRED' }
-      }
-      // TODO Not start working notification
       if (format && Date.now() < active_from) {
-        return { access: false, reason: 'CARD EXPIRED' }
+        return { access: false, reason: 'NOT IN SCHEDULE' }
       }
       // Disposable not allowed
       const noA = accessPoint.disposable_forbidden_on_side_a === '1',
