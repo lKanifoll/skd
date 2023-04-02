@@ -172,11 +172,6 @@ export default class VisitorsIdentifierSelect {
   }
 
   async onAddIdentifier(code) {
-    if (!validator.isNumeric(code, { no_symbols: true })
-    || (this.format === 'barcode' && code.length !== 12)) {
-      return
-    }
-
     const identifierExists = await this.isCodeExists(code)
     if (!identifierExists) {
       await this.createNewIdentifier(code)
@@ -289,8 +284,12 @@ export default class VisitorsIdentifierSelect {
           onsubmit: event => {
             event.preventDefault()
             this.onDetachCode()
-            this.onAddIdentifier(this.cardCode_)
+            if (!validator.isNumeric(this.cardCode_, { no_symbols: true })
+            || (this.format === 'barcode' && this.cardCode_.length !== 12)) {
+              return
+            }
 
+            this.onAddIdentifier(this.cardCode_)
             if (this.format !== 'card') {
               m.mount(document.getElementById('code_container'),
                 { view: () => m(QrBarCode, { format: this.format, code: this.cardCode_ }) })
@@ -298,8 +297,8 @@ export default class VisitorsIdentifierSelect {
             this.generatingCode_ = true
           }
         }, [
+          m('#identifier_select_status_container'),
           m('.input-group', [
-            m('#identifier_select_status_container'),
             m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))),
             m('.dropup#cards_select_dropdown.flex-grow-1', [
               m('input.form-control#cards_select_input', {

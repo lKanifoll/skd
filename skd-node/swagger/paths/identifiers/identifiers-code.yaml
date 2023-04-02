@@ -1,6 +1,6 @@
 get:
   tags:
-    - Identifiers
+    - identifiers
   description: Get specified identifier data
   parameters:
   - name: code
