@@ -4,7 +4,6 @@ import VisitorModel from '../../models/visitor'
 import AccessProfileModel from '../../models/access-profile'
 import ConfirmDialog from '../common/confirm-dialog'
 import SelectByName from '../select-by-name'
-import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
 import ComponentPhotoPicker from '../photo-picker'
 import Status from '../status'
@@ -13,50 +12,40 @@ import IdentifierModel from '../../models/identifier'
 import DropdownInput from '../dropdown-input'
 import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
+import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
 
 export default class Visitor {
   constructor() {
     this.visitor_ = new VisitorModel()
     this.myIdentifier_ = null
-    this.selectedCard_ = null
     this.deleteDialog_ = m('div')
     this.profiles_ = []
-    this.props_ = [new StaffPropertyModel({
+    this.props_ = [{
       default: true,
       display_name: 'Фамилия',
       name: 'surname',
       required: true,
       show_in_search: true,
       type: 'string',
-      value_directory: ''
-    }), new StaffPropertyModel({
+    }, {
       default: true,
       display_name: 'Имя',
       name: 'name',
       required: true,
       show_in_search: true,
       type: 'string',
-      value_directory: ''
-    }),
-    new StaffPropertyModel({
+    },
+    {
       default: true,
       display_name: 'Отчество',
       name: 'second_name',
       required: false,
       show_in_search: true,
       type: 'string',
-      value_directory: ''
-    })]
+    }]
     this.photo_ = null
     this.status_ = new Status()
-    this.authUsers_ = []
-    this.authUser_ = null
-    this.clearAuthUser_ = null
     this.editForm_ = false
-    this.confirmDialog_ = new ConfirmDialog()
-    this.emptyOption_ = { name: '', value: '' }
-
-    this.newCardsCode = []
 
     this.saving_ = false
     this.operationSuccess_ = false
@@ -66,14 +55,14 @@ export default class Visitor {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
     jquery('[data-toggle="tooltip"]').tooltip()
 
-    // Load employee
+    // Load visitor
     const uuid = m.route.param('uuid')
 
     if (uuid) {
       this.visitor_.uuid = uuid
       VisitorModel.load(uuid)
-        .then(async (employee) => {
-          this.visitor_ = employee
+        .then(async (visitor) => {
+          this.visitor_ = visitor
           this.editForm_ = true
           return this.loadCode()
         })
@@ -107,28 +96,15 @@ export default class Visitor {
     m.mount(document.getElementById('photo_picker_container'), null)
   }
 
-  async isCardExists(code) {
-    // Функция работает на проверку true/false
-    return IdentifierModel.load(code).then(data => data).catch(() => '')
-  }
-
   async loadCode() {
-    const exists = await this.isCardExists(this.visitor_.code)
-    if (!exists) {
-      this.visitor_.code = ''
-      const container = document.getElementById('code_container')
-      if (container) {
-        m.mount(container, null)
-      }
-    }
     try {
       if (this.visitor_.code) {
         this.myIdentifier_ = await IdentifierModel.load(this.visitor_.code)
       }
       m.redraw()
     } catch (err) {
-      this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
-      if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.visitor_.uuid}` }) }
+      this.status_.error = `Не удалось загрузить идентификатор посетителя: ${err.message}`
+      if (err.status === 401) { m.route.set('/login', { redirect: `/visitor/${this.visitor_.uuid}` }) }
     }
   }
 
@@ -177,10 +153,10 @@ export default class Visitor {
   }
 
   onSubmit() {
-    if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
+    if (this.editForm_) { this.onSaveVisitor() } else { this.onCreateVisitor() }
   }
 
-  onCreateEmployee() {
+  onCreateVisitor() {
     this.status_.clear()
     if (!this.validate()) { return }
 
@@ -206,7 +182,7 @@ export default class Visitor {
       })
   }
 
-  onSaveEmployee() {
+  onSaveVisitor() {
     this.status_.clear()
     if (!this.validate()) { return }
 
@@ -227,7 +203,7 @@ export default class Visitor {
         m.redraw()
       })
       .catch(err => {
-        if (err.status === 401) { return m.route.set('/login', { redirect: `/employee/${this.visitor_.uuid}` }) }
+        if (err.status === 401) { return m.route.set('/login', { redirect: `/visitor/${this.visitor_.uuid}` }) }
         this.status_.error = `Ошибка при сохранении данных: ${err.message}`
         this.saving_ = false
         return undefined
@@ -312,13 +288,13 @@ export default class Visitor {
   createControlButtons() {
     if (this.editForm_) {
       return [
-        m('button.btn.btn-outline-dark.mr-2#save_employee_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_employee_btn')),
-        m('button.btn.btn-outline-danger#delete_employee_btn', {
+        m('button.btn.btn-outline-dark.mr-2#save_visitor_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_visitor_btn')),
+        m('button.btn.btn-outline-danger#delete_visitor_btn', {
           type: 'button',
           onclick: () => {
             this.deleteDialog_ = m(ConfirmDialog, {
               question: `Посетитель ${this.visitor_.full_name} будет удалён. Продолжить?`,
-              on_confirm_cb: () => this.onDeleteEmployee(),
+              on_confirm_cb: () => this.onDeleteVisitor(),
               on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
               id: 'deleteDialog'
             })
@@ -327,10 +303,10 @@ export default class Visitor {
       ]
     }
 
-    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
+    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_visitor_btn'))
   }
 
-  createEmployeeView() {
+  createVisitorView() {
     return m(
       'form.card.shadow',
       {
@@ -394,7 +370,6 @@ export default class Visitor {
           m('.input-group.mb-3', [
             m('.input-group-prepend', m('span.input-group-text', 'Комментарий')),
             m('textarea.form-control', {
-              // required: true,
               rows: 8,
               value: this.visitor_.comment,
               oninput: m.withAttr('value', value => { this.visitor_.comment = value })
@@ -435,23 +410,40 @@ export default class Visitor {
           key: `card#${this.myIdentifier_.code}`,
         },
         m(`a[href=/card/${this.myIdentifier_.code}].mr-2.align-middle.staff-edit__cards-list-link`,
-          { oncreate: m.route.link },
+          {
+            onclick: () => {
+              document.getElementById('edit-form').style.display = 'flex'
+            }
+          },
           `${this.myIdentifier_.code} - уровень ${this.myIdentifier_.privilege}`),
         m('button.btn.btn-outline-danger.btn-sm.float-right', {
           type: 'button',
           onclick: () => {
             this.onDetachCode()
           }
-        }, m('i.fas.fa-trash-alt'))
-      )
+        }, m('i.fas.fa-trash-alt')),
+      ),
     ])
   }
 
-  onDeleteEmployee() {
+  getIdentifierSettings(settings) {
+    return {
+      user_uuid: this.visitor_.uuid,
+      privilege: +settings.privilege,
+      disposable: settings.disposable === 'true',
+      active_from: +new Date(settings.active_from),
+      active_to: +new Date(settings.active_to),
+      comment: settings.comment,
+      no_expire_delete: settings.no_expire_delete,
+      format: this.visitor_.identifier_format
+    }
+  }
+
+  onDeleteVisitor() {
     this.status_.clear()
     this.operationSuccess_ = false
 
-    m.render(document.getElementById('delete_employee_btn'), m('.spinner-grow.spinner-grow-sm'))
+    m.render(document.getElementById('delete_visitor_btn'), m('.spinner-grow.spinner-grow-sm'))
     this.visitor_.delete()
       .then(() => {
         m.route.set('/visitors')
@@ -460,23 +452,19 @@ export default class Visitor {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
         this.status_.error = `Ошибка при удалении персонала: ${err.message}`
-        const e = document.getElementById('delete_employee_btn')
+        const e = document.getElementById('delete_visitor_btn')
         if (e) { m.render(e, m('i.fa.fa-trash-alt')) }
       })
   }
 
-  onAttachCard(code) {
+  async onAttachIdentifier(code) {
     this.visitor_.code = code
-    if (this.editForm_) { this.onSaveEmployee() }
-    this.loadCode()
-  }
-
-  addNewCardCodeToArray(cardCode) {
-    this.newCardsCode.push(cardCode)
+    if (this.editForm_) { this.onSaveVisitor() }
+    await this.loadCode()
   }
 
   view() {
-    return m('employee_edit', [
+    return m('visitor_edit', [
       m('#staff_edit_status_container'),
       this.operationSuccess_ ? m('#operation_success') : null,
       m('.row', [
@@ -489,30 +477,47 @@ export default class Visitor {
             ]) // card-body
           ]), // card
 
-          // Cards
+          // Identifiers
           m('.card.shadow.mb-4', [
             m('.card-header', m('h4', 'Управление идентификаторами')),
             m(VisitorsIdentifierSelect, {
               on_error_cb: message => { this.status_.error = message },
-              on_card_add_cb: card => this.onAttachCard(card),
-              on_new_card_set_color_cb: card => this.addNewCardCodeToArray(card),
+              on_success_cb: message => { this.status_.success = message },
+              on_card_add_cb: card => this.onAttachIdentifier(card),
               on_change_format: format => {
                 this.onDetachCode()
                 this.visitor_.identifier_format = format
               },
               on_detach_code: () => this.onDetachCode(),
               format: this.visitor_.identifier_format,
-              code: this.visitor_.code
+              code: this.visitor_.code,
             }),
             this.createCodeView(),
           ]) // card
         ]), // col
 
         m('.col-lg', [
-          this.createEmployeeView(),
+          this.createVisitorView(),
           this.deleteDialog_
         ]),
-
+        // Форма для изменения идентификатора
+        m(VisitorsIdentifierSettingsForm, {
+          on_button_press: async (settings) => {
+            const identifierSettings = this.getIdentifierSettings(settings)
+            identifierSettings.code = this.visitor_.code
+            const identifierModel = new IdentifierModel(identifierSettings)
+            try {
+              await identifierModel.save()
+              await this.loadCode()
+              this.status_.success = 'Идентификатор успешно изменен'
+            } catch (err) {
+              this.status_.error = `Ошибка изменения идентификатора ${err.message}`
+            }
+          },
+          format: this.format,
+          settings: this.myIdentifier_ && this.myIdentifier_.settings,
+          type: 'edit',
+        })
       ]), // row
     ])
   }

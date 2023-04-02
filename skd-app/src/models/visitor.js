@@ -57,6 +57,9 @@ class VisitorModel extends UserModel {
 
   /** @type {string} */
   set company(value) { this.data_.company = value }
+
+  /** @type {string} */
+  set status(value) { this.data_.status = value }
 }
 
 export default VisitorModel

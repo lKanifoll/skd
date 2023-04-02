@@ -11,6 +11,12 @@ import Field from '../../models/field'
 import DateTimeInput from '../date-time/date-time-input'
 import QrBarCode from '../qr-bar-code'
 
+const FORMAT_MAP = {
+  qr: 'QR-код',
+  card: 'Карта',
+  barcode: 'Штрихкод'
+}
+
 class CardAdd {
   constructor() {
     this.status_ = new Status()
@@ -26,6 +32,7 @@ class CardAdd {
     this.defaultActiveFrom_ = DateTime.local().startOf('day').toMillis()
     this.defaultActiveTo_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
     this.defaultComment_ = `Добавлена ${Auth.login} ${DateTime.local().toFormat('dd.MM.yyyy')}`
+    this.existFormat_ = ''
 
     this.extPrivFieldDef = null
     this.extPrivDataDef = {
@@ -37,7 +44,12 @@ class CardAdd {
       if (!this.listening_) { return }
       const event = new AccessEventModel(JSON.parse(data))
       if (event.reason === 'UNKNOWN CARD') {
+        if (this.defaultFormat_ === 'barcode' && event.card_code.length !== 12) {
+          this.status_.error = 'Штрихкод должен быть 12 цифр'
+          return
+        }
         if (this.point_ === null || event.access_point_uuid === this.point_.uuid) {
+          this.status_.clear()
           this.onNewCard(event.card_code)
         }
       }
@@ -112,6 +124,10 @@ class CardAdd {
 
   validate(card, id) {
     let ok = true
+    if (card.code.length !== 12 && card.format === 'barcode') {
+      document.getElementById(`card_code_${id}`).classList.add('is-invalid')
+      ok = false
+    }
     if (!card.code) {
       document.getElementById(`card_code_${id}`).classList.add('is-invalid')
       ok = false
@@ -144,6 +160,7 @@ class CardAdd {
     this.manualCard_.disposable = this.defaultDisposable_
     this.manualCard_.active_from = this.defaultActiveFrom_
     this.manualCard_.active_to = this.defaultActiveTo_
+    this.manualCard_.format = this.defaultFormat_
     this.manualCard_.comment = this.defaultComment_
     this.manualCard_.no_expire_delete = this.defaultNoExpireDelete_
     this.manualCard_.ext_privileges = [...this.extPrivDataDef.ext_privileges]
@@ -167,6 +184,13 @@ class CardAdd {
       isSelectable: false
     }
 
+    let feedbackText = ''
+    if (card.code !== 12 && card.format === 'barcode') {
+      feedbackText = 'Штрихкод должен быть 12 цифр'
+    } else {
+      feedbackText = card.code ? `Введите уникальное число (${this.existFormat_} уже существует)` : 'Введите уникальное число'
+    }
+
     return m(`${tag}.card.shadow#add_card_form_${id}`, {
       onsubmit: event => { event.preventDefault(); this.onAddManualCard() }
     }, [
@@ -183,14 +207,25 @@ class CardAdd {
             oninput: event => {
               const value = event.target.value.replace(/^0+/, '')
               card.code = value.replaceAll(/[^0-9]/g, '')
-              if (manual && this.newCards_.find(item => item.code === value)) {
+
+              const codeFind = this.newCards_.find(item => {
+                const isCodeExist = item.code === value
+                if (isCodeExist) {
+                  this.existFormat_ = FORMAT_MAP[item.format]
+                }
+                return isCodeExist
+              })
+
+              const isInvalidBarcode = card.format === 'barcode' && event.target.value.length !== 12
+
+              if ((manual && codeFind) || isInvalidBarcode) {
                 event.target.classList.add('is-invalid')
               } else {
                 event.target.classList.remove('is-invalid')
               }
             }
           }),
-          m('.invalid-feedback', 'Введите уникальное число'),
+          m('.invalid-feedback', feedbackText)
         ]),
 
         // Card privilege

@@ -8,6 +8,7 @@ const redis = require('redis')
 const intel = require('intel')
 const path = require('path')
 const config = require('config')
+const VisitorModel = require('./visitor')
 const Util = require(path.join(__dirname, './util'))
 const RequestError = require(path.join(__dirname, '../util/request-error'))
 const LuaLoader = require(path.join(__dirname, '../util/lua-loader'))
@@ -374,18 +375,26 @@ class IdentifierModel {
   static async deleteExpiredIdentifiers(){
     let id = 0
     for (;;) {
-      const codeModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
+      const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
       .catch(err =>{
         throw err
       })
 
-      codeModels.forEach(codeModel => {
-        if (!codeModel.no_expire_delete && codeModel.active_to < Date.now()) {
-          codeModel.delete()
+      identifiersModels.forEach(async (identifierModel) => {
+        const isExpired = identifierModel.active_to <= Date.now()
+        if (isExpired){
+          const expiredIdentifier = await this.findById(identifierModel.code)
+          const archiveVisitor = await VisitorModel.findById(expiredIdentifier.user_uuid)
+          if (archiveVisitor) {
+            await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'})
+          }
+        }
+        if (!identifierModel.no_expire_delete && isExpired) {
+          identifierModel.delete()
         }
       })
 
-      if(!codeModels.length){
+      if(!identifiersModels.length){
         break
       }
 
@@ -582,7 +591,7 @@ class IdentifierModel {
             return
           }
           if (res === 'ok') {
-            replicator.replicate('card/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+            replicator.replicate('identifier/create.lua', [this.code.toString()], [JSON.stringify(this.data_)])
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
@@ -619,7 +628,7 @@ class IdentifierModel {
           resolve()
         })
       } else {
-        reject(new Error(`'card/update.lua' sha1 was not found`))
+        reject(new Error(`'identifier/update.lua' sha1 was not found`))
       }
     })
   }

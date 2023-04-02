@@ -59,12 +59,6 @@ export default class CardEdit extends BasicComponent {
       if (!this.identifier.format || this.identifier.format === 'card') {
         await IdentifierModel.getExtPrivileges()
         this.controls_.push({
-          class: Checkbox,
-          attrs: {
-            model_prop: 'no_expire_delete',
-            label: 'Не удалять по истечению срока',
-          }
-        }, {
           class: ChecklistInput,
           attrs: {
             model_prop: 'ext_privileges',

@@ -16,6 +16,12 @@ const IDENTIFIER_FORMAT_MAP = {
   barcode: 'Штрихкод',
   card: 'Карта'
 }
+const VISITOR_STATUS_MAP = {
+  WAITING: 'Ождается',
+  ACTIVE: 'Активен',
+  ARCHIVE: 'Архив',
+  WORK: 'Действует'
+}
 
 class VisitorsList {
   constructor() {
@@ -41,7 +47,7 @@ class VisitorsList {
     this.next_ = []
     this.page_ = 1
     this.pagesCount_ = 0
-    this.staffCount_ = 0
+    this.visitorsCount_ = 0
     this.loading_ = false
     this.searchCursor_ = 0
     this.startIdx_ = 1
@@ -111,10 +117,10 @@ class VisitorsList {
     this.removed_ = true
   }
 
-  async loadStaffCount() {
+  async loadVisitorsCount() {
     const count = await VisitorModel.count(this.filterProp_ ? { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ } : null)
-    this.staffCount_ = count
-    this.pagesCount_ = Math.ceil(this.staffCount_ / this.maxShowItems_) || 1
+    this.visitorsCount_ = count
+    this.pagesCount_ = Math.ceil(this.visitorsCount_ / this.maxShowItems_) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
   }
@@ -131,14 +137,14 @@ class VisitorsList {
     return dirs
   }
 
-  async loadStaff(page = 1) {
+  async loadVisitors(page = 1) {
     if (this.pages_[page]) { return }
     if (this.searchMode_) { await this.onSearch(page); return }
 
     try {
       this.loading_ = true
       this.status_.clear()
-      if (page === 1 || this.staffCount_ === 0) { await this.loadStaffCount() }
+      if (page === 1 || this.visitorsCount_ === 0) { await this.loadVisitorsCount() }
 
       this.pages_[page] = this.directionId_
         ? await VisitorModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], this.maxShowItems_)
@@ -164,16 +170,16 @@ class VisitorsList {
       this.pages_ = []
       this.prev_ = []
       this.next_ = []
-      await this.loadStaff(page)
+      await this.loadVisitors(page)
       this.visitors_ = this.pages_[page].slice(0)
 
       if (this.page_ > 1) {
-        await this.loadStaff(this.page_ - 1)
+        await this.loadVisitors(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
       }
 
       if (this.page_ < this.pagesCount_) {
-        await this.loadStaff(this.page_ + 1)
+        await this.loadVisitors(this.page_ + 1)
         this.next_ = this.pages_[this.page_ + 1].slice(0)
       }
     }
@@ -226,16 +232,16 @@ class VisitorsList {
     if (this.loading_) { return }
 
     this.page_ = page
-    await this.loadStaff(page)
+    await this.loadVisitors(page)
     this.visitors_ = this.pages_[this.page_].slice(0)
     this.prev_ = []
     this.next_ = []
     if (this.page_ > 1) {
-      await this.loadStaff(this.page_ - 1)
+      await this.loadVisitors(this.page_ - 1)
       this.prev_ = this.pages_[this.page_ - 1].slice(0)
     }
     if (this.page_ < this.pagesCount_) {
-      await this.loadStaff(this.page_ + 1)
+      await this.loadVisitors(this.page_ + 1)
       this.next_ = this.pages_[this.page_ + 1].slice(0)
     }
     this.pageOffset_ = 0
@@ -257,7 +263,7 @@ class VisitorsList {
 
     this.searchMode_ = !!this.search_.trim() || !!this.filterProp_ || this.filterProp2_
     if (!this.searchMode_) {
-      await this.loadStaff(1)
+      await this.loadVisitors(1)
       this.visitors_ = this.pages_[1].slice(0) || []
       this.startIdx_ = 1
       this.pageOffset_ = 0
@@ -282,13 +288,13 @@ class VisitorsList {
     try {
       const res = await VisitorModel.multiSearch(search, this.maxShowItems_)
       this.visitors_ = res.staff.slice(0)
-      this.staffCount_ = res.count
+      this.visitorsCount_ = res.count
       this.searchCursor_ = res.cursor
       this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
       this.pages_[1] = res.staff
       this.startIdx_ = 1
       this.pageOffset_ = 0
-      await this.loadStaff(this.page_ + 1)
+      await this.loadVisitors(this.page_ + 1)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
@@ -338,7 +344,7 @@ class VisitorsList {
       if (this.pageOffset_ === 0) {
         if (this.page_ === this.pagesCount_) { return }
         this.visitors_ = this.pages_[this.page_].slice(0)
-        await this.loadStaff(this.page_ + 1)
+        await this.loadVisitors(this.page_ + 1)
         this.next_ = this.pages_[this.page_ + 1].slice(0)
         if (this.page_ > 1) {
           this.prev_ = this.pages_[this.page_ - 1].slice(0)
@@ -349,9 +355,9 @@ class VisitorsList {
         if (this.page_ === this.pagesCount_) { return }
         this.prev_ = this.pages_[this.page_].slice(0)
         ++this.page_
-        await this.loadStaff(this.page_)
+        await this.loadVisitors(this.page_)
         this.visitors_ = this.pages_[this.page_].slice(0)
-        await this.loadStaff(this.page_ + 1)
+        await this.loadVisitors(this.page_ + 1)
         this.next_ = this.pages_[this.page_ + 1].slice(0)
         this.pageOffset_ = 0
       }
@@ -367,21 +373,21 @@ class VisitorsList {
       if (this.pageOffset_ === 0) {
         this.visitors_ = this.pages_[this.page_].slice(0)
         if (this.page_ < this.pagesCount_) {
-          await this.loadStaff(this.page_ + 1)
+          await this.loadVisitors(this.page_ + 1)
           this.next_ = this.pages_[this.page_ + 1].slice(0)
         } else {
           this.next_ = []
         }
         if (this.page_ === 1) { this.prev_ = []; return }
-        await this.loadStaff(this.page_ - 1)
+        await this.loadVisitors(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
       } else if (this.pageOffset_ === -1 * this.maxShowItems_) {
         --this.page_
         this.pageOffset_ = 0
-        await this.loadStaff(this.page_)
+        await this.loadVisitors(this.page_)
         this.visitors_ = this.pages_[this.page_].slice(0)
         if (this.page_ === 1) { this.prev_ = []; return }
-        await this.loadStaff(this.page_ - 1)
+        await this.loadVisitors(this.page_ - 1)
         this.prev_ = this.pages_[this.page_ - 1].slice(0)
       }
 
@@ -411,7 +417,7 @@ class VisitorsList {
   onDeleteSelected() {
     let count = 0
     if (this.allChecked_) {
-      count = this.staffCount_ - Object.keys(this.forceChecked).length
+      count = this.visitorsCount_ - Object.keys(this.forceChecked).length
     } else {
       for (const page of this.pages_) {
         if (!page) { continue }
@@ -487,7 +493,7 @@ class VisitorsList {
   onExport() {
     const forceCheckedLength = Object.keys(this.forceChecked).length
     if (this.allChecked_ && !forceCheckedLength) {
-      if (this.staffCount_ === 0) { return }
+      if (this.visitorsCount_ === 0) { return }
 
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
@@ -698,7 +704,7 @@ class VisitorsList {
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
-    obj.status = employee.status || 'Действует'
+    obj.status = VISITOR_STATUS_MAP[employee.status] || 'Ожидается'
     obj.last_access = employee.last_access_date_string || ''
     obj.first_access = employee.first_access_date_string || ''
 
@@ -748,7 +754,7 @@ class VisitorsList {
             class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
           }
         ],
-        itemCounter: { text: 'Всего человек', counter: this.staffCount_ }
+        itemCounter: { text: 'Всего человек', counter: this.visitorsCount_ }
       }),
       !!this.drawFloating_ && !!this.floatingEmployee_ ? this.createFloatingImage() : ''
     ])

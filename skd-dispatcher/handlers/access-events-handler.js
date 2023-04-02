@@ -815,8 +815,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
    setVisitorAccess(uuid, timestamp, haveFirstAccess) {
     const args = haveFirstAccess ?
-      [`visitor:${uuid}`, 'last_access', timestamp, 'status', 'Активен'] :
-      [`visitor:${uuid}`, 'last_access', timestamp, 'first_access', timestamp, 'status', 'Активен']
+      [`visitor:${uuid}`, 'last_access', timestamp, 'status', 'ACTIVE'] :
+      [`visitor:${uuid}`, 'last_access', timestamp, 'first_access', timestamp, 'status', 'ACTIVE']
     return new Promise((resolve, reject) => {
       this.mainDb_.hmset( ...args, err => {
         if (err) {

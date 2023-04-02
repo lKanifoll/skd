@@ -280,7 +280,7 @@ class StaffModel {
    * @return {Promise<boolean>}     exist or not exist id for current model
    */
   static async exists(uuid) {
-    return await Util.exists(db, `staff:${uuid}`, StaffModel, 'employee')
+    return await Util.exists(db, `staff:${uuid}`, this, 'employee')
   }
 
   /**
@@ -669,7 +669,7 @@ class StaffModel {
     delete data.biometry
     this.data_ = data
 
-    if (data.cards) {
+    if (data.cards || data.code) {
       this.token_ = new AccessTokenModel({
         uuid: data.uuid,
         access_point: data.access_point,
@@ -838,7 +838,7 @@ class StaffModel {
    * @returns {Promise} empty promise or error
    */
   async update(data) {
-    const update = new StaffModel(data)
+    const update = new this.constructor(data)
 
     update.data_.surname = capFirst(update.data_.surname)
     update.data_.name = capFirst(update.data_.name)

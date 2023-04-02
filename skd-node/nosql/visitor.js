@@ -13,7 +13,7 @@ const StaffModel = require('./staff')
  */
 class VisitorModel extends StaffModel {
   /**
-   * Audit events object type
+   * Visitor class type
    * @type {String}
    * @readonly
    */
