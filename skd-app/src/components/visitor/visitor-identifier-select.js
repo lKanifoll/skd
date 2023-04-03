@@ -116,7 +116,7 @@ export default class VisitorsIdentifierSelect {
         })
       this.generatingCode_ = true
       this.onAddIdentifier(code)
-      this.onSuccess_('Код успешно сгенерирован')
+      this.onSuccess_('Код успешно сгенерирован и добавлен')
     } catch (err) {
       this.onError_(`Ошибка генерации кода  ${err.message}`)
     }
