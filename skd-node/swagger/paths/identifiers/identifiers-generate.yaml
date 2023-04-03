@@ -1,7 +1,12 @@
 get:
   tags:
     - identifiers
-  description: Get identifiers overall count
+  parameters:
+  - name: format
+    in: path
+    type: string
+    enum: [qr, barcode]
+  description: Get random identifier code for given format
   responses:
     200:
       description: Successfully got identifier random code
