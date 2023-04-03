@@ -303,7 +303,7 @@ class IdentifierModel {
             userData = { uuid: res[1][0], full_name: res[1][1] }
           }
           resolve({
-            card: new IdentifierModel(data),
+            identifier: new IdentifierModel(data),
             affected_user: userData
           })
         })
