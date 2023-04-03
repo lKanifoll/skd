@@ -327,6 +327,14 @@ class AccessPointModel {
       this.data_.side_b_apb = !!this.data_.side_b_apb
     }
     this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
+    if (data.floors) {
+      try {
+        // TODO: @lazarevia обрати внимание тут какая-то борода, то объект, то строка
+        this.data_.floors = typeof data.floors !== "string" ? JSON.stringify(data.floors) : data.floors
+      } catch (err) {
+        log.error(`Error parse access point floors ${err}`)
+      }
+    }
 
     // Handle extended parameters
     EXT_PARAMS.forEach(param => {
@@ -376,7 +384,7 @@ class AccessPointModel {
   getFloorsDevicesList(data) {
     const floors_devices = []
     const devices = { 'busy_indication_relay': true, 'button': true } // Список устройств на этаже
-    const floors = JSON.parse(data.floors)
+    const floors = typeof data.floors === "object" ? data.floors : JSON.parse(data.floors || "{}")
     for (const uuid in floors) {
       const floor = floors[uuid]
       for (const key in floor) {
