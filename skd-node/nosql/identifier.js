@@ -394,7 +394,7 @@ class IdentifierModel {
             await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'})
           }
         }
-        if (!identifierModel.no_expire_delete && isExpired) {
+        if (!identifierModel.no_expire_delete && isExpired && identifierModel.format !== 'card') {
           identifierModel.delete()
         }
       })
