@@ -88,6 +88,7 @@ class VisitorsList {
     AccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
+        return this.onPageSelected(this.page_)
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
