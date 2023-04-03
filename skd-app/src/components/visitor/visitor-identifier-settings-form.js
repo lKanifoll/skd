@@ -73,9 +73,13 @@ export default class VisitorsIdentifierSettingsForm {
   }
 
   componentDate(prop) {
+    const { min, max } = prop
+
     return m('div', { class: 'staff-cards-settings-form__box' }, [
       m('label', { class: 'staff-cards-settings-form__label' }, prop.label),
       m('input', {
+        min,
+        max,
         class: 'staff-cards-settings-form__input staff-cards-settings-form__input-gray',
         type: 'date',
         value: this.settings[prop.attr],
@@ -112,8 +116,8 @@ export default class VisitorsIdentifierSettingsForm {
     return m('div', { class: 'staff-cards-settings-form__body' }, [
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
       this.componentSelect({ label: 'Тип идентификатора', attr: 'disposable' }),
-      this.componentDate({ label: 'Действует с', attr: 'active_from' }),
-      this.componentDate({ label: 'До', attr: 'active_to' }),
+      this.componentDate({ label: 'Действует с', attr: 'active_from', max: this.settings.active_to }),
+      this.componentDate({ label: 'До', attr: 'active_to', min: this.settings.active_from }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
       this.createNotExpireCheckbox({ label: 'Не удалять по истечению срока', attr: 'no_expire_delete' }),
     ])
