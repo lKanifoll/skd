@@ -7,7 +7,7 @@ import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
 
-// TODO: Вынести одинаковую логику и стили для staff и visitor
+// TODO: Вынести одинаковую логику и стили для staff и visitor, возможно и таблицу с идентификаторами
 const MAX_PAGES = 7
 const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
 const IDENTIFIER_FORMAT_MAP = {
