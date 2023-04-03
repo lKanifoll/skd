@@ -556,6 +556,11 @@ class IdentifierModel {
     return this.data_.comment
   }
 
+  /** @type {string} */
+  get format() {
+    return this.data_.format
+  }
+
   /** @type {bool} */
   get privilege_modified() {
     return this.privilegeModified_
