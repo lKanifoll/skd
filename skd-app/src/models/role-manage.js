@@ -117,7 +117,7 @@ const roleMenu = {
           path: 'search', name: 'Поиск', component: VisitorsList
         },
         {
-          path: 'export', name: 'Экспорт', component: StaffExport
+          path: 'export', name: 'Экспорт', hidden: true, component: StaffExport
         },
         {
           path: 'import', name: 'Импорт', hidden: true, component: StaffImport
@@ -227,7 +227,7 @@ const roleMenu = {
     },
     {
       path: 'cards',
-      name: 'Карты',
+      name: 'Идентификаторы',
       submenu: [
         { path: 'list', name: 'Поиск', component: CardList },
         { path: 'add', name: 'Добавление', component: CardForm },
