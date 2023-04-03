@@ -1,4 +1,5 @@
 /**
+ * TODO: вынести StaffModel в UserModel, когда будет известно какие методы общие
  * Staff model module
  * @module nosql/staff
  * @see module:nosql/staff

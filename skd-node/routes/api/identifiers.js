@@ -7,17 +7,17 @@ const EventSender = require('../../util/event-sender')
 
 const router = express.Router()
 
-const sendAuditEvent = (reason, card, user) => {
-  let name = `идентификатор #${card.code}`
-  if (card.comment) { name = `${name} "${card.comment}"` }
+const sendAuditEvent = (reason, identifier, user) => {
+  let name = `идентификатор #${identifier.code}`
+  if (identifier.comment) { name = `${name} "${identifier.comment}"` }
   EventSender.sendEvent({
     reason: reason,
     object_type: IdentifierModel.TYPE,
-    object_id: card.code,
+    object_id: identifier.code,
     object_name: name,
     author_id: user.login,
 
-    object_uuid: card.code,
+    object_uuid: identifier.code,
     author_role: user.role,
     author_login: user.login,
     author_name: user.author_full_name,
@@ -32,12 +32,12 @@ const sendAuditEvent = (reason, card, user) => {
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.GET')
 
-  log.verbose(`Getting cards page ${req.query.page} of size ${req.query.page_size}`)
+  log.verbose(`Getting identifiers page ${req.query.page} of size ${req.query.page_size}`)
 
   IdentifierModel.readPage(req.query.page, req.query.page_size)
-    .then(cards => {
-      log.debug(`Sending ${cards.length} cards`)
-      res.status(200).json(cards.map(card => card.json()))
+    .then(identifiers => {
+      log.debug(`Sending ${identifiers.length} identifiers`)
+      res.status(200).json(identifiers.map(identifier => identifier.json()))
     }).catch(err => {
       log.error(err.message)
       res.status(500).json({ success: false, message: err.message })
@@ -50,22 +50,22 @@ router.get('/', (req, res) => {
 router.get('/search', (req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.SEARCH.GET')
 
-  log.verbose(`Searching for cards by "${req.query.search_query}", page size: ${req.query.page_size}, cursor: ${req.query.cursor}`)
+  log.verbose(`Searching for identifiers by "${req.query.search_query}", page size: ${req.query.page_size}, cursor: ${req.query.cursor}`)
 
   IdentifierModel.search(req.query.search_query, req.query.page_size, req.query.cursor)
     .then(result => {
-      log.verbose(`Found ${result.cards.length} cards`)
-      result.cards = result.cards.map(card => card.json())
+      log.verbose(`Found ${result.identifiers.length} identifiers`)
+      result.identifiers = result.identifiers.map(identifier => identifier.json())
       res.status(200).json(result)
     })
     .catch(err => {
-      log.error(`Error searching for cards (query: ${JSON.stringify(req.query)}): ${err.message}`)
+      log.error(`Error searching for identifiers (query: ${JSON.stringify(req.query)}): ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })
 
 /**
- * Get cards overall count
+ * Get identifiers overall count
  */
 router.get('/count', (_req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.GET.COUNT')
@@ -74,7 +74,7 @@ router.get('/count', (_req, res) => {
     .then(count => {
       res.status(200).json({ count })
     }).catch(err => {
-      log.error(`Error counting cards: ${err.message}`)
+      log.error(`Error counting identifiers: ${err.message}`)
       res.status(500).json({ success: false, message: err.message })
     })
 })
@@ -91,25 +91,25 @@ router.get('/generate', (req, res) => {
 })
 
 /**
- * Get card extended privileges description
+ * Get identifier extended privileges description
  */
 router.get('/ext_privileges', (_req, res) => {
   res.status(200).json(IdentifierModel.EXT_PRIVILEGES)
 })
 
 /**
- * Get card by code
+ * Get identifier by code
  */
 router.get('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.IDENTIFIER.GET.${req.params.code}`)
-  log.debug(`Getting card ${req.params.code}`)
+  log.debug(`Getting identifier ${req.params.code}`)
 
   IdentifierModel.findById(req.params.code)
-    .then(card => {
-      if (card) {
-        res.status(200).json(card.json())
+    .then(identifier => {
+      if (identifier) {
+        res.status(200).json(identifier.json())
       } else {
-        throw new RequestError(404, `Card ${req.params.code} does not exist`)
+        throw new RequestError(404, `identifier ${req.params.code} does not exist`)
       }
     })
     .catch(err => {
@@ -123,65 +123,65 @@ router.get('/:code', (req, res) => {
 })
 
 /**
- * Add new card to system
+ * Add new identifier to system
  */
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.IDENTIFIER.POST')
-  log.debug(`Posting new card: ${JSON.stringify(req.body)}`)
+  log.debug(`Posting new identifier: ${JSON.stringify(req.body)}`)
 
-  const card = new IdentifierModel(req.body)
-    card.create()
+  const identifier = new IdentifierModel(req.body)
+    identifier.create()
     .then(() => {
-      log.info(`Successfully added new card ${card.code}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, card, req.user)
+      log.info(`Successfully added new identifier ${identifier.code}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_CREATE, identifier, req.user)
       res.status(201).json({ success: true })
     })
     .catch(err => {
       res.status(500)
       if (err.status) { res.status(err.status) }
-      log.error(`Error posting new card, error: ${err.message}`)
+      log.error(`Error posting new identifier, error: ${err.message}`)
       res.json({ success: false, message: err.message })
     })
 })
 
 /**
-* Update card data
+* Update identifier data
 */
 router.put('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.IDENTIFIER.PUT.${req.params.code}`)
-  log.debug(`Updating card ${req.params.code} with: ${JSON.stringify(req.body)}`)
+  log.debug(`Updating identifier ${req.params.code} with: ${JSON.stringify(req.body)}`)
 
   if (req.params.code !== req.body.code) {
-    const message = `Card code from params ${req.params.code} does not match code from db ${req.body.code}`
+    const message = `identifier code from params ${req.params.code} does not match code from db ${req.body.code}`
     log.error(message)
     res.status(400).send({ success: false, message: message })
     return
   }
 
-  let card = undefined
+  let identifier = undefined
   IdentifierModel.findById(req.params.code)
     .then(found => {
-      card = found
-      if (card) {
-        if (card.user_uuid !== req.body.user_uuid) {
-          throw new RequestError(400, `Field user_uuid can't be modified from cards api`)
+      identifier = found
+      if (identifier) {
+        if (identifier.user_uuid !== req.body.user_uuid) {
+          throw new RequestError(400, `Field user_uuid can't be modified from identifiers api`)
         }
-        return card.update(req.body)
+        return identifier.update(req.body)
       } else {
-        throw new RequestError(404, `Card ${req.params.code} does not exist`)
+        throw new RequestError(404, `identifier ${req.params.code} does not exist`)
       }
     })
     .then(() => {
-      log.info(`Successfully updated card with code ${req.params.code}`)
-      if (card.privilege_modified) {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, card, req.user)
+      log.info(`Successfully updated identifier with code ${req.params.code}`)
+      if (identifier.privilege_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, identifier, req.user)
       } else {
-        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, card, req.user)
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, identifier, req.user)
       }
       res.status(200).json({ success: true })
     })
     .catch(err => {
-      log.error(`Error patching card ${req.params.code}: ${err.message}`)
+      log.error(`Error patching identifier ${req.params.code}: ${err.message}`)
       if (err.status) {
         res.status(err.status)
       } else {
@@ -192,16 +192,16 @@ router.put('/:code', (req, res) => {
 })
 
 /**
- * Delete card
+ * Delete identifier
  */
 router.delete('/:code', (req, res) => {
   const log = intel.getLogger(`REST.API.IDENTIFIER.DELETE.${req.params.code}`)
-  log.debug(`Deleting card ${req.params.code}`)
+  log.debug(`Deleting identifier ${req.params.code}`)
 
   IdentifierModel.deleteById(req.params.code)
     .then(res => {
       if (res.affected_user) {
-        log.info(`Card deletion affected user ${res.affected_user.uuid}`)
+        log.info(`identifier deletion affected user ${res.affected_user.uuid}`)
 
         // TODO EventSender.sendEvent - после тестирования сделать рефактор по входящим данным пользовател
         EventSender.sendEvent({
@@ -219,15 +219,15 @@ router.delete('/:code', (req, res) => {
           author_image: req.user?.author_image || ''
         })
       }
-      return res.card
+      return res.identifier
     })
-    .then(card => {
-      log.info(`Successfully deleted card ${req.params.code}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, card, req.user)
+    .then(identifier => {
+      log.info(`Successfully deleted identifier ${req.params.code}`)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, identifier, req.user)
       res.status(200).json({ success: true })
     })
     .catch(err => {
-      log.error(`Error deleting card ${req.params.code}: ${err}`)
+      log.error(`Error deleting identifier ${req.params.code}: ${err}`)
       if (err.status) {
         res.status(err.status)
       } else {

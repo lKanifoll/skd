@@ -2,7 +2,7 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import Auth from '../../services/auth'
 
-// TODO Вынести одинаковую логику и стили для staff и visitor
+// TODO: Вынести одинаковую логику и стили для staff и visitor
 export default class VisitorsIdentifierSettingsForm {
   constructor(vnode) {
     this.pressButton = vnode.attrs.on_button_press || (() => {})

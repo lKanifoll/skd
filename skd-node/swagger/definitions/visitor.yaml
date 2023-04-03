@@ -18,7 +18,7 @@ visitor:
       enum: ['qr', barcode, card]
     status:
       type: string
-      enum: [ACTIVE, WAITING, ARCHIVE, WORKING]
+      enum: [ACTIVE, WAITING, ARCHIVE, WORKING, BANNED]
     surname:
       type: string
     name:
