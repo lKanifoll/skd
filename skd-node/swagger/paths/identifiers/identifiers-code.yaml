@@ -59,7 +59,7 @@ put:
 delete:
   tags:
     - identifiers
-  description: Delete card
+  description: Delete identifier
   parameters:
   - name: code
     in: path
@@ -68,15 +68,15 @@ delete:
     pattern: '^[1-9]\d*$'
   responses:
     200:
-      description: Successfully deleted card
+      description: Successfully deleted identifier
       schema:
         $ref: '../../definitions/status.yaml'
     400:
-      description: Invalid card code
+      description: Invalid identifier code
       schema:
         $ref: '../../definitions/status.yaml'
     404:
-      description: Specified card does not exist
+      description: Specified identifier does not exist
       schema:
         $ref: '../../definitions/status.yaml'
     500:
