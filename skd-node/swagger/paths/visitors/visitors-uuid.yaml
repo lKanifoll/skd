@@ -27,7 +27,7 @@ get:
 put:
   tags:
     - visitors
-  description: Edit employee data
+  description: Edit visitor data
   parameters:
     - name: uuid
       in: path
@@ -40,7 +40,7 @@ put:
         $ref: '../../definitions/visitor.yaml#/visitor'
   responses:
     200:
-      description: Successfully edited employee
+      description: Successfully edited visitor
       schema:
         $ref: '../../definitions/status.yaml'
     400:
@@ -48,7 +48,7 @@ put:
       schema:
         $ref: '../../definitions/status.yaml'
     404:
-      description: Specified employee does not exist
+      description: Specified visitor does not exist
       schema:
         $ref: '../../definitions/status.yaml'
     500:
