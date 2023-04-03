@@ -14,7 +14,7 @@ import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
 import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
 
-// TODO Вынести одинаковую логику и стили для staff и visitor
+// TODO: Вынести одинаковую логику и стили для staff и visitor
 export default class Visitor {
   constructor() {
     this.visitor_ = new VisitorModel()
@@ -489,6 +489,7 @@ export default class Visitor {
               on_error_cb: message => { this.status_.error = message },
               on_success_cb: message => { this.status_.success = message },
               on_card_add_cb: card => this.onAttachIdentifier(card),
+              get_settings: settings => this.getIdentifierSettings(settings),
               on_change_format: format => {
                 this.onDetachCode()
                 this.visitor_.identifier_format = format
@@ -505,8 +506,9 @@ export default class Visitor {
           this.createVisitorView(),
           this.deleteDialog_
         ]),
-        // Форма для изменения идентификатора
+        // Форма для изменения настроек идентификатора
         m(VisitorsIdentifierSettingsForm, {
+          // Кнопка изменения настроек идентификатора
           on_button_press: async (settings) => {
             const identifierSettings = this.getIdentifierSettings(settings)
             identifierSettings.code = this.visitor_.code

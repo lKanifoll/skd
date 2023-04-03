@@ -2,14 +2,12 @@ import m from 'mithril'
 import Util from '../../utils/util'
 import VisitorModel from '../../models/visitor'
 import AccessProfileModel from '../../models/access-profile'
-import StaffPropertiesModel from '../../models/staff-property'
-import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
 
-// TODO Вынести одинаковую логику и стили для staff и visitor
+// TODO: Вынести одинаковую логику и стили для staff и visitor
 const MAX_PAGES = 7
 const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
 const IDENTIFIER_FORMAT_MAP = {
@@ -21,7 +19,8 @@ const VISITOR_STATUS_MAP = {
   WAITING: 'Ождается',
   ACTIVE: 'Активен',
   ARCHIVE: 'Архив',
-  WORKING: 'Действует'
+  WORKING: 'Действует',
+  BANNED: 'Заблокирован'
 }
 
 class VisitorsList {
@@ -89,19 +88,9 @@ class VisitorsList {
     AccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
-        return StaffPropertiesModel.loadAll()
-      })
-      .then(props => {
-        this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
-        this.filters_ = this.tableProps_.filter(prop => prop.type === 'directory_entry')
-        return this.loadDirectories(this.filters_.map(filter => filter.value_directory))
-      })
-      .then(directories => {
-        this.directories_ = directories
-        return this.onPageSelected(this.page_)
       })
       .catch(err => {
-        if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
+        if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
     this.maxShowItems_ = this.onWindowResize()
@@ -124,18 +113,6 @@ class VisitorsList {
     this.pagesCount_ = Math.ceil(this.visitorsCount_ / this.maxShowItems_) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
     m.redraw()
-  }
-
-  async loadDirectories(directories) {
-    const dirs = []
-    for (const dir of directories) {
-      try {
-        dirs.push(await DirectoryModel.load(dir))
-      } catch (err) {
-        if (err.status !== 404) { throw err }
-      }
-    }
-    return dirs
   }
 
   async loadVisitors(page = 1) {
@@ -739,7 +716,7 @@ class VisitorsList {
     return obj
   }
 
-  createStaffTable() {
+  createVisitorTable() {
     this.setStyle4Table()
     return m('div', { onwheel: event => { event.preventDefault(); this.onTableScroll(event); this.onEmployeeLeave() } }, [
 
@@ -831,7 +808,7 @@ class VisitorsList {
       ]), // nav
 
       // Found staff table
-      this.createStaffTable(),
+      this.createVisitorTable(),
       this.deleteDialog_
     ]) // staff_list
   }

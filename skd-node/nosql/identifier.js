@@ -63,7 +63,7 @@ class IdentifierModel {
    * Audit events object type
    * @type {string}
    * @readonly
-   * TODO rename on CardModel deletion
+   * TODO: rename on CardModel deletion
    */
   static get TYPE() {
     return 'cards'
@@ -351,6 +351,10 @@ class IdentifierModel {
     })
   }
 
+  /**
+   * Get random int code in range.
+   * @returns {number} promise with code.
+   */
   static getRandomIntCode(min, max) {
     return Math.floor(Math.random() * (max - min) + min)
   }
@@ -382,6 +386,7 @@ class IdentifierModel {
 
       identifiersModels.forEach(async (identifierModel) => {
         const isExpired = identifierModel.active_to <= Date.now()
+
         if (isExpired){
           const expiredIdentifier = await this.findById(identifierModel.code)
           const archiveVisitor = await VisitorModel.findById(expiredIdentifier.user_uuid)

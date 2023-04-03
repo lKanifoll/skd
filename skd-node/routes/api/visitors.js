@@ -229,72 +229,74 @@ router.post('/', (req, res) => {
 })
 
 
-// /**
-//  * Put banned status visitor
-//  */
-// router.put('/ban/:uuid', (req, res) => {
-//   const log = intel.getLogger(`REST.API.VISITOR.PUT.${req.params.uuid}`)
+/**
+ * Put banned status visitor
+ */
+router.put('/ban/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.VISITOR.PUT.${req.params.uuid}`)
 
-//   let visitor = undefined
-//   VisitorModel.findById(req.params.uuid)
-//     .then(found => {
-//       visitor = found
-//       if (visitor) {
-//         visitor.banned = true
-//         return visitor.update(visitor.json())
-//       } else {
-//         throw new RequestError(404, `Visitor does not exists`)
-//       }
-//     })
-//     .then(() => {
-//       if (visitor.token_modified) {
-//         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, visitor, req.user)
-//       }
-//       if (visitor.data_modified) {
-//         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, visitor, req.user)
-//       }
+  let visitor = undefined
+  VisitorModel.findById(req.params.uuid)
+    .then(found => {
+      visitor = found
+      if (visitor) {
+        visitor.banned = true
+        visitor.status = 'BANNED'
+        return visitor.update(visitor.json())
+      } else {
+        throw new RequestError(404, `Visitor does not exists`)
+      }
+    })
+    .then(() => {
+      if (visitor.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, visitor, req.user)
+      }
+      if (visitor.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, visitor, req.user)
+      }
 
-//       res.status(200).json({ success: true })
-//     })
-//     .catch(err => {
-//       log.error(`Error editing visitor: ${err.message}`)
-//       res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
-//     })
-// })
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      log.error(`Error editing visitor: ${err.message}`)
+      res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
+    })
+})
 
 
-// /**
-//  * Put banned status visitor
-//  */
-// router.put('/unban/:uuid', (req, res) => {
-//   const log = intel.getLogger(`REST.API.VISITOR.PUT.${req.params.uuid}`)
+/**
+ * Put banned status visitor
+ */
+router.put('/unban/:uuid', (req, res) => {
+  const log = intel.getLogger(`REST.API.VISITOR.PUT.${req.params.uuid}`)
 
-//   let visitor = undefined
-//   VisitorModel.findById(req.params.uuid)
-//     .then(found => {
-//       visitor = found
-//       if (visitor) {
-//         visitor.banned = false
-//         return visitor.update(visitor.json())
-//       } else {
-//         throw new RequestError(404, `Visitor does not exists`)
-//       }
-//     })
-//     .then(() => {
-//       if (visitor.token_modified) {
-//         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, visitor, req.user)
-//       }
-//       if (visitor.data_modified) {
-//         sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, visitor, req.user)
-//       }
+  let visitor = undefined
+  VisitorModel.findById(req.params.uuid)
+    .then(found => {
+      visitor = found
+      if (visitor) {
+        visitor.banned = false
+        visitor.status = 'WORKING'
+        return visitor.update(visitor.json())
+      } else {
+        throw new RequestError(404, `Visitor does not exists`)
+      }
+    })
+    .then(() => {
+      if (visitor.token_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, visitor, req.user)
+      }
+      if (visitor.data_modified) {
+        sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, visitor, req.user)
+      }
 
-//       res.status(200).json({ success: true })
-//     })
-//     .catch(err => {
-//       log.error(`Error editing visitor: ${err.message}`)
-//       res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
-//     })
-// })
+      res.status(200).json({ success: true })
+    })
+    .catch(err => {
+      log.error(`Error editing visitor: ${err.message}`)
+      res.status(err.status ? err.status : 500).json({ success: false, message: err.message })
+    })
+})
 
 /**
  * Edit visitor
