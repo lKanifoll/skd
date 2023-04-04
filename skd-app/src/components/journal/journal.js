@@ -15,6 +15,7 @@ import AuthService from '../../services/auth'
 import sse from '../../services/sse-listener'
 import DateTimeInput from '../date-time/date-time-input'
 import AlertSound from './alert-sound'
+import VisitorModel from '../../models/visitor'
 
 const HEADERS = ['#', 'Время', 'Событие', 'Объект действия', 'Кто совершил']
 const ROW = ['date_time_string', 'type', 'href', 'author_link']
@@ -51,14 +52,17 @@ export default class Journal {
     this.usersList_ = []
     this.controllersList_ = []
     this.staff_ = []
+    this.visitors_ = []
 
     this.showSubFilter_ = false
     this.autoFilter = []
     this.eventFilter = []
     this.accessPointFilter = []
     this.staffFilter = []
+    this.visitorsFilter = []
     this.actionUserFilter = ''
     this.controllersFilter = ''
+    this.userType = 'staff'
 
     this.selectedRow_ = null
     this.onClick_ = event => {
@@ -74,6 +78,7 @@ export default class Journal {
 
     this.dd_values_list_ = []
     this.search_staff_value_ = ''
+    this.search_visitors_value_ = ''
     this.search_accessPoint_value_ = ''
     this.export_ = false
     this.autoEventsCount_ = 0
@@ -267,8 +272,21 @@ export default class Journal {
     const search = { surname, name }
 
     try {
-      const res = await StaffModel.search(search)
+      const res = await StaffModel.multiSearch(search)
       this.staff_ = res.staff.slice(0).map(staff => `${staff.surname} ${staff.name} ${staff.second_name}`)
+    } catch (err) {
+      if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
+      this.status_.error = `Ошибка поиска: ${err.message}`
+    }
+  }
+
+  async onVisitorsSearch() {
+    const [surname, name] = this.search_visitors_value_.trim().split(' ')
+    const search = { surname, name }
+
+    try {
+      const res = await VisitorModel.multiSearch(search)
+      this.visitors_ = res.visitors.slice(0).map(visitor => `${visitor.surname} ${visitor.name} ${visitor.second_name}`)
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/journal' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
@@ -390,6 +408,9 @@ export default class Journal {
     if (this.searchDisabled_) {
       this.searchDisabled_ = false
       this.applySubFilter()
+      if (this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
+        this.events_ = this.events_.filter(event => event.user_type === this.userType)
+      }
     }
 
     m.redraw()
@@ -466,6 +487,7 @@ export default class Journal {
     this.eventFilter = []
     this.accessPointFilter = []
     this.staffFilter = []
+    this.visitorsFilter = []
     this.actionUserFilter = ''
     this.controllersFilter = ''
   }
@@ -474,6 +496,7 @@ export default class Journal {
     this.events_ = this.events_.filter(event => (this.eventFilter.length === 0 || this.eventFilter.findIndex(item => item.val === event[event.constructor.TYPE_FILTER_PROP]) !== -1)
           && (this.accessPointFilter.length === 0 || this.accessPointFilter.findIndex(item => item.val === event.access_point_uuid) !== -1)
           && (this.staffFilter.length === 0 || this.staffFilter.findIndex(item => item.val === event.user_name) !== -1)
+          && (this.visitorsFilter.length === 0 || this.visitorsFilter.findIndex(item => item.val === event.user_name) !== -1)
           && (!this.actionUserFilter || this.actionUserFilter === event.author_name)
           && (!this.controllersFilter || this.controllersFilter === event.controller))
     if (!this.searchDisabled_ && this.searchCursor_ && this.events_.length < 50) {
@@ -672,7 +695,7 @@ export default class Journal {
               // 2-st row
               m('#subFilterRow.collapse',
                 m('.form-row.mt-2', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-                  m('#event_filter.col-xl-4.mb-2.mb-xl-0', this.createNewDropdownFilter({
+                  m('#event_filter.col-xl-3.mb-2.mb-xl-0', this.createNewDropdownFilter({
                     label: 'Событие',
                     func_mode: 'multiselect',
                     optionsList: this.eventTypeList_,
@@ -681,7 +704,7 @@ export default class Journal {
                     title_cell: 'description',
                     search_value: 'search_accessPoint_value_'
                   })),
-                  m('#access_point_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
+                  m('#access_point_filter.col-xl-3.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
                     label: 'Точка прохода',
                     func_mode: 'searchInput, multiselect',
                     optionsList: this.accessPointsList_,
@@ -690,7 +713,7 @@ export default class Journal {
                     filterName: 'accessPointFilter',
                     search_value: 'search_accessPoint_value_'
                   })),
-                  m('#action_user_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'audit' ? 'display: none' : '' }, this.createFilter({
+                  m('#action_user_filter.col-xl-3.mb-2.mb-xl-0', { style: this.eventsType_ !== 'audit' ? 'display: none' : '' }, this.createFilter({
                     label: 'Кто совершил',
                     filterName: 'actionUserFilter',
                     defaultText: 'все пользователи',
@@ -698,7 +721,7 @@ export default class Journal {
                     optValue: 'login',
                     optTitle: 'fullname'
                   })),
-                  m('#controllers_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'notification' ? 'display: none' : '' }, this.createFilter({
+                  m('#controllers_filter.col-xl-3.mb-2.mb-xl-0', { style: this.eventsType_ !== 'notification' ? 'display: none' : '' }, this.createFilter({
                     label: 'Объект',
                     filterName: 'controllersFilter',
                     defaultText: 'все объекты',
@@ -706,14 +729,44 @@ export default class Journal {
                     optValue: 'serial_',
                     optTitle: 'serial_'
                   })),
-                  m('#staff_filter.col-xl-4.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' }, this.createNewDropdownFilter({
-                    label: 'Персонал',
-                    func_mode: 'searchInput, multiselect',
-                    optionsList: this.staff_,
-                    filterName: 'staffFilter',
-                    search_value: 'search_staff_value_',
-                    funcSearch: 'onStaffSearch'
-                  })),
+                  m('.switch-field.ml-1.mb-1', [
+                    m('.switch', [
+                      m('input', {
+                        type: 'radio',
+                        id: 'staff_filter_radio',
+                        checked: this.userType === 'staff',
+                        onchange: () => {
+                          this.userType = 'staff'
+                        }
+                      }),
+                      m('label', { for: 'staff_filter_radio' }, 'Персонал')
+                    ]),
+                    m('.switch', [
+                      m('input', {
+                        type: 'radio',
+                        id: 'visitors_filter_radio',
+                        checked: this.userType === 'visitor',
+                        onchange: () => {
+                          this.userType = 'visitor'
+                        }
+                      }),
+                      m('label', { for: 'visitors_filter_radio' }, 'Посетители')
+                    ])]),
+                  m('#staff_filter.col-xl-3.mb-2.mb-xl-0', { style: this.eventsType_ !== 'access' ? 'display: none' : '' },
+                    this.userType === 'staff' && this.createNewDropdownFilter({
+                      func_mode: 'searchInput, multiselect',
+                      optionsList: this.staff_,
+                      filterName: 'staffFilter',
+                      search_value: 'search_staff_value_',
+                      funcSearch: 'onStaffSearch'
+                    }),
+                    this.userType === 'visitor' && this.createNewDropdownFilter({
+                      func_mode: 'searchInput, multiselect',
+                      optionsList: this.visitors_,
+                      filterName: 'visitorsFilter',
+                      search_value: 'search_visitors_value_',
+                      funcSearch: 'onVisitorsSearch'
+                    })),
                 ])),
               // end 2-st row
             ]),

@@ -320,8 +320,10 @@ class AccessRequestCreator {
       reason: buttonEvent ? event.type : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
+      user_type: user.type,
       user_name: user.name,
       user_terra: user.terra,
+      identifier_format: user.format,
       card_code: '',
       card_privilege: 0,
       device_uuid: event.device_uuid,
@@ -490,31 +492,35 @@ class AccessRequestCreator {
     return [uuid, ap]
   }
 
-  /**
+ /**
    * Get card owner
    * @param  {string}  code - card code
    * @return {Promise<object>}      user data
    */
-  async getCardUser(code) {
-    // Get card data
-    let ret = { uuid: '', name: '', privilege: 0 }
-    await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting card data from redis: ${err}`))
-        } else {
-          ret.uuid = res[0] || ''
-          ret.privilege = res[1] || 0
-          ret.privilege = Number.parseInt(ret.privilege, 10)
-          resolve()
-        }
-      })
+ async getCardUser(code) {
+  // Get card data
+  let ret = { uuid: '', name: '', privilege: 0, type: 'staff', format: ''}
+  await new Promise((resolve, reject) => {
+    this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', 'format', 'user_type', (err, res) => {
+      if (err) {
+        reject(new Error(`Error getting card data from redis: ${err}`))
+      } else {
+        const user_uuid = res[0] || ''
+        const user_type = res[3] || 'staff'
+        ret.uuid = user_uuid
+        ret.type = user_type
+        ret.privilege = res[1] || 0
+        ret.privilege = Number.parseInt(ret.privilege, 10)
+        ret.format = res[2] || ''
+        resolve()
+      }
     })
+  })
 
-    ret = { ...ret, ...await this.readUserData(ret.uuid) }
+  ret = { ...ret, ...await this.readUserData(ret.uuid, ret.type) }
 
-    return ret
-  }
+  return ret
+}
 
   async getPinUsers(pin) {
     const ids = await new Promise((resolve, reject) => {
@@ -577,7 +583,8 @@ class AccessRequestCreator {
     return ret
   }
 
-  readUserData(uuid) {
+
+  readUserData(uuid, type) {
     const ret = { name: '', terra: '' }
 
     if (!uuid) {
@@ -589,7 +596,7 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`${type}:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
         if (err) {
           this.log_.error(`Error getting user ${uuid} full name: ${err}`)
         } else {

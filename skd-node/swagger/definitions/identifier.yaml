@@ -1,0 +1,47 @@
+type: object
+required:
+  - code
+  - privilege
+  - disposable
+  - active_from
+  - format
+properties:
+  code:
+    type: string
+    minLength: 1
+    pattern: '^[1-9]\d*$'
+  privilege:
+    type: integer
+  disposable:
+    type: boolean
+  no_expire_delete:
+    type: boolean
+  active_from:
+    type: integer
+    format: int64
+    description: Identifier expiration UNIX timestamp in milliseconds from
+  active_to:
+    type: integer
+    format: int64
+    description: Identifier expiration UNIX timestamp in milliseconds to
+  user_uuid:
+    type: string
+  comment:
+    type: string
+  format:
+    type: string
+    description: Identifier format
+    enum: [qr, barcode, card]
+  ext_privileges:
+    type: array
+    items:
+      type: string
+      enum:
+        [
+          SET_AP_STATE,
+          SET_ON_GUARD,
+          UNSET_ON_GUARD,
+          START_AUTOMATION,
+          CONFIRM_ACCESS,
+          EASY_ACCESS,
+        ]

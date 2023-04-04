@@ -4,6 +4,8 @@
  * @see CardModel
  */
 
+// TODO: delete file - deprecated.
+
 const redis = require('redis')
 const intel = require('intel')
 const path = require('path')

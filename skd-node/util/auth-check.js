@@ -11,6 +11,7 @@ let passport = require('passport')
 const managerRights = [
   '/api/v1/cards',
   '/api/v1/staff',
+  '/api/v1/visitors',
   '/api/v1/access_points',
   '/api/v1/access_profiles',
   '/api/v1/audit_events',

@@ -75,7 +75,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
-  readUserData(uuid) {
+  readUserData(uuid, type) {
     const ret = { name: '', terra: '' }
 
     if (!uuid) {
@@ -87,7 +87,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`${type}:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
         if (err) {
           this.log_.error(`Error getting user ${uuid} full name: ${err}`)
         } else {
@@ -119,13 +119,17 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
   async getCardUser(code) {
     // Get card data
-    let ret = { uuid: '', name: '', privilege: 0 }
+    let ret = { uuid: '', name: '', privilege: 0, type: 'staff', format: 'card' }
     await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
+      this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', 'format', 'user_type',  (err, res) => {
         if (err) {
           reject(new Error(`Error getting card data from redis: ${err}`))
         } else {
-          ret.uuid = res[0] || ''
+          const user_uuid = res[0] || ''
+          const user_type = res[3] || 'staff'
+          ret.uuid = user_uuid
+          ret.type = user_type
+          ret.format = res[2] || 'card'
           ret.privilege = res[1] || 0
           ret.privilege = Number.parseInt(ret.privilege, 10)
           resolve()
@@ -133,7 +137,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       })
     })
 
-    ret = { ...ret, ...await this.readUserData(ret.uuid) }
+    ret = { ...ret, ...await this.readUserData(ret.uuid, ret.type) }
 
     return ret
   }
@@ -592,18 +596,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     // Check if card allowed
     if (checkCard) {
-      const [expire, disposableCard] = await new Promise((resolve, reject) => {
-        this.mainDb_.hmget(`card:${event.card_code}`, 'expire', 'disposable', (err, res) => {
+      const [expire, disposableCard, format, active_from, active_to] = await new Promise((resolve, reject) => {
+        this.mainDb_.hmget(`card:${event.card_code}`, 'expire', 'disposable', 'format', 'active_from', 'active_to', (err, res) => {
           if (err) {
             reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`))
           } else {
-            resolve([parseInt(res[0] || 0, 10), res[1] == '1'])
+            resolve([parseInt(res[0] || 0, 10), res[1] == '1', res[2],parseInt(res[3] || 0, 10), parseInt(res[4] || 0, 10)])
           }
         })
       })
-      // Expired
-      if (expire < Date.now()) {
+      // Expired for old card without format
+      if (!format && expire < Date.now() || format && Date.now() > active_to) {
         return { access: false, reason: 'CARD EXPIRED' }
+      }
+      if (format && Date.now() < active_from) {
+        return { access: false, reason: 'NOT IN SCHEDULE' }
       }
       // Disposable not allowed
       const noA = accessPoint.disposable_forbidden_on_side_a === '1',
@@ -781,6 +788,43 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
+   /**
+   * Read visitor access field
+   * @param {string} uuid      - visitor UUID
+   */
+  readVisitorAccess(uuid){
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hget(`visitor:${uuid}`, 'first_access', (err, res) => {
+        if (err) {
+          reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+  }
+
+   /**
+   * Set visitor access fields
+   * @param {string} uuid      - visitor UUID
+   * @param {number} timestamp - access timestamp
+   * @param {string} haveFirstAccess - whether first access
+   */
+   setVisitorAccess(uuid, timestamp, haveFirstAccess) {
+    const args = haveFirstAccess ?
+      [`visitor:${uuid}`, 'last_access', timestamp, 'status', 'ACTIVE'] :
+      [`visitor:${uuid}`, 'last_access', timestamp, 'first_access', timestamp, 'status', 'ACTIVE']
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hmset( ...args, err => {
+        if (err) {
+          reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+        } else {
+          resolve()
+        }
+      })
+    })
+  }
+
   /**
    * Handle event replication
    * @param  {Object} cmd - event data
@@ -858,6 +902,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       request_ts: event.timestamp,
       req_id: event.req_id,
       user_uuid: event.user_uuid,
+      user_type: event.user_type,
+      identifier_format: event.identifier_format,
       user_name: event.user_name,
       user_terra: event.user_terra,
       card_code: event.card_code,
@@ -1106,6 +1152,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (event.type === 'EXECUTED') {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+      if (event.user_type === 'visitor') {
+        const res = await this.readVisitorAccess(event.user_uuid)
+        await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
+      }
       this.handleOnGuardAutomation(event)
     }
 

@@ -16,7 +16,9 @@ import LoginView from './views/login'
 import CardsView from './views/cards'
 import CardView from './views/card'
 import StaffView from './views/staff'
+import VisitorsView from './views/visitors'
 import EmployeeView from './views/employee'
+import VisitorView from './views/visitor'
 import AccessPointsView from './views/access-points'
 import JournalView from './views/journal'
 import SecurityView from './views/security-post'
@@ -39,6 +41,10 @@ m.route(document.body, '/', {
   '/cards/:submenu': CardsView,
   '/card/:code': CardView,
   '/staff': StaffView,
+  '/visitors': VisitorsView,
+  '/visitors/:submenu': VisitorsView,
+  '/visitor/add': VisitorView,
+  '/visitor/:uuid': VisitorView,
   '/staff/:submenu': StaffView,
   '/employee/add': EmployeeView,
   '/employee/:uuid': EmployeeView,

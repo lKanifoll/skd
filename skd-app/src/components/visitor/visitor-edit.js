@@ -1,0 +1,531 @@
+import m from 'mithril'
+import jquery from 'jquery'
+import VisitorModel from '../../models/visitor'
+import AccessProfileModel from '../../models/access-profile'
+import ConfirmDialog from '../common/confirm-dialog'
+import SelectByName from '../select-by-name'
+import ImageModel from '../../models/image'
+import ComponentPhotoPicker from '../photo-picker'
+import Status from '../status'
+import VisitorsIdentifierSelect from './visitor-identifier-select'
+import IdentifierModel from '../../models/identifier'
+import DropdownInput from '../dropdown-input'
+import Validations from '../../utils/validations'
+import TextInput from '../common/controls/text-input'
+import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
+
+// TODO: Вынести одинаковую логику и стили для staff и visitor
+export default class Visitor {
+  constructor() {
+    this.visitor_ = new VisitorModel()
+    this.myIdentifier_ = null
+    this.deleteDialog_ = m('div')
+    this.profiles_ = []
+    this.props_ = [{
+      default: true,
+      display_name: 'Фамилия',
+      name: 'surname',
+      required: true,
+      show_in_search: true,
+      type: 'string',
+    }, {
+      default: true,
+      display_name: 'Имя',
+      name: 'name',
+      required: true,
+      show_in_search: true,
+      type: 'string',
+    },
+    {
+      default: true,
+      display_name: 'Отчество',
+      name: 'second_name',
+      required: false,
+      show_in_search: true,
+      type: 'string',
+    }]
+    this.photo_ = null
+    this.status_ = new Status()
+    this.editForm_ = false
+
+    this.saving_ = false
+    this.operationSuccess_ = false
+  }
+
+  oncreate() {
+    m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+    jquery('[data-toggle="tooltip"]').tooltip()
+
+    // Load visitor
+    const uuid = m.route.param('uuid')
+
+    if (uuid) {
+      this.visitor_.uuid = uuid
+      VisitorModel.load(uuid)
+        .then(async (visitor) => {
+          this.visitor_ = visitor
+          this.editForm_ = true
+          return this.loadCode()
+        })
+        .catch(err => {
+          if (err.status === 404) {
+            this.status_.warning = `Посетитель с идентификатором ${uuid} не существует`
+          } else { throw err }
+        })
+    }
+
+    ImageModel.load(this.visitor_.uuid)
+      .then(image => {
+        this.photo_ = image
+        this.createImage(image)
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        if (err.status !== 404) { this.status_.error = `Ошибка при загрузке фото: ${err.message}` }
+        this.createImage()
+      })
+      .then(() => {
+        if (this.editForm_) { this.validate() }
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+      })
+  }
+
+  onremove() {
+    m.mount(document.getElementById('photo_picker_container'), null)
+  }
+
+  async loadCode() {
+    try {
+      if (this.visitor_.code) {
+        this.myIdentifier_ = await IdentifierModel.load(this.visitor_.code)
+      }
+      m.redraw()
+    } catch (err) {
+      this.status_.error = `Не удалось загрузить идентификатор посетителя: ${err.message}`
+      if (err.status === 401) { m.route.set('/login', { redirect: `/visitor/${this.visitor_.uuid}` }) }
+    }
+  }
+
+  createImage(image) {
+    if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото посетителя' }
+
+    // Configure photo picker
+    const picker = document.getElementById('photo_picker_container')
+    m.mount(picker, null)
+    m.mount(picker, {
+      view: () => m(ComponentPhotoPicker, {
+        photo: image,
+        image_uuid: this.visitor_.uuid,
+        on_photo_cb: photo => {
+          this.photo_ = photo
+          document.getElementById('photo_caption').innerText = 'Фото посетителя'
+        },
+        on_clear_cb: () => {
+          this.photo_ = null
+          image.delete()
+          document.getElementById('photo_caption').innerText = 'Сделать фото посетителя'
+        }
+      }),
+    })
+  }
+
+  validate() {
+    let valid = true
+    for (const prop of this.props_) {
+      let ok = true
+      const value = this.visitor_.getProperty(prop.name)
+      if (prop.required && !value) {
+        ok = false
+      }
+
+      if (!ok) {
+        const element = document.getElementById(`input_${prop.id}`)
+        if (element) {
+          element.classList.add('is-invalid')
+          valid = false
+        }
+      }
+    }
+
+    return valid
+  }
+
+  onSubmit() {
+    if (this.editForm_) { this.onSaveVisitor() } else { this.onCreateVisitor() }
+  }
+
+  onCreateVisitor() {
+    this.status_.clear()
+    if (!this.validate()) { return }
+
+    this.saving_ = true
+
+    this.visitor_.create()
+      .then(() => {
+        if (this.photo_ !== null) {
+          return this.photo_.create()
+        }
+        return undefined
+      })
+      .then(() => {
+        this.editForm_ = true
+        this.saving_ = false
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: '/staff' }) }
+        this.status_.error = `Ошибка при создании пользователя: ${err.message}`
+        this.saving_ = false
+        return undefined
+      })
+  }
+
+  onSaveVisitor() {
+    this.status_.clear()
+    if (!this.validate()) { return }
+
+    this.saving_ = true
+    this.operationSuccess_ = false
+
+    this.visitor_.save()
+      .then(() => {
+        if (this.photo_ !== null) {
+          return this.photo_.save()
+            .catch(() => this.photo_.create())
+        }
+        return undefined
+      })
+      .then(() => {
+        this.saving_ = false
+        this.operationSuccess_ = true
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { return m.route.set('/login', { redirect: `/visitor/${this.visitor_.uuid}` }) }
+        this.status_.error = `Ошибка при сохранении данных: ${err.message}`
+        this.saving_ = false
+        return undefined
+      })
+  }
+
+  onDetachCode() {
+    this.status_.clear()
+    this.visitor_.code = ''
+
+    const container = document.getElementById('code_container')
+    if (container) {
+      m.mount(container, null)
+    }
+
+    if (this.myIdentifier_) {
+      this.myIdentifier_.delete()
+    }
+
+    if (!this.editForm_) {
+      this.myIdentifier_ = null
+      return
+    }
+
+    this.visitor_.save()
+      .then(() => {
+        this.myIdentifier_ = null
+        m.redraw()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при отвязывании карты ${this.visitor_.code}: ${err.message}`
+      })
+  }
+
+  createPropInput(prop) {
+    if (prop.type === 'directory_entry') {
+      let dir = this.dirs_.find(item => item.name === prop.value_directory)
+      if (!dir) { dir = { values: [] } }
+      return m('.input-group.mb-2', { key: prop.id }, [
+        m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+        m(DropdownInput, {
+          input_id: prop.id,
+          values: dir.values,
+          required: prop.required,
+          placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
+          current_value: this.visitor_.getProperty(prop.name),
+          on_input_cb: value => {
+            if (dir.value_type === 'integer' && value === '') {
+              this.visitor_.setProperty(prop.name, undefined)
+            } else {
+              this.visitor_.setProperty(prop.name, value)
+            }
+          }
+        })
+      ])
+    }
+    return m('.input-group.mb-2', { key: prop.id }, [
+      m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
+      m(`input.form-control#input_${prop.id}`, {
+        type: 'text',
+        autocomplete: 'new-password',
+        required: prop.required,
+        value: this.visitor_.getProperty(prop.name),
+        placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
+        oninput: event => {
+          event.target.classList.remove('is-invalid')
+          const value = event.target.value
+          if (value === '') {
+            delete this.visitor_.deleteProperty(prop.name)
+          } else {
+            this.visitor_.setProperty(prop.name, value)
+          }
+        }
+      }),
+      prop.type === 'integer'
+        ? m('.invalid-feedback', 'Введите число')
+        : m('.invalid-feedback', `Необходимо заполнить поле "${prop.display_name}"`)
+    ])
+  }
+
+  createControlButtons() {
+    if (this.editForm_) {
+      return [
+        m('button.btn.btn-outline-dark.mr-2#save_visitor_btn', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.far.fa-save#save_visitor_btn')),
+        m('button.btn.btn-outline-danger#delete_visitor_btn', {
+          type: 'button',
+          onclick: () => {
+            this.deleteDialog_ = m(ConfirmDialog, {
+              question: `Посетитель ${this.visitor_.full_name} будет удалён. Продолжить?`,
+              on_confirm_cb: () => this.onDeleteVisitor(),
+              on_cancel_cb: () => { this.deleteDialog_ = null; m.redraw() },
+              id: 'deleteDialog'
+            })
+          }
+        }, m('i.fas.fa-trash-alt'))
+      ]
+    }
+
+    return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_visitor_btn'))
+  }
+
+  createVisitorView() {
+    return m(
+      'form.card.shadow',
+      {
+        style: 'max-width: 720px',
+        onsubmit: event => {
+          event.preventDefault()
+          this.onSubmit()
+        }
+      },
+      [
+        m('.card-header.d-flex.align-items-center', [
+          m('h4.flex-grow-1', 'Личные данные посетителя'),
+          this.createControlButtons()
+        ]),
+        m('.card-body', [
+          this.props_.map(prop => this.createPropInput(prop)),
+
+          // Access profiles select
+          m('.input-group.mt-4.mb-2', m(SelectByName, {
+            Model: AccessProfileModel,
+            on_select_cb: profile => {
+              if (profile) {
+                this.visitor_.access_profile = profile.uuid
+              } else {
+                this.visitor_.access_profile = ''
+              }
+            },
+            on_error_cb: err => {
+              if (err.status === 401) {
+                m.route.set('/login')
+                return
+              }
+              this.status_.error = `Ошибка при загрузке данных: ${err.message}`
+            },
+            selected_uuid: this.visitor_.access_profile,
+            label: 'Профиль доступа'
+          })),
+
+          // Company
+          m('.mb-2', [
+            m(TextInput, {
+              name: 'Компания',
+              model: this.visitor_,
+              model_prop: 'company',
+            })
+          ]),
+
+          // Сar number
+          m('.mb-4', [
+            m(TextInput, {
+              name: 'Номер автомобиля',
+              model: this.visitor_,
+              model_prop: 'car_number',
+              validation: {
+                callback: (value) => Validations.carNumber(value),
+                text: 'Неверный формат'
+              }
+            })
+          ]),
+
+          m('.input-group.mb-3', [
+            m('.input-group-prepend', m('span.input-group-text', 'Комментарий')),
+            m('textarea.form-control', {
+              rows: 8,
+              value: this.visitor_.comment,
+              oninput: m.withAttr('value', value => { this.visitor_.comment = value })
+            }),
+          ]),
+
+        ]) // card-body
+      ]
+    )
+  }
+
+  createProfileSelect() {
+    return m('.input-group.mb-2', [
+      m('.input-group-prepend', m('span.input-group-text', 'Профиль доступа')),
+      m('select.form-control', {
+        oninput: m.withAttr('value', value => {
+          this.visitor_.access_profile = value
+        }),
+        value: this.visitor_.access_profile,
+        'aria-label': 'access_profile',
+        'aria-describedby': 'access_profile'
+      }, [
+        m('option', { selected: this.visitor_.access_profile === '', value: '' }),
+        this.profiles_.map(profile => m('option', {
+          key: profile.uuid,
+          value: profile.uuid,
+          selected: this.visitor_.access_profile === profile.uuid,
+        }, profile.name))
+      ])
+    ])
+  }
+
+  createCodeView() {
+    const idAttrs = this.myIdentifier_?.format === 'card' ? {
+      oncreate: m.route.link
+    } : {
+      onclick: () => {
+        document.getElementById('edit-form').style.display = 'flex'
+      }
+    }
+
+    return this.myIdentifier_ && m('ul.mb-1.list-group.list-group-flush[data-toggle=buttons]', [
+      m(
+        'li.list-group-item.d-flex.align-items-center.justify-content-between.staff-edit__cards-list-card',
+        {
+          key: `card#${this.myIdentifier_.code}`,
+        },
+        m(`a[href=/card/${this.myIdentifier_.code}].mr-2.align-middle.staff-edit__cards-list-link`,
+          idAttrs,
+          `${this.myIdentifier_.code} - уровень ${this.myIdentifier_.privilege}`),
+        m('button.btn.btn-outline-danger.btn-sm.float-right', {
+          type: 'button',
+          onclick: () => {
+            this.onDetachCode()
+          }
+        }, m('i.fas.fa-trash-alt')),
+      ),
+    ])
+  }
+
+  getIdentifierSettings(settings) {
+    return {
+      user_uuid: this.visitor_.uuid,
+      privilege: +settings.privilege,
+      disposable: settings.disposable === 'true',
+      active_from: +new Date(settings.active_from),
+      active_to: +new Date(settings.active_to),
+      comment: settings.comment,
+      no_expire_delete: settings.no_expire_delete,
+      format: this.visitor_.identifier_format
+    }
+  }
+
+  onDeleteVisitor() {
+    this.status_.clear()
+    this.operationSuccess_ = false
+
+    m.render(document.getElementById('delete_visitor_btn'), m('.spinner-grow.spinner-grow-sm'))
+    this.visitor_.delete()
+      .then(() => {
+        m.route.set('/visitors')
+        this.operationSuccess_ = true
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Ошибка при удалении персонала: ${err.message}`
+        const e = document.getElementById('delete_visitor_btn')
+        if (e) { m.render(e, m('i.fa.fa-trash-alt')) }
+      })
+  }
+
+  async onAttachIdentifier(code) {
+    this.visitor_.code = code
+    if (this.editForm_) { this.onSaveVisitor() }
+    await this.loadCode()
+  }
+
+  view() {
+    return m('visitor_edit', [
+      m('#staff_edit_status_container'),
+      this.operationSuccess_ ? m('#operation_success') : null,
+      m('.row', [
+        m('.col-auto.col-lg-4.text-center', [
+          // Photo
+          m('.card.shadow.mb-4', [
+            m('.card-header', m('h4#photo_caption', 'Фото посетителя')),
+            m('.card-body.px-2', [
+              m('#photo_picker_container'),
+            ]) // card-body
+          ]), // card
+
+          // Identifiers
+          m('.card.shadow.mb-4', [
+            m('.card-header', m('h4', 'Управление идентификаторами')),
+            m(VisitorsIdentifierSelect, {
+              on_error_cb: message => { this.status_.error = message },
+              on_success_cb: message => { this.status_.success = message },
+              on_card_add_cb: card => this.onAttachIdentifier(card),
+              get_settings: settings => this.getIdentifierSettings(settings),
+              on_change_format: format => {
+                this.onDetachCode()
+                this.visitor_.identifier_format = format
+              },
+              on_detach_code: () => this.onDetachCode(),
+              format: this.visitor_.identifier_format,
+              code: this.visitor_.code,
+            }),
+            this.createCodeView(),
+          ]) // card
+        ]), // col
+
+        m('.col-lg', [
+          this.createVisitorView(),
+          this.deleteDialog_
+        ]),
+        // Форма для изменения настроек идентификатора
+        m(VisitorsIdentifierSettingsForm, {
+          // Кнопка изменения настроек идентификатора
+          on_button_press: async (settings) => {
+            const identifierSettings = this.getIdentifierSettings(settings)
+            identifierSettings.code = this.visitor_.code
+            const identifierModel = new IdentifierModel(identifierSettings)
+            try {
+              await identifierModel.save()
+              await this.loadCode()
+              this.status_.success = 'Идентификатор успешно изменен'
+            } catch (err) {
+              this.status_.error = `Ошибка изменения идентификатора ${err.message}`
+            }
+          },
+          format: this.format,
+          settings: this.myIdentifier_ && this.myIdentifier_.settings,
+          type: 'edit',
+        })
+      ]), // row
+    ])
+  }
+}
