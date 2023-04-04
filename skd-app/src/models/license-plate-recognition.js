@@ -19,18 +19,6 @@ class LicensePlateRecognitionModel extends BasicModel {
    */
   static get API_PATH() { return '/api/v1/license_plate_recognition' }
 
-  /**
-   * Convert array to object by key UUID
-   * @return {Object}
-   */
-  static getLpr(lpr) {
-    const result = {}
-    lpr.forEach(device => {
-      result[device.data_.uuid] = device.data_
-    })
-    return result
-  }
-
   constructor(data) {
     super(data)
 

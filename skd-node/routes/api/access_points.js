@@ -5,8 +5,6 @@ const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
 const AccessPointModel = require('../../nosql/access-point')
 
-const EXT_ACCESS_CONFIRMATION_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
-
 const sendAuditEvent = (reason, point, user) => {
   // Send audit event
   EventSender.sendEvent({
@@ -36,11 +34,6 @@ router.get('/', (_req, res) => {
       if(_req.query.failure_state) points = AccessPointModel.filterPointsByFailureState(points)
       res.status(200).json(points.map(point => {
         const data = point.json()
-
-        if(EXT_ACCESS_CONFIRMATION_MAP[data.external_access_confirmation] ) {
-          data.external_access_confirmation = EXT_ACCESS_CONFIRMATION_MAP[data.external_access_confirmation]
-        }
-
         if (data.pin_code) { data.pin_code = '********' }
         return data
       }))
@@ -169,15 +162,8 @@ router.post('/:type', (req, res) => {
  */
 router.put('/:type/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
-  if (req.body.type === 'lift') {
-    console.log('Lift is here')
-
-    req.body.floors = JSON.stringify(req.body.floors)
-
-    // if (req.body.floors_list && typeof(req.body.floors_list) != 'string') req.body.floors_list = req.body.floors_list.join(',')
-    // delete req.body.floors
-  }
   const uuid = req.params.uuid.toLowerCase()
+
   if (!validator.isUUID(uuid)) {
     const message = `${req.params.uuid} is not a valid UUID`
     log.error(message)
