@@ -288,7 +288,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (data.points.some(point => point === accessPoint)) {
         const from = DateTime.fromFormat(data.interval_from, 'h:mm', { zone })
         const to = DateTime.fromFormat(data.interval_to, 'h:mm', { zone })
-        if (from.isValid && to.isValid && dt >= from && dt <= to) {
+        // Для случая, когда конец разового доступа = 23:59 - сравниваем с 23:59:59 для доступа до конца дня.
+        const isEndOfDay = data.interval_to === '23:59' && dt <= DateTime.fromFormat('23:59:59', 'h:mm:ss')
+
+        if (from.isValid && to.isValid && dt >= from && ( dt <= to || isEndOfDay )) {
           return true
         }
       }
@@ -471,6 +474,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @return {AccessEventsHandler.AccessCheckResult}       access check result
    */
   async checkHasAccess(event, accessPoint) {
+    if (event.identification_method === 'card_and_pin' && event.request_timeout) {
+      return { access: false, reason: 'REQUEST TIMEOUT' }
+    }
+
     if (!accessPoint) {
       return { access: false, reason: 'NO ACCESS POINT' }
     }
@@ -684,8 +691,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         return { skip: true }
       }
 
-      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== 'NOT_ENOUGH_PRIVILEGE' && accessPoint.external_access_confirmation !== 'ALWAYS'
-        && accessPoint.access_with_card_confirmation !== 'NOT_ENOUGH_PRIVILEGE' && accessPoint.access_with_card_confirmation !== 'ALWAYS'
+      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
         && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) + pin (${accessPoint.pin_code_additional_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
@@ -932,6 +938,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
     const replies = []
     try {
+      const accessPoint = await this.readAccessPoint(event.access_point_uuid)
       const ret = await this.checkHasAccess(event, accessPoint)
 
       if (this.pointsMultiFactorStorage_[event.access_point_uuid] && this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus) {
