@@ -41,6 +41,7 @@ class VisitorsList {
     this.filterDirectory2_ = null
     this.filterValue_ = ''
     this.filterValue2_ = ''
+    this.directionsIds = {}
 
     this.pages_ = []
     this.prev_ = []
@@ -65,8 +66,6 @@ class VisitorsList {
     this.navPages_ = []
     this.deleteDialog_ = null
     this.stopDelete_ = false
-
-    this.directionId_ = +localStorage.getItem('visitor-sortId')
   }
 
   oninit() {
@@ -608,6 +607,30 @@ class VisitorsList {
     m.redraw()
   }
 
+  setColumnSorting(props) {
+    const { name, display_name } = props
+
+    this.directionsIds[name] = +localStorage.getItem(`${name}-sortId`)
+
+    return {
+      name,
+      display_name,
+      class: `sort-by ${this.directionsIds[name]
+        ? `sort-by-${SORTING_DIRECTIONS[this.directionsIds[name]].toLowerCase()}`
+        : 'sort-by-desc sort-by-asc'}`,
+      onclick_func: async () => {
+        if (this.directionsIds[name] === 2) {
+          localStorage.setItem(`${name}-sortId`, '0')
+          this.directionsIds[name] = 0
+        } else {
+          localStorage.setItem(`${name}-sortId`, ++this.directionsIds[name])
+        }
+
+        await this.initSorting(this.page_)
+      }
+    }
+  }
+
   setStyle4Table() {
     this._tableProps_ = [
       {
@@ -627,29 +650,13 @@ class VisitorsList {
           }), m('label.custom-control-label', { for: 'staff_all_check' }))
       },
       { name: '_idx', display_name: '#' },
-      {
-        name: 'full_name',
-        display_name: 'ФИО',
-        class: `sort-by ${this.directionId_
-          ? `sort-by-${SORTING_DIRECTIONS[this.directionId_].toLowerCase()}`
-          : 'sort-by-desc sort-by-asc'}`,
-        onclick_func: async () => {
-          if (this.directionId_ === 2) {
-            localStorage.setItem('visitor-sortId', '0')
-            this.directionId_ = 0
-          } else {
-            localStorage.setItem('visitor-sortId', ++this.directionId_)
-          }
-
-          await this.initSorting(this.page_)
-        }
-      },
+      this.setColumnSorting({ name: 'full_name', display_name: 'ФИО' }),
       { name: 'access_profile', display_name: 'Профиль доступа' },
       { name: 'identifier_format', display_name: 'Формат' },
-      { name: 'company', display_name: 'Компания' },
+      this.setColumnSorting({ name: 'company', display_name: 'Компания' }),
       { name: 'status', display_name: 'Статус' },
-      { name: 'first_access', display_name: 'Время первого прохода' },
-      { name: 'last_access', display_name: 'Время последнего прохода' },
+      this.setColumnSorting({ name: 'first_access', display_name: 'Время первого прохода' }),
+      this.setColumnSorting({ name: 'last_access', display_name: 'Время последнего прохода' }),
     ]
 
     this._tableProps_[0].setAttr = { width: '30' }
