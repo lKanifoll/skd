@@ -660,7 +660,7 @@ class VisitorsList {
 
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
-    this._tableProps_[1].setAttr = { width: '50' }
+    this._tableProps_[1].setAttr = { width: '20' }
     this._tableProps_[2].setAttr = { width: '135' }
   }
 
