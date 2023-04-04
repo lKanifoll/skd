@@ -30,7 +30,7 @@ export default class TableList {
         class: item.setClass || item.class || '',
         onclick: item.onclick_func || (() => {}),
         ...item.setAttr
-      }, item.display_name))
+      }, m('.test', m('.', item.display_name))))
     ])
   }
 
