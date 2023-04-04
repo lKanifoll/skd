@@ -352,10 +352,12 @@ export default class DailyTtReport {
     if (this.showPairsPopovers) {
       uniqueArray.forEach(row => {
         let pairsText = ''
-        row[row.length - 1].forEach(item => {
-          pairsText += `${item.enter} - ${item.exit} = ${item.duration} | `
-        })
-        row[row.length - 1] = pairsText
+        if (Array.isArray(row)) {
+          row[row.length - 1].forEach(item => {
+            pairsText += `${item.enter} - ${item.exit} = ${item.duration} | `
+          })
+          row[row.length - 1] = pairsText
+        }
       })
     }
     uniqueArray.forEach(row => {
@@ -456,11 +458,13 @@ export default class DailyTtReport {
     const uniqueArray = rows.filter((item, pos) => rows.indexOf(item) === pos)
     if (this.showPairsPopovers) {
       uniqueArray.forEach(row => {
-        let pairsText = ''
-        row[row.length - 1].forEach(item => {
-          pairsText += `${item.enter} - ${item.exit} = ${item.duration}\n`
-        })
-        row[row.length - 1] = pairsText
+        if (Array.isArray(row)) {
+          let pairsText = ''
+          row[row.length - 1].forEach(item => {
+            pairsText += `${item.enter} - ${item.exit} = ${item.duration}\n`
+          })
+          row[row.length - 1] = pairsText
+        }
       })
     }
     uniqueArray.forEach((row, idx) => {
