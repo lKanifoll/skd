@@ -45,6 +45,8 @@
   $ref: './visitors/visitors-count.yaml'
 /visitors/{uuid}:
   $ref: './visitors/visitors-uuid.yaml'
+/visitors/sort:
+  $ref: './visitors/visitors-sort.yaml'
 /visitors/multisearch:
   $ref: './visitors/visitors-multisearch.yaml'
 
