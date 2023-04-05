@@ -831,41 +831,32 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
    /**
-   * Set visitor access fields
+   * Update access index for visitor
    * @param {string} uuid      - visitor UUID
-   * @param {number} timestamp - access timestamp
-   * @param {string} haveFirstAccess - whether first access
+   * @param {'last_access' | 'first_access'} accessType - access type
    */
-   async updateLastAccessIndex(uuid) {
-      const multi = this.mainDb_.multi()
-      await new Promise((resolve, reject) => {
-        multi.zrem('zrem', `indexes:visitor:last_access`, `last_access:${uuid}`, err => {
-          if (err) {
-            reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
-          } else {
-            resolve()
-          }
-        })
-      })
-
-      await new Promise((resolve, reject) => {
-        multi.zadd('zadd', `indexes:visitor:last_access`, Date.now(), `${Date.now()}:${uuid}`, err => {
-          if (err) {
-            reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
-          } else {
-            resolve()
-          }
-        })
-      })
-
+   async updateAccessIndex(uuid, accessType) {
       return new Promise((resolve, reject) => {
+        const multi = this.mainDb_.multi()
+        multi.zrem(`indexes:visitor:${accessType}`, `0:${accessType}:${uuid}`, err => {
+          if (err) {
+            this.log(new Error(`Error deleting visitor ${uuid} access index: ${err}`))
+          }
+        })
+
+        multi.zadd(`indexes:visitor:${accessType}`, Date.now(), `0:${uuid}`, err => {
+          if (err) {
+            this.log(new Error(`Error adding visitor ${uuid} access index: ${err}`))
+          }
+        })
+
         multi.exec(err => {
           if (err) {
-            reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+            reject(new Error(`Error updating visitor ${uuid} access index: ${err}`))
           } else {
             resolve()
           }
-    })
+        })
     })
   }
 
@@ -1312,8 +1303,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
       if (event.user_type === 'visitor') {
         const res = await this.readVisitorAccess(event.user_uuid)
+        if (!res) {
+          await this.updateAccessIndex(event.user_uuid, 'first_access')
+        }
         await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
-        await this.updateLastAccessIndex(event.user_uuid)
+        await this.updateAccessIndex(event.user_uuid, 'last_access')
       }
       this.handleOnGuardAutomation(event)
     }

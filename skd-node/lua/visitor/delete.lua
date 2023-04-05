@@ -8,6 +8,7 @@
 -- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
+-- Indexes to delete
 local SORTABLE_COLUMNS = {'company', 'surname', 'last_access', 'first_access'}
 
 local hgetall = function (key)
@@ -86,10 +87,14 @@ if old_car_car_number then
   redis.call('lrem', 'staff_by_car_number:'..old_car_car_number, 1, uuid)
 end
 
-for _, k in ipairs(SORTABLE_COLUMNS) do
-  local v = redis.call('hget', staffKey, k)
-  if v ~= nil and v ~= false then
-    redis.call('zrem', 'indexes:'..userType..':'..k, v..':'..uuid)
+-- Delete all indexes
+for _, column in ipairs(SORTABLE_COLUMNS) do
+  local value = redis.call('hget', staffKey, column)
+  if value ~= nil and value ~= false then
+    redis.call('zrem', 'indexes:'..userType..':'..column, value..':'..uuid)
+    redis.call('zrem', 'indexes:'..userType..':'..column, '0:'..uuid)
+  else
+    redis.call('zrem', 'indexes:'..userType..':'..column, '0:'..uuid)
   end
 end
 

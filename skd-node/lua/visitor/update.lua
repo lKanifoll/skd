@@ -14,6 +14,7 @@
 -- error and description otherwise
 --------------------------------------------------------------------------------
 
+-- Indexes to update
 local SORTABLE_COLUMNS = {'company', 'surname'}
 
 local uuid = KEYS[1]
@@ -109,14 +110,24 @@ for k, v in pairs(employeeParamets) do
 end
 
 -- Indexes update
-for _, k in ipairs(SORTABLE_COLUMNS) do
-  local surname = redis.call('hget', staffKey, k)
-  redis.call('zrem', 'indexes:'..userType..':'..k, k..':'..uuid)
-  local value = employeeParamets[k]
+for _, column in ipairs(SORTABLE_COLUMNS) do
+  local oldValue = redis.call('hget', staffKey, column)
+
+  -- For number or no value case index prefix is '0'
+  if oldValue == nil or type(oldValue) == 'number' or oldValue == false then
+    oldValue = '0'
+  end
+
+  redis.call('zrem', 'indexes:'..userType..':'..column, oldValue..':'..uuid)
+  local value = employeeParamets[column]
+  if value == nil or value == '' then
+    value = 0
+  end
+
   if type(value) == 'string' then
-    redis.call('zadd', 'indexes:'..userType..':'..k, 0, value..':'..uuid)
+    redis.call('zadd', 'indexes:'..userType..':'..column, 0, value..':'..uuid)
   else
-    redis.call('zadd', 'indexes:'..userType..':'..k, value, value..':'..uuid)
+    redis.call('zadd', 'indexes:'..userType..':'..column, value, '0'..':'..uuid)
   end
 end
 

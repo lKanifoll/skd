@@ -18,6 +18,7 @@ local userList = KEYS[3]
 local staffKey = userType..':'..uuid
 local tokenKey = 'token:'..uuid
 
+-- Indexes to create
 local SORTABLE_COLUMNS = {'company', 'surname', 'last_access', 'first_access' }
 
 redis.call('select', 0)
@@ -26,8 +27,8 @@ local staffExists, tokenExists = redis.call('exists', staffKey, tokenKey)
 if staffExists ~= 0 then return nil end
 
 local staffArgs = {}
-local employeeData = cjson.decode(ARGV[1])
-for k, v in pairs(employeeData) do
+local visitorData = cjson.decode(ARGV[1])
+for k, v in pairs(visitorData) do
   table.insert(staffArgs, k)
   table.insert(staffArgs, v)
 end
@@ -106,16 +107,17 @@ redis.call('rpush', userList, uuid)
 redis.call('hmset', staffKey, unpack(staffArgs))
 redis.call('hmset', tokenKey, unpack(tokenArgs))
 
-for _, k in ipairs(SORTABLE_COLUMNS) do
-  local value = employeeData[k]
-  if employeeData[k] == nil or employeeData[k] == '' then
+for _, column in ipairs(SORTABLE_COLUMNS) do
+  local value = visitorData[column]
+  -- If no visitor data field save as 0 index value
+  if visitorData[column] == nil or visitorData[column] == '' then
     value = 0
   end
 
   if type(value) == 'string' then
-    redis.call('zadd', 'indexes:'..userType..':'..k, 0, value..':'..uuid)
+    redis.call('zadd', 'indexes:'..userType..':'..column, 0, value..':'..uuid)
   else
-    redis.call('zadd', 'indexes:'..userType..':'..k, value, value..':'..uuid)
+    redis.call('zadd', 'indexes:'..userType..':'..column, value, '0'..':'..uuid)
   end
 end
 
