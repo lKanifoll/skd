@@ -198,9 +198,7 @@ class Replicator extends EventEmitter {
    * @param  {string} [source] - update source
    */
   onAccessPointUpdate(uuid, source) {
-    // Проверка source !== 'alerts', чтобы не запускать в skd-app-state-listener флоу с type: 'ACCESS POINT STATE CHANGED', который обнуляет состояние точки
-    // Событие alerts не меняет ничего в точке, кроме свойства alert_state, которое никак не влияет на логику во флоу (Node Red)
-    if (uuid && this.client_ && source !== 'alerts') { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
+    if (uuid && this.client_) { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
     this.emit('accessPointsListChanged')
   }
 
@@ -421,7 +419,6 @@ class Replicator extends EventEmitter {
       args.push('r') // replication flag
       args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
-        console.log('const sha = LuaLoader.getScriptSha(cmd.script)')
         if (err) {
           this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify({
             req_id: cmd.req_id,
