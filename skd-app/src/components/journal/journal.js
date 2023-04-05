@@ -408,7 +408,7 @@ export default class Journal {
     if (this.searchDisabled_) {
       this.searchDisabled_ = false
       this.applySubFilter()
-      if (this.eventsType_ === 'access' && this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
+      if (this.eventsType_ === 'access' && this.showSubFilter_ && this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
         this.events_ = this.events_.filter(event => event.user_type === this.userType
           // Используется для старых событий без userType = staff
           || (this.userType === 'staff' && !event.user_type))
