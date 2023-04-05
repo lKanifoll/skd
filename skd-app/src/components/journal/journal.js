@@ -408,7 +408,7 @@ export default class Journal {
     if (this.searchDisabled_) {
       this.searchDisabled_ = false
       this.applySubFilter()
-      if (this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
+      if (this.eventsType_ === 'access' && this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
         this.events_ = this.events_.filter(event => event.user_type === this.userType)
       }
     }
@@ -729,7 +729,7 @@ export default class Journal {
                     optValue: 'serial_',
                     optTitle: 'serial_'
                   })),
-                  m('.switch-field.ml-1.mb-1', [
+                  this.eventsType_ === 'access' && m('.switch-field.ml-1.mb-1', [
                     m('.switch', [
                       m('input', {
                         type: 'radio',
