@@ -11,6 +11,7 @@ let passport = require('passport')
 const managerRights = [
   '/api/v1/cards',
   '/api/v1/staff',
+  '/api/v1/visitors',
   '/api/v1/access_points',
   '/api/v1/access_profiles',
   '/api/v1/audit_events',
@@ -27,6 +28,7 @@ const managerRights = [
   '/api/v1/tt_export',
   '/api/v1/tt_report',
   '/api/v1/access_confirmation',
+  '/api/v1/tmp_access',
   '/sse'
 ]
 
@@ -120,6 +122,18 @@ function checkUser(req, res, next) {
   })(req, res, next)
 }
 
+function checkAdmin(req, res, next) {
+  passport.authenticate('jwt', { session: false }, (err, user) => {
+    if (user.role !== 'admin') {
+      res.status(403).json({ success: false, message: 'Forbidden' });
+      return
+    }
+
+  })(req, res, next)
+
+  checkUser(req, res, next)
+}
+
 /**
  * @class AuthCheck represents authorization user privilege checker
  * @alias AuthCheck
@@ -130,6 +144,8 @@ class AuthCheck {
    * @return {function}      role checker function
    */
   static get checkFunc() { return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser }
+
+  static get checkAdminFunc() { return checkAdmin }
 
   static set passport(value) { passport = value }
 

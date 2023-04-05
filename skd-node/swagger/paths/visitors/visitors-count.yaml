@@ -1,0 +1,15 @@
+get:
+  tags:
+    - visitors
+  description: Returns visitors count
+  responses:
+    200:
+      description: Successfully got staff count
+      schema:
+        type: object
+        required:
+          - count
+        properties:
+          count:
+            type: integer
+            minimum: 0

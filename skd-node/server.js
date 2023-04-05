@@ -11,7 +11,9 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
+const fs = require('fs')
 const { DateTime } = require('luxon')
+const CronJob = require('cron').CronJob;
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -88,15 +90,16 @@ const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
+const IdentifierModel = require('./nosql/identifier')
 
 // Utility
 const [
   AuthCheck, Notifier, CertBuilder, CaptchaChecker, PassportBuilder, LuaLoader,
-  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder
+  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger
 ] = [
   'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
-  'onvif/onvif-handler', 'swagger-builder'
+  'onvif/onvif-handler', 'swagger-builder', 'error-logger'
 ].map(utilPath => require('./util/' + utilPath))
 
 // Routes
@@ -108,7 +111,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts
+  device_management, alerts, user_defined_event, error_logger, identifiers, visitors
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -116,7 +119,8 @@ const [
   'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
-  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts'
+  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts',
+  'user_defined_event', 'error_logger', 'identifiers', 'visitors'
 ].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
@@ -125,7 +129,7 @@ const options = [
   ['h', 'help', 'display this help']
 ]
 if (process.env.NODE_ENV === 'test') {
-  options.push(['R', 'reporter'],['O', 'reporter-options'])
+  options.push(['R', 'reporter'], ['O', 'reporter-options'])
 }
 const opt = getopt.create(options).bindHelp().parseSystem()
 
@@ -136,6 +140,7 @@ log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
 let swaggerUiMiddleware = swaggerUi.setup({})
+
 function setupSwaggerUi() {
   const url = `${config.https ? 'https' : 'http'}://localhost:${config.port}/api-docs`
 
@@ -145,8 +150,11 @@ function setupSwaggerUi() {
         log.info('Starting api docs UI')
         swaggerUiMiddleware = swaggerUi.setup(yamljs.parse(body))
       } else {
-        if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
-        else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
+        if (err) {
+          log.error(`Could not start swagger api-doc UI: ${err}`)
+        } else {
+          log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`)
+        }
       }
       resolve()
     })
@@ -203,8 +211,11 @@ async function startServer() {
     for (let i = 0; i < swaggerCtx[key].length; ++i) {
       app.use((req, res, next) => {
         const func = swaggerCtx[key][i]
-        if (func) { func(req, res, next) }
-        else { next() }
+        if (func) {
+          func(req, res, next)
+        } else {
+          next()
+        }
       })
     }
   })
@@ -221,14 +232,19 @@ async function startServer() {
   app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
   app.use('/api/v1/extend_session', AuthCheck.checkFunc, extend_session)
   app.use('/api/v1/cards', AuthCheck.checkFunc, cards)
+  app.use('/api/v1/identifiers', AuthCheck.checkFunc, identifiers)
   app.use('/api/v1/staff', AuthCheck.checkFunc, staff)
+  app.use('/api/v1/visitors', AuthCheck.checkFunc, visitors)
   app.use('/api/v1/devices', AuthCheck.checkFunc, devices)
   app.use('/api/v1/access_points', AuthCheck.checkFunc, access_points)
   app.use('/api/v1/access_profiles', AuthCheck.checkFunc, access_profiles)
+  app.use('/api/v1/audit_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = AuditEventModel; next() }, user_defined_event)
   app.use('/api/v1/audit_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+  app.use('/api/v1/access_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = AccessEventModel; next() }, user_defined_event)
   app.use('/api/v1/access_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
   app.use('/api/v1/notification_events/user_defined_notifications', AuthCheck.checkFunc, user_defined_notifications)
   app.use('/api/v1/notification_events/error_codes', AuthCheck.checkFunc, error_codes)
+  app.use('/api/v1/notification_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = NotificationEventModel; next() }, user_defined_event)
   app.use('/api/v1/notification_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
   app.use('/api/v1/schedules', AuthCheck.checkFunc, schedules)
   app.use('/api/v1/info', AuthCheck.checkFunc, info)
@@ -265,17 +281,22 @@ async function startServer() {
   app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
   app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
+  app.use('/api/v1/error_logger', AuthCheck.checkFunc, error_logger)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
+
+  // Subscribe on executor, dispatcher and rest error mqqt topics, record logs to db
+  ErrorLogger.init()
+
   // ZKTeco server
   const zserver = require('./util/zkteco/zkteco-push-server')
   app.use(bodyParser.raw({
     inflate: true,
     limit: '100mb',
     type: 'application/push'
-  }));
-  app.use(bodyParser.text({limit: '100mb'}));
+  }))
+  app.use(bodyParser.text({ limit: '100mb' }))
   app.use('/iclock', await zserver.init())
 
   log.info(`Successfully initialized API routes`)
@@ -302,6 +323,33 @@ async function startServer() {
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
+
+  const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
+    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
+  });
+
+  deleteExpiredIdentifiersJob.start();
+
+  // Boot preconfig
+  if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {
+    let manifest = {}
+    try {
+      manifest = JSON.parse(fs.readFileSync(`${__dirname}/config/preconfig/current.json`).toString("utf8"))
+    } catch (err) {
+      log.error(`Preconfig manifest read error: ${err.message}`)
+    }
+    if (manifest.loader) {
+      let loader
+      try {
+        loader = new (require(`${__dirname}/config/preconfig/${manifest.name}/${manifest.loader}`))()
+      } catch (err) {
+        log.error(`Preconfig loader read error: ${err.message}`)
+      }
+      await loader.main(manifest.preconfig).catch(err => {
+        log.error(`Preconfig main execution error: ${err.message}`)
+      })
+    }
+  }
 
   // Onvif HTTP server
   const onvifApp = express()

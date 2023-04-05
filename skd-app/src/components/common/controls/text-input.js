@@ -73,7 +73,8 @@ class TextInput extends BasicControl {
         placeholder: this.opt_.placeholder,
         disabled: !!this.opt_.disabled,
         required: this.opt_.required,
-        oninput: event => this.onInput(event)
+        oninput: event => this.onInput(event),
+        style: { 'border-top-right-radius': '0.25rem', 'border-bottom-right-radius': '0.25rem' }
       }), // input
       validation?.callback
         ? m('.invalid-feedback', validation.text) // validation

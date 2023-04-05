@@ -166,6 +166,17 @@ class TtExportConfigModel extends BasicModelImpl {
     if (Array.isArray(data.staff_filter)) {
       this.data_.staff_filter = JSON.stringify(data.staff_filter)
     }
+
+    if (data.lunch_break_mode !== undefined) {
+      this.data_.lunch_break_mode = String(data.lunch_break_mode)
+    }
+    if (data.count_time_mode !== undefined) {
+      this.data_.count_time_mode = String(data.count_time_mode)
+    }
+    if (data.use_zones !== undefined) {
+      this.data_.use_zones = String(data.use_zones)
+    }
+
   }
 
   /** @type {string} */
@@ -184,6 +195,8 @@ class TtExportConfigModel extends BasicModelImpl {
   get format() { return this.data_.format }
   /** @type {string} */
   get audit_name() { return 'Конфигурация экспорта УРВ ' + this.data_.name }
+   /** @type {string} */
+  get additional_field() { return this.data_.additional_field }
 
   /**
    * Create tt export configuration in db

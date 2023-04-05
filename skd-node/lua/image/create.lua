@@ -14,7 +14,7 @@ local key = 'image:'..uuid
 redis.call('select', 0)
 
 if redis.call('exists', key) == 1 then return nil end
-if redis.call('exists', 'staff:'..uuid) == 0 then return { 'error', 'User '..uuid..' does not exist' } end
+if (redis.call('exists', 'staff:'..uuid) == 0 and redis.call('exists', 'visitor:'..uuid) == 0)  then return { 'error', 'User '..uuid..' does not exist' } end
 
 redis.call('hmset', key, 'uuid', uuid, 'rev_id', 0, 'path', ARGV[1], 'hash', ARGV[2])
 

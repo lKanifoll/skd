@@ -25,7 +25,11 @@ const testConfig = {
   staff_filter: [{ prop_name: 'Подразделение', prop_values: ['Департамент разработки', 'Бухгалтерия'] }],
   work_start_time: "09:00",
   work_end_time: "17:30",
-  work_day_length_min: 8*60
+  work_day_length_min: 8*60,
+  lunch_break: '02:00',
+  count_time_mode: true,
+  lunch_break_mode: true,
+  use_zones: true,
 }
 
 const updateConfig = {
@@ -37,7 +41,11 @@ const updateConfig = {
   staff_filter: [{ prop_name: 'Подразделение', prop_values: ['Департамент разработки']}],
   work_start_time: "09:00",
   work_end_time: "17:30",
-  work_day_length_min: 9*60
+  work_day_length_min: 9*60,
+  lunch_break: '01:00',
+  count_time_mode: false,
+  lunch_break_mode: true,
+  use_zones: false,
 }
 
 describe('tt_report', () => {

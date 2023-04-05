@@ -38,6 +38,9 @@ class TtReportConfigModel extends TtExportConfigModel {
     const ret = super.json()
     ret.work_day_length_min = Number.parseInt(ret.work_day_length_min, 10)
     if (ret.time_zone_offset) { ret.time_zone_offset = Number.parseInt(ret.time_zone_offset, 10) }
+    if (ret.count_time_mode) { ret.count_time_mode = ret.count_time_mode === 'true' }
+    if (ret.lunch_break_mode) { ret.lunch_break_mode = ret.lunch_break_mode === 'true' }
+    if (ret.use_zones) { ret.use_zones = ret.use_zones === 'true' }
 
     return ret
   }

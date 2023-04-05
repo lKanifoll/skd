@@ -30,7 +30,11 @@ export default class SkdDirectories {
     DirectoryModel.loadAll()
       .then(dirs => {
         this.loadedDirs_ = dirs.sort()
-        this.dirs_ = this.loadedDirs_
+        this.dirs_ = this.loadedDirs_.map(({ data_, origin_ }) => {
+          const dir = new DirectoryModel(data_)
+          if (origin_) dir.origin_ = origin_
+          return dir
+        })
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/skd/directories' }); return }
@@ -91,9 +95,12 @@ export default class SkdDirectories {
     )
   }
 
-  setDirEdit(idx) {
+  setDirEdit(dirs, idx) {
     let duples = 0
-    const dir = this.dirs_[idx]
+    const dir = new DirectoryModel(dirs[idx].data_)
+    if (dirs[idx].origin_) dir.origin_ = dirs[idx].origin_
+    this.dirs_.splice(idx, 1, dir)
+
     const e = document.getElementById(`id_dir_${idx}`)
     m.mount(e, null)
     m.mount(e, {
@@ -101,7 +108,7 @@ export default class SkdDirectories {
         dir,
         edit_form: true,
         dirs: this.dirs_,
-        on_cancel_cb: () => { this.setDirView(idx) },
+        on_cancel_cb: () => { this.setDirView(this.loadedDirs_, idx) },
         on_save_cb: () => {
           this.status_.clear()
           dir.values = dir.values.filter((value, index) => {
@@ -110,7 +117,10 @@ export default class SkdDirectories {
             return value.length && indOf === index
           })
           dir.save()
-            .then(() => { this.setDirView(idx) })
+            .then(() => {
+              this.loadedDirs_.splice(idx, 1, dir)
+              this.setDirView(this.dirs_, idx)
+            })
             .then(() => {
               this.showDuplicateDialog(duples)
             })
@@ -123,8 +133,8 @@ export default class SkdDirectories {
     })
   }
 
-  createDirView(idx) {
-    const dir = this.dirs_[idx]
+  createDirView(dirs, idx) {
+    const dir = dirs[idx]
     const longTitle = dir.name.length > 33
     if (!dir) { return null }
     return m('.card.card-directory.mb-4.shadow', [
@@ -158,7 +168,7 @@ export default class SkdDirectories {
           }
         }, m('span', dir.name)),
         m('.buttons', [
-          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(idx) }, style: 'cursor: pointer' }),
+          m('i.fa.fa-edit.btn', { onclick: () => { this.setDirEdit(dirs, idx) }, style: 'cursor: pointer' }),
           m('i.fas.fa-trash-alt.btn.text-danger', { onclick: () => this.showDeleteDialog(dir), style: 'cursor: pointer' })
         ])
       ]),
@@ -167,11 +177,11 @@ export default class SkdDirectories {
     ])
   }
 
-  setDirView(idx) {
+  setDirView(dirs, idx) {
     const e = document.getElementById(`id_dir_${idx}`)
     m.mount(e, null)
     m.mount(e, {
-      view: () => this.createDirView(idx)
+      view: () => this.createDirView(dirs, idx)
     })
   }
 
@@ -188,7 +198,7 @@ export default class SkdDirectories {
               if (value) {
                 this.dirs_ = this.loadedDirs_.filter(dir => dir.name.toLocaleLowerCase().search(value.toLocaleLowerCase()) !== -1)
               } else {
-                this.dirs_ = this.loadedDirs_
+                this.dirs_ = [...this.loadedDirs_]
               }
             })
           })
@@ -197,7 +207,7 @@ export default class SkdDirectories {
 
       // Existing directories cards
       m('.row', [
-        this.dirs_.map((_dir, idx) => m(`.col-lg-6.col-xl-4#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(idx))),
+        this.dirs_.map((_dir, idx) => m(`.col-lg-6.col-xl-4#id_dir_${idx}`, { key: `dir_${idx}` }, this.createDirView(this.dirs_, idx))),
         m('.col-lg-6.col-xl-4', m(DirectoryEdit, {
           dir: this.newDir_,
           dirs: this.dirs_,

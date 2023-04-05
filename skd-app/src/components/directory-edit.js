@@ -59,7 +59,7 @@ export default class DirectoryEdit {
             reader.onload = revent => {
               Array.prototype.push.apply(this.dir_.values, revent.target.result.split('\n'))
               this.dir_.values.forEach((str, ind) => {
-                this.dir_.values[ind] = str.replaceAll(/[^a-zа-яё!@#$%^&*()_+=\-.,]/gi, ' ').replace(/\s+/g, ' ').trim()
+                this.dir_.values[ind] = str.replaceAll(/[^a-zа-яё!@#$%^&*()_+=\-.,0-9]/gi, ' ').replace(/\s+/g, ' ').trim()
               })
               this.dir_.values = this.dir_.values.filter(el => !!el)
               m.render(document.getElementById(`${this.id_}_dir_values_container`), this.createValuesInput())
@@ -93,7 +93,7 @@ export default class DirectoryEdit {
   }
 
   validate() {
-    this.dir_.values = this.dir_.values.filter(value => value.length)
+    this.dir_.values = this.dir_.values.map(value => String(value)).filter(value => value.length)
 
     let ok = true
     if (!this.dir_.name) {

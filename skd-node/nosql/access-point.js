@@ -13,61 +13,236 @@ const mqtt = require('mqtt')
 const Util = require('./util')
 const RequestError = require('../util/request-error')
 const LuaLoader = require('../util/lua-loader')
-const replicator  = require('../util/replicator')
+const replicator = require('../util/replicator')
 const configurator = require('../util/configurator')
 const Notifier = require('../util/notifier')
 const dbManager = require('../util/redis-manager')
 const EventSender = require('../util/event-sender')
+const SubdeviceModel = require('./subdevice')
 
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
 
 replicator.on('accessPointsListChanged', () => {
-  configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+  configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
 })
 
-const EXT_PARAMS_SECTIONS = [ 'Время ожидания', 'Считыватели', 'Датчики', 'Доступ' ]
+const EXT_PARAMS_SECTIONS = ['Время ожидания', 'Считыватели', 'Датчики', 'Доступ']
 
 // Set extended parameters defaults and description
 const EXT_PARAMS = [
 
   // Время ожидания
-  { sectionID: 0, name: 'close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после локального открытия, сек.' },
-  { sectionID: 0, name: 'remote_close_timeout', type: 'integer', default_value: 5, description: 'Время закрытия замка двери после удалённого открытия, сек.' },
-  { sectionID: 0, name: 'door_hold_timeout', type: 'integer', default_value: 5, description: 'Максимальное время удержания двери, сек.' },
-  { sectionID: 0, name: 'apb_cancel_timeout', type: 'integer', default_value: 30, description: 'Время действия ограничений зонального контроля, мин.' },
-  { sectionID: 0, name: 'lock_impulse_time_ms', type: 'integer', default_value: 1000, description: 'Длительность импульса на реле шлагбаума, мс.' },
-  { sectionID: 0, name: 'bruteforce_block_timeout_min', type: 'integer', default_value: 2, description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.' },
-  { sectionID: 0, name: 'on_guard_set_by_code_timeout_sec', type: 'integer', default_value: 0, description: 'Задержка при постановке на охрану через код на считывателе, сек.' },
-  { sectionID: 0, name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
-  { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
-  { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек' },
-  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
-  { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
+  {
+    sectionID: 0,
+    name: 'close_timeout',
+    type: 'integer',
+    default_value: 5,
+    description: 'Время закрытия замка двери после локального открытия, сек.'
+  },
+  {
+    sectionID: 0,
+    name: 'remote_close_timeout',
+    type: 'integer',
+    default_value: 5,
+    description: 'Время закрытия замка двери после удалённого открытия, сек.'
+  },
+  {
+    sectionID: 0,
+    name: 'door_hold_timeout',
+    type: 'integer',
+    default_value: 5,
+    description: 'Максимальное время удержания двери, сек.'
+  },
+  {
+    sectionID: 0,
+    name: 'apb_cancel_timeout',
+    type: 'integer',
+    default_value: 30,
+    description: 'Время действия ограничений зонального контроля, мин.'
+  },
+  {
+    sectionID: 0,
+    name: 'lock_impulse_time_ms',
+    type: 'integer',
+    default_value: 1000,
+    description: 'Длительность импульса на реле шлагбаума, мс.'
+  },
+  {
+    sectionID: 0,
+    name: 'bruteforce_block_timeout_min',
+    type: 'integer',
+    default_value: 2,
+    description: 'Время блокировки двери после превышения лимита неудачных попыток доступа, мин.'
+  },
+  {
+    sectionID: 0,
+    name: 'on_guard_set_by_code_timeout_sec',
+    type: 'integer',
+    default_value: 0,
+    description: 'Задержка при постановке на охрану через код на считывателе, сек.'
+  },
+  {
+    sectionID: 0,
+    name: 'access_multiplicity_timeout_sec',
+    type: 'integer',
+    default_value: 3,
+    description: 'Максимальное время ожидания множественного прохода, сек.'
+  },
+  {
+    sectionID: 0,
+    name: 'external_access_confirmation_timeout_sec',
+    type: 'integer',
+    default_value: 3,
+    description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.'
+  },
+  {
+    sectionID: 0,
+    name: 'low_privilege_access_confirmation_wait_time',
+    type: 'integer',
+    default_value: 20,
+    description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек'
+  },
+  {
+    sectionID: 0,
+    name: 'turnstile_block_timeout_ms',
+    type: 'integer',
+    default_value: 500,
+    description: 'Время ожидания перед блокировкой турникета, мс.'
+  },
+  {
+    sectionID: 0,
+    name: 'low_privilege_access_confirmation',
+    type: 'boolean',
+    default_value: false,
+    description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий'
+  },
 
   // Считыватели
-  { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
-  { sectionID: 1, name: 'reader_activation_light', type: 'boolean', default_value: true, description: 'Световая индикация срабатывания считывателя' },
-  { sectionID: 1, name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода' },
+  {
+    sectionID: 1,
+    name: 'reader_activation_sound',
+    type: 'boolean',
+    default_value: true,
+    description: 'Звуковая индикация срабатывания считывателя'
+  },
+  {
+    sectionID: 1,
+    name: 'reader_activation_light',
+    type: 'boolean',
+    default_value: true,
+    description: 'Световая индикация срабатывания считывателя'
+  },
+  {sectionID: 1, name: 'pin_code', type: 'string', default_value: '', description: 'Пин код точки прохода'},
 
   // Датчики
-  { sectionID: 2, name: 'open_sensor_nc', type: 'boolean', default_value: true, description: 'Датчика прохода/проезда/положения двери нормально замкнутый' },
-  { sectionID: 2, name: 'barrier_up_lock_impulse', type: 'boolean', default_value: false, description: 'Импульсное реле подъёма шлагбаума' },
-  { sectionID: 2, name: 'barrier_has_auto_close', type: 'boolean', default_value: false, description: 'Шлагбаум закрывается самостоятельно' },
+  {
+    sectionID: 2,
+    name: 'open_sensor_nc',
+    type: 'boolean',
+    default_value: true,
+    description: 'Датчика прохода/проезда/положения двери нормально замкнутый'
+  },
+  {
+    sectionID: 2,
+    name: 'barrier_up_lock_impulse',
+    type: 'boolean',
+    default_value: false,
+    description: 'Импульсное реле подъёма шлагбаума'
+  },
+  {
+    sectionID: 2,
+    name: 'barrier_has_auto_close',
+    type: 'boolean',
+    default_value: false,
+    description: 'Шлагбаум закрывается самостоятельно'
+  },
 
   // Доступ
-  { sectionID: 3, name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
-  { sectionID: 3, name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
-  { sectionID: 3, name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
-  { sectionID: 3, name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
-  { sectionID: 3, name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
-  { sectionID: 3, name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
-  { sectionID: 3, name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
-  { sectionID: 3, name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
-  { sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
-  { sectionID: 3, name: 'pin_code_additional_privilege', type: 'integer', default_value: 0, description: 'Величина добавочного уровня привилегий пин кода' },
-  { sectionID: 3, name: 'on_guard_automation_point', type: 'boolean', default_value: false, description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника' },
-  { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' }
+  {
+    sectionID: 3,
+    name: 'max_forbidden_attempts',
+    type: 'integer',
+    default_value: 0,
+    description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)'
+  },
+  {
+    sectionID: 3,
+    name: 'disposable_forbidden_on_side_a',
+    type: 'boolean',
+    default_value: false,
+    description: 'Проход по разовым картам со стороны A запрещён'
+  },
+  {
+    sectionID: 3,
+    name: 'disposable_forbidden_on_side_b',
+    type: 'boolean',
+    default_value: false,
+    description: 'Проход по разовым картам со стороны B запрещён'
+  },
+  {
+    sectionID: 3,
+    name: 'offline_exit',
+    type: 'boolean',
+    default_value: false,
+    description: 'Разрешить аварийный выход при потере связи'
+  },
+  {
+    sectionID: 3,
+    name: 'offline_exit_from_side_a',
+    type: 'boolean',
+    default_value: false,
+    description: 'Аварийный выход со стороны A'
+  },
+  {
+    sectionID: 3,
+    name: 'duress_access_forbidden',
+    type: 'boolean',
+    default_value: false,
+    description: 'Проход под принуждением запрещён'
+  },
+  {
+    sectionID: 3,
+    name: 'access_multiplicity',
+    type: 'integer',
+    default_value: 1,
+    description: 'Кол-во человек необходимое для прохода'
+  },
+  {
+    sectionID: 3,
+    name: 'external_access_confirmation',
+    type: 'boolean',
+    default_value: false,
+    description: 'Подтверждение прохода внешней системой'
+  },
+  {
+    sectionID: 3,
+    name: 'confirm_access_after_external_timeout',
+    type: 'boolean',
+    default_value: false,
+    description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения'
+  },
+  {
+    sectionID: 3,
+    name: 'pin_code_additional_privilege',
+    type: 'integer',
+    default_value: 0,
+    description: 'Величина добавочного уровня привилегий пин кода'
+  },
+  {
+    sectionID: 3,
+    name: 'on_guard_automation_point',
+    type: 'boolean',
+    default_value: false,
+    description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника'
+  },
+  {
+    sectionID: 3,
+    name: 'on_guard_automation_entrance_is_b',
+    type: 'boolean',
+    default_value: false,
+    description: 'Сторона В используется как вход для определения автопостановки на охрану'
+  }
 
   // Не используемые настройки (возможно и не нужные совсем)
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
@@ -79,10 +254,10 @@ const EXT_PARAMS = [
 const STATE_DSC = {
   'NORMAL': 'дежурный',
   'BLOCKED': 'заблокирована',
-  'BLOCKED_SIDE_A':'заблокирована сторона А',
-  'BLOCKED_SIDE_B':'заблокирована сторона B',
-  'UNBLOCKED':'разблокирована',
-  'GUARDED':'на охране'
+  'BLOCKED_SIDE_A': 'заблокирована сторона А',
+  'BLOCKED_SIDE_B': 'заблокирована сторона B',
+  'UNBLOCKED': 'разблокирована',
+  'GUARDED': 'на охране'
 }
 
 const PARAMS_ARE_DEVICES = [
@@ -99,10 +274,12 @@ const PARAMS_ARE_DEVICES = [
     if (typeof param.default_value === 'boolean') {
       value = param.default_value ? '1' : '0'
     }
-    multi.hset('access_point_ext_parameters', param.name, value )
+    multi.hset('access_point_ext_parameters', param.name, value)
   })
   multi.exec((err, results) => {
-    if (err) { return log.error(`Error setting extended access point parameters: ${err}`) }
+    if (err) {
+      return log.error(`Error setting extended access point parameters: ${err}`)
+    }
     for (const res of results) {
       if (res instanceof redis.RedisError) {
         log.error(`Error setting extended access point parameters: ${res}`)
@@ -114,8 +291,10 @@ const PARAMS_ARE_DEVICES = [
 // Handle automation
 const client = mqtt.connect(config.mqtt_server)
 client.on('connect', () => {
-  client.subscribe('/' + config.serial + config.automation_topic, { qos: 2 }, err => {
-    if (err) { log.critical(`Error subscribing to automation topic: ${err.messagae}`) }
+  client.subscribe('/' + config.serial + config.automation_topic, {qos: 2}, err => {
+    if (err) {
+      log.critical(`Error subscribing to automation topic: ${err.messagae}`)
+    }
     log.info(`Successfully subscribed to MQTT automation topic`)
   })
 })
@@ -125,8 +304,10 @@ client.on('message', async (_topic, message) => {
     const event = JSON.parse(message)
     if (event.type === 'ACCESS POINT') {
       const point = await AccessPointModel.findById(event.access_point)
-      if (!point) { return }
-      const data = { ...point.json() }
+      if (!point) {
+        return
+      }
+      const data = {...point.json()}
       data.state = event.state
       try {
         await point.update(data, event.source)
@@ -173,28 +354,34 @@ class AccessPointModel {
    * @property {string[]} devices              - attached devices including readers
    */
 
-   /**
-    * Access point object type
-    * @type {string}
-    * @readonly
-    */
-   static get TYPE() { return 'access_points' }
+  /**
+   * Access point object type
+   * @type {string}
+   * @readonly
+   */
+  static get TYPE() {
+    return 'access_points'
+  }
 
-   /**
-    * Model list key in db
-    * @type {string}
-    */
-   static get LIST_KEY() { return 'access_points_all' }
+  /**
+   * Model list key in db
+   * @type {string}
+   */
+  static get LIST_KEY() {
+    return 'access_points_all'
+  }
 
-   static get PARAMS_ARE_DEVICES() { return PARAMS_ARE_DEVICES }
+  static get PARAMS_ARE_DEVICES() {
+    return PARAMS_ARE_DEVICES
+  }
 
-   /**
-    * Get all access points UUIDs
-    * @return {Promise<string[]>} - access points UUIDs list
-    */
-   static readAllIds() {
-     return Util.readModelList(db, 'access_points_all')
-   }
+  /**
+   * Get all access points UUIDs
+   * @return {Promise<string[]>} - access points UUIDs list
+   */
+  static readAllIds() {
+    return Util.readModelList(db, 'access_points_all')
+  }
 
   /**
    * Read all access points from database
@@ -202,6 +389,39 @@ class AccessPointModel {
    */
   static readAll() {
     return Util.listModels(db, 'access_points_all', `access_point:`, AccessPointModel, 'access point')
+  }
+
+  /**
+   * Read all self access points from database
+   * @param  {string=} serial - serial of controller for results filtering
+   * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
+   */
+  static async readSelfAll(serial) {
+    try {
+      const accessPoints = await this.readAll()
+      const selfPoints = []
+      for (const point of accessPoints) {
+        const key = `access_point_self:${point.data_.uuid}`
+        const selfPoint = await new Promise((resolve, reject) => {
+          db.hgetall(key, (err, result) => {
+            if (err) {
+              reject(new Error(`Error getting ${key} from db: ${err}`))
+            }
+            resolve(result)
+          })
+        })
+        if (selfPoint !== null) {
+          if (serial) {
+            if (serial === selfPoint.controller) {
+              selfPoints.push(point)
+            }
+          } else selfPoints.push(point)
+        }
+      }
+      return selfPoints
+    } catch (err) {
+      return Promise.reject(err)
+    }
   }
 
   /**
@@ -249,8 +469,30 @@ class AccessPointModel {
    */
   static filterPointsByAlertState(points) {
     const result = []
-    points.forEach(point => { if(point.data_?.alert_state) result.push(point) })
+    points.forEach(point => {
+      if (point.data_?.alert_state) result.push(point)
+    })
     return result
+  }
+
+  /**
+   * Read all subdevises for given point
+   * @param {AccessPointModel} - Access point model
+   * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
+   */
+  static async readPointDevices(point) {
+    const devicesUuids = point.getDevicesList()
+    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
+
+    return Promise.all(promises)
+  }
+
+  /**
+   * Get all access points with failure devices
+   * @return {AccessPointModel[]} - access points which includes devices with error_satus
+   */
+  static filterPointsByFailureState(points) {
+    return points.filter(point => point.data_.failure_state)
   }
 
   /**
@@ -276,27 +518,46 @@ class AccessPointModel {
       const value = this.data_[param.name]
       if (value !== undefined) {
         switch (param.type) {
-          case 'integer': this.data_[param.name] = Number.parseInt(value, 10); break
-          case 'boolean': if (typeof value === 'string') { this.data_[param.name] = value === '1' } break
+          case 'integer':
+            this.data_[param.name] = Number.parseInt(value, 10);
+            break
+          case 'boolean':
+            if (typeof value === 'string') {
+              this.data_[param.name] = value === '1'
+            }
+            break
         }
       }
     })
   }
 
   /** @type {string} */
-  get uuid() { return this.data_.uuid }
+  get uuid() {
+    return this.data_.uuid
+  }
+
   /** @type {string} */
-  get name() { return this.data_.name }
+  get name() {
+    return this.data_.name
+  }
+
   /** @type {number|string|undefined} */
-  get rev_id() { return this.data_.rev_id }
+  get rev_id() {
+    return this.data_.rev_id
+  }
+
   /** @type {string} */
-  get state() { return this.data_.state }
+  get state() {
+    return this.data_.state
+  }
 
   /**
    * array of attached devices UUIDs
    * @type {string[]}
    */
-  get devices() { return this.data_.devices }
+  get devices() {
+    return this.data_.devices
+  }
 
   /**
    * Set data replication revision
@@ -306,7 +567,9 @@ class AccessPointModel {
   setRevision(revision) {
     return new Promise((resolve, reject) => {
       db.hset('access_point:' + this.uuid, 'rev_id', revision, err => {
-        if (err) { return reject(new Error(`Error setting revision to access point ${this.uuid}: ${err.message}`)) }
+        if (err) {
+          return reject(new Error(`Error setting revision to access point ${this.uuid}: ${err.message}`))
+        }
         resolve()
       })
     })
@@ -327,22 +590,22 @@ class AccessPointModel {
         devices.push(data.side_a_reader, data.side_b_reader, data.lock, data.open_sensor, data.remote_button)
         break
       case 'turnstile':
-        devices.push(data.side_a_reader,data.side_b_reader, data.side_a_lock, data.side_b_lock,
-                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
+        devices.push(data.side_a_reader, data.side_b_reader, data.side_a_lock, data.side_b_lock,
+          data.side_a_open_sensor, data.side_b_open_sensor, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
         break
       case 'turnstile_with_card_box':
         devices.push(data.side_a_reader, data.side_b_reader, data.side_a_lock, data.side_b_lock,
-                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
-                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
+          data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor,
+          data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
         break
       case 'mantrap':
         devices.push(data.side_a_reader, data.side_b_reader, data.side_inner_reader, data.access_confirmed_relay, data.side_inner_open_sensor, data.side_a_lock, data.side_b_lock,
-                     data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor, data.busy_indication_relay,
-                     data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
+          data.side_a_open_sensor, data.side_b_open_sensor, data.side_b_card_box_sensor, data.busy_indication_relay,
+          data.side_b_card_box_reader, data.side_b_card_box_lock, data.side_a_remote_button, data.side_b_remote_button, data.inside_remote_button)
         break
       case 'barrier':
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
-                     data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button
+          data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button
         )
         break
     }
@@ -367,13 +630,16 @@ class AccessPointModel {
       if (sha) {
         const dataStr = JSON.stringify(this.data_), devListStr = JSON.stringify(this.getDevicesList())
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, (err, res) => {
-          if (err) { reject(new Error(`Error creating access point ${this.uuid}: ${err}`)); return }
+          if (err) {
+            reject(new Error(`Error creating access point ${this.uuid}: ${err}`));
+            return
+          }
           if (res) {
             if (res === 'ok') {
               replicator.replicate('access-point/create.lua', [this.uuid], [dataStr, devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/create.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
-              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+              configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -411,7 +677,10 @@ class AccessPointModel {
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
-          if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
+          if (err) {
+            reject(new Error(`Error updating access point ${this.uuid}: ${err}`));
+            return
+          }
           if (res) {
             if (res === 'ok') {
               // Generate notification on state changed
@@ -422,7 +691,7 @@ class AccessPointModel {
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid, source)
-              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+              configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -448,13 +717,16 @@ class AccessPointModel {
         const devices = this.getDevicesList()
         log.info(`Clearing devices: ${JSON.stringify(devices)}`)
         db.evalsha(sha, 1, this.uuid, (err, res) => {
-          if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
+          if (err) {
+            reject(new Error(`Error deleting access point ${this.uuid}: ${err}`));
+            return
+          }
           if (res) {
             if (res === 'ok') {
               replicator.replicate('access-point/delete.lua', [this.uuid], [])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
-              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+              configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -474,7 +746,7 @@ class AccessPointModel {
    * @return {AccessPointModel.AccessPointParameters}
    */
   json() {
-    const ret = { ...this.data_ }
+    const ret = {...this.data_}
     delete ret.rev_id
     return ret
   }

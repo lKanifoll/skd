@@ -6,6 +6,8 @@ import AccessPointState from './access-point-state'
 import AccessControlPlanUtils from './utils'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
 import CustomDropdown from '../../common/custom-dropdown'
+import AuthService from '../../../services/auth'
+import Util from '../../../utils/util'
 
 class AddressMap extends BasicComponent {
   constructor() {
@@ -26,6 +28,8 @@ class AddressMap extends BasicComponent {
     this.storageKey_ = 'access-control-plan-address-map'
 
     this.isLoading_ = false
+
+    this.$compressButtonState = true
   }
 
   oninit() {
@@ -359,8 +363,119 @@ class AddressMap extends BasicComponent {
     ])
   }
 
+  /**
+   * Compress Server Images
+   */
+
+  componentCompressButton() {
+    let state = ''
+    if (!this.$compressButtonState) state = '.access-control-plans__compress-button__loading'
+    return m('.access-control-plans__compress', m(`p.access-control-plans__compress-button${state}`, {
+      onclick: () => {
+        if (!this.$compressButtonState) return
+        this.$compressButtonState = false
+        this.compressAccessPlansImages()
+      }
+    }, state ? 'Идет обработка изображений' : 'Оптимизировать изображения графпланов'))
+  }
+
+  async compressAccessPlansImages() {
+    const plans = await this.getAccessPlans()
+
+    if (!plans.length) {
+      this.$compressButtonState = true
+      return
+    }
+
+    for (let i = 0; i < plans.length; ++i) {
+      const plan_image = await this.getAccessPlanImage(plans[i].uuid)
+      if (!plan_image) continue
+
+      const image_size = plan_image?.image_data?.length
+      if (image_size < 2100000 || image_size === undefined) continue
+
+      const compressed_image = await this.compressImage(plan_image.image_data, image_size)
+      await this.updateAccessPlanImage(plan_image.uuid, { uuid: plan_image.uuid, image_data: compressed_image })
+    }
+
+    this.$compressButtonState = true
+  }
+
+  getAccessPlans() {
+    return m.request({
+      method: 'GET',
+      url: '/api/v1/access_control_plans',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+      })
+  }
+
+  getAccessPlanImage(uuid) {
+    return m.request({
+      method: 'GET',
+      url: `/api/v1/plan_images/${uuid}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+      })
+  }
+
+  updateAccessPlanImage(uuid, data) {
+    return m.request({
+      method: 'PUT',
+      data,
+      url: `/api/v1/plan_images/${uuid}`,
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+      })
+  }
+
+  getImageAspectSize(size, max) {
+    if (size > max && size < 10000000) return (max / size).toFixed(4) - 0.27
+    if (size > max) return +(max / size).toFixed(4)
+    return 0.9
+  }
+
+  compressImage(img, image_size) {
+    const MAX_IMG_SIZE = 2100000
+
+    return new Promise((resolve, reject) => {
+      const originalImage = new Image()
+      originalImage.src = img
+
+      originalImage.onload = () => {
+        const canvas = document.createElement('canvas')
+        const ctx = canvas.getContext('2d')
+
+        const image_quality = this.getImageAspectSize(image_size, MAX_IMG_SIZE)
+        const aspect = originalImage.width / originalImage.height
+
+        canvas.width = originalImage.width
+        canvas.height = originalImage.width / aspect
+
+        ctx.drawImage(originalImage, 0, 0)
+        const result = canvas.toDataURL('image/jpeg', image_quality)
+        resolve(result)
+      }
+
+      originalImage.onerror = () => reject()
+    })
+  }
+
+  /**
+   * End Compress Server Images
+   */
+
   componentView() {
-    return m('.row', [
+    return m('.col', [
 
       this.isLoading_
         ? m('.d-flex.align-items-center.justify-content-center.w-100', { style: 'height: 50vh' }, m('.spinner-grow.text-secondary'))
@@ -370,7 +485,8 @@ class AddressMap extends BasicComponent {
             : m('.h3.font-weight-bold.position-absolute', { style: { top: '35vh', left: '40%' } }, 'Отсутствуют точки прохода с заполненными полями "здание" и "этаж"')
         ]),
 
-      this.createContextMenu()
+      this.createContextMenu(),
+      // this.componentCompressButton() Кнопка для сжатия изображений всех граф планов
     ])
   }
 }

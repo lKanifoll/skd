@@ -55,10 +55,12 @@ class EventsHandlerImpl extends EventsHandler {
 
     const type = this.TYPE
     event.uuid = event.uuid ? event.uuid : genUuid()
+    event.timestamp = event.timestamp ? event.timestamp : new Date().getTime()
+    event.tz_offset = event.tz_offset ? event.tz_offset : process.env.TZ_OFFSET
 
     if (!skipReplication) this.replicateEventToAllControllers(event, type)
 
-    if (!event.skip_record_to_redis) await this.recordEventToRedis(event, type, replaceExistingEvent)
+    if (!event.skip_record_to_redis) return await this.recordEventToRedis(event, type, replaceExistingEvent)
   }
 
   /**

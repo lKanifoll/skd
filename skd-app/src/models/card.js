@@ -67,13 +67,13 @@ class CardModel extends BasicModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/cards',
+        url: this.API_PATH,
         data: { page: id, page_size: set_page_size },
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(res => {
-          resolve(res.map(card => new CardModel(card)))
+          resolve(res.map(card => new this(card)))
         })
         .catch(err => { reject(err) })
     })
@@ -92,13 +92,13 @@ class CardModel extends BasicModel {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: '/api/v1/cards/search',
+        url: `${this.API_PATH}/search`,
         data: req,
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
         .then(data => {
-          if (data.cards.length) { data.cards = data.cards.map(card => new CardModel(card)) }
+          if (data.cards.length) { data.cards = data.cards.map(card => new this(card)) }
           resolve(data)
         })
         .catch(err => reject(err))

@@ -1,0 +1,60 @@
+put:
+  tags:
+    - events
+  description: Update specified user defined access data
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+    - in: body
+      name: access
+      required: true
+      schema:
+        $ref: '../../definitions/event/user-access.yaml'
+  responses:
+    200:
+      description: Successfully update user defined access data
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined access does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - events
+  description: Delete specified user defined access
+  parameters:
+    - in: path
+      name: uuid
+      required: true
+      type: string
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+  responses:
+    200:
+      description: Successfully deleted user defined access
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified user defined access does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'

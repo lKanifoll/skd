@@ -5,6 +5,7 @@ import CardExport from '../components/card/card-export'
 import CardImport from '../components/card/card-import'
 import CardsMassEditor from '../components/card/cards-mass-editor'
 import StaffList from '../components/staff/staff-list'
+import VisitorsList from '../components/visitor/visitor-list'
 import StaffExport from '../components/staff/staff-export'
 import StaffImport from '../components/staff/staff-import'
 import StaffMassEditor from '../components/staff/staff-mass-editor'
@@ -88,7 +89,8 @@ const roleMenu = {
       hidden: true,
       submenu: [
         { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
-        { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
+        { path: '/visitors/add', name: 'Добавить посетителя', icon: 'i.fas.fa-user.mr-2' },
+        { path: '/cards/add', name: 'Добавить идентификатор', icon: 'i.far.fa-id-card.mr-2' },
         { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
         { path: '/skd/auth_users', name: 'Профили входа', icon: 'i.fas.fa-sign-in-alt.mr-2' },
@@ -107,8 +109,26 @@ const roleMenu = {
       ]
     },
     {
+      path: 'visitors',
+      name: 'Посетители',
+      submenu: [
+        {
+          path: 'search', name: 'Поиск', component: VisitorsList
+        },
+        {
+          path: 'export', name: 'Экспорт', hidden: true, component: StaffExport
+        },
+        {
+          path: 'import', name: 'Импорт', hidden: true, component: StaffImport
+        },
+        {
+          path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor
+        },
+      ]
+    },
+    {
       path: 'cards',
-      name: 'Карты',
+      name: 'Идентификаторы',
       submenu: [
         { path: 'list', name: 'Поиск', component: CardList },
         { path: 'add', name: 'Добавление', component: CardForm },
@@ -170,7 +190,8 @@ const roleMenu = {
       hidden: true,
       submenu: [
         { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
-        { path: '/cards/add', name: 'Добавить карту', icon: 'i.far.fa-id-card.mr-2' },
+        { path: '/visitors/add', name: 'Добавить посетителя', icon: 'i.fas.fa-user.mr-2' },
+        { path: '/cards/add', name: 'Добавить идентификатор', icon: 'i.far.fa-id-card.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
       ]
     },
@@ -185,8 +206,26 @@ const roleMenu = {
       ]
     },
     {
+      path: 'visitors',
+      name: 'Посетители',
+      submenu: [
+        {
+          path: 'search', name: 'Поиск', hidden: true, component: VisitorsList
+        },
+        {
+          path: 'export', name: 'Экспорт', hidden: true, component: StaffExport
+        },
+        {
+          path: 'import', name: 'Импорт', hidden: true, component: StaffImport
+        },
+        {
+          path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor
+        }
+      ]
+    },
+    {
       path: 'cards',
-      name: 'Карты',
+      name: 'Идентификаторы',
       submenu: [
         { path: 'list', name: 'Поиск', component: CardList },
         { path: 'add', name: 'Добавление', component: CardForm },

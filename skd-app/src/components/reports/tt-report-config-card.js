@@ -10,6 +10,7 @@ import DateTimeInput from '../date-time/date-time-input'
 import DurationInput from '../date-time/duration-input'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
+// import NumberInput from '../common/controls/number-input'
 
 const PERIODS = [
   { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
@@ -164,7 +165,34 @@ export default class TtReportConfigCard {
           })
         ]),
 
-        m('h5.card-title.mt-4', 'Определение входа/выхода'),
+        m('h5.card-title.mt-4', ['Определение входа/выхода ',
+          this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0 ? m('button.btn.btn-light.mb-1.ml-1', {
+            type: 'button',
+            title: 'Поменять местами зоны',
+            onclick: () => {
+              const tempOut = this.config_.outer_zones.slice()
+              const tempIn = this.config_.inner_zones.slice()
+              this.config_.outer_zones.splice(0, this.config_.outer_zones.length)
+              this.config_.outer_zones.push(...tempIn)
+              this.config_.inner_zones.splice(0, this.config_.inner_zones.length)
+              this.config_.inner_zones.push(...tempOut)
+            }
+          }, m('i.fas.fa-exchange-alt')) : null]),
+        m('.input-group.mb-1', { hidden: this.config_.count_time_mode }, [m('input.mr-1', {
+          model: this.config_,
+          model_prop: 'use_zones',
+          type: 'checkbox',
+          checked: this.config_.use_zones,
+          id: `use_zones_${this.config_.uuid}`,
+          onchange: event => {
+            if (event.target.checked) {
+              this.config_.use_zones = true
+            } else {
+              this.config_.use_zones = false
+            }
+          }
+        }),
+        m('label', { hidden: this.config_.count_time_mode, for: `use_zones_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать зоны')]),
 
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны' })),
@@ -180,6 +208,50 @@ export default class TtReportConfigCard {
           on_error: this.onError.bind(this),
           on_change: filter => { this.config_.staff_filter = filter }
         }),
+
+        m('h5.card-title.mt-4', 'Настройка расчетов'),
+        m('.switch', [
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
+            model_prop: 'count_time_mode',
+            type: 'checkbox',
+            checked: this.config_.count_time_mode,
+            id: `pairs_count_${this.config_.uuid}`,
+            onchange: event => {
+              if (event.target.checked) {
+                this.config_.count_time_mode = true
+                this.config_.use_zones = false
+              } else {
+                this.config_.count_time_mode = false
+              }
+            }
+          }),
+          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')]),
+
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
+            model_prop: 'lunch_break_mode',
+            type: 'checkbox',
+            checked: this.config_.lunch_break_mode,
+            id: `lunch_break_toggle_${this.config_.uuid}`,
+            onchange: event => {
+              if (event.target.checked) {
+                this.config_.lunch_break_mode = true
+              } else {
+                this.config_.lunch_break_mode = false
+              }
+            }
+          }),
+          m('label', { for: `lunch_break_toggle_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')]),
+
+          this.config_.lunch_break_mode ? m(TextInput, {
+            model: this.config_,
+            model_prop: 'lunch_break',
+            css_class: 'mb-1',
+            name: 'Длительность обеденного перерыва',
+            placeholder: 'мин'
+          }) : null,
+        ]),
 
         !this.createForm_
           ? m('button.btn.btn-outline-success.btn-block.mt-4', {

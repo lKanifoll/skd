@@ -38,6 +38,16 @@
 /staff_properties/{name}:
   $ref: './staff/staff_properties-name.yaml'
 
+# Visitors
+/visitors:
+  $ref: './visitors/visitors.yaml'
+/visitors/count:
+  $ref: './visitors/visitors-count.yaml'
+/visitors/{uuid}:
+  $ref: './visitors/visitors-uuid.yaml'
+/visitors/multisearch:
+  $ref: './visitors/visitors-multisearch.yaml'
+
 # Cards
 /cards:
   $ref: './cards/cards.yaml'
@@ -49,6 +59,20 @@
   $ref: './cards/cards-ext_privileges.yaml'
 /cards/{code}:
   $ref: './cards/cards-code.yaml'
+
+# Identifiers
+/identifiers:
+  $ref: './identifiers/identifiers.yaml'
+/identifiers/search:
+  $ref: './identifiers/identifiers-search.yaml'
+/identifiers/count:
+  $ref: './identifiers/identifiers-count.yaml'
+/identifiers/ext_privileges:
+  $ref: './identifiers/identifiers-ext_privileges.yaml'
+/identifiers/generate:
+  $ref: './identifiers/identifiers-generate.yaml'
+/identifiers/{code}:
+  $ref: './identifiers/identifiers-code.yaml'
 
 # Devices
 /devices:
@@ -67,6 +91,8 @@
   $ref: './devices/devices-find.yaml'
 /devices/{uuid}:
   $ref: './devices/devices-uuid.yaml'
+/devices/action:
+  $ref: './devices/devices-action.yaml'
 /device_search/status:
   $ref: './devices/device_search-status.yaml'
 /device_search:
@@ -133,6 +159,10 @@
   $ref: './events/events_count.yaml'
 /audit_events/{uuid}:
   $ref: './events/audit_events-uuid.yaml'
+/audit_events/user_defined/{uuid}:
+  $ref: './events/audit_events-user_events-uuid.yaml'
+/audit_events/user_defined/:
+  $ref: './events/audit_events-user_events.yaml'
 /access_events/:
   $ref: './events/access_events.yaml'
 /access_events/types:
@@ -141,6 +171,10 @@
   $ref: './events/events_count.yaml'
 /access_events/{uuid}:
   $ref: './events/access_events-uuid.yaml'
+/access_events/user_defined/{uuid}:
+  $ref: './events/access_events-user_events-uuid.yaml'
+/access_events/user_defined/:
+  $ref: './events/access_events-user_events.yaml'
 /notification_events/:
   $ref: './events/notification_events.yaml'
 /notification_events/error_codes:
@@ -155,6 +189,10 @@
   $ref: './events/events_types.yaml'
 /notification_events/{uuid}:
   $ref: './events/notification_events-uuid.yaml'
+/notification_events/user_defined/{uuid}:
+  $ref: './events/notification_events-user_events-uuid.yaml'
+/notification_events/user_defined/:
+  $ref: './events/notification_events-user_events.yaml'
 
 # Alerts
 /alerts:
@@ -283,6 +321,10 @@
   $ref: './check_access.yaml'
 
 # SKD backup
+/backup/redis-dump:
+  $ref: './backup/redis-dump.yaml'
+/backup/redis-restore:
+  $ref: './backup/redis-restore.yaml'
 /backup/pack:
   $ref: './backup/backup-pack.yaml'
 /backup/calculation:
@@ -327,3 +369,6 @@
   $ref: './device_management/send_event.yaml'
 /device_management/send_pass_event:
   $ref: './device_management/send_pass_event.yaml'
+
+/error_logger:
+  $ref: './error_logger.yaml'
