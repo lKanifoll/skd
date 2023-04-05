@@ -411,7 +411,7 @@ export default class Journal {
       if (this.eventsType_ === 'access' && this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
         this.events_ = this.events_.filter(event => event.user_type === this.userType
           // Используется для старых событий без userType = staff
-          || (this.userType === 'staff' && !event.userType))
+          || (this.userType === 'staff' && !event.user_type))
       }
     }
 
