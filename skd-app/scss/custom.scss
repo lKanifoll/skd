@@ -1098,56 +1098,30 @@
   flex-wrap: nowrap;
 }
 
-// .sort-by {
-//   user-select: none;
-//   padding-right: 18px;
-//   cursor: pointer;
-
-//   &-asc:before, &-desc:after {
-//     border: 4px solid transparent;
-//     content: "";
-//     display: block;
-//     height: 0;
-//     left: 50px;
-//     top: 50%;
-//     width: 0;
-//   }
-
-//   &-asc:before {
-//     border-bottom-color: var(--white);
-//   }
-
-//   &-desc:after {
-//     border-top-color:  var(--white);
-//   }
-// }
-
-.test {
-  padding-left: 3px;
-  flex-direction: row;
-  display: flex;
+.sort-by {
   user-select: none;
+  padding-right: 18px;
+  position: relative;
   cursor: pointer;
 
-  &::after, &::before {
+  &-asc:before, &-desc:after {
     border: 4px solid transparent;
-    display: block;
     content: "";
+    position: absolute;
+    display: block;
     height: 0;
+    right: 5px;
+    top: 50%;
     width: 0;
   }
-  &::after {
-    border-bottom-color: #fff;
-    margin-top: -9px
+
+  &-asc:before {
+    border-bottom-color: var(--white);
+    margin-top: -10px;
   }
-  &::after {
-    border-top-color: #fff;
-    margin-top: 5px;
+
+  &-desc:after {
+    border-top-color:  var(--white);
+    margin-bottom: 0px;
   }
 }
-
-.test div {
-  margin-right: 2px
-}
-
-

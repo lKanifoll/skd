@@ -17,7 +17,7 @@ const LuaLoader = require('../util/lua-loader')
 const replicator = require('../util/replicator')
 const dbManager = require('../util/redis-manager')
 
-const log = intel.getLogger('REST.MODEL.STAFF')
+const log = intel.getLogger('REST.MODEL.USER')
 const db = dbManager.createConnection(config.redis_main, log)
 
 let props = {}
@@ -792,7 +792,7 @@ class UserModel {
     this.data_.second_name = capFirst(this.data_.second_name)
 
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('staff/create.lua')
+      const sha = LuaLoader.getScriptSha(`${this.constructor.TYPE}/create.lua`)
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
@@ -845,7 +845,7 @@ class UserModel {
     update.data_.second_name = capFirst(update.data_.second_name)
 
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('staff/update.lua')
+      const sha = LuaLoader.getScriptSha(`${this.constructor.TYPE}/update.lua`)
       if (sha) {
         update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
@@ -883,7 +883,7 @@ class UserModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha('staff/delete.lua')
+      const sha = LuaLoader.getScriptSha(`${this.constructor.TYPE}/delete.lua`)
       if (sha) {
         db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY,  (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
