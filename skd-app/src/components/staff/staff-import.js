@@ -106,7 +106,7 @@ export default class StaffImport {
     this.dirs_ = []
 
     /**
-     * Present access profiles
+     * Present acces profiles
      * @type {AccessProfileModel[]}
      */
     this.profiles_ = []

@@ -391,7 +391,6 @@ class AccessRequestCreator {
         })
         accessRequest.auth_factors = event.access_point.auth_factors
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
-
         if (event.type === 'KEY PRESSED') {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
         }
