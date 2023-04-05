@@ -824,6 +824,45 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
+   /**
+   * Set visitor access fields
+   * @param {string} uuid      - visitor UUID
+   * @param {number} timestamp - access timestamp
+   * @param {string} haveFirstAccess - whether first access
+   */
+   async updateLastAccessIndex(uuid) {
+      const multi = this.mainDb_.multi()
+      await new Promise((resolve, reject) => {
+        multi.zrem('zrem', `indexes:visitor:last_access`, `last_access:${uuid}`, err => {
+          if (err) {
+            reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+          } else {
+            resolve()
+          }
+        })
+      })
+
+      await new Promise((resolve, reject) => {
+        multi.zadd('zadd', `indexes:visitor:last_access`, Date.now(), `${Date.now()}:${uuid}`, err => {
+          if (err) {
+            reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+          } else {
+            resolve()
+          }
+        })
+      })
+
+      return new Promise((resolve, reject) => {
+        multi.exec(err => {
+          if (err) {
+            reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+          } else {
+            resolve()
+          }
+    })
+    })
+  }
+
   /**
    * Handle event replication
    * @param  {Object} cmd - event data
@@ -1267,6 +1306,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       if (event.user_type === 'visitor') {
         const res = await this.readVisitorAccess(event.user_uuid)
         await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
+        await this.updateLastAccessIndex(event.user_uuid)
       }
       this.handleOnGuardAutomation(event)
     }

@@ -41,7 +41,7 @@ class VisitorsList {
     this.filterDirectory2_ = null
     this.filterValue_ = ''
     this.filterValue2_ = ''
-    this.directionsIds = {}
+    this.sortData = { name: '', id: 0 }
 
     this.pages_ = []
     this.prev_ = []
@@ -66,6 +66,11 @@ class VisitorsList {
     this.navPages_ = []
     this.deleteDialog_ = null
     this.stopDelete_ = false
+
+    this.sortData = {
+      id: +localStorage.getItem('sortId') || 0,
+      name: localStorage.getItem('sortName') || ''
+    }
   }
 
   oninit() {
@@ -124,8 +129,10 @@ class VisitorsList {
       this.status_.clear()
       if (page === 1 || this.visitorsCount_ === 0) { await this.loadVisitorsCount() }
 
-      this.pages_[page] = this.directionId_
-        ? await VisitorModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], this.maxShowItems_)
+      const { id, name } = this.sortData
+
+      this.pages_[page] = id
+        ? await VisitorModel.loadSortedPage(page, SORTING_DIRECTIONS[id], name, this.maxShowItems_)
         : await VisitorModel.loadPage(page, this.maxShowItems_)
 
       this.loading_ = false
@@ -607,24 +614,31 @@ class VisitorsList {
     m.redraw()
   }
 
-  setColumnSorting(props) {
-    const { name, display_name } = props
-
-    this.directionsIds[name] = +localStorage.getItem(`${name}-sortId`)
-
+  setColumnSorting({ name, display_name }) {
     return {
       name,
       display_name,
-      class: `sort-by ${this.directionsIds[name]
-        ? `sort-by-${SORTING_DIRECTIONS[this.directionsIds[name]].toLowerCase()}`
+      class: `sort-by ${this.sortData.name === name && this.sortData.id
+        ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
         : 'sort-by-desc sort-by-asc'}`,
       onclick_func: async () => {
-        if (this.directionsIds[name] === 2) {
-          localStorage.setItem(`${name}-sortId`, '0')
-          this.directionsIds[name] = 0
-        } else {
-          localStorage.setItem(`${name}-sortId`, ++this.directionsIds[name])
+        localStorage.setItem('sortName', name)
+
+        if (name !== this.sortData.name) {
+          this.sortData.name = name
+          this.sortData.id = 1
+          localStorage.setItem('sortId', this.sortData.id.toString())
+          return
         }
+
+        this.sortData.name = name
+
+        if (this.sortData.id === 2) {
+          this.sortData.id = 0
+        } else {
+          ++this.sortData.id
+        }
+        localStorage.setItem('sortId', this.sortData.id.toString())
 
         await this.initSorting(this.page_)
       }
