@@ -739,6 +739,7 @@ export default class Journal {
                         checked: this.userType === 'staff',
                         onchange: () => {
                           this.userType = 'staff'
+                          this.visitorsFilter.length = 0
                         }
                       }),
                       m('label', { for: 'staff_filter_radio' }, 'Персонал')
@@ -750,6 +751,7 @@ export default class Journal {
                         checked: this.userType === 'visitor',
                         onchange: () => {
                           this.userType = 'visitor'
+                          this.staffFilter.length = 0
                         }
                       }),
                       m('label', { for: 'visitors_filter_radio' }, 'Посетители')
