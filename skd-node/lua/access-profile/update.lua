@@ -5,9 +5,8 @@
 -- KEYS[1] - access profile UUID
 -- ARGV[1] - new parameters
 -- ARGV[2] - new access points array as JSON string
--- ARGV[3] - new points floors array as JSON string
--- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
+-- ARGV[3] - replication flag ('r') to allow creation on update or nil
+-- ARGV[4] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access profile does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -18,7 +17,7 @@ local pointsKey = 'access_profile_points:'..uuid
 
 redis.call('select', 0)
 
-local replica = ARGV[4] == 'r'
+local replica = ARGV[3] == 'r'
 local exists = redis.call('exists', key) == 1
 if not replica and not exists then return nil end
 
@@ -48,25 +47,6 @@ for k, v in pairs(points) do
   table.insert(args, k)
   table.insert(args, v)
 end
-
-local points = redis.call('hgetall', pointsKey)
-for i, v in ipairs(points) do
-  redis.call('del', pointsKey..':floors:'..v)
-end
-
-local floors = cjson.decode(ARGV[3])
-for pointUuid, floor in pairs(floors) do
-    local args = {}
-    for k, v in pairs(floor)do
-      table.insert(args, k)
-      table.insert(args, v)
-    end
-
-    if #args ~= 0 then
-      redis.call('hmset', 'access_profile_points:'..uuid..':floors:'..pointUuid, unpack(args))
-    end
-end
-
 
 -- Remove old access points
 redis.call('del', pointsKey)

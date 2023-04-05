@@ -111,7 +111,7 @@ const [
   user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
   access_confirmation, request_access, check_access, backup, license_plate_recognition,
   biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts, user_defined_event, error_logger, skd_modules, identifiers, visitors
+  device_management, alerts, user_defined_event, error_logger, identifiers, visitors
 ] = [
   'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
   'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
@@ -120,7 +120,7 @@ const [
   'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
   'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
   'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts',
-  'user_defined_event', 'error_logger', 'skd_modules', 'identifiers', 'visitors'
+  'user_defined_event', 'error_logger', 'identifiers', 'visitors'
 ].map(apiPath => require('./routes/api/' + apiPath))
 
 const options = [
@@ -199,7 +199,6 @@ async function startServer() {
   app.use('/api/v1/firmware_update', AuthCheck.checkFunc, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.checkFunc, osdp_update)
   app.use('/api/v1/licence', AuthCheck.checkFunc, licence)
-  app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
 
   // Init swagger
   log.info(`Starting swagger middleware initialization`)
@@ -272,6 +271,7 @@ async function startServer() {
   app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access)
   app.use('/api/v1/access_confirmation', AuthCheck.checkFunc, access_confirmation)
   app.use('/api/v1/request_access', AuthCheck.checkFunc, request_access)
+  app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
   app.use('/api/v1/license_plate_recognition', AuthCheck.checkFunc, license_plate_recognition)
   app.use('/api/v1/biometry', AuthCheck.checkFunc, biometry)
   app.use('/api/v1/biometry_update', AuthCheck.checkFunc, biometry_update)
@@ -282,7 +282,6 @@ async function startServer() {
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
   app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
   app.use('/api/v1/error_logger', AuthCheck.checkFunc, error_logger)
-  app.use('/api/v1/skd_modules', AuthCheck.checkFunc, skd_modules)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))

@@ -5,7 +5,6 @@
 -- KEYS[1] - access profile UUID
 -- ARGV[1] - access profile data as JSON string
 -- ARGV[2] - access profile points data as JSON string
--- ARGV[3] - acces profile floors data as JSON string
 -- Returns nil if access profile already exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
@@ -46,19 +45,5 @@ for k, v in pairs(params) do
 end
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'access_profiles_all', uuid)
-
-local floors = cjson.decode(ARGV[3])
-for pointUuid, floor in pairs(floors) do
-    local args = {}
-    for k, v in pairs(floor) do
-      table.insert(args, k)
-      table.insert(args, v)
-    end
-
-    if #args ~= 0 then
-      redis.call('hmset', 'access_profile_points:'..uuid..':floors:'..pointUuid, unpack(args))
-    end
-end
-
 
 return 'ok'

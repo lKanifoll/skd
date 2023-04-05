@@ -8,7 +8,6 @@ import TurnstileAccessPoint from '../access-point/turnstile-access-point'
 import TurnstileWithCardBoxAccessPoint from '../access-point/turnstile-with-card-box-access-point'
 import MantrapAccessPoint from '../access-point/mantrap-access-point'
 import BarrierAccessPoint from '../access-point/barrier-access-point'
-import LiftAccessPoint from '../access-point/lift-access-point'
 
 function getViewClass(point) {
   switch (point.type) {
@@ -18,7 +17,6 @@ function getViewClass(point) {
     case 'turnstile_with_card_box': return TurnstileWithCardBoxAccessPoint
     case 'mantrap': return MantrapAccessPoint
     case 'barrier': return BarrierAccessPoint
-    case 'lift': return LiftAccessPoint
     default: return SingleAccessPoint
   }
 }
@@ -81,13 +79,6 @@ export default class CreateApDialog {
     this.point_.open_sensor = this.findSubdevice(this.inputs_, '/input/2', '/input/5')
   }
 
-  setupLift() {
-    this.point_.reader = this.findSubdevice(this.readers_, '/reader/0', '/reader/1')
-    this.point_.button = this.findSubdevice(this.inputs_, '/input/1', '/input/4')
-    this.point_.lock = this.findSubdevice(this.locks_, '/output/0', '/output/1')
-    this.point_.open_sensor = this.findSubdevice(this.inputs_, '/input/2', '/input/5')
-  }
-
   setupDouble() {
     this.point_.side_a_reader = this.findSubdevice(this.readers_, '/reader/0')
     this.point_.side_b_reader = this.findSubdevice(this.readers_, '/reader/1')
@@ -129,7 +120,6 @@ export default class CreateApDialog {
 
     switch (type) {
       case 'single': this.setupSingle(); break
-      case 'lift': this.setupLift(); break
       case 'double': this.setupDouble(); break
       case 'turnstile':
       case 'turnstile_with_card_box': this.setupTurnstile(); break

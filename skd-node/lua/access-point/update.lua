@@ -140,20 +140,13 @@ end
 -- Check subpplied new devices haven't been already attached to another access point
 redis.call('select', 1)
 for i, v in ipairs(newDevices) do
-      local ret = checkDevice(v)
+  local ret = checkDevice(v)
   if ret ~= 'ok' then return ret end
 end
 
 -- Detach old readers
--- Исключение для лифта, потому что у него динамическое добавление устройств, которое мы получаем с клиента
-redis.call('select', 0)
-local pointType = redis.call('hget', key, 'type')
-redis.call('select', 1)
-
 local oldDevices
 if replica then
-  oldDevices = cjson.decode(ARGV[3])
-elseif pointType == 'lift' then
   oldDevices = cjson.decode(ARGV[3])
 else
   redis.call('select', 0)
@@ -222,27 +215,6 @@ for k, v in pairs(params) do
   end
 end
 redis.call('hmset', key, unpack(args))
-
--- Update all access profiles points floors
-if params.type == 'lift' then
-  local floorsParams = cjson.decode(params.floors)
-  local profiles = redis.call('lrange', 'access_profiles_all', 0, -1)
-  for i, v in ipairs(profiles) do
-    local floorKey =  'access_profile_points:'..v..':floors:'..uuid
-    local floors = redis.call('hgetall', floorKey)
-    for floorV, floorK in pairs(floors) do
-      for key, value in pairs(floorsParams) do
-        if floorK == key then
-          if value.control == true then
-            redis.call('hset', floorKey, floorK, value.floor..':'..'1')
-          else
-            redis.call('hset', floorKey, floorK, value.floor..':'..'0')
-          end
-        end
-      end
-    end
-  end
-end
 
 if replica and not exists then
   redis.call('rpush', 'access_points_all', uuid)

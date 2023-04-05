@@ -15,30 +15,7 @@ const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RedisBackupRestore = require('../../util/redis-backup-restore')
 const fs = require('fs')
 
-const storage = multer.diskStorage({
-  filename: function (req, file, cb) {
-    cb(null, file.originalname);
-  },
-});
-
-const fileFilter = function (req, file, cb) {
-  if (file.mimetype === 'application/json') {
-    cb(null, true); // Разрешить загрузку файла
-  } else {
-    cb(null, false); // Запретить загрузку файла
-    cb(new Error('Only JSON files are allowed'));
-  }
-};
-
-const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
-  limits: {
-    fileSize: 1024 * 1024 * 250, // 250MB
-    fieldSize: 1024 * 1024 * 250, // 250MB
-  },
-});
-
+const upload = multer({ storage: multer.memoryStorage() })
 
 const MAX_OBJECTS_IN_PACK = config.sync_objects_in_one_send || 200
 const MAX_IMAGES_IN_PACK = Math.round(MAX_OBJECTS_IN_PACK / 10)
@@ -477,20 +454,23 @@ router.post('/redis-restore', upload.single('backup'), async (req, res) => {
   const log = intel.getLogger('REST.API.REDIS_RESTORE.POST')
   const redisBackup = new RedisBackupRestore(db)
   try {
+    // Очистка содержимого
+    await redisBackup.flushAll();
+
     // Проверка, существует ли файл
-    if (!req.file || req.file.fieldname !== 'backup') {
+    if (!req.files || !req.files.backup) {
       res.status(400).send({ success: false, message: 'Backup file is missing.' });
       return;
     }
 
     // Создание потока из файла на диске
-    const fileStream = fs.createReadStream(req.file.path);
+    const fileStream = fs.createReadStream(req.files.backup.path);
 
     // Восстановление данных из потока файла
     await redisBackup.restore(fileStream);
 
     // Удаление файла после восстановления данных
-    fs.unlink(req.file.path, (err) => {
+    fs.unlink(req.files.backup.path, (err) => {
       if (err) {
         log.error(`Failed to delete file: ${err}`);
       }

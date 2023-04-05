@@ -132,11 +132,9 @@ class AccessProfileModel extends BasicModelImpl {
     super(data)
     if (data) {
       this.access_points_ = {}
-      this.floors_ = {}
       if (data.access_points) {
         data.access_points.forEach(access_point => {
           this.access_points_[`${access_point.uuid}`] = access_point.schedule_uuid
-          this.floors_[access_point.uuid] = access_point.floors
         })
         delete this.data_.access_points
       }
@@ -150,15 +148,10 @@ class AccessProfileModel extends BasicModelImpl {
   get name() { return this.data_.name }
   /** @type {AccessProfileModel.AccessPoint[]} */
   get access_points() { return this.access_points_ }
-    /** @type {AccessProfileModel.AccessPoint[]} */
-  get floors() { return this.floors_ }
   /** @type {string} */
   get audit_name() { return 'Профиль доступа ' + (this.name || this.id) }
 
-  async onRead() {
-    await this.readAccessPoints()
-    await this.readFloors()
-  }
+  onRead() { return this.readAccessPoints() }
 
   /**
    * Create new access profile in data base. Returnes RequestError instance
@@ -171,8 +164,7 @@ class AccessProfileModel extends BasicModelImpl {
       const sha = LuaLoader.getScriptSha('access-profile/create.lua')
       if (sha) {
         const dataStr = JSON.stringify(this.data_), pointsStr = JSON.stringify(this.access_points_)
-        const floorsStr = JSON.stringify(this.floors_)
-        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, floorsStr, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, (err, res) => {
           if (err) { reject(new Error(`Error creating access profile ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `Access profile ${this.uuid} already exists`)); return }
 
@@ -200,14 +192,12 @@ class AccessProfileModel extends BasicModelImpl {
     const update = new AccessProfileModel(profile)
     this.data_ = update.data_
     this.access_points_ = update.access_points
-    this.floors_ = update.floors
 
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-profile/update.lua')
       if (sha) {
         const dataStr = JSON.stringify(this.data_), pointsStr = JSON.stringify(this.access_points_)
-        const floorsStr = JSON.stringify(this.floors_)
-        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, floorsStr, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, dataStr, pointsStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access profile ${this.uuid}: ${err}`)); return }
           if (!res) { reject(new RequestError(404, `Access profile ${this.uuid} does not exist`)); return }
 
@@ -233,7 +223,7 @@ class AccessProfileModel extends BasicModelImpl {
     const ret = { ...this.data_ }
     ret.access_points = []
     Object.keys(this.access_points).forEach(key => {
-      ret.access_points.push({ uuid: key, schedule_uuid: this.access_points[key], floors: this.floors[key] })
+      ret.access_points.push({ uuid: key, schedule_uuid: this.access_points[key] })
     })
 
     delete ret.rev_id
@@ -257,29 +247,6 @@ class AccessProfileModel extends BasicModelImpl {
     })
   }
 
-  /**
-  * Read attached floors
-  * @private
-  */
-  readFloors() {
-    const promises = []
-    Object.keys(this.access_points).forEach((pointUuid) => {
-      const p = new Promise((resolve, reject) => {
-        db.hgetall(`access_profile_points:${this.uuid}:floors:${pointUuid}`, (err, res) => {
-          if (err) {
-            reject(new Error(`Error reading access profile ${this.uuid} attached floors`))
-          } else {
-            if (res) { this.floors_[pointUuid] = res } else { this.floors_[pointUuid] = {} }
-            resolve()
-          }
-        })
-      })
-
-      promises.push(p)
-    })
-
-    return Promise.all(promises)
-  }
 }
 
 module.exports = AccessProfileModel
