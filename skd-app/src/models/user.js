@@ -176,6 +176,7 @@ class UserModel {
     if (options.cursor) { query.cursor = options.cursor }
     if (options.filter) { query.filter = options.filter }
     if (options.direction) { query.direction = options.direction }
+    if (options.column_name) { query.column_name = options.columnName }
 
     return new Promise((resolve, reject) => {
       m.request({
