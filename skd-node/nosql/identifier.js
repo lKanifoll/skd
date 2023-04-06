@@ -234,7 +234,7 @@ class IdentifierModel {
       return {
         count,
         cursor: count == found.length ? 0 : cursor,
-        cards: found.length ? await IdentifierModel.readList(found) : []
+        identifiers: found.length ? await IdentifierModel.readList(found) : []
       }
     }
 
@@ -267,7 +267,7 @@ class IdentifierModel {
 
     return {
       cursor,
-      cards: found.length ? await IdentifierModel.readList(found) : []
+      identifiers: found.length ? await IdentifierModel.readList(found) : []
     }
   }
 
