@@ -16,7 +16,7 @@ const IDENTIFIER_FORMAT_MAP = {
   card: 'Карта'
 }
 const VISITOR_STATUS_MAP = {
-  WAITING: 'Ождается',
+  WAITING: 'Ожидается',
   ACTIVE: 'Активен',
   ARCHIVE: 'Архив',
   WORKING: 'Действует',
