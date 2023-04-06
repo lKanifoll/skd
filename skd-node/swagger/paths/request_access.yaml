@@ -26,6 +26,10 @@ post:
           privilege:
             type: integer
             description: Access privilege level
+          card_code:
+            type: string
+            pattern: '^[1-9]\d*$'
+
   responses:
     200:
       description: Successfully created access request
