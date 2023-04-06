@@ -178,7 +178,7 @@ export default class VisitorsIdentifierSelect {
     this.searching_ = true
     try {
       const res = await IdentifierModel.search(query)
-      this.identifiers = res.cards.slice(0, MAX_CARDS_IN_LIST).filter(({ format }) => format === this.format)
+      this.identifiers = res.identifiers.slice(0, MAX_CARDS_IN_LIST).filter(({ format }) => format === this.format)
       this.identifiersCount_ = this.identifiers.length
       if (this.identifiersCount_) this.showDropDownMenu()
       else this.hideDropDownMenu()

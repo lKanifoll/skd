@@ -243,18 +243,6 @@ class CardAdd {
           m('.invalid-feedback', 'Введите число'),
         ]),
 
-        // Disposable
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
-          m(`select.custom-select#card_disposable_${id}`, {
-            value: card.disposable,
-            oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
-          }, [
-            m('option', { value: 'false', selected: card.disposable }, 'Многоразовый'),
-            m('option', { value: 'true', selected: card.disposable }, 'Разовый')
-          ])
-        ]),
-
         // Format
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Формат')),
@@ -265,6 +253,18 @@ class CardAdd {
             m('option', { value: 'qr' }, 'QR-код'),
             m('option', { value: 'barcode' }, 'Штрихкод'),
             m('option', { value: 'card' }, 'Карта')
+          ])
+        ]),
+
+        // Disposable
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m(`select.custom-select#card_disposable_${id}`, {
+            value: card.disposable,
+            oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
+          }, [
+            m('option', { value: 'false', selected: card.disposable }, 'Многоразовый'),
+            m('option', { value: 'true', selected: card.disposable }, 'Разовый')
           ])
         ]),
 
@@ -381,21 +381,6 @@ class CardAdd {
           })
         ]),
 
-        // Disposable
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
-          m('select.custom-select#card_disposable_default', {
-            value: this.defaultDisposable_,
-            oninput: m.withAttr('value', value => {
-              this.defaultDisposable_ = value === 'true'
-              this.manualCard_.disposable_ = this.defaultDisposable_
-            })
-          }, [
-            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовый'),
-            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовый')
-          ])
-        ]),
-
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Формат')),
           m('select.custom-select#identifier_format', {
@@ -408,6 +393,21 @@ class CardAdd {
             m('option', { value: 'qr' }, 'QR-код'),
             m('option', { value: 'barcode' }, 'Штрихкод'),
             m('option', { value: 'card' }, 'Карта')
+          ])
+        ]),
+
+        // Disposable
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m('select.custom-select#card_disposable_default', {
+            value: this.defaultDisposable_,
+            oninput: m.withAttr('value', value => {
+              this.defaultDisposable_ = value === 'true'
+              this.manualCard_.disposable_ = this.defaultDisposable_
+            })
+          }, [
+            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовый'),
+            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовый')
           ])
         ]),
 
