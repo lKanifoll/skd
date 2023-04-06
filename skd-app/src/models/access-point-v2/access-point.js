@@ -17,6 +17,22 @@ import DEFAULT_VALUES from './default-values'
 import EXT_PARAMS from './ext-params'
 
 export default class AccessPointModel extends AccessPointConstructor {
+  // TODO Failure вынести в отдельную модель
+  static loadAllFailurePoints() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/access_points?failure_state=true',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => {
+          resolve(data)
+        })
+        .catch(err => reject(err))
+    })
+  }
+
   /**
    * Получение списка всех точек прохода
    * @return {Promise} promise with array of access points or error
@@ -29,7 +45,8 @@ export default class AccessPointModel extends AccessPointConstructor {
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(data => resolve(data))
+        .then(data => resolve(data.map(point => new AccessPointModel(point))))
+        // .then(data => resolve(data))
         .catch(err => reject(err))
     })
   }
@@ -69,6 +86,18 @@ export default class AccessPointModel extends AccessPointConstructor {
     })
   }
 
+  static get TYPES_NAMES() {
+    return [
+      { type: 'double', name: 'Двусторонняя', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'single', name: 'Односторонняя', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'turnstile', name: 'Турникет', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'turnstile_with_card_box', name: 'Турникет с картоприёмником', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'mantrap', name: 'Шлюз', mode_list: [{ mode: 'default', name: 'Стандартный' }, { mode: '3_buttons', name: '3 кнопки' }, { mode: 'legacy', name: 'Устаревший' }] },
+      { type: 'barrier', name: 'Шлагбаум', mode_list: [{ mode: 'default', name: 'По умолчанию' }] },
+      { type: 'lift', name: 'Лифт', mode_list: [{ mode: 'default', name: 'По умолчанию' }] }
+    ]
+  }
+
   /**
    * Конструктор для созданий новой точки прохода (обязательно наличие любого из типа точек прохода)
    */
@@ -81,6 +110,50 @@ export default class AccessPointModel extends AccessPointConstructor {
       privilege: 1,
       state: 'NORMAL'
     }
+
+    // this.point.save = this.save()
+    // this.point.save = () => {
+    //   console.log('hello world')
+    //   // console.log(this)
+    //   this.save()
+    // }
+
+    this.building = ''
+    this.floor = ''
+  }
+
+  get uuid() { return this.point.uuid }
+
+  get mode() { return this.point.mode }
+
+  get type() { return this.point.type }
+
+  get privilege() { return this.point.privilege }
+
+  get name() { return this.point.name }
+
+  get state() { return this.point.state }
+
+  set state(value) { this.point.state = value }
+
+  get table_class() {
+    switch (this.point.state) {
+      case 'BLOCKED':
+      case 'BLOCKED_SIDE_A':
+      case 'BLOCKED_SIDE_B': return 'table-danger'
+      case 'GUARDED': return 'table-primary'
+      case 'UNBLOCKED': return 'table-success'
+      default: return ''
+    }
+  }
+
+  get tags() {
+    const result = []
+    const terra_type_list = ['terra', 'side_a_terra', 'side_b_terra']
+    for (let i = 0; i < terra_type_list.length; ++i) {
+      if (this.point[terra_type_list[i]]) result.push(this.point[terra_type_list[i]])
+    }
+    return result
   }
 
   /**
@@ -205,6 +278,7 @@ export default class AccessPointModel extends AccessPointConstructor {
    * @return {Promise} empty promise or error
    */
   create() {
+    console.log('create this.point', this.point)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
@@ -223,6 +297,7 @@ export default class AccessPointModel extends AccessPointConstructor {
    * @return {Promise} empty promise or error
    */
   save() {
+    console.log('saveeeeeeeeeeeee', this.point)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',

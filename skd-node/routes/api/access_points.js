@@ -133,6 +133,9 @@ router.post('/:uuid/state/:state', (req, res) => {
 router.post('/:type', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
+  console.log('POST Lift is here')
+  // req.body.floors = JSON.stringify(req.body.floors)
+
   const uuid = req.body.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
     log.error(`Error creating access point: ${req.body.uuid} is not a valid UUID`)
@@ -150,6 +153,7 @@ router.post('/:type', (req, res) => {
   }
 
   const point = new AccessPointModel(req.body)
+  console.log('req.body', req.body)
   point.create()
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)

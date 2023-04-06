@@ -53,7 +53,7 @@ export default class AccessPointConstructor {
   html_types(params) {
     return m('.access-point__field', [
       m('.access-point__field-name', (params.name || 'Тип')),
-      this.isPointExists(this.point.uuid) ? m('input.access-point__field-input.access-point__field-input-disabled', { value: this.types[this.type], placeholder: this.type, disabled: true })
+      this.isPointExists(this.point.uuid) ? m('input.access-point__field-input.access-point__field-input-disabled', { value: this.types[this.point.type], placeholder: this.type, disabled: true })
         : m('select.access-point__field-select', {
           disabled: '',
           value: this.point[params.value],
@@ -764,6 +764,12 @@ export default class AccessPointConstructor {
       }),
 
       // Side A
+      side_a_lock: this.html({
+        name: 'Реле замка', key: 'side_a_lock', device_type: 'lock', html: 'html_devices'
+      }),
+      side_a_open_sensor: this.html({
+        name: 'Датчик положения двери', key: 'side_a_open_sensor', device_type: 'input', html: 'html_devices'
+      }),
       side_a_terra: this.html({ name: 'Зона:Этаж:Здание', value: 'side_a_terra', html: 'html_input_terra' }),
       side_a_reader: this.html({
         name: 'Считыватель', key: 'side_a_reader', device_type: 'reader', html: 'html_devices'
@@ -777,6 +783,12 @@ export default class AccessPointConstructor {
       }),
 
       // Side B
+      side_b_lock: this.html({
+        name: 'Реле замка', key: 'side_b_lock', device_type: 'lock', html: 'html_devices'
+      }),
+      side_b_open_sensor: this.html({
+        name: 'Датчик положения двери', key: 'side_b_open_sensor', device_type: 'input', html: 'html_devices'
+      }),
       side_b_terra: this.html({ name: 'Зона:Этаж:Здание', value: 'side_b_terra', html: 'html_input_terra' }),
       side_b_reader: this.html({
         name: 'Считыватель', key: 'side_b_reader', device_type: 'reader', html: 'html_devices'

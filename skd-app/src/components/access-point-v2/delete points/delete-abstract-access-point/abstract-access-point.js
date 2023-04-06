@@ -316,6 +316,7 @@ export default class AbstractAccessPoint extends AbstractAccessPointHTML {
   getCurrentDeviceForSelect(controller, type, value) {
     let currentDevice = false
     const devices = this.getControllerDevices(controller)
+    console.log('devices', devices)
     if (devices) currentDevice = devices[type].find(device => device.redis_value === value)
     return currentDevice
   }

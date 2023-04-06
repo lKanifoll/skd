@@ -4,7 +4,7 @@ import jquery from 'jquery'
 import Status from '../status'
 import UserNotificationModel from '../../models/user-notification'
 import DeviceModel from '../../models/device'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import CustomDialog from '../common/custom-dialog'
 
 export default class SkdNotifications {
@@ -43,7 +43,7 @@ export default class SkdNotifications {
         this.mCtlDevices_.forEach((value, key) => { this.controllers_.push(key); value.sort() })
         this.controllers_.sort()
         this.notifications_.forEach(notification => notification.setupDevices(devices))
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         this.points_ = points

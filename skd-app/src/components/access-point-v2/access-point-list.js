@@ -14,7 +14,7 @@ import AccessPoint from './access-point'
 
 import AccessPointListModel from '../../models/access-point-list/access-point-list'
 
-export default class AccessPointListV2 extends AccessPointListModel {
+export default class AccessPointList extends AccessPointListModel {
   // get points() {
   //   return {
   //     single: SingleAccessPoint,

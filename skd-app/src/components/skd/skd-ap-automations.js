@@ -1,7 +1,7 @@
 import m from 'mithril'
 import validator from 'validator'
 import Status from '../status'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import AccessPointsAutomationModel from '../../models/access-points-automation'
 import DeviceModel from '../../models/device'
 import TextInput from '../common/controls/text-input'
@@ -31,7 +31,7 @@ export default class SkdApAutomation {
     m.mount(document.getElementById('skd_ap_automation_status'), this.status_)
 
     this.loading_ = true
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         points.forEach(point => { this.mPoints_[point.uuid] = point.name })
         this.listPoints = points
