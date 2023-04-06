@@ -408,8 +408,10 @@ export default class Journal {
     if (this.searchDisabled_) {
       this.searchDisabled_ = false
       this.applySubFilter()
-      if (this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
-        this.events_ = this.events_.filter(event => event.user_type === this.userType)
+      if (this.eventsType_ === 'access' && this.showSubFilter_ && this.staffFilter.length === 0 && this.visitorsFilter.length === 0) {
+        this.events_ = this.events_.filter(event => event.user_type === this.userType
+          // Используется для старых событий без userType = staff
+          || (this.userType === 'staff' && !event.user_type))
       }
     }
 
@@ -729,7 +731,7 @@ export default class Journal {
                     optValue: 'serial_',
                     optTitle: 'serial_'
                   })),
-                  m('.switch-field.ml-1.mb-1', [
+                  this.eventsType_ === 'access' && m('.switch-field.ml-1.mb-1', [
                     m('.switch', [
                       m('input', {
                         type: 'radio',
@@ -737,6 +739,7 @@ export default class Journal {
                         checked: this.userType === 'staff',
                         onchange: () => {
                           this.userType = 'staff'
+                          this.visitorsFilter.length = 0
                         }
                       }),
                       m('label', { for: 'staff_filter_radio' }, 'Персонал')
@@ -748,6 +751,7 @@ export default class Journal {
                         checked: this.userType === 'visitor',
                         onchange: () => {
                           this.userType = 'visitor'
+                          this.staffFilter.length = 0
                         }
                       }),
                       m('label', { for: 'visitors_filter_radio' }, 'Посетители')

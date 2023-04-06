@@ -729,7 +729,7 @@ export default class PeriodTtReport {
 
   generateXLS() {
     this.excelUnil = new ExcelUtil(this.from_, this.to_, this.config_.count_time_mode, this.config_.work_start_time,
-      this.config_.work_end_time, this.config_.work_day_length_min)
+      this.config_.work_end_time, this.config_.work_day_length_min, this.config_.lunch_break_mode, this.config_.lunch_break)
     const workbook = new ExcelJS.Workbook()
     workbook.created = new Date()
     const sheet = workbook.addWorksheet(`Отчет за ${this.from_.toFormat('dd.MM.yyyy')}-${this.to_.toFormat('dd.MM.yyyy')}`)
