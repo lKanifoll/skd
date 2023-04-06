@@ -537,13 +537,13 @@ class UserModel {
       for (;;) {
         const ret = await new Promise((resolve, reject) => {
           if (options.filter) {
-            db.evalsha(sha, 5, options.surname, options.name, start, UserModel.SEARCH_CHUNK_SIZE, options.page_size - found.length,
+            db.evalsha(sha, 5, options.surname, options.name, start, this.SEARCH_CHUNK_SIZE, options.page_size - found.length,
                        options.filter.staff_property_name, options.filter.staff_property_value, (err, res) => {
                 if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
                 resolve(res)
             })
           } else {
-            db.evalsha(sha, 5, options.surname, options.name, start, UserModel.SEARCH_CHUNK_SIZE,
+            db.evalsha(sha, 5, options.surname, options.name, start, this.SEARCH_CHUNK_SIZE,
                        options.page_size - found.length, (err, res) => {
                 if (err) { return reject(new Error(`Error executing counting script: ${err}`)) }
                 resolve(res)
@@ -567,7 +567,7 @@ class UserModel {
       return {
         count,
         cursor: count == found.length ? 0 : options.cursor,
-        staff: found.length ? await UserModel.readList(found) : []
+        staff: found.length ? await this.readList(found) : []
       }
     }
 
@@ -579,13 +579,13 @@ class UserModel {
     for(;;) {
       const ret = await new Promise((resolve, reject) => {
         if (options.filter) {
-          db.evalsha(sha, 5, options.surname, options.name, options.cursor, UserModel.SEARCH_CHUNK_SIZE, options.page_size - found.length,
+          db.evalsha(sha, 5, options.surname, options.name, options.cursor, this.SEARCH_CHUNK_SIZE, options.page_size - found.length,
                      options.filter.staff_property_name, options.filter.staff_property_value, (err, res) => {
             if (err) { return reject(new Error(`Error executing staff search script: ${err}`)) }
             resolve(res)
           })
         } else {
-          db.evalsha(sha, 5, options.surname, options.name, options.cursor, UserModel.SEARCH_CHUNK_SIZE,
+          db.evalsha(sha, 5, options.surname, options.name, options.cursor, this.SEARCH_CHUNK_SIZE,
                      options.page_size - found.length, (err, res) => {
             if (err) { return reject(new Error(`Error executing staff search script: ${err}`)) }
             resolve(res)
@@ -603,7 +603,7 @@ class UserModel {
 
     return {
       cursor: options.cursor,
-      staff: found.length ? await UserModel.readStaffData(found.map(uuid => `staff:${uuid}`)) : []
+      staff: found.length ? await this.readStaffData(found.map(uuid => `staff:${uuid}`)) : []
     }
   }
 

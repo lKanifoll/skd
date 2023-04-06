@@ -700,7 +700,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    if (event.reason === 'API REQUEST') {
+    // Запрос в API без передачи номера карты
+    if (event.reason === 'API REQUEST' && !checkCard) {
       if (event.card_privilege < event.access_point_privilege) {
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
       }

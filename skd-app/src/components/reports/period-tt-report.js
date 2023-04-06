@@ -92,7 +92,7 @@ export default class PeriodTtReport {
     this.modalDialog_ = null
 
     this.selectedAdditionalFields_ = []
-    this.groupBy_ = null
+    this.groupBy_ = 'null'
   }
 
   oninit() {
