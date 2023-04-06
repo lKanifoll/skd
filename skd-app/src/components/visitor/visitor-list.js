@@ -68,8 +68,8 @@ class VisitorsList {
     this.stopDelete_ = false
 
     this.sortData = {
-      id: +localStorage.getItem('sortId') || 0,
-      name: localStorage.getItem('sortName') || ''
+      id: +localStorage.getItem('sortId-visitor') || 0,
+      name: localStorage.getItem('sortName-visitor') || ''
     }
   }
 
@@ -266,8 +266,11 @@ class VisitorsList {
     if (this.filterProp2_) {
       search.filter[this.filterProp2_.name] = this.filterValue2_
     }
-    if (this.directionId_) {
-      search.direction = SORTING_DIRECTIONS[this.directionId_]
+    if (this.sortData.id) {
+      search.direction = SORTING_DIRECTIONS[this.sortData.id]
+    }
+    if (this.sortData.name) {
+      search.columnName = this.sortData.name
     }
 
     try {
@@ -622,12 +625,12 @@ class VisitorsList {
         ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
         : 'sort-by-desc sort-by-asc'}`,
       onclick_func: async () => {
-        localStorage.setItem('sortName', name)
+        localStorage.setItem('sortName-visitor', name)
 
         if (name !== this.sortData.name) {
           this.sortData.name = name
           this.sortData.id = 1
-          localStorage.setItem('sortId', this.sortData.id.toString())
+          localStorage.setItem('sortId-visitor', this.sortData.id.toString())
           return
         }
 
@@ -638,7 +641,7 @@ class VisitorsList {
         } else {
           ++this.sortData.id
         }
-        localStorage.setItem('sortId', this.sortData.id.toString())
+        localStorage.setItem('sortId-visitor', this.sortData.id.toString())
 
         await this.initSorting(this.page_)
       }
