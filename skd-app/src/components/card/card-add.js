@@ -186,7 +186,7 @@ class CardAdd {
     }
 
     let feedbackText = ''
-    if (card.code !== 12 && card.format === 'barcode') {
+    if (card.code.length !== 12 && card.format === 'barcode') {
       feedbackText = 'Штрихкод должен быть 12 цифр'
     } else {
       feedbackText = card.code ? `Введите уникальное число (${this.existFormat_} уже существует)` : 'Введите уникальное число'
