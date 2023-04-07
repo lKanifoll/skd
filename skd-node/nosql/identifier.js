@@ -397,7 +397,9 @@ class IdentifierModel {
             })
           }
           if (!model.no_expire_delete && model.format !== 'card') {
-            await model.delete()
+            await model.delete().catch(err => {
+              throw err
+            })
           }
         }
       }
