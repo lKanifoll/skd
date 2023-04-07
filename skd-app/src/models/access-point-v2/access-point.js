@@ -278,7 +278,6 @@ export default class AccessPointModel extends AccessPointConstructor {
    * @return {Promise} empty promise or error
    */
   create() {
-    console.log('create this.point', this.point)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'POST',
@@ -297,7 +296,6 @@ export default class AccessPointModel extends AccessPointConstructor {
    * @return {Promise} empty promise or error
    */
   save() {
-    console.log('saveeeeeeeeeeeee', this.point)
     return new Promise((resolve, reject) => {
       m.request({
         method: 'PUT',
