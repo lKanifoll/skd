@@ -379,27 +379,19 @@ class IdentifierModel {
   static async deleteExpiredIdentifiers(){
     let id = 0
     for (;;) {
-      const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE).catch(err => {
-        throw err
-      })
+      const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
 
       for (let i = 0; i < identifiersModels.length; i++) {
         const model = identifiersModels[i]
         const isExpired = model.active_to <= Date.now()
 
         if (isExpired){
-          const archiveVisitor = await VisitorModel.findById(model.user_uuid).catch(err => {
-            throw err
-          })
+          const archiveVisitor = await VisitorModel.findById(model.user_uuid)
           if (archiveVisitor) {
-            await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'}).catch(err => {
-              throw err
-            })
+            await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'})
           }
           if (!model.no_expire_delete && model.format !== 'card') {
-            await model.delete().catch(err => {
-              throw err
-            })
+            await model.delete()
           }
         }
       }
