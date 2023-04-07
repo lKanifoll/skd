@@ -46,6 +46,15 @@ export default class TimeTracker {
       const dayData = ctx.track[day]
       if (!dayData) {
         ctx.track[day] = { first: dt, last: dt }
+        if (!ctx.track[day].passages) {
+          ctx.track[day].passages = []
+        }
+        ctx.track[day].passages.push({
+          type: this.classifyDirection_(event, this.config_.inner_zones, this.config_.outer_zones),
+          time: dt,
+          from: event.from,
+          to: event.to
+        })
       } else {
         if (dt < dayData.first) { dayData.first = dt }
         if (!dayData.passages) {
