@@ -327,7 +327,7 @@ async function startServer() {
 
   const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
     IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
-  });
+  })
 
   deleteExpiredIdentifiersJob.start();
 
