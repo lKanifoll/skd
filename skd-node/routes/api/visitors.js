@@ -148,7 +148,7 @@ router.get('/count', (req, res) => {
  router.get('/sort', (req, res) => {
   const log = intel.getLogger('REST.API.VISITOR.GET.SORT')
 
-  VisitorModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction)
+  VisitorModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction, req.query.column_name)
     .then(visitors => {
       res.status(200).json(visitors.map(visitor => {
         const data = visitor.json()
