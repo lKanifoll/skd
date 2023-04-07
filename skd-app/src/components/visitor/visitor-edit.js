@@ -6,6 +6,8 @@ import ConfirmDialog from '../common/confirm-dialog'
 import SelectByName from '../select-by-name'
 import ImageModel from '../../models/image'
 import ComponentPhotoPicker from '../photo-picker'
+import QrBarCode from '../qr-bar-code'
+import DownloadCanvasButton from '../download-canvas-button'
 import Status from '../status'
 import VisitorsIdentifierSelect from './visitor-identifier-select'
 import IdentifierModel from '../../models/identifier'
@@ -62,10 +64,23 @@ export default class Visitor {
     if (uuid) {
       this.visitor_.uuid = uuid
       VisitorModel.load(uuid)
-        .then(async (visitor) => {
+        .then(visitor => {
           this.visitor_ = visitor
           this.editForm_ = true
           return this.loadCode()
+        })
+        .then(() => {
+          // Загружаем код в identifier select code container
+          if ((this.visitor_.code && (this.visitor_.identifier_format === 'barcode' || this.visitor_.identifier_format === 'qr'))) {
+            m.mount(document.getElementById('code_container'),
+              {
+                view: () => [m(QrBarCode, { format: this.visitor_.identifier_format, code: this.visitor_.code }),
+                  m(DownloadCanvasButton, {
+                    id: 'qr_bar_code',
+                    pic_name: `code_${this.visitor_.code}`,
+                  })]
+              })
+          }
         })
         .catch(err => {
           if (err.status === 404) {
@@ -440,7 +455,7 @@ export default class Visitor {
       active_to: +new Date(settings.active_to),
       comment: settings.comment,
       no_expire_delete: settings.no_expire_delete,
-      format: this.visitor_.identifier_format
+      format: settings.format || this.visitor_.identifier_format
     }
   }
 
@@ -462,8 +477,9 @@ export default class Visitor {
       })
   }
 
-  async onAttachIdentifier(code) {
+  async onAttachIdentifier(code, format) {
     this.visitor_.code = code
+    this.visitor_.identifier_format = format
     if (this.editForm_) { this.onSaveVisitor() }
     await this.loadCode()
   }
@@ -488,12 +504,8 @@ export default class Visitor {
             m(VisitorsIdentifierSelect, {
               on_error_cb: message => { this.status_.error = message },
               on_success_cb: message => { this.status_.success = message },
-              on_card_add_cb: card => this.onAttachIdentifier(card),
+              on_card_add_cb: (card, format) => this.onAttachIdentifier(card, format),
               get_settings: settings => this.getIdentifierSettings(settings),
-              on_change_format: format => {
-                this.onDetachCode()
-                this.visitor_.identifier_format = format
-              },
               on_detach_code: () => this.onDetachCode(),
               format: this.visitor_.identifier_format,
               code: this.visitor_.code,
