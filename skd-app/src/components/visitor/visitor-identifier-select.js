@@ -22,7 +22,6 @@ export default class VisitorsIdentifierSelect {
     this.onError_ = () => {}
     this.onSuccess_ = () => {}
     this.onCodeAdd_ = () => {}
-    this.onChangeFormat = () => {}
     this.onDetachCode = () => {}
     this.getIdentifierSettings = () => {}
 
@@ -35,7 +34,7 @@ export default class VisitorsIdentifierSelect {
     this.point_ = null
     this.format = 'qr'
     this.identifierCode = ''
-    this.generatingCode_ = false
+    this.changingFormat = false
     this.identifierSettings_ = {
       code: '',
       format: this.format,
@@ -64,7 +63,6 @@ export default class VisitorsIdentifierSelect {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
     this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_code_add_cb || this.onCodeAdd_
-    this.onChangeFormat = vnode.attrs.on_change_format || this.onChangeFormat
     this.format = vnode.attrs.format || this.format
     this.identifierCode = vnode.attrs.code || this.identifierCode
     this.onDetachCode = vnode.attrs.on_detach_code || (() => {})
@@ -96,8 +94,9 @@ export default class VisitorsIdentifierSelect {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
     this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_card_add_cb || this.onCodeAdd_
-    this.onChangeFormat = vnode.attrs.on_change_format || this.onChangeFormat
-    this.format = vnode.attrs.format || this.format
+    if (!this.changingFormat) {
+      this.format = vnode.attrs.format || this.format
+    }
     this.onDetachCode = vnode.attrs.on_detach_code || (() => {})
     this.getIdentifierSettings = vnode.attrs.get_settings || (() => {})
     this.identifierCode = vnode.attrs.code || ''
@@ -111,10 +110,9 @@ export default class VisitorsIdentifierSelect {
           view: () => [m(QrBarCode, { format: this.format, code }),
             m(DownloadCanvasButton, {
               id: 'qr_bar_code',
-              pic_name: `code_${this.identifierCode}`,
+              pic_name: `code_${code}`,
             })]
         })
-      this.generatingCode_ = true
       this.onAddIdentifier(code)
       this.onSuccess_('Код успешно сгенерирован и добавлен')
     } catch (err) {
@@ -155,6 +153,7 @@ export default class VisitorsIdentifierSelect {
   }
 
   async createNewIdentifier(code) {
+    this.identifierSettings_.format = this.format
     const settings = this.getIdentifierSettings(this.identifierSettings_)
     settings.code = code
 
@@ -169,7 +168,7 @@ export default class VisitorsIdentifierSelect {
     if (!identifierExists) {
       await this.createNewIdentifier(code)
     }
-    this.onCodeAdd_(code)
+    this.onCodeAdd_(code, this.format)
   }
 
   async onIdentifierSearch(query) {
@@ -241,7 +240,7 @@ export default class VisitorsIdentifierSelect {
                 {
                   value: this.format,
                   oninput: m.withAttr('value', value => {
-                    this.onChangeFormat(value)
+                    this.changingFormat = true
                     this.format = value
                   })
                 },
@@ -256,17 +255,8 @@ export default class VisitorsIdentifierSelect {
                 }
               }, 'Сгенерировать код'),
             ]),
-            (this.format === 'barcode' || this.format === 'qr')
-            && m('.d-flex.flex-column', [
-              m('#code_container',
-                this.identifierCode && !this.generatingCode_ && [
-                  m(QrBarCode, { format: this.format, code: this.identifierCode }),
-                  m(DownloadCanvasButton, {
-                    id: 'qr_bar_code',
-                    pic_name: `code_${this.identifierCode}`,
-                  })
-                ]),
-
+            m('.d-flex.flex-column', [
+              m('#code_container')
             ])
           ])
         ])
@@ -285,9 +275,15 @@ export default class VisitorsIdentifierSelect {
             this.onAddIdentifier(this.code_)
             if (this.format !== 'card') {
               m.mount(document.getElementById('code_container'),
-                { view: () => m(QrBarCode, { format: this.format, code: this.code_ }) })
+                {
+                  view: () => [m(QrBarCode, { format: this.format, code: this.code_ }),
+                    m(DownloadCanvasButton, {
+                      id: 'qr_bar_code',
+                      pic_name: `code_${this.code_}`,
+                    })]
+                })
             }
-            this.generatingCode_ = true
+            this.code_ = ''
           }
         }, [
           m('#identifier_select_status_container'),
