@@ -119,7 +119,7 @@ class CardImport extends BasicComponent {
         default: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       },
       no_expire_delete: {
-        display_name: 'Не удалять при истечении срока',
+        display_name: 'Не удалять по истечению срока',
         mapping: -1,
         default: false
       },
