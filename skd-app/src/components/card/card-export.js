@@ -1,6 +1,6 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import Status from '../status'
 
 export default class CardExport {
@@ -31,12 +31,12 @@ export default class CardExport {
     if (this.exportList_) {
       this.cardsCount_ = this.exportList_.length
     } else if (this.searchQuery_) {
-      CardModel.search(this.searchQuery_, this.searchCursor_)
+      IdentifierModel.search(this.searchQuery_, this.searchCursor_)
         .then(search => {
           this.cardsCount_ = search.count
         })
     } else {
-      CardModel.count()
+      IdentifierModel.count()
         .then(count => {
           this.cardsCount_ = count
           m.redraw()
@@ -54,15 +54,15 @@ export default class CardExport {
       if (page > 1) { return [] }
 
       for (const code of this.exportList_) {
-        cards.push(await CardModel.load(code))
+        cards.push(await IdentifierModel.load(code))
       }
     } else if (this.searchQuery_) {
       if (page > 1 && this.searchCursor_ === 0) { return [] }
-      const search = await CardModel.search(this.searchQuery_, this.searchCursor_)
+      const search = await IdentifierModel.search(this.searchQuery_, this.searchCursor_)
       this.searchCursor_ = search.cursor
       cards = search.cards
     } else {
-      cards = await CardModel.loadPage(page)
+      cards = await IdentifierModel.loadPage(page)
     }
 
     return cards
@@ -72,7 +72,7 @@ export default class CardExport {
     let page = 0
     const cards = []
     let next = []
-    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
+    const pages = this.cardsCount_ / IdentifierModel.PAGE_SIZE
 
     this.progress_ = 1
     do {
@@ -81,8 +81,11 @@ export default class CardExport {
         code: card.code,
         privilege: card.privilege,
         disposable: card.disposable,
-        expire: card.expire,
-        comment: card.comment
+        active_from: card.active_from,
+        active_to: card.active_to,
+        no_expire_delete: card.no_expire_delete,
+        comment: card.comment,
+        format: card.format
       })))
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
       m.redraw()
@@ -95,16 +98,16 @@ export default class CardExport {
     let page = 0
     const rows = ['\uFEFF']
     let next = []
-    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
+    const pages = this.cardsCount_ / IdentifierModel.PAGE_SIZE
 
     if (this.writeHeader_) {
-      rows.push(`${['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'].join(this.delimeter_)}\n`)
+      rows.push(`${['code', 'privilege', 'format', 'disposable', 'active_from', 'active_to', 'no_expire_delete', 'comment', 'ext_privileges'].join(this.delimeter_)}\n`)
     }
 
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      rows.push(...next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}${this.delimeter_}"${card.ext_privileges.join(',')}"\n`))
+      rows.push(...next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.format}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.active_from).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${DateTime.fromMillis(card.active_to).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.no_expire_delete}${this.delimeter_}${card.comment}${this.delimeter_}"${card.ext_privileges.join(',')}"\n`))
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
 
       m.redraw()
