@@ -3,7 +3,7 @@ import Papa from 'papaparse'
 import { DateTime } from 'luxon'
 import BasicComponent from '../common/basic-component'
 import Status from '../status'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import Log from '../common/log/log'
 import LogAccordion from '../common/log/log-accordion/view'
 import CustomDialog from '../common/custom-dialog'
@@ -11,11 +11,13 @@ import TableExporter from '../common/table-exporter'
 import ProcessPanel from '../common/process-panel'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
+import DateTimeInput from '../date-time/date-time-input'
 
+import Checkbox from '../common/controls/checkbox'
+import DateInput from '../common/controls/date-input'
 import TextInput from '../common/controls/text-input'
 import NumberInput from '../common/controls/number-input'
 import BooleanSelect from '../common/controls/boolean-select'
-import ExpireInput from '../common/controls/expire-input'
 import SelectInput from '../common/controls/select-input'
 import CheckListInput from '../common/controls/checklist-input'
 import LinkControl from '../common/controls/link-control'
@@ -96,15 +98,30 @@ class CardImport extends BasicComponent {
         mapping: -1,
         default: 1
       },
+      format: {
+        display_name: 'Формат',
+        mapping: -1,
+        default: 'card'
+      },
       disposable: {
         display_name: 'Тип',
         mapping: -1,
         default: false
       },
-      expire: {
-        display_name: 'Время действия',
+      active_from: {
+        display_name: 'Действует с',
         mapping: -1,
-        default: DateTime.local().plus({ years: 1 }).endOf('day').toMillis()
+        default: DateTime.local().endOf('day').toMillis()
+      },
+      active_to: {
+        display_name: 'по',
+        mapping: -1,
+        default: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+      },
+      no_expire_delete: {
+        display_name: 'Не удалять по истечению срока',
+        mapping: -1,
+        default: false
       },
       comment: {
         display_name: 'Описание',
@@ -126,7 +143,7 @@ class CardImport extends BasicComponent {
     window.addEventListener('beforeunload', this.onLeave_)
     try {
       m.mount(document.getElementById('card_import_status'), this.status_)
-      this.availableExtPrivileges_ = await CardModel.getExtPrivileges()
+      this.availableExtPrivileges_ = await IdentifierModel.getExtPrivileges()
     } catch (err) {
       this.onError(err, 'Ошибка при загрузке данных')
     }
@@ -182,7 +199,7 @@ class CardImport extends BasicComponent {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
-        url: `/api/v1/cards/${code}`,
+        url: `/api/v1/identifier/${code}`,
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
@@ -285,7 +302,7 @@ class CardImport extends BasicComponent {
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if (this.pause_) break
           const data = this.importData_[state.iteration]
-          const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
+          const card = this.modifiedCard_ ? this.modifiedCard_ : new IdentifierModel()
 
           if (!this.modifiedCard_) {
             for (const key in this.params_) {
@@ -303,7 +320,7 @@ class CardImport extends BasicComponent {
         for (state.iteration; state.iteration < this.importData_.length; ++state.iteration) {
           if (this.pause_) break
           const data = this.importData_[state.iteration]
-          const card = this.modifiedCard_ ? this.modifiedCard_ : new CardModel()
+          const card = this.modifiedCard_ ? this.modifiedCard_ : new IdentifierModel()
 
           if (!this.modifiedCard_) {
             for (const key in this.params_) {
@@ -340,7 +357,7 @@ class CardImport extends BasicComponent {
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
-          const old = await CardModel.load(card.code)
+          const old = await IdentifierModel.load(card.code)
           card.user_uuid = old.user_uuid
           await card.save()
           card.replaced = true
@@ -371,9 +388,22 @@ class CardImport extends BasicComponent {
   getValidParam(paramKey, data) {
     switch (paramKey) {
       case 'code':
-        return CardModel.get10Code(data, this.codeFormat_)
+        return IdentifierModel.get10Code(data, this.codeFormat_)
 
-      case 'expire':
+      case 'active_from':
+        if (!data) return this.params_.expire.default
+        switch (typeof data) {
+          case 'number':
+            return data
+          case 'string':
+          {
+            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
+            return expireDate.isValid ? expireDate.ts : this.params_.expire.default
+          }
+          default: return this.params_.expire.default
+        }
+
+      case 'active_to':
         if (!data) return this.params_.expire.default
         switch (typeof data) {
           case 'number':
@@ -409,6 +439,24 @@ class CardImport extends BasicComponent {
         }
 
         return Object.assign([], this.params_.ext_privileges.default)
+
+      case 'no_expire_delete':
+        if (typeof data === 'boolean') {
+          return data
+        }
+
+        if (typeof data !== 'boolean') {
+          switch (data) {
+            case 'false':
+              return false
+            case 'true':
+              return true
+            default:
+              return this.params_.disposable.default
+          }
+        } else {
+          return this.params_.disposable.default
+        }
 
       case 'disposable':
         if (typeof data === 'boolean') {
@@ -480,7 +528,25 @@ class CardImport extends BasicComponent {
           false_name: 'Многоразовая'
         }
       },
-      { class: ExpireInput, attrs: { model, model_prop: 'expire', name: params.expire.display_name } },
+      {
+        class: DateInput,
+        attrs: {
+          model_prop: 'active_from', label: 'Действует с', min_date: 'active_from', max_date: 'active_to'
+        }
+      },
+      {
+        class: DateInput,
+        attrs: {
+          model_prop: 'active_to', label: 'По', min_date: 'active_from', max_date: 'active_to'
+        }
+      },
+      {
+        class: Checkbox,
+        attrs: {
+          model_prop: 'no_expire_delete',
+          label: 'Не удалять по истечению срока',
+        }
+      },
       { class: TextInput, attrs: { model, model_prop: 'comment', name: params.comment.display_name } },
       {
         class: LinkControl,
@@ -582,6 +648,18 @@ class CardImport extends BasicComponent {
               })
             ]),
 
+            m('.input-group.mb-1', [
+              m('.input-group-prepend', m('span.input-group-text', 'Формат')),
+              m('select.custom-select#', {
+                value: this.params_.format.default,
+                oninput: m.withAttr('value', value => { this.params_.format.default = value })
+              }, [
+                m('option', { value: 'qr' }, 'QR-код'),
+                m('option', { value: 'barcode' }, 'Штрихкод'),
+                m('option', { value: 'card' }, 'Карта')
+              ])
+            ]),
+
             // Disposable
             m('.mb-1', [
               m(BooleanSelect, {
@@ -594,14 +672,43 @@ class CardImport extends BasicComponent {
               })
             ]),
 
-            // Expire
-            m('.mb-1', [
-              m(ExpireInput, {
-                name: this.params_.expire.display_name,
-                model: this.params_.expire,
-                model_prop: 'default',
-                disabled: this.loading_
+            m('.input-group.mb-1', [
+              // From
+              m('.input-group-prepend', m('span.input-group-text', 'Действует с')),
+              m(DateTimeInput, {
+                date_time: DateTime.fromMillis(this.params_.active_from.default),
+                on_change: dt => {
+                  this.params_.active_from.default = dt.startOf('day').toMillis()
+                },
+                mode: 'date',
+                min_date_time: this.params_.active_from.default,
+                max_date_time: this.params_.active_to.default
               })
+            ]),
+
+            m('.input-group.mb-1', [
+              // To
+              m('.input-group-prepend', m('span.input-group-text', 'По')),
+              m(DateTimeInput, {
+                date_time: DateTime.fromMillis(this.params_.active_to.default),
+                on_change: dt => {
+                  this.params_.active_to.default = dt.endOf('day').toMillis()
+                },
+                mode: 'date',
+                min_date_time: this.params_.active_from.default,
+                max_date_time: this.params_.active_to.default
+              })
+            ]),
+
+            m('label.checklist-item.d-flex.p-1', [
+              m('.checkbox-wrapper.p-1', m('input', {
+                type: 'checkbox',
+                value: this.params_.no_expire_delete.default,
+                checked: this.params_.no_expire_delete.default,
+                onchange: (e) => { this.params_.no_expire_delete.default = e.target.checked },
+              })),
+              m('.text-wrapper.p-1', {
+              }, 'Не удалять по истечению срока')
             ]),
 
             // Comment
@@ -615,10 +722,10 @@ class CardImport extends BasicComponent {
             ]),
 
             // Extra privileges
-            CardModel.EXT_PRIVILEGES.length ? m('.mb-4', [
+            IdentifierModel.EXT_PRIVILEGES.length ? m('.mb-4', [
               m(CheckListInput, {
                 name: this.params_.ext_privileges.display_name,
-                options: CardModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description })),
+                options: IdentifierModel.EXT_PRIVILEGES.map(priv => ({ value: priv.name, name: priv.description })),
                 model: this.params_.ext_privileges,
                 model_prop: 'default',
                 disabled: this.loading_
