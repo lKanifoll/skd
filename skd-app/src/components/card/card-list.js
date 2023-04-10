@@ -190,7 +190,7 @@ class CardList {
 
     this.deleteDialog_ = m(CustomDialog, {
       header: 'Удаление идентификаторов',
-      body: `Вы действительно хотите удалить ${count} идентификатор(ы)?`,
+      body: `Вы действительно хотите удалить ${count} идентификатор(ов)?`,
       confirmCb: () => { this.deleteSelected() },
       cancelCb: () => { this.deleteDialog_ = null },
     })
