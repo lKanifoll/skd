@@ -440,7 +440,7 @@ protected:
         newPacket += {0x01, 0x62};
         Message(ml::warning, "***********************************: %d\n", device->LocalSecZones.size());
         newPacket += ToBigEndian(1);
-        newPacket += {device->LocalSecZones.size()};        
+        newPacket += {static_cast<uint8_t>(device->LocalSecZones.size())};        
         //for (const auto& zone : device->LocalSecZones)
         //{
         //  auto localZone = zone.first;
