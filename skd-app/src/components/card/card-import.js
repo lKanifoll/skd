@@ -391,29 +391,42 @@ class CardImport extends BasicComponent {
         return IdentifierModel.get10Code(data, this.codeFormat_)
 
       case 'active_from':
-        if (!data) return this.params_.expire.default
+        if (!data) return this.params_.active_from.default
         switch (typeof data) {
           case 'number':
             return data
           case 'string':
           {
             const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
-            return expireDate.isValid ? expireDate.ts : this.params_.expire.default
+            return expireDate.isValid ? expireDate.ts : this.params_.active_from.default
           }
           default: return this.params_.expire.default
         }
 
       case 'active_to':
-        if (!data) return this.params_.expire.default
+        if (!data) return this.params_.active_to.default
         switch (typeof data) {
           case 'number':
             return data
           case 'string':
           {
             const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
-            return expireDate.isValid ? expireDate.ts : this.params_.expire.default
+            return expireDate.isValid ? expireDate.ts : this.params_.active_to.default
           }
           default: return this.params_.expire.default
+        }
+
+      case 'expire':
+        if (!data) return this.params_.active_to.default
+        switch (typeof data) {
+          case 'number':
+            return data
+          case 'string':
+          {
+            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
+            return expireDate.isValid ? expireDate.ts : this.params_.active_to.default
+          }
+          default: return this.params_.active_to.default
         }
 
       case 'ext_privileges':
@@ -452,11 +465,17 @@ class CardImport extends BasicComponent {
             case 'true':
               return true
             default:
-              return this.params_.disposable.default
+              return this.params_.no_expire_delete.default
           }
         } else {
-          return this.params_.disposable.default
+          return this.params_.no_expire_delete.default
         }
+
+      case 'format':
+        if (typeof data === 'string') {
+          return data
+        }
+        return this.params_.format.default
 
       case 'disposable':
         if (typeof data === 'boolean') {
