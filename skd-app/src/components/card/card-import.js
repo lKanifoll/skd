@@ -114,7 +114,7 @@ class CardImport extends BasicComponent {
         default: DateTime.local().endOf('day').toMillis()
       },
       active_to: {
-        display_name: 'Действует по',
+        display_name: 'по',
         mapping: -1,
         default: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       },
