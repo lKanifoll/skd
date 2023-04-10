@@ -438,14 +438,16 @@ protected:
         R3ms::Packet newPacket = R3ms::Commands::Device::Template(address);
         newPacket.CtrlPrms().SeqNo = packet.CtrlPrms().SeqNo;
         newPacket += {0x01, 0x62};
-
-        for (const auto& zone : device->LocalSecZones)
-        {
-          auto localZone = zone.first;
-          auto globalZone = zone.second;
-          newPacket += ToBigEndian(static_cast<uint16_t>(localZone));
-          newPacket += {0x01};
-        }
+        Message(ml::warning, "***********************************: %d\n", device->LocalSecZones.size());
+        newPacket += ToBigEndian(1);
+        newPacket += {device->LocalSecZones.size()};        
+        //for (const auto& zone : device->LocalSecZones)
+        //{
+        //  auto localZone = zone.first;
+        //  auto globalZone = zone.second;
+        //  newPacket += ToBigEndian(static_cast<uint16_t>(localZone));
+        //  newPacket += {0x01};
+        //}
 
         if (newPacket.SizeofDATA() > 2)
         {
