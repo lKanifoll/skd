@@ -355,18 +355,18 @@ class CardList {
     try {
       this.searching_ = true
       const res = await IdentifierModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
-      await this.loadUsers(res.cards)
+      await this.loadUsers(res.identifiers)
       if ('count' in res) {
         this.cardsCount_ = res.count
         this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
         this.page_ = 1
         this.pages_ = []
-        this.pages_[1] = res.cards
-        this.cards_ = res.cards.slice(0)
+        this.pages_[1] = res.identifiers
+        this.cards_ = res.identifiers.slice(0)
         this.startIdx_ = 1
         this.pageOffset_ = 0
       } else {
-        this.pages_[this.pages_.length] = res.cards
+        this.pages_[this.pages_.length] = res.identifiers
       }
       this.searchCursor_ = res.cursor
       this.searching_ = false

@@ -342,7 +342,7 @@ class CardAdd {
       card.create()
         .then(() => {
           this.newCards_ = this.newCards_.filter(item => item.code !== card.code)
-          if (!this.newCards_.length) { this.status_.success = 'Все идентификатора успешно добавлены' }
+          if (!this.newCards_.length) { this.status_.success = 'Все идентификаторы успешно добавлены' }
           m.redraw()
         })
         .catch(err => {
