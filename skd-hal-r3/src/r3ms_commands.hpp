@@ -92,7 +92,7 @@ Packet SetConfiguration(size_t addr, size_t baudrate, const std::map<int, int>& 
   int idx = 0;
   for (const auto& x : fullDeviceList)
   {
-    Message(ml::info, "Add new device: address %d, type %d\n", x.first, x.second);
+    Message(ml::info, "Add new device: address %d, type %d, baud %ld\n", x.first, x.second, baudrate);
     devAddrs[idx] = x.first;
     devTypes[idx] = x.second;
     idx++;
