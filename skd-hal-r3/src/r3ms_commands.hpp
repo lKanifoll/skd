@@ -101,6 +101,8 @@ Packet SetConfiguration(size_t addr, size_t baudrate, const std::map<int, int>& 
   packet += devAddrs;
   packet += devTypes;
 
+  packet.print();
+  
   return packet;
 }
 } // namespace LocalDevice
