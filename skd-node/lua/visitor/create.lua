@@ -74,6 +74,11 @@ if tokenParams.code ~= nil and tokenParams.code ~= '' then
     return { 'error', 'Идентификатор уже подключен к другому пользователю' }
   end
   local cardKey = 'card:'..tokenParams.code
+  local surname = redis.call('hget', staffKey, 'surname')
+  if type(surname) == 'string' then
+    redis.call('zrem', 'indexes:identifier:user', surname..':'..tokenParams.code)
+    redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..tokenParams.code)
+  end
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
 end

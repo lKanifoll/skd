@@ -7,6 +7,8 @@ import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 
+const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
+
 const MAX_PAGES = 7
 const IDENTIFIER_FORMAT_MAP = {
   qr: 'QR-Код',
@@ -439,6 +441,59 @@ class CardList {
     if (codes.length === 1) { m.route.set(`/card/${codes[0]}`); return }
 
     m.route.set('/cards/editor', { card_codes: codes })
+  }
+
+  async initSorting(page) {
+    if (this.searchMode_) {
+      await this.onCardSearch()
+    } else {
+      this.pages_ = []
+      this.prev_ = []
+      this.next_ = []
+      await this.loadCards(page)
+      this.cards_ = this.pages_[page].slice(0)
+
+      if (this.page_ > 1) {
+        await this.loadCards(this.page_ - 1)
+        this.prev_ = this.pages_[this.page_ - 1].slice(0)
+      }
+
+      if (this.page_ < this.pagesCount_) {
+        await this.loadCards(this.page_ + 1)
+        this.next_ = this.pages_[this.page_ + 1].slice(0)
+      }
+    }
+  }
+
+  setColumnSorting({ name, display_name }) {
+    return {
+      name,
+      display_name,
+      class: `sort-by ${this.sortData.name === name && this.sortData.id
+        ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
+        : 'sort-by-desc sort-by-asc'}`,
+      onclick_func: async () => {
+        localStorage.setItem('sortName-identifier', name)
+
+        if (name !== this.sortData.name) {
+          this.sortData.name = name
+          this.sortData.id = 1
+          localStorage.setItem('sortId-identifier', this.sortData.id.toString())
+          return
+        }
+
+        this.sortData.name = name
+
+        if (this.sortData.id === 2) {
+          this.sortData.id = 0
+        } else {
+          ++this.sortData.id
+        }
+        localStorage.setItem('sortId-identifier', this.sortData.id.toString())
+
+        await this.initSorting(this.page_)
+      }
+    }
   }
 
   setStyle4Table() {
