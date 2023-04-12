@@ -438,7 +438,7 @@ protected:
         R3ms::Packet newPacket = R3ms::Commands::Device::Template(address);
         newPacket.CtrlPrms().SeqNo = packet.CtrlPrms().SeqNo;
         newPacket += {0x01, 0x62};
-        Message(ml::warning, "Zones in device %s: %d\n", address, device->LocalSecZones.size());
+        Message(ml::warning, "Zones in device %d: %d\n", device->Addr, device->LocalSecZones.size());
         newPacket += ToBigEndian(static_cast<uint16_t>(1));
         newPacket += {static_cast<uint8_t>(device->LocalSecZones.size())};        
         //for (const auto& zone : device->LocalSecZones)
