@@ -102,7 +102,7 @@ class CardList {
           const employee = card.user_type === 'visitor' ? await VisitorModel.load(card.user_uuid) : await StaffModel.load(card.user_uuid)
           card.user_name = employee.full_name
         } catch (err) {
-          this.status_.error = `Не удалось загрузить данные сотрудника: ${err.message}`
+          this.status_.error = `Не удалось загрузить данные идентификатора: ${err.message}`
         }
       }
     })
@@ -190,7 +190,7 @@ class CardList {
   onDeleteSelected() {
     let count = 0
     if (this.allChecked_) {
-      count = this.cardsCount_
+      count = this.cardsCount_ - Object.keys(this.forceChecked).length
     } else {
       for (const page of this.pages_) {
         if (!page) { continue }
@@ -200,8 +200,8 @@ class CardList {
     if (!count) { return }
 
     this.deleteDialog_ = m(CustomDialog, {
-      header: 'Удаление сотрудников',
-      body: `Вы действительно хотите удалить ${count} идентификатор(ы)?`,
+      header: 'Удаление идентификаторов',
+      body: `Вы действительно хотите удалить ${count} идентификатор(ов)?`,
       confirmCb: () => { this.deleteSelected() },
       cancelCb: () => { this.deleteDialog_ = null },
     })
@@ -214,7 +214,7 @@ class CardList {
     let stopDelete_ = false
 
     this.deleteDialog_ = m(CustomDialog, {
-      header: 'Удаление сотрудников',
+      header: 'Удаление идентификаторов',
       body: 'Не покидайте страницу',
       showCancelBtn: false,
       showCancelCross: false,
@@ -227,10 +227,12 @@ class CardList {
         for (;;) {
           await this.onCardSearch()
           this.loading_ = true
-          if (!this.pages_[1].length || stopDelete_) { break }
+          if (!(this.pages_[1].length - Object.keys(this.forceChecked).length) || stopDelete_) { break }
           for (const card of this.pages_[1]) {
             if (this.removed_) { return }
-            await card.delete()
+            if (!this.forceChecked[card.code]) {
+              await card.delete()
+            }
             m.redraw()
           }
         }
@@ -252,7 +254,7 @@ class CardList {
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/cards' }); return }
-      this.status_.error = `Ошибка при удалении работника: ${err.message}`
+      this.status_.error = `Ошибка при удалении идентификатора: ${err.message}`
       m.redraw()
     }
 
@@ -364,18 +366,18 @@ class CardList {
     try {
       this.searching_ = true
       const res = await IdentifierModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
-      await this.loadUsers(res.cards)
+      await this.loadUsers(res.identifiers)
       if ('count' in res) {
         this.cardsCount_ = res.count
         this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
         this.page_ = 1
         this.pages_ = []
-        this.pages_[1] = res.cards
-        this.cards_ = res.cards.slice(0)
+        this.pages_[1] = res.identifiers
+        this.cards_ = res.identifiers.slice(0)
         this.startIdx_ = 1
         this.pageOffset_ = 0
       } else {
-        this.pages_[this.pages_.length] = res.cards
+        this.pages_[this.pages_.length] = res.identifiers
       }
       this.searchCursor_ = res.cursor
       this.searching_ = false
@@ -389,7 +391,8 @@ class CardList {
   }
 
   onExport() {
-    if (this.allChecked_) {
+    const forceCheckedLength = Object.keys(this.forceChecked).length
+    if (this.allChecked_ && !forceCheckedLength) {
       if (this.cardsCount_ === 0) { return }
 
       if (this.searchMode_) {
@@ -406,6 +409,9 @@ class CardList {
       if (!page) { continue }
       for (const card of page) {
         if (card.checked) { cardList.push(card.code) }
+        if (forceCheckedLength) {
+          if (!this.forceChecked[card.code]) cardList.push(card.code)
+        }
       }
     }
 
@@ -415,7 +421,8 @@ class CardList {
   }
 
   onEdit() {
-    if (this.allChecked_) {
+    const forceCheckedLength = Object.keys(this.forceChecked).length
+    if (this.allChecked_ && !forceCheckedLength) {
       if (this.searchMode_) {
         m.route.set('/cards/editor', { search_query: this.searchQuery_ })
       } else {
@@ -429,6 +436,9 @@ class CardList {
       if (!page) { continue }
       for (const card of page) {
         if (card.checked) { codes.push(card.code) }
+        if (forceCheckedLength) {
+          if (!this.forceChecked[card.code]) codes.push(card.code)
+        }
       }
     }
 
@@ -545,7 +555,10 @@ class CardList {
         if (this.allChecked_ && !this.forceChecked[card.code]) {
           this.forceChecked[card.code] = card
           card.checked = false
-        } else { card.checked = !card.checked }
+        } else {
+          delete this.forceChecked[card.code]
+          card.checked = !card.checked
+        }
       }
     }), m('label.custom-control-label', { for: `${card.code}_check` }))
     obj._idx = this.startIdx_ + idx
@@ -565,7 +578,10 @@ class CardList {
       if (this.allChecked_ && !this.forceChecked[card.code]) {
         this.forceChecked[card.code] = card
         card.checked = false
-      } else { card.checked = !card.checked }
+      } else {
+        delete this.forceChecked[card.code]
+        card.checked = !card.checked
+      }
     }
 
     return obj

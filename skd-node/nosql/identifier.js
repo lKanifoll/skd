@@ -234,7 +234,7 @@ class IdentifierModel {
       return {
         count,
         cursor: count == found.length ? 0 : cursor,
-        cards: found.length ? await IdentifierModel.readList(found) : []
+        identifiers: found.length ? await IdentifierModel.readList(found) : []
       }
     }
 
@@ -267,7 +267,7 @@ class IdentifierModel {
 
     return {
       cursor,
-      cards: found.length ? await IdentifierModel.readList(found) : []
+      identifiers: found.length ? await IdentifierModel.readList(found) : []
     }
   }
 
@@ -380,24 +380,21 @@ class IdentifierModel {
     let id = 0
     for (;;) {
       const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
-      .catch(err =>{
-        throw err
-      })
 
-      identifiersModels.forEach(async (identifierModel) => {
-        const isExpired = identifierModel.active_to <= Date.now()
+      for (let i = 0; i < identifiersModels.length; i++) {
+        const model = identifiersModels[i]
+        const isExpired = model.active_to <= Date.now()
 
         if (isExpired){
-          const expiredIdentifier = await this.findById(identifierModel.code)
-          const archiveVisitor = await VisitorModel.findById(expiredIdentifier.user_uuid)
+          const archiveVisitor = await VisitorModel.findById(model.user_uuid)
           if (archiveVisitor) {
             await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'})
           }
+          if (!model.no_expire_delete && model.format !== 'card') {
+            await model.delete()
+          }
         }
-        if (!identifierModel.no_expire_delete && isExpired && identifierModel.format !== 'card') {
-          identifierModel.delete()
-        }
-      })
+      }
 
       if(!identifiersModels.length){
         break
@@ -659,7 +656,9 @@ class IdentifierModel {
             if (res) {
               replicator.replicate('card/delete.lua', [this.code.toString()])
                 .catch(err => log.error(`Data replication error: ${err.message}`))
-              resolve({ uuid: res[1][0], name: res[1][1] })
+
+              // Если удаляется не привязанная карта res[1] = undefined
+              resolve({ uuid: res[1] ? res[1][0] : '', name: res[1] ? res[1][1] :  '' })
             } else {
               reject(new RequestError(404, `Card ${this.code} does not exist`))
             }

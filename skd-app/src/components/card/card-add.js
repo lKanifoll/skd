@@ -186,7 +186,7 @@ class CardAdd {
     }
 
     let feedbackText = ''
-    if (card.code !== 12 && card.format === 'barcode') {
+    if (card.code.length !== 12 && card.format === 'barcode') {
       feedbackText = 'Штрихкод должен быть 12 цифр'
     } else {
       feedbackText = card.code ? `Введите уникальное число (${this.existFormat_} уже существует)` : 'Введите уникальное число'
@@ -243,18 +243,6 @@ class CardAdd {
           m('.invalid-feedback', 'Введите число'),
         ]),
 
-        // Disposable
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
-          m(`select.custom-select#card_disposable_${id}`, {
-            value: card.disposable,
-            oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
-          }, [
-            m('option', { value: 'false', selected: card.disposable }, 'Многоразовый'),
-            m('option', { value: 'true', selected: card.disposable }, 'Разовый')
-          ])
-        ]),
-
         // Format
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Формат')),
@@ -265,6 +253,18 @@ class CardAdd {
             m('option', { value: 'qr' }, 'QR-код'),
             m('option', { value: 'barcode' }, 'Штрихкод'),
             m('option', { value: 'card' }, 'Карта')
+          ])
+        ]),
+
+        // Disposable
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m(`select.custom-select#card_disposable_${id}`, {
+            value: card.disposable,
+            oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
+          }, [
+            m('option', { value: 'false', selected: card.disposable }, 'Многоразовый'),
+            m('option', { value: 'true', selected: card.disposable }, 'Разовый')
           ])
         ]),
 
@@ -342,7 +342,7 @@ class CardAdd {
       card.create()
         .then(() => {
           this.newCards_ = this.newCards_.filter(item => item.code !== card.code)
-          if (!this.newCards_.length) { this.status_.success = 'Все идентификатора успешно добавлены' }
+          if (!this.newCards_.length) { this.status_.success = 'Все идентификаторы успешно добавлены' }
           m.redraw()
         })
         .catch(err => {
@@ -381,21 +381,6 @@ class CardAdd {
           })
         ]),
 
-        // Disposable
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
-          m('select.custom-select#card_disposable_default', {
-            value: this.defaultDisposable_,
-            oninput: m.withAttr('value', value => {
-              this.defaultDisposable_ = value === 'true'
-              this.manualCard_.disposable_ = this.defaultDisposable_
-            })
-          }, [
-            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовый'),
-            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовый')
-          ])
-        ]),
-
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('span.input-group-text', 'Формат')),
           m('select.custom-select#identifier_format', {
@@ -408,6 +393,21 @@ class CardAdd {
             m('option', { value: 'qr' }, 'QR-код'),
             m('option', { value: 'barcode' }, 'Штрихкод'),
             m('option', { value: 'card' }, 'Карта')
+          ])
+        ]),
+
+        // Disposable
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m('select.custom-select#card_disposable_default', {
+            value: this.defaultDisposable_,
+            oninput: m.withAttr('value', value => {
+              this.defaultDisposable_ = value === 'true'
+              this.manualCard_.disposable_ = this.defaultDisposable_
+            })
+          }, [
+            m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовый'),
+            m('option', { value: 'true', selected: this.defaultDisposable_ }, 'Разовый')
           ])
         ]),
 
@@ -516,11 +516,11 @@ class CardAdd {
           m('.col-lg-11.col-xl-13.pr-5', this.createApInteractive()),
         ]),
 
-        m('.row.mb-4.col-xl-7', [
-          m('.col-lg-11', [
+        m('.row.mb-4.col-xl-5', [
+          m('.col-lg-12', [
             this.operationSuccess_ ? m('#operation_success') : null,
             m('.row', [
-              m('.col-xl-10.mb-2', this.createCardForm(this.manualCard_)),
+              m('.col-xl-12.mb-2', this.createCardForm(this.manualCard_)),
             ])]),
         ]),
       ]),

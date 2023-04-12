@@ -148,8 +148,17 @@
     },
     {
       "oui": "18:68:CB",
-      "name": "HIKVISION",
-      "devices": []
+      "name": "RUBEZH",
+      "devices": [
+        {
+          "model": 0,
+          "version": 0,
+          "name": "STR-RMO-H01",
+          "config": {
+            "subdevices": []
+          }
+        }
+      ]
     },    
     {
       "oui": "03:1D:20",
@@ -285,6 +294,40 @@
             ]
           }
         },
+        {
+          "hw_uuid": "9a519cd5-1a0c-4b9f-a48b-5cd20cb44fdd",
+          "model": 5,
+          "version": [
+            1,
+            2,
+            3
+          ],
+          "name": "Замок электромагнитный серии Aleko-STR (OSDP)",
+          "config": {
+            "subdevices": [
+              {
+                "address": "/input/0",
+                "type": "input",
+                "name": "FIRE"
+              },    
+              {
+                "address": "/input/1",
+                "type": "input",
+                "name": "REED SW"
+              },               
+              {
+                "address": "/input/2",
+                "type": "input",
+                "name": "SENS"
+              },               
+              {
+                "address": "/output/0",
+                "type": "lock",
+                "name": "LOCK"
+              }
+            ]
+          }
+        },        
         {
           "model": 101,
           "version": [

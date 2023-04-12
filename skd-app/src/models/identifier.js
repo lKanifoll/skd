@@ -26,7 +26,7 @@ export default class IdentifierModel extends CardModel {
 
   /**
    * Get generated code
-   * @return {Promise<object[]>} extended privileges
+   * @return {Promise<number>} random card code
    */
   static async generateCode(format = 'qr') {
     return new Promise((resolve, reject) => {
@@ -39,6 +39,32 @@ export default class IdentifierModel extends CardModel {
       })
         .then(({ code }) => {
           resolve(code)
+        })
+        .catch(err => reject(err))
+    })
+  }
+
+  /**
+   * Search for identifiers by substring of identifier code
+   * @param  {string} query  - search query
+   * @param  {number} [cursor] - search cursor
+   * @return {Promise<CardModel.SearchResults>}        search results
+   */
+  static search(query, cursor, set_page_size = CardModel.PAGE_SIZE) {
+    const req = { search_query: query, page_size: set_page_size }
+    if (cursor) { req.cursor = cursor }
+
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `${this.API_PATH}/search`,
+        data: req,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => {
+          if (data.identifiers.length) { data.identifiers = data.identifiers.map(identifier => new IdentifierModel(identifier)) }
+          resolve(data)
         })
         .catch(err => reject(err))
     })
