@@ -454,13 +454,13 @@ class CardList {
 
   async initSorting(page) {
     if (this.searchMode_) {
-      await this.onStartSearch()
+      await this.onCardSearch()
     } else {
       this.pages_ = []
       this.prev_ = []
       this.next_ = []
       await this.loadCards(page)
-      this.visitors_ = this.pages_[page].slice(0)
+      this.cards_ = this.pages_[page].slice(0)
 
       if (this.page_ > 1) {
         await this.loadCards(this.page_ - 1)

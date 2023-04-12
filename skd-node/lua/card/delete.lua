@@ -14,9 +14,32 @@ redis.call('select', 0)
 
 if redis.call('exists', cardKey) == 0 then return nil end
 
+-- Indexes to create
+local SORTABLE_COLUMNS = { 'active_from', 'active_to', 'user' }
+
 -- Update related access token card field and then actually delete card
 local data = redis.call('hgetall', cardKey)
 local uuid = redis.call('hget', cardKey, 'user_uuid')
+
+local code = KEYS[1]
+
+-- Delete all indexes
+for _, column in ipairs(SORTABLE_COLUMNS) do
+  local value = redis.call('hget', cardKey, column)
+  if column == 'user' then
+    value = redis.call('hget', 'visitor:'..uuid, 'surname')
+    if value == nil then
+      value = redis.call('hget', 'staff:'..uuid, 'surname')
+    end
+  end
+
+  if value ~= nil and value ~= false then
+    redis.call('zrem', 'indexes:identifier:'..column, value..':'..code)
+    redis.call('zrem', 'indexes:identifier:'..column, '0:'..code)
+  else
+    redis.call('zrem', 'indexes:identifier:'..column, '0:'..code)
+  end
+end
 
 -- Get affected user full name if any
 local name

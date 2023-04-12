@@ -70,6 +70,27 @@ export default class IdentifierModel extends CardModel {
     })
   }
 
+  /**
+   * Load sorted user by page from server
+   * @return {Promise<UserModel[]>} Promise with user array or error
+   */
+  static loadSortedPage(page, direction, columnName, set_page_size = IdentifierModel.PAGE_SIZE) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `${this.API_PATH}/sort`,
+        timeout: 600000,
+        data: {
+          direction, page, page_size: set_page_size, column_name: columnName
+        },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => resolve(data.map(user => new this(user))))
+        .catch(err => reject(err))
+    })
+  }
+
   // Setters
   /** @type {number} */
   set active_from(value) { this.data_.active_from = value }
@@ -89,6 +110,9 @@ export default class IdentifierModel extends CardModel {
   /** @type {string} */
   get format() { return this.data_.format }
 
+  /** @type {string} */
+  get user_uuid() { return this.data_.user_uuid }
+
   // Getters
   /** @type {string} */
   get id() { return this.data_.code }
@@ -107,6 +131,9 @@ export default class IdentifierModel extends CardModel {
 
   /** @type {string} */
   get comment() { return this.data_.comment }
+
+  /** @type {string} */
+  set user_uuid(value) { this.data_.user_uuid = value }
 
   get settings() {
     return {

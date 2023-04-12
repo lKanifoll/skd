@@ -376,6 +376,50 @@ class IdentifierModel {
     return code
   }
 
+    /**
+   * Read sorted staff from zset
+   * @param  {number} start - start value
+   * @param  {number} end - end value
+   * @param  {'ASC' | 'DESC'}  direction - sorting direction
+   * @return {Promise<UserModel[]>}   promise with read models array
+   */
+  static async readSortedStaff(start, end, direction, columnName){
+    const commandName = direction === 'DESC' ? 'zrevrange': 'zrange'
+
+    return new Promise((resolve, reject) => {
+      db[commandName](`indexes:identifier:${columnName}`, start, end, (err, results) => {
+        if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
+        else { resolve(results) }
+      })
+    }).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+  }
+
+    /**
+   * Read sorted by surname page of employees of full staff list
+   * @param  {number}  id                      - page id
+   * @param  {number}  size                    - page size
+   * @param  {'ASC' | 'DESC'}  direction       - sorting direction
+   * @param  {string}  columnName       - sorted column
+   * @return {Promise<UserModel[]>}      promise with read models array
+   */
+  static async readSortedPage(id, size, direction, columnName) {
+    const start = (id - 1)*size
+    const end = id*size - 1
+
+    const staff = await this.readSortedStaff(start, end, direction, columnName)
+    const uuids = staff.map(uuid => this.findById(uuid.split(':')[1]))
+
+    const sortedStaff = await Promise.all(uuids).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+
+    return sortedStaff
+  }
+
   static async deleteExpiredIdentifiers(){
     let id = 0
     for (;;) {

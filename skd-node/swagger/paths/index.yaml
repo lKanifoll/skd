@@ -75,6 +75,8 @@
   $ref: './identifiers/identifiers-generate.yaml'
 /identifiers/{code}:
   $ref: './identifiers/identifiers-code.yaml'
+/identifiers/sort:
+  $ref: './identifiers/identifiers-sort.yaml'
 
 # Devices
 /devices:

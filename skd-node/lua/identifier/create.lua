@@ -12,6 +12,9 @@ local cardKey = 'card:'..code
 
 redis.call('select', 0)
 
+-- Indexes to create
+local SORTABLE_COLUMNS = { 'active_from', 'active_to', 'user' }
+
 if redis.call('exists', cardKey) == 1 then return nil end
 
 local params = cjson.decode(ARGV[1])
@@ -26,6 +29,21 @@ for k,v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
+for _, column in ipairs(SORTABLE_COLUMNS) do
+  local value = params[column]
+
+  if type(value) == 'string' then
+    redis.call('zadd', 'indexes:identifier:'..column, 0, value..':'..code)
+  else
+    if value == nil then
+      redis.call('zadd', 'indexes:identifier:'..column, 0, '0:'..code)
+    else
+      redis.call('zadd', 'indexes:identifier:'..column, value, '0'..':'..code)
+    end
+  end
+end
+
 redis.call('rpush', 'cards_all', code)
 redis.call('hmset', cardKey, unpack(args))
 if params.virtual == 1 then
