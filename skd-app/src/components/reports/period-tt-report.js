@@ -259,8 +259,6 @@ export default class PeriodTtReport {
           // await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
           if (this.config_.use_zones) {
             await tracker.handleAccess(event, calcModeByZone)
-          } else if (this.config_.count_time_mode) {
-            await tracker.handleAccess(event, calcModeByZone)
           } else {
             await tracker.handleAccess(event, true)
           }
@@ -272,7 +270,7 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
-      if (this.config_.use_zones) {
+      if (this.config_.use_zones && !this.config_.count_time_mode) {
         for (const user in this.staff_) {
           const days = this.staff_[user].track
           for (const day in days) {

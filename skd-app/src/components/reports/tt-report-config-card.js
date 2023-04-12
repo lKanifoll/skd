@@ -178,12 +178,13 @@ export default class TtReportConfigCard {
               this.config_.inner_zones.push(...tempOut)
             }
           }, m('i.fas.fa-exchange-alt')) : null]),
-        m('.input-group.mb-1', { hidden: this.config_.count_time_mode }, [m('input.mr-1', {
+        m('.input-group.mb-1', [m('input.mr-1', {
           model: this.config_,
           model_prop: 'use_zones',
           type: 'checkbox',
           checked: this.config_.use_zones,
           id: `use_zones_${this.config_.uuid}`,
+          disabled: this.config_.count_time_mode,
           onchange: event => {
             if (event.target.checked) {
               this.config_.use_zones = true
@@ -192,7 +193,11 @@ export default class TtReportConfigCard {
             }
           }
         }),
-        m('label', { hidden: this.config_.count_time_mode, for: `use_zones_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать зоны')]),
+        m('label', {
+          for: `use_zones_${this.config_.uuid}`,
+          style: `margin-bottom: 0; ${this.config_.count_time_mode ? 'color: #6c757d;' : ''}`
+        },
+        'Учитывать зоны')]),
 
         // Select outer zones
         m('.mb-2', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны' })),
@@ -220,7 +225,7 @@ export default class TtReportConfigCard {
             onchange: event => {
               if (event.target.checked) {
                 this.config_.count_time_mode = true
-                this.config_.use_zones = false
+                this.config_.use_zones = true
               } else {
                 this.config_.count_time_mode = false
               }
