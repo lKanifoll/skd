@@ -300,7 +300,8 @@ export default class PeriodTtReport {
       }
       this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
         this.staffArrayFiltered_, this.staffArraySorted_,
-        this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
+        this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode,
+        Duration.fromObject({ minutes: this.config_.work_day_length_min }))
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -478,7 +479,8 @@ export default class PeriodTtReport {
     this.groupingByProp(this.groupBy_)
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
       this.staffArrayFiltered_, this.staffArraySorted_,
-      this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
+      this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode,
+      Duration.fromObject({ minutes: this.config_.work_day_length_min }))
     this.onNewPageSize()
   }
 
