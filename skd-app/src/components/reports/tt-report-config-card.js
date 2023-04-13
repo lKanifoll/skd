@@ -200,9 +200,13 @@ export default class TtReportConfigCard {
         'Учитывать зоны')]),
 
         // Select outer zones
-        m('.mb-2', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны' })),
+        m('.mb-2', m(ZonesSelect, {
+          items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны', validate: this.config_.use_zones
+        })),
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.inner_zones, label: 'Внутренние зоны' })),
+        m('.mb-4', m(ZonesSelect, {
+          items: this.config_.unused_terras, selected_items: this.config_.inner_zones, label: 'Внутренние зоны', validate: this.config_.use_zones
+        })),
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
