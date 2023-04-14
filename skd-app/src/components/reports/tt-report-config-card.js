@@ -215,7 +215,7 @@ export default class TtReportConfigCard {
           disabled: true
         }),
         m('h5.card-title.mt-4', ['Определение входа/выхода ',
-          this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0 ? m('button.btn.btn-light.mb-1.ml-1', {
+          this.config_.use_zones && (this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0) ? m('button.btn.btn-light.mb-1.ml-1', {
             type: 'button',
             title: 'Поменять местами зоны',
             onclick: () => {
@@ -227,7 +227,7 @@ export default class TtReportConfigCard {
               this.config_.inner_zones.push(...tempOut)
             }
           }, m('i.fas.fa-exchange-alt')) : null]),
-        m('.input-group.mb-1', [m('input.mr-1', {
+        m('.input-group.mb-3', [m('input.mr-1', {
           model: this.config_,
           model_prop: 'use_zones',
           type: 'checkbox',
@@ -249,13 +249,13 @@ export default class TtReportConfigCard {
         'Учитывать зоны')]),
 
         // Select outer zones
-        m('.mb-2', m(ZonesSelect, {
+        this.config_.use_zones ? m('.mb-2', m(ZonesSelect, {
           items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны', validate: this.config_.use_zones
-        })),
+        })) : null,
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, {
+        this.config_.use_zones ? m('.mb-4', m(ZonesSelect, {
           items: this.config_.unused_terras, selected_items: this.config_.inner_zones, label: 'Внутренние зоны', validate: this.config_.use_zones
-        })),
+        })) : null,
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
