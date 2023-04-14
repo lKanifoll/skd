@@ -438,9 +438,24 @@ protected:
         R3ms::Packet newPacket = R3ms::Commands::Device::Template(address);
         newPacket.CtrlPrms().SeqNo = packet.CtrlPrms().SeqNo;
         newPacket += {0x01, 0x62};
+
+        auto LocalSecZonesCount = static_cast<uint16_t>(device->LocalSecZones.size());
+        uint8_t ZoneChunck = 50;
         
-        newPacket += ToBigEndian(static_cast<uint16_t>(1));
-        newPacket += {static_cast<uint8_t>(device->LocalSecZones.size())};        
+        for(uint32_t CurrentZone = 1; CurrentZone <= LocalSecZonesCount; CurrentZone+=ZoneChunck)
+        {
+          if((LocalSecZonesCount - CurrentZone) < ZoneChunck)
+          {
+            newPacket += ToBigEndian(static_cast<uint16_t>(CurrentZone));
+            newPacket += {static_cast<uint8_t>(LocalSecZonesCount % ZoneChunck)};
+          }
+          else
+          {
+            newPacket += ToBigEndian(static_cast<uint16_t>(CurrentZone));
+            newPacket += {ZoneChunck};
+          }
+        }
+
         //for (const auto& zone : device->LocalSecZones)
         //{
         //  auto localZone = zone.first;
