@@ -83,10 +83,10 @@ Packet SetConfiguration(size_t addr, size_t baudrate, const std::map<int, int>& 
   std::string devTypes(64, 0);
 
   auto fullDeviceList = deviceList;
-  if (0 != fullDeviceList[addr])
+  if (201 != fullDeviceList[addr])
   {
     Message(ml::warning, "Invalid type for a device with address %d\n", addr);
-    fullDeviceList[addr] = 0;
+    //fullDeviceList[addr] = 0;
   }
 
   int idx = 0;
