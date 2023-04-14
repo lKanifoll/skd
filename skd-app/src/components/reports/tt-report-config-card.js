@@ -95,6 +95,16 @@ export default class TtReportConfigCard {
       .catch(err => this.onError(err, 'Ошибка при добавлении новой конфигурации'))
   }
 
+  calcutateWorkEnd() {
+    const start = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+    const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+    let end = start.plus(dayLength)
+    if (this.config_.lunch_calc_day_end) {
+      end = end.plus({ minutes: this.config_.lunch_break })
+    }
+    this.config_.work_end_time = end.toFormat('HH:mm')
+  }
+
   view() {
     return m('form.card.shadow', { onsubmit: event => { event.preventDefault(); if (this.createForm_) { this.onCreate() } else { this.onSave(this.config_) } } }, [
       m('.card-header.d-flex.align-items-center', [
@@ -142,29 +152,68 @@ export default class TtReportConfigCard {
           m(DateTimeInput, {
             mode: 'time',
             date_time: DateTime.fromFormat(this.config_.work_start_time, 'HH:mm'),
-            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm') }
+            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm'); this.calcutateWorkEnd().bind(this) }
           })
         ]),
-
-        // Work end
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('.input-group-text', 'Окончание рабочего дня')),
-          m(DateTimeInput, {
-            mode: 'time',
-            date_time: DateTime.fromFormat(this.config_.work_end_time, 'HH:mm'),
-            on_change: dt => { this.config_.work_end_time = dt.toFormat('HH:mm') }
-          })
-        ]),
-
         // Work day length
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('.input-group-text', 'Длительность рабочего дня')),
           m(DurationInput, {
             duration: Duration.fromObject({ minutes: this.config_.work_day_length_min }),
-            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes') }
+            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes'); this.calcutateWorkEnd().bind(this) }
           })
         ]),
-
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('.input-group-text', 'Длительность обеденного перерыва')),
+          m('input.form-control ', {
+            type: 'number',
+            min: 30,
+            max: 120,
+            model: this.config_,
+            model_prop: 'lunch_break',
+            value: this.config_.lunch_break,
+            placeholder: 'мин',
+            onchange: this.calcutateWorkEnd.bind(this),
+            oninput: evt => { this.config_.lunch_break = evt.target.value },
+            required: this.config_.lunch_break_mode,
+            class: this.config_.lunch_break_mode && !this.config_.lunch_break ? 'is-invalid' : ''
+          })]),
+        m('.input-group.mb-1', [m('input.mr-1', {
+          model: this.config_,
+          model_prop: 'lunch_calc_day_end',
+          type: 'checkbox',
+          checked: this.config_.lunch_calc_day_end,
+          id: `lunch_calc_day_end_${this.config_.uuid}`,
+          onchange: event => {
+            if (event.target.checked) {
+              this.config_.lunch_calc_day_end = true
+            } else {
+              this.config_.lunch_calc_day_end = false
+            }
+            this.calcutateWorkEnd()
+          }
+        }),
+        m('label', {
+          for: `lunch_calc_day_end_${this.config_.uuid}`,
+          style: 'margin-bottom: 0;'
+        },
+        'Учитывать обед в расчете конца рабочего дня')]),
+        // Work end
+        // m('.input-group.mb-1', [
+        //   m('.input-group-prepend', m('.input-group-text', 'Окончание рабочего дня')),
+        // m(DateTimeInput, {
+        //   mode: 'time',
+        //   date_time: DateTime.fromFormat(this.config_.work_end_time, 'HH:mm'),
+        //   on_change: dt => { this.config_.work_end_time = dt.toFormat('HH:mm') }
+        // })
+        // ]),
+        m(TextInput, {
+          model: this.config_,
+          model_prop: 'work_end_time',
+          css_class: 'mb-1',
+          name: 'Окончание рабочего дня',
+          disabled: true
+        }),
         m('h5.card-title.mt-4', ['Определение входа/выхода ',
           this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0 ? m('button.btn.btn-light.mb-1.ml-1', {
             type: 'button',
@@ -252,14 +301,6 @@ export default class TtReportConfigCard {
             }
           }),
           m('label', { for: `lunch_break_toggle_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')]),
-
-          this.config_.lunch_break_mode ? m(TextInput, {
-            model: this.config_,
-            model_prop: 'lunch_break',
-            css_class: 'mb-1',
-            name: 'Длительность обеденного перерыва',
-            placeholder: 'мин'
-          }) : null,
         ]),
 
         !this.createForm_
