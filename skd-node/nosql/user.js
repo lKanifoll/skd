@@ -668,26 +668,23 @@ class UserModel {
     delete data.image_hash
     delete data.biometry
     this.data_ = data
-
-    if (data.cards || data.code) {
-      this.token_ = new AccessTokenModel({
-        uuid: data.uuid,
-        access_point: data.access_point,
-        access_profile: data.access_profile,
-        cards: data.cards,
-        pin: data.pin,
-        banned: data.banned,
-        car_number: data.car_number,
-        code: data.code
-      })
-      delete this.data_.access_point
-      delete this.data_.access_profile
-      delete this.data_.cards
-      delete this.data_.pin
-      delete this.data_.banned
-      delete this.data_.car_number
-      delete this.data_.code
-    }
+    this.token_ = new AccessTokenModel({
+      uuid: data.uuid,
+      access_point: data.access_point,
+      access_profile: data.access_profile,
+      cards: data.cards,
+      pin: data.pin,
+      banned: data.banned,
+      car_number: data.car_number,
+      code: data.code
+    })
+    delete this.data_.access_point
+    delete this.data_.access_profile
+    delete this.data_.cards
+    delete this.data_.pin
+    delete this.data_.banned
+    delete this.data_.car_number
+    delete this.data_.code
 
     Object.keys(this.data_).forEach(key => {
       const prop = props[key]
