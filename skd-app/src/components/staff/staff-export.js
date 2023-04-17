@@ -35,8 +35,6 @@ export default class StaffExport {
     }
     this.imageNames = []
     this.zip_ = new JSZip()
-    // TODO хоспаде, да переделай на статический метод
-    this.util_ = new Util()
   }
 
   oncreate() {
@@ -243,11 +241,11 @@ export default class StaffExport {
 
       const fileName = `staff_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}`
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      this.util_.triggerDownloadFile(file, fileName + ext)
+      Util.triggerDownloadFile(file, fileName + ext)
 
       if (this.areImagesOnExport_) {
         const zipImages = await this.zip_.generateAsync({ type: 'blob' })
-        this.util_.triggerDownloadFile(zipImages, 'images.zip')
+        Util.triggerDownloadFile(zipImages, 'images.zip')
         // clear jszip files
         this.zip_ = new JSZip()
         this.imageNames = []

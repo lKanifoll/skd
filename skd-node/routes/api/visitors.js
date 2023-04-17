@@ -196,13 +196,12 @@ router.get('/:uuid', (req, res) => {
 })
 
 /**
- * Add new visitor to visitor
+ * Add new visitor to visitors
  */
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.VISITOR.POST')
   req.body.uuid = req.body.uuid.toLowerCase()
   req.body.access_profile = req.body.access_profile.toLowerCase()
-  req.body.access_point = req.body.access_point.toLowerCase()
 
   const visitor = new VisitorModel(req.body)
 
@@ -310,7 +309,6 @@ router.put('/:uuid', (req, res) => {
   }
 
   req.body.access_profile = req.body.access_profile.toLowerCase()
-  req.body.access_point = req.body.access_point.toLowerCase()
 
   let visitor = undefined
   VisitorModel.findById(req.params.uuid)

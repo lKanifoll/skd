@@ -309,7 +309,7 @@ class VisitorsList {
     this.loading_ = true
     m.redraw()
     const res = await VisitorModel.multiSearch(search, this.maxShowItems_)
-    this.pages_[page] = res.staff
+    this.pages_[page] = res.visitors
     this.searchCursor_ = res.cursor
     this.loading_ = false
     m.redraw()
@@ -477,32 +477,31 @@ class VisitorsList {
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
         const search = { surname, name }
-        if (this.filterProp_) {
-          search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        }
-        m.route.set('/staff/export', { search })
+        // if (this.filterProp_) {
+        //   search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        // }
+        m.route.set('/visitors/export', { search })
         return
       }
-
-      m.route.set('/staff/export')
+      m.route.set('/visitors/export')
       return
     }
 
-    const staff = []
-    // Get list of selected staff
+    const visitors = []
+    // Get list of selected visitors
     for (const page of this.pages_) {
       if (!page) { continue }
       for (const employee of page) {
-        if (employee.checked) { staff.push(employee.uuid) }
+        if (employee.checked) { visitors.push(employee.uuid) }
         if (forceCheckedLength) {
-          if (!this.forceChecked[employee.uuid]) staff.push(employee.uuid)
+          if (!this.forceChecked[employee.uuid]) visitors.push(employee.uuid)
         }
       }
     }
 
-    if (!staff.length) { return }
+    if (!visitors.length) { return }
 
-    m.route.set('/staff/export', { staff_list: staff })
+    m.route.set('/visitors/export', { visitors_list: visitors })
   }
 
   onEdit() {
@@ -731,7 +730,10 @@ class VisitorsList {
           },
           {
             class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
-          }
+          },
+          {
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'
+          },
         ],
         itemCounter: { text: 'Всего человек', counter: this.visitorsCount_ }
       }),
