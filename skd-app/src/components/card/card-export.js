@@ -1,5 +1,10 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
+import { jsPDF } from 'jspdf'
+// import autoTable from 'jspdf-autotable'
+import QRCode from 'qrcode'
+import JsBarcode from 'jsbarcode'
+import IdentifierModel from '../../models/identifier'
 import CardModel from '../../models/card'
 import Status from '../status'
 
@@ -31,12 +36,12 @@ export default class CardExport {
     if (this.exportList_) {
       this.cardsCount_ = this.exportList_.length
     } else if (this.searchQuery_) {
-      CardModel.search(this.searchQuery_, this.searchCursor_)
+      IdentifierModel.search(this.searchQuery_, this.searchCursor_)
         .then(search => {
           this.cardsCount_ = search.count
         })
     } else {
-      CardModel.count()
+      IdentifierModel.count()
         .then(count => {
           this.cardsCount_ = count
           m.redraw()
@@ -54,15 +59,15 @@ export default class CardExport {
       if (page > 1) { return [] }
 
       for (const code of this.exportList_) {
-        cards.push(await CardModel.load(code))
+        cards.push(await IdentifierModel.load(code))
       }
     } else if (this.searchQuery_) {
       if (page > 1 && this.searchCursor_ === 0) { return [] }
-      const search = await CardModel.search(this.searchQuery_, this.searchCursor_)
+      const search = await IdentifierModel.search(this.searchQuery_, this.searchCursor_)
       this.searchCursor_ = search.cursor
       cards = search.cards
     } else {
-      cards = await CardModel.loadPage(page)
+      cards = await IdentifierModel.loadPage(page)
     }
 
     return cards
@@ -72,7 +77,7 @@ export default class CardExport {
     let page = 0
     const cards = []
     let next = []
-    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
+    const pages = this.cardsCount_ / IdentifierModel.PAGE_SIZE
 
     this.progress_ = 1
     do {
@@ -81,8 +86,11 @@ export default class CardExport {
         code: card.code,
         privilege: card.privilege,
         disposable: card.disposable,
-        expire: card.expire,
-        comment: card.comment
+        active_from: card.active_from,
+        active_to: card.active_to,
+        no_expire_delete: card.no_expire_delete,
+        comment: card.comment,
+        format: card.format
       })))
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
       m.redraw()
@@ -91,20 +99,107 @@ export default class CardExport {
     return JSON.stringify(cards)
   }
 
+  drawIdentifiers(pdf, identifiers) {
+    const pageWidth = pdf.internal.pageSize.getWidth()
+    const pageHeight = pdf.internal.pageSize.getHeight()
+    let rowWidth = 0
+    let columnHeight = 50
+
+    identifiers.forEach(identifier => {
+      const width = identifier.format === 'qr' ? 100 : 200
+      const height = 100
+
+      if (rowWidth + width > pageWidth) {
+        rowWidth = 0
+        columnHeight += height
+      }
+
+      if (columnHeight + height > pageHeight) {
+        rowWidth = 0
+        columnHeight = 0
+        pdf.addPage()
+      }
+
+      const canvas = document.getElementById('qr_code')
+      if (identifier.format === 'qr') {
+        QRCode.toCanvas(canvas, identifier.code, { errorCorrectionLevel: 'H' })
+      } else {
+        JsBarcode(canvas, identifier.code, { format: 'EAN13' })
+      }
+      const imgData = canvas.toDataURL()
+      pdf.addImage(imgData, 'png', 20 + rowWidth, columnHeight, width, height, identifier.code)
+
+      if (identifier.format === 'qr') {
+        pdf.setFontSize(12)
+        pdf.text(identifier.code, rowWidth + width / 2, columnHeight + height - 2)
+      }
+
+      rowWidth += width
+    })
+  }
+
+  async generatePDF() {
+    let next = []
+    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
+    const identifiers = {
+      card: [],
+      qr: [],
+      barcode: [],
+    }
+
+    let page = 0
+
+    // eslint-disable-next-line new-cap
+    const pdf = new jsPDF({
+      orientation: 'landscape',
+      unit: 'pt',
+      format: 'a4',
+      putOnlyUsedFonts: true
+    })
+
+    const pageWidth = pdf.internal.pageSize.getWidth()
+
+    this.progress_ = 1
+    do {
+      next = await this.loadCardPage(++page)
+      next.forEach((identifier) => {
+        identifiers[identifier.format].push(identifier)
+      })
+      m.redraw()
+      this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
+    } while (next.length)
+
+    pdf.setFont('PTSans-Regular')
+
+    // Qr-codes
+    pdf.setFontSize(16)
+    pdf.text(`${identifiers.qr.length} QR-кода импортированно`, pageWidth / 2, 40, 'center')
+    this.drawIdentifiers(pdf, identifiers.qr)
+
+    pdf.addPage()
+
+    // Barcodes
+    pdf.setFontSize(16)
+    pdf.text(`${identifiers.barcode.length} Штрихкода импортированно`, pageWidth / 2, 40, 'center')
+    this.drawIdentifiers(pdf, identifiers.barcode)
+
+    pdf.save(`identifiers_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
+  }
+
   async generateCSV() {
     let page = 0
     const rows = ['\uFEFF']
     let next = []
-    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
+    const pages = this.cardsCount_ / IdentifierModel.PAGE_SIZE
 
     if (this.writeHeader_) {
-      rows.push(`${['code', 'privilege', 'disposable', 'expire', 'comment', 'ext_privileges'].join(this.delimeter_)}\n`)
+      rows.push(`${['code', 'privilege', 'format', 'disposable', 'active_from', 'active_to', 'no_expire_delete', 'comment', 'ext_privileges'].join(this.delimeter_)}\n`)
     }
 
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      rows.push(...next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.expire).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.comment}${this.delimeter_}"${card.ext_privileges.join(',')}"\n`))
+      rows.push(...next.map(card => `${card.code}${this.delimeter_}${card.privilege}${this.delimeter_}${card.format}${this.delimeter_}${card.disposable}${this.delimeter_}${DateTime.fromMillis(card.active_from).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${DateTime.fromMillis(card.active_to).toFormat('"dd.MM.yyyy HH:mm:ss"')}${this.delimeter_}${card.no_expire_delete}${this.delimeter_}${card.comment}${this.delimeter_}"${card.ext_privileges.join(',')}"\n`))
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
 
       m.redraw()
@@ -118,18 +213,29 @@ export default class CardExport {
 
     try {
       let file
-      if (this.format_ === 'JSON') {
-        file = new Blob([await this.generateJSON()])
-      } else {
-        const rows = await this.generateCSV()
-        file = new Blob(rows, { endings: 'native', type: 'binary' })
+      switch (this.format_) {
+        case 'JSON':
+          file = new Blob([await this.generateJSON()])
+          break
+        case 'CSV': {
+          const rows = await this.generateCSV()
+          file = new Blob(rows, { endings: 'native', type: 'binary' })
+          break
+        }
+        case 'PDF':
+          await this.generatePDF()
+          this.exporting_ = false
+          return
+
+        default:
+          break
       }
 
       const url = window.URL.createObjectURL(file)
       const link = document.createElement('a')
       link.href = url
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      link.download = `cards_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+      link.download = `identifiers_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
       document.body.append(link)
       link.click()
       window.setImmediate(() => {
@@ -147,6 +253,7 @@ export default class CardExport {
   view() {
     return m('cards_export', [
       m('#cards_export_status'),
+      m('canvas#qr_code.d-none'),
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
         m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
           m('select.custom-select', {
@@ -155,7 +262,8 @@ export default class CardExport {
             disabled: this.exporting_
           }, [
             m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
+            m('option', { value: 'PDF', selected: this.format_ === 'PDF' }, 'В формате PDF')
           ]),
 
           this.format_ === 'CSV'

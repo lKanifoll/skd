@@ -342,7 +342,7 @@ class CardAdd {
       card.create()
         .then(() => {
           this.newCards_ = this.newCards_.filter(item => item.code !== card.code)
-          if (!this.newCards_.length) { this.status_.success = 'Все идентификатора успешно добавлены' }
+          if (!this.newCards_.length) { this.status_.success = 'Все идентификаторы успешно добавлены' }
           m.redraw()
         })
         .catch(err => {
@@ -516,11 +516,11 @@ class CardAdd {
           m('.col-lg-11.col-xl-13.pr-5', this.createApInteractive()),
         ]),
 
-        m('.row.mb-4.col-xl-7', [
-          m('.col-lg-11', [
+        m('.row.mb-4.col-xl-5', [
+          m('.col-lg-12', [
             this.operationSuccess_ ? m('#operation_success') : null,
             m('.row', [
-              m('.col-xl-10.mb-2', this.createCardForm(this.manualCard_)),
+              m('.col-xl-12.mb-2', this.createCardForm(this.manualCard_)),
             ])]),
         ]),
       ]),
