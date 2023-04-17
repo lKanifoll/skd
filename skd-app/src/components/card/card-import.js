@@ -114,12 +114,12 @@ class CardImport extends BasicComponent {
         default: DateTime.local().endOf('day').toMillis()
       },
       active_to: {
-        display_name: 'по',
+        display_name: 'Действует по',
         mapping: -1,
         default: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
       },
       no_expire_delete: {
-        display_name: 'Не удалять по истечению срока',
+        display_name: 'Не удалять при истечении срока',
         mapping: -1,
         default: false
       },
@@ -391,7 +391,20 @@ class CardImport extends BasicComponent {
         return IdentifierModel.get10Code(data, this.codeFormat_)
 
       case 'active_from':
-        if (!data) return this.params_.active_from.default
+        if (!data) return this.params_.expire.default
+        switch (typeof data) {
+          case 'number':
+            return data
+          case 'string':
+          {
+            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
+            return expireDate.isValid ? expireDate.ts : this.params_.expire.default
+          }
+          default: return this.params_.expire.default
+        }
+
+      case 'active_to':
+        if (!data) return this.params_.expire.default
         switch (typeof data) {
           case 'number':
             return data
@@ -399,19 +412,6 @@ class CardImport extends BasicComponent {
           {
             const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
             return expireDate.isValid ? expireDate.ts : this.params_.active_from.default
-          }
-          default: return this.params_.expire.default
-        }
-
-      case 'active_to':
-        if (!data) return this.params_.active_to.default
-        switch (typeof data) {
-          case 'number':
-            return data
-          case 'string':
-          {
-            const expireDate = DateTime.fromFormat(data, 'dd.MM.yyyy HH:mm:ss')
-            return expireDate.isValid ? expireDate.ts : this.params_.active_to.default
           }
           default: return this.params_.expire.default
         }
@@ -465,17 +465,11 @@ class CardImport extends BasicComponent {
             case 'true':
               return true
             default:
-              return this.params_.no_expire_delete.default
+              return this.params_.disposable.default
           }
         } else {
-          return this.params_.no_expire_delete.default
+          return this.params_.disposable.default
         }
-
-      case 'format':
-        if (typeof data === 'string') {
-          return data
-        }
-        return this.params_.format.default
 
       case 'disposable':
         if (typeof data === 'boolean') {
