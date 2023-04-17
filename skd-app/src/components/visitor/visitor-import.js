@@ -166,13 +166,14 @@ export default class VisitorImport {
       default: true
     }]
 
+    // Generating new identifiers settings.
     this.defaultPrivilege_ = 1
     this.defaultDisposable_ = false
     this.defaultFormat_ = 'qr'
     this.defaultNoExpireDelete_ = false
     this.defaultActiveFrom_ = DateTime.local().startOf('day').toMillis()
     this.defaultActiveTo_ = DateTime.local().plus({ days: 1 }).endOf('day').toMillis()
-    this.defaultComment_ = `Добавлена ${AuthService.login} ${DateTime.local()}`
+    this.defaultComment_ = `Создан при импорте посетителей ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`
 
     /**
      * Present directories
@@ -947,9 +948,10 @@ export default class VisitorImport {
       format: this.defaultFormat_,
       privilege: this.defaultPrivilege_,
       disposable: this.defaultDisposable_,
-      comment: `Создана при импорте посетителей ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
-      expire_from: this.defaultActiveFrom_,
-      expire_to: this.defaultActiveTo_
+      no_expire_delete: this.defaultNoExpireDelete_,
+      comment: this.defaultComment_,
+      active_from: this.defaultActiveFrom_,
+      active_to: this.defaultActiveTo_
     })
     await code.create()
 
@@ -1082,7 +1084,6 @@ export default class VisitorImport {
                 event.target.classList.add('is-invalid')
               } else {
                 this.defaultPrivilege_ = value
-                this.manualCard_.privilege = value
                 event.target.classList.remove('is-invalid')
               }
             }
@@ -1094,7 +1095,6 @@ export default class VisitorImport {
             value: this.defaultFormat_,
             oninput: m.withAttr('value', value => {
               this.defaultFormat_ = value
-              this.manualCard_.format = this.defaultFormat_
             })
           }, [
             m('option', { value: 'qr' }, 'QR-код'),
@@ -1107,7 +1107,6 @@ export default class VisitorImport {
             value: this.defaultDisposable_,
             oninput: m.withAttr('value', value => {
               this.defaultDisposable_ = value === 'true'
-              this.manualCard_.disposable_ = this.defaultDisposable_
             })
           }, [
             m('option', { value: 'false', selected: this.defaultDisposable_ }, 'Многоразовый'),
@@ -1121,7 +1120,6 @@ export default class VisitorImport {
             date_time: DateTime.fromMillis(this.defaultActiveFrom_),
             on_change: dt => {
               this.defaultActiveFrom_ = dt.startOf('day').toMillis()
-              this.manualCard_.active_from = this.defaultActiveFrom_
             },
             mode: 'date'
           })
@@ -1133,7 +1131,6 @@ export default class VisitorImport {
             date_time: DateTime.fromMillis(this.defaultActiveTo_),
             on_change: dt => {
               this.defaultActiveTo_ = dt.endOf('day').toMillis()
-              this.manualCard_.active_to = this.defaultActiveTo_
             },
             mode: 'date',
             min_date_time: this.defaultActiveFrom_,
@@ -1149,7 +1146,6 @@ export default class VisitorImport {
             value: this.defaultComment_,
             oninput: m.withAttr('value', value => {
               this.defaultComment_ = value
-              this.manualCard_.comment = value
             })
           })
         ]),
@@ -1161,7 +1157,6 @@ export default class VisitorImport {
             checked: this.defaultNoExpireDelete_,
             onchange: (e) => {
               this.defaultNoExpireDelete_ = e.target.checked
-              this.manualCard_.no_expire_delete = this.defaultNoExpireDelete_
             },
           })),
           m('.text-wrapper.p-1', {
