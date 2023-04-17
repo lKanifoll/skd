@@ -440,19 +440,19 @@ protected:
         newPacket += {0x01, 0x62};
 
         auto LocalSecZonesCount = static_cast<uint16_t>(device->LocalSecZones.size());
-        uint8_t ZoneChunck = 50;
+        uint8_t ZoneChunk = 10;
         
-        for(uint32_t CurrentZone = 1; CurrentZone <= LocalSecZonesCount; CurrentZone+=ZoneChunck)
+        for(uint32_t CurrentZone = 1; CurrentZone <= LocalSecZonesCount; CurrentZone+=ZoneChunk)
         {
-          if((LocalSecZonesCount - CurrentZone) < ZoneChunck)
+          if((LocalSecZonesCount - CurrentZone) < ZoneChunk)
           {
             newPacket += ToBigEndian(static_cast<uint16_t>(CurrentZone));
-            newPacket += {static_cast<uint8_t>(LocalSecZonesCount % ZoneChunck)};
+            newPacket += {static_cast<uint8_t>(LocalSecZonesCount % ZoneChunk)};
           }
           else
           {
             newPacket += ToBigEndian(static_cast<uint16_t>(CurrentZone));
-            newPacket += {ZoneChunck};
+            newPacket += {ZoneChunk};
           }
         }
 
