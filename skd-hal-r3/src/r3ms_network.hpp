@@ -138,7 +138,7 @@ public:
     R3ms::Packet command;
     std::map<int, int> localDeviceList;
     size_t ms1Address = 0;
-    size_t ms1Baudrate = 115200;
+    size_t ms1Baudrate = 57600;
 
     try
     {
