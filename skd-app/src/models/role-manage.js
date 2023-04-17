@@ -45,6 +45,8 @@ import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
 import ControllerBackup from '../components/controller/controller-backup'
 import AddressMap from '../components/skd/access-control-plan/address-map'
+import VisitorExport from '../components/visitor/visitor-export'
+import VisitorImport from '../components/visitor/visitor-import'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
@@ -116,10 +118,10 @@ const roleMenu = {
           path: 'search', name: 'Поиск', component: VisitorsList
         },
         {
-          path: 'export', name: 'Экспорт', hidden: true, component: StaffExport
+          path: 'export', name: 'Экспорт', component: VisitorExport
         },
         {
-          path: 'import', name: 'Импорт', hidden: true, component: StaffImport
+          path: 'import', name: 'Импорт', component: VisitorImport
         },
         {
           path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor

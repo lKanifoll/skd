@@ -196,7 +196,7 @@ router.get('/:uuid', (req, res) => {
 })
 
 /**
- * Add new visitor to visitor
+ * Add new visitor to visitors
  */
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.VISITOR.POST')
