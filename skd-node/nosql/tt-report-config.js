@@ -41,6 +41,7 @@ class TtReportConfigModel extends TtExportConfigModel {
     if (ret.count_time_mode) { ret.count_time_mode = ret.count_time_mode === 'true' }
     if (ret.lunch_break_mode) { ret.lunch_break_mode = ret.lunch_break_mode === 'true' }
     if (ret.use_zones) { ret.use_zones = ret.use_zones === 'true' }
+    if (ret.lunch_calc_day_end) { ret.lunch_calc_day_end = ret.lunch_calc_day_end === 'true' }
 
     return ret
   }

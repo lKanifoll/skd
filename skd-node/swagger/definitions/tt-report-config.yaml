@@ -59,6 +59,9 @@ properties:
   use_zones:
     type: boolean
     description: "Whether to consider zones"
+  lunch_calc_day_end:
+    type: boolean
+    description: "Using a lunch break in end-of-work calculations"
   work_start_time:
     type: string
     description: "Work start time in format: HH:mm"
