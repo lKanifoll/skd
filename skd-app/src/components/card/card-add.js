@@ -314,7 +314,7 @@ class CardAdd {
             onchange: (e) => { card.no_expire_delete = e.target.checked },
           })),
           m('.text-wrapper.p-1', {
-          }, 'Не удалять по истечению срока')
+          }, 'Не удалять по истечении срока')
         ]),
 
         // Ext privileges
@@ -462,7 +462,7 @@ class CardAdd {
             },
           })),
           m('.text-wrapper.p-1', {
-          }, 'Не удалять по истечению срока')
+          }, 'Не удалять по истечении срока')
         ]),
 
         this.defaultFormat_ === 'card' ? m(ChecklistControl, this.extPrivOptionsDef) : m('', [

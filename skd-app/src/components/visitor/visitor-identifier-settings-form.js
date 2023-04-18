@@ -119,7 +119,7 @@ export default class VisitorsIdentifierSettingsForm {
       this.componentDate({ label: 'Действует с', attr: 'active_from', max: this.settings.active_to }),
       this.componentDate({ label: 'До', attr: 'active_to', min: this.settings.active_from }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
-      this.createNotExpireCheckbox({ label: 'Не удалять по истечению срока', attr: 'no_expire_delete' }),
+      this.createNotExpireCheckbox({ label: 'Не удалять по истечении срока', attr: 'no_expire_delete' }),
     ])
   }
 

@@ -72,7 +72,7 @@ export default class CardEdit extends BasicComponent {
             class: Checkbox,
             attrs: {
               model_prop: 'no_expire_delete',
-              label: 'Не удалять по истечению срока',
+              label: 'Не удалять по истечении срока',
             }
           },
           {
