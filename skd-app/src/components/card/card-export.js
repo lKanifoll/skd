@@ -230,18 +230,29 @@ export default class CardExport {
 
     try {
       let file
-      if (this.format_ === 'JSON') {
-        file = new Blob([await this.generateJSON()])
-      } else {
-        const rows = await this.generateCSV()
-        file = new Blob(rows, { endings: 'native', type: 'binary' })
+      switch (this.format_) {
+        case 'JSON':
+          file = new Blob([await this.generateJSON()])
+          break
+        case 'CSV': {
+          const rows = await this.generateCSV()
+          file = new Blob(rows, { endings: 'native', type: 'binary' })
+          break
+        }
+        case 'PDF':
+          await this.generatePDF()
+          this.exporting_ = false
+          return
+
+        default:
+          break
       }
 
       const url = window.URL.createObjectURL(file)
       const link = document.createElement('a')
       link.href = url
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      link.download = `cards_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
+      link.download = `identifiers_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}${ext}`
       document.body.append(link)
       link.click()
       window.setImmediate(() => {
@@ -259,6 +270,7 @@ export default class CardExport {
   view() {
     return m('cards_export', [
       m('#cards_export_status'),
+      m('canvas#qr_code.d-none'),
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
         m('form.form-inline.my-2', { onsubmit: event => { event.preventDefault(); this.onExport() } }, [
           m('select.custom-select', {
@@ -267,7 +279,8 @@ export default class CardExport {
             disabled: this.exporting_
           }, [
             m('option', { value: 'JSON', selected: this.format_ === 'JSON' }, 'В формате JSON'),
-            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV')
+            m('option', { value: 'CSV', selected: this.format_ === 'CSV' }, 'В формате CSV'),
+            m('option', { value: 'PDF', selected: this.format_ === 'PDF' }, 'В формате PDF')
           ]),
 
           this.format_ === 'CSV'
