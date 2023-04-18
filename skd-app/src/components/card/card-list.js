@@ -479,7 +479,7 @@ class CardList {
     if (validator.isUUID(card.user_uuid)) {
       user = m(`a[href=/${card.user_type === 'visitor' ? 'visitor' : 'employee'}/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
     } else {
-      user = 'не привязана'
+      user = 'не привязан'
     }
 
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
