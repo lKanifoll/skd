@@ -122,6 +122,7 @@ export default class CardExport {
   }
 
   createAutoTable(pdf, identifiers) {
+    const canvas = document.getElementById('qr_code')
     const headers = ['Код', 'Формат', 'Уровень', 'Тип', 'Действет с', 'Действует по', 'Пользователь', 'Описание', 'Изображение']
     autoTable(pdf, {
       theme: 'grid',
@@ -142,19 +143,21 @@ export default class CardExport {
           const isQr = identifier.format === 'qr'
           const width = isQr ? 90 : 110
           const height = isQr ? 90 : 70
-          const canvas = document.getElementById('qr_code')
+
           if (isQr) {
             QRCode.toCanvas(canvas, identifier.code, { errorCorrectionLevel: 'H' })
           } else {
             JsBarcode(canvas, identifier.code, { format: 'EAN13' })
           }
+
           const imgData = canvas.toDataURL()
           pdf.addImage(
             imgData,
             'png',
             data.cell.x + data.cell.width / 2 - width / 2,
             data.cell.y + data.cell.height / 2 - height / 2,
-            width, height
+            width,
+            height
           )
         }
       },
@@ -325,7 +328,7 @@ export default class CardExport {
         ])
         : null,
 
-      m('h5.text-center.font-weight-bold', `Всего карт: ${this.cardsCount_}`)
+      m('h5.text-center.font-weight-bold', `Всего идентификаторов: ${this.cardsCount_}`)
     ])
   }
 }
