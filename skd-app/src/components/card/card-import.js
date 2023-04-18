@@ -218,7 +218,7 @@ class CardImport extends BasicComponent {
             this.createLogDialog(this.modifiedCard_, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
             reject(err)
           } else {
-            this.log_.addError(err.message || err, `Ошибка ${err.status || null} при проверки карты на существование`)
+            this.log_.addError(err.message || err, `Ошибка ${err.status || null} при проверки идентификатора на существование`)
             logDialog.showSpinner = false
             logDialog.isActive = true
             reject(err)
@@ -337,7 +337,7 @@ class CardImport extends BasicComponent {
 
       if (!this.stop_ && !this.pause_) {
         this.progress_ = 100
-        this.log_.addSuccess(`Успешно импортировано карт: ${state.imported}, из них с заменой: ${state.replaced}`)
+        this.log_.addSuccess(`Успешно импортировано идентификаторов: ${state.imported}, из них с заменой: ${state.replaced}`)
       }
     } catch (err) {
       this.loginRedirect(err)
@@ -353,7 +353,7 @@ class CardImport extends BasicComponent {
     try {
       await card.create()
       isImported = true
-      if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новая карта ${card.code}`, 'Импортировано')
+      if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новый идентификатор ${card.code}`, 'Импортировано')
     } catch (err) {
       if (err.status === 409) {
         if (this.replacePresent_) {
@@ -362,7 +362,7 @@ class CardImport extends BasicComponent {
           await card.save()
           card.replaced = true
           isImported = true
-          if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`карта ${card.code}`, 'Импортировано с заменой')
+          if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`идентификатор ${card.code}`, 'Импортировано с заменой')
         }
         return isImported
       }
@@ -596,7 +596,7 @@ class CardImport extends BasicComponent {
           this.log_.replaceMessage(
             rowNum,
             msgNum,
-            `строка ${count}, ${logDialog.isExist ? `добавлена карта ${card.code} с заменой` : `создана новая карта ${card.code}`}`,
+            `строка ${count}, ${logDialog.isExist ? `добавлен идентификатор ${card.code} с заменой` : `создан новый идентификатор ${card.code}`}`,
             'Исправлено отсутствие кода',
             'success',
             '.text-success'

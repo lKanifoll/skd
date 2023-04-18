@@ -82,82 +82,31 @@ export default class CardExport {
 
   async generateJSON() {
     let page = 0
-    const cards = []
+    const identifiers = []
     let next = []
     const pages = this.cardsCount_ / IdentifierModel.PAGE_SIZE
 
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      cards.push(...next.map(card => ({
-        code: card.code,
-        privilege: card.privilege,
-        disposable: card.disposable,
-        active_from: card.active_from,
-        active_to: card.active_to,
-        no_expire_delete: card.no_expire_delete,
-        comment: card.comment,
-        format: card.format,
-        ext_privileges: card.ext_privileges,
+      identifiers.push(...next.map(identifier => ({
+        code: identifier.code,
+        privilege: identifier.privilege,
+        disposable: identifier.disposable,
+        active_from: identifier.active_from,
+        active_to: identifier.active_to,
+        no_expire_delete: identifier.no_expire_delete,
+        comment: identifier.comment,
+        format: identifier.format,
+        ext_privileges: identifier.ext_privileges
       })))
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
       m.redraw()
     } while (next.length)
 
-    return JSON.stringify(cards)
+    return JSON.stringify(identifiers)
   }
 
-  // drawIdentifiers(pdf, identifiers) {
-  //   const pageWidth = pdf.internal.pageSize.getWidth()
-  //   const pageHeight = pdf.internal.pageSize.getHeight()
-  //   let rowWidth = 0
-  //   let columnHeight = 50
-
-  //   identifiers.forEach(identifier => {
-  //     const width = identifier.format === 'qr' ? 100 : 200
-  //     const height = 100
-
-  //     if (rowWidth + width > pageWidth) {
-  //       rowWidth = 0
-  //       columnHeight += height
-  //     }
-
-  //     if (columnHeight + height > pageHeight) {
-  //       rowWidth = 0
-  //       columnHeight = 0
-  //       pdf.addPage()
-  //     }
-
-  //     const canvas = document.getElementById('qr_code')
-  //     if (identifier.format === 'qr') {
-  //       QRCode.toCanvas(canvas, identifier.code, { errorCorrectionLevel: 'H' })
-  //     } else {
-  //       JsBarcode(canvas, identifier.code, { format: 'EAN13' })
-  //     }
-  //     const imgData = canvas.toDataURL()
-  //     pdf.addImage(imgData, 'png', 20 + rowWidth, columnHeight, width, height, identifier.code)
-
-  //     if (identifier.format === 'qr') {
-  //       pdf.setFontSize(12)
-  //       pdf.text(identifier.code, rowWidth + width / 2, columnHeight + height - 2)
-  //     }
-
-  //     rowWidth += width
-  //   })
-  // }
-  // getTableBody(identifiers) {
-
-  //   return identifiers.map(async (identifier) => [
-  //     identifier.code,
-  //     IDENTIFIER_FORMAT_MAP[identifier.format],
-  //     identifier.privilege,
-  //     identifier.disposable ? 'Одноразовая' : 'Многоразовая',
-  //     identifier.active_from_string,
-  //     identifier.active_to_string,
-  //     userName,
-  //     identifier.comment,
-  //     { content: '', styles: { minCellHeight: 100, minCellWidth: 110 } }])
-  // }
   getTableBody(identifiers) {
     return identifiers.map((identifier) => [
       identifier.code,
