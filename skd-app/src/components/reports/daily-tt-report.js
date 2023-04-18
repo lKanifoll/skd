@@ -752,10 +752,14 @@ export default class DailyTtReport {
                   }
                 }, m('i.fas.fa-exchange-alt')) : null])])),
             this.countTimeMode_ ? m('.col-xl-6',
-              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны' })),)
+              m('.mb-2', m(ZonesSelect, {
+                items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны', validate: this.countTimeMode_
+              })),)
               : null,
             this.countTimeMode_ ? m('.col-xl-6',
-              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны' })),)
+              m('.mb-2', m(ZonesSelect, {
+                items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны', validate: this.countTimeMode_
+              })),)
               : null,
             m('.col-xl-12',
               m('button.btn.btn-outline-danger', {

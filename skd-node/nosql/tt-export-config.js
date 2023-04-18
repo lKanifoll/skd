@@ -176,6 +176,9 @@ class TtExportConfigModel extends BasicModelImpl {
     if (data.use_zones !== undefined) {
       this.data_.use_zones = String(data.use_zones)
     }
+    if (data.lunch_calc_day_end !== undefined) {
+      this.data_.lunch_calc_day_end = String(data.lunch_calc_day_end)
+    }
 
   }
 

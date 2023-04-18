@@ -140,7 +140,7 @@ class ExcelUtil {
               over.push('', '')
             }
             this.total = this.total.plus(duration)
-          } else { duration = '00:00' }
+          } else { duration = '00:00'; over.push('', '') }
           first = data.first
           last = data.last
           for (const item in data.pairsPassages) {
@@ -159,10 +159,10 @@ class ExcelUtil {
           first = data.first.toFormat('HH:mm')
           last = data.last.toFormat('HH:mm')
           if (duration !== '00:00') { duration = duration.toFormat('hh:mm') }
-        } else { notesTop.push('', ''); notesBottom.push('', '') }
+        } else { notesTop.push('', ''); notesBottom.push('', ''); over.push('', '') }
         weekTop.push(dt.day, first || '')
         weekBottom.push(duration || '', last || '')
-      } else { weekTop.push('', ''); weekBottom.push('', ''); notesTop.push('', ''); notesBottom.push('', '') }
+      } else { weekTop.push('', ''); weekBottom.push('', ''); notesTop.push('', ''); notesBottom.push('', ''); over.push('', '') }
 
       dt = dt.plus({ days: 1 })
     }
