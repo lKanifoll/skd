@@ -1,12 +1,19 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import { jsPDF } from 'jspdf'
-// import autoTable from 'jspdf-autotable'
+import autoTable from 'jspdf-autotable'
 import QRCode from 'qrcode'
 import JsBarcode from 'jsbarcode'
 import IdentifierModel from '../../models/identifier'
-import CardModel from '../../models/card'
+import StaffModel from '../../models/staff'
+import VisitorModel from '../../models/visitor'
 import Status from '../status'
+
+const IDENTIFIER_FORMAT_MAP = {
+  qr: 'QR-Код',
+  barcode: 'Штрихкод',
+  card: 'Карта'
+}
 
 export default class CardExport {
   constructor() {
@@ -99,49 +106,115 @@ export default class CardExport {
     return JSON.stringify(cards)
   }
 
-  drawIdentifiers(pdf, identifiers) {
-    const pageWidth = pdf.internal.pageSize.getWidth()
-    const pageHeight = pdf.internal.pageSize.getHeight()
-    let rowWidth = 0
-    let columnHeight = 50
+  // drawIdentifiers(pdf, identifiers) {
+  //   const pageWidth = pdf.internal.pageSize.getWidth()
+  //   const pageHeight = pdf.internal.pageSize.getHeight()
+  //   let rowWidth = 0
+  //   let columnHeight = 50
 
-    identifiers.forEach(identifier => {
-      const width = identifier.format === 'qr' ? 100 : 200
-      const height = 100
+  //   identifiers.forEach(identifier => {
+  //     const width = identifier.format === 'qr' ? 100 : 200
+  //     const height = 100
 
-      if (rowWidth + width > pageWidth) {
-        rowWidth = 0
-        columnHeight += height
-      }
+  //     if (rowWidth + width > pageWidth) {
+  //       rowWidth = 0
+  //       columnHeight += height
+  //     }
 
-      if (columnHeight + height > pageHeight) {
-        rowWidth = 0
-        columnHeight = 0
-        pdf.addPage()
-      }
+  //     if (columnHeight + height > pageHeight) {
+  //       rowWidth = 0
+  //       columnHeight = 0
+  //       pdf.addPage()
+  //     }
 
-      const canvas = document.getElementById('qr_code')
-      if (identifier.format === 'qr') {
-        QRCode.toCanvas(canvas, identifier.code, { errorCorrectionLevel: 'H' })
-      } else {
-        JsBarcode(canvas, identifier.code, { format: 'EAN13' })
-      }
-      const imgData = canvas.toDataURL()
-      pdf.addImage(imgData, 'png', 20 + rowWidth, columnHeight, width, height, identifier.code)
+  //     const canvas = document.getElementById('qr_code')
+  //     if (identifier.format === 'qr') {
+  //       QRCode.toCanvas(canvas, identifier.code, { errorCorrectionLevel: 'H' })
+  //     } else {
+  //       JsBarcode(canvas, identifier.code, { format: 'EAN13' })
+  //     }
+  //     const imgData = canvas.toDataURL()
+  //     pdf.addImage(imgData, 'png', 20 + rowWidth, columnHeight, width, height, identifier.code)
 
-      if (identifier.format === 'qr') {
-        pdf.setFontSize(12)
-        pdf.text(identifier.code, rowWidth + width / 2, columnHeight + height - 2)
-      }
+  //     if (identifier.format === 'qr') {
+  //       pdf.setFontSize(12)
+  //       pdf.text(identifier.code, rowWidth + width / 2, columnHeight + height - 2)
+  //     }
 
-      rowWidth += width
+  //     rowWidth += width
+  //   })
+  // }
+  // getTableBody(identifiers) {
+
+  //   return identifiers.map(async (identifier) => [
+  //     identifier.code,
+  //     IDENTIFIER_FORMAT_MAP[identifier.format],
+  //     identifier.privilege,
+  //     identifier.disposable ? 'Одноразовая' : 'Многоразовая',
+  //     identifier.active_from_string,
+  //     identifier.active_to_string,
+  //     userName,
+  //     identifier.comment,
+  //     { content: '', styles: { minCellHeight: 100, minCellWidth: 110 } }])
+  // }
+  getTableBody(identifiers) {
+    return identifiers.map((identifier) => [
+      identifier.code,
+      IDENTIFIER_FORMAT_MAP[identifier.format],
+      identifier.privilege,
+      identifier.disposable ? 'Одноразовая' : 'Многоразовая',
+      { content: identifier.active_from_string, styles: { minCellWidth: 80 } },
+      { content: identifier.active_to_string, styles: { minCellWidth: 80 } },
+      { content: identifier.user_name, styles: { minCellWidth: 80 } },
+      { content: identifier.comment, styles: { minCellWidth: 80 } },
+      { content: '', styles: { minCellHeight: 100, minCellWidth: 120 } }
+    ])
+  }
+
+  createAutoTable(pdf, identifiers) {
+    const headers = ['Код', 'Формат', 'Уровень', 'Тип', 'Действет с', 'Действует по', 'Пользователь', 'Описание', 'Изображение']
+    autoTable(pdf, {
+      theme: 'grid',
+      head: [headers],
+      body: this.getTableBody(identifiers),
+      margin: { top: 15 },
+      styles: {
+        font: 'PTSans-Regular', fontStyle: 'normal', fontSize: 12, halign: 'center', valign: 'middle'
+      },
+      headStyles: { valign: 'top' },
+      didDrawCell: (data) => {
+        const identifier = identifiers[data.row.index]
+        if (data.section === 'body'
+          && data.column.index === headers.length - 1
+          && data.row.index >= 0
+          && identifier.format !== 'card'
+        ) {
+          const isQr = identifier.format === 'qr'
+          const width = isQr ? 90 : 110
+          const height = isQr ? 90 : 70
+          const canvas = document.getElementById('qr_code')
+          if (isQr) {
+            QRCode.toCanvas(canvas, identifier.code, { errorCorrectionLevel: 'H' })
+          } else {
+            JsBarcode(canvas, identifier.code, { format: 'EAN13' })
+          }
+          const imgData = canvas.toDataURL()
+          pdf.addImage(
+            imgData,
+            'png',
+            data.cell.x + data.cell.width / 2 - width / 2,
+            data.cell.y + data.cell.height / 2 - height / 2,
+            width, height
+          )
+        }
+      },
     })
   }
 
   async generatePDF() {
     let next = []
-    const pages = this.cardsCount_ / CardModel.PAGE_SIZE
-    const identifiers = {
+    const pages = this.cardsCount_ / IdentifierModel.PAGE_SIZE
+    const identifiersData = {
       card: [],
       qr: [],
       barcode: [],
@@ -157,31 +230,25 @@ export default class CardExport {
       putOnlyUsedFonts: true
     })
 
-    const pageWidth = pdf.internal.pageSize.getWidth()
-
     this.progress_ = 1
     do {
       next = await this.loadCardPage(++page)
-      next.forEach((identifier) => {
-        identifiers[identifier.format].push(identifier)
-      })
+      for (let i = 0; i < next.length; i++) {
+        const identifier = next[i]
+        if (identifier.user_uuid) {
+          identifier.user_name = (identifier.user_type === 'visitor'
+            ? await VisitorModel.load(identifier.user_uuid)
+            : await StaffModel.load(identifier.user_uuid)).full_name
+        }
+
+        identifiersData[identifier.format].push(identifier)
+      }
       m.redraw()
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
     } while (next.length)
 
-    pdf.setFont('PTSans-Regular')
-
-    // Qr-codes
-    pdf.setFontSize(16)
-    pdf.text(`${identifiers.qr.length} QR-кода импортированно`, pageWidth / 2, 40, 'center')
-    this.drawIdentifiers(pdf, identifiers.qr)
-
-    pdf.addPage()
-
-    // Barcodes
-    pdf.setFontSize(16)
-    pdf.text(`${identifiers.barcode.length} Штрихкода импортированно`, pageWidth / 2, 40, 'center')
-    this.drawIdentifiers(pdf, identifiers.barcode)
+    const identifiers = [...identifiersData.qr, ...identifiersData.barcode, ...identifiersData.card]
+    this.createAutoTable(pdf, identifiers)
 
     pdf.save(`identifiers_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}.pdf`)
   }

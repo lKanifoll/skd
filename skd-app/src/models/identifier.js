@@ -80,6 +80,9 @@ export default class IdentifierModel extends CardModel {
   /** @type {string} */
   set format(value) { this.data_.format = value }
 
+  /** @type {string} */
+  set user_name(value) { this.data_.user_name = value }
+
   /** @type {boolean} */
   set no_expire_delete(value) { this.data_.no_expire_delete = value }
 
@@ -104,6 +107,9 @@ export default class IdentifierModel extends CardModel {
 
   /** @type {string} */
   get user_type() { return this.data_.user_type }
+
+  /** @type {string} */
+  get user_name() { return this.data_.user_name ? this.data_.user_name : 'Не привязан' }
 
   /** @type {string} */
   get comment() { return this.data_.comment }
