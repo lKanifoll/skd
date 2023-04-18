@@ -80,7 +80,6 @@ export default class ZonesSelect {
           class: this.isValid_ ? '' : 'is-invalid',
           value: this.select_ === null ? '' : this.items_[this.select_],
           onchange: event => { this.select_ = this.items_.length ? this.items_.indexOf(event.target.value) : null },
-          required: true
         }, [
           this.items_.map((item, idx) => m('option', { key: item, value: item, selected: this.select_ === idx }, item))
         ])
