@@ -43,6 +43,7 @@ m.route(document.body, '/', {
   '/employee/add': EmployeeView,
   '/employee/:uuid': EmployeeView,
   '/access_points': AccessPointsView,
+  '/skd_modules': AccessPointsView,
   '/journal': JournalView,
   '/security_post': SecurityView,
   '/schedules': SchedulesView,

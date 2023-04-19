@@ -44,6 +44,7 @@ import ControllerOnvif from '../components/controller/controller-onvif'
 import ControllerLicence from '../components/controller/controller-licence'
 import ControllerBackup from '../components/controller/controller-backup'
 import AddressMap from '../components/skd/access-control-plan/address-map'
+import SkdModules from '../components/skd-modules'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
@@ -151,6 +152,7 @@ const roleMenu = {
         { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
+        { path: 'skd_modules', name: 'Алгоритмы СКУД', component: SkdModules },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
         { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
