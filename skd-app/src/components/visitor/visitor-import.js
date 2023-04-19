@@ -81,6 +81,12 @@ export default class VisitorImport {
     this.generateIdentifiers = false
 
     /**
+     * Flag, which indicates creating new identifiers from file or ignore it
+     * @type {Boolean}
+     */
+    this.createIdentifiers_ = false
+
+    /**
      * Operations execution status
      * @type {Status}
      */
@@ -254,28 +260,10 @@ export default class VisitorImport {
     this.profileMapping_ = -1
 
     /**
-     * Add new cards flag
-     * @type {boolean}
-     */
-    this.createCards_ = false
-
-    /**
-     * Cards field mapping on import data
-     * @type {number}
-     */
-    this.cardsMapping_ = -1
-
-    /**
      * Image path field mapping on import data
      * @type {number}
      */
     this.imageMapping_ = -1
-
-    /**
-     * Personal access point uuid path field on import data
-     * @type {number}
-     */
-    this.accessPointMapping_ = -1
 
     /**
      * On component removing stop flag
@@ -338,7 +326,6 @@ export default class VisitorImport {
     this.showWarningLog = false
     this.shownWarningElements = []
     this.page = 1
-    this.cardCodeFormat_ = '10'
     this.onLeave_ = event => {
       if (this.loading_ || this.importing_) {
         const msg = 'Процесс импорта ещё не закончен, вы уверены, что хотите уйти?'
@@ -625,7 +612,7 @@ export default class VisitorImport {
             this.createLogDialog(this.modifiedEmployee_.instance, logDialog.nums.order, logDialog.nums.rowNum, logDialog.nums.msgNum)
             reject(err)
           } else {
-            this.log_.addError(err.message || err, `Ошибка ${err.status || null} при проверки сотрудника ${uuid} на существование`)
+            this.log_.addError(err.message || err, `Ошибка ${err.status || null} при проверки посетителя ${uuid} на существование`)
             logDialog.showSpinner = false
             logDialog.isActive = true
             reject(err)
@@ -708,11 +695,10 @@ export default class VisitorImport {
           // Access profile
           employee.access_profile = await this.handleAccessProfile(employee.access_profile)
 
-          // Personal access point not state.imported
-          employee.access_point = ''
+          await this.handleCode(employee)
 
           if (this.generateIdentifiers) {
-            const code = await this.handleCode()
+            const code = await this.generateCode()
             employee.setProperty('code', code)
             employee.setProperty('identifier_format', this.defaultFormat_)
           }
@@ -741,7 +727,7 @@ export default class VisitorImport {
       } else {
         // Invalid UUID configuration
         if (!this.generateUuid_ && this.uuidMapping_ === -1) {
-          this.log_.addError('Нельзя импортировать сотрудников без генерации UUID и без указания колонки UUID', 'Ошибка конфигурации')
+          this.log_.addError('Нельзя импортировать посетителей без генерации UUID и без указания колонки UUID', 'Ошибка конфигурации')
           return
         }
 
@@ -759,9 +745,6 @@ export default class VisitorImport {
 
           // UUID
           employee.uuid = this.generateUuid_ ? genUuid() : params[this.uuidMapping_]
-
-          // Access point
-          employee.access_point = this.accessPointMapping_ > -1 && params[this.accessPointMapping_] ? params[this.accessPointMapping_] : ''
 
           let parseNameResult
           // Dynamic props
@@ -817,14 +800,10 @@ export default class VisitorImport {
           // Access profile
           employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
-          // Cards
-          // if (this.cardsMapping_ > -1 && params[this.cardsMapping_]) {
-          //   params[this.cardsMapping_].split(',').forEach(cardCode => { employee.addCard(cardCode) })
-          // }
-          // await this.handleCards(employee)
+          await this.handleCode(employee)
 
           if (this.generateIdentifiers) {
-            const code = await this.handleCode()
+            const code = await this.generateCode()
             employee.setProperty('code', code)
             employee.setProperty('identifier_format', this.defaultFormat_)
           }
@@ -890,7 +869,7 @@ export default class VisitorImport {
 
     if (!this.stop_ && !this.pause_) {
       this.progress_ = 100
-      this.log_.addSuccess(`Успешно импортировано сотрудников: ${state.imported}, из них заменено: ${state.replaced}`)
+      this.log_.addSuccess(`Успешно импортировано посетителей: ${state.imported}, из них заменено: ${state.replaced}`)
     }
 
     if (!this.pause_) { this.importing_ = false }
@@ -940,8 +919,34 @@ export default class VisitorImport {
     return this.defaultProfile_ ? this.defaultProfile_.uuid : ''
   }
 
+  async handleCode(visitor) {
+    const code = visitor.code
+
+    if (code) {
+      await IdentifierModel.load(code)
+        .catch(async err => {
+          if (err.status === 404) {
+            if (this.createIdentifiers_) {
+              const identifier = new IdentifierModel({
+                code,
+                privilege: 1,
+                disposable: false,
+                format: visitor.identifier_format,
+                active_from: DateTime.local().startOf('day').toMillis(),
+                active_to: DateTime.local().plus({ days: 1 }).endOf('day').toMillis(),
+                comment: `Создан при импорте посетителя ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
+              })
+              await identifier.create()
+            } else {
+              visitor.setProperty('code', '')
+            }
+          } else { throw err }
+        })
+    }
+  }
+
   // Generate new identifiers for imported visitors
-  async handleCode() {
+  async generateCode() {
     const codeNumber = (await IdentifierModel.generateCode(this.defaultFormat_)).toString()
     const code = new IdentifierModel({
       code: codeNumber.toString(),
@@ -1056,7 +1061,7 @@ export default class VisitorImport {
 
   createNewIdentifiersConfig() {
     return m('', [
-      m('.custom-control.custom-checkbox.mt-2', [
+      m('.custom-control.custom-checkbox.mt-3', [
         m('input.custom-control-input', {
           type: 'checkbox',
           checked: this.generateIdentifiers
@@ -1197,31 +1202,32 @@ export default class VisitorImport {
         ])
       ]),
 
-      // // Cards
-      // m('.input-group.mt-1', [
-      //   m('.input-group-prepend', m('span.input-group-text', 'Карты')),
-      //   m('select.custom-select', {
-      //     value: this.createCards_,
-      //     disabled: this.importing_,
-      //     oninput: m.withAttr('value', value => { this.createCards_ = value === 'true' })
-      //   }, [
-      //     m('option', { value: false, selected: !this.createCards_ }, 'Игнорировать'),
-      //     m('option', { value: true, selected: this.createCards_ }, 'Добавлять новые карты в систему')
-      //   ])
-      // ]),
-      // this.format_ === 'JSON' && m('.custom-file.mt-1', [
-      //   m('input.custom-file-input#image_files_input', {
-      //     type: 'file',
-      //     multiple: true,
-      //     onchange: m.withAttr('files', files => {
-      //       this.photoFiles_ = []
-      //       for (let i = 0; i < files.length; ++i) {
-      //         this.photoFiles_.push(files[i])
-      //       }
-      //     })
-      //   }),
-      //   m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, `Использовать файлы для фото (${this.photoFiles_.length} шт.)`)
-      // ])
+      // Identifiers
+      m('.input-group.mt-1', [
+        m('.input-group-prepend', m('span.input-group-text', 'Идентификаторы')),
+        m('select.custom-select', {
+          value: this.createIdentifiers_,
+          disabled: this.importing_,
+          oninput: m.withAttr('value', value => { this.createIdentifiers_ = value === 'true' })
+        }, [
+          m('option', { value: false, selected: !this.createIdentifiers_ }, 'Игнорировать'),
+          m('option', { value: true, selected: this.createIdentifiers_ }, 'Добавлять новые идентификаторы')
+        ])
+      ]),
+
+      this.format_ === 'JSON' && m('.custom-file.mt-1', [
+        m('input.custom-file-input#image_files_input', {
+          type: 'file',
+          multiple: true,
+          onchange: m.withAttr('files', files => {
+            this.photoFiles_ = []
+            for (let i = 0; i < files.length; ++i) {
+              this.photoFiles_.push(files[i])
+            }
+          })
+        }),
+        m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, `Использовать файлы для фото (${this.photoFiles_.length} шт.)`)
+      ])
     ])
   }
 
@@ -1614,8 +1620,8 @@ export default class VisitorImport {
           rowNum,
           msgNum,
           `строка ${count}, ${logDialog.isExist
-            ? `добавлен сотрудник ${employee.full_name} (${employee.uuid}) с заменой`
-            : `создан новый сотрудник ${employee.full_name} (${employee.uuid})`}`,
+            ? `добавлен посетитель ${employee.full_name} (${employee.uuid}) с заменой`
+            : `создан новый посетитель ${employee.full_name} (${employee.uuid})`}`,
           'Исправлено',
           'success',
           '.text-success'
@@ -1713,10 +1719,10 @@ export default class VisitorImport {
       return m('.list-group-item', [
         m('.row', [
           m('a.d-flex.align-items-center.col.list-group-item-action', {
-            href: `/#!/employee/${employee.uuid}`
+            href: `/#!/visitor/${employee.uuid}`
           }, [
             m('span.text-danger.mr-4', string_error),
-            m('span', [`ФИО сотрудника: ${employee.surname} ${employee.name} ${employee.second_name}`]),
+            m('span', [`ФИО посетителя: ${employee.surname} ${employee.name} ${employee.second_name}`]),
           ]),
           m('.col-auto.w-auto', m('button.btn-secondary.btn btn-success', {
             style: 'cursor: pointer;',
@@ -1865,7 +1871,7 @@ export default class VisitorImport {
                 }
               },
               m('i.fas.fa-exclamation-circle'),
-              m('span', `${[` Необходимо проверить данные (${JSON.parse(localStorage.getItem('importPersonalLog')).length}`]}) сотрудников`),
+              m('span', `${[` Необходимо проверить данные (${JSON.parse(localStorage.getItem('importPersonalLog')).length}`]}) посетителей`),
               this.importing_ ? null : m('i.fa.float-right.py-1', { class: this.showWarningLog ? 'fa-caret-up' : 'fa-caret-down' })),
               m('#warningLogBody.list-group.list-group-flush.list-group-inside-row', {
                 style: this.showWarningLog ? 'display: block' : 'display: none'
