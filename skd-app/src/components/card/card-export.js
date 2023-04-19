@@ -85,8 +85,7 @@ export default class CardExport {
         active_to: card.active_to,
         no_expire_delete: card.no_expire_delete,
         comment: card.comment,
-        format: card.format,
-        ext_privileges: card.ext_privileges,
+        format: card.format
       })))
       this.progress_ = Math.ceil((page * 100) / pages) - 1 || 1
       m.redraw()
