@@ -42,12 +42,12 @@ class NewAccessPoint extends AccessPoint {
 
   view() {
     return m('.access-points-new-point', {
-      onclick: event => {
+      onmousedown: event => {
         this.hideNewPointBlock(event)
       }
     },
     m('.access-points-new-point__block', [
-      m('.access-point__header', [
+      m('.access-point__header.access-point__header--row', [
         m('h5.access-point__header-name', 'Новая точка прохода'),
         this.html({ method: 'hideNewPointBlock', class: 'btn-icon fa fa-times', html: 'html_btn_icon' })
       ]),

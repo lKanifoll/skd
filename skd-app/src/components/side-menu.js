@@ -12,6 +12,16 @@ export default class SideMenu {
           return m('li.nav-item.border-right', m('a.nav-link', {
             href: `${vnode.attrs.base_path}/${menu.path}`,
             onclick: event => {
+              // Перезагрузка компонента '/skd/access_points' при нажатии на ссылку в меню //
+              const current_link = m.route.get() === '/skd/access_points'
+              const menu_link = event.target.href.split('#!')[1] === '/skd/access_points'
+
+              if (current_link && menu_link) {
+                event.preventDefault()
+                m.route.set(m.route.get(), { key: Date.now() })
+              }
+              // Перезагрузка компонента '/skd/access_points' при нажатии на ссылку в меню //
+
               const cnf = document.getElementById('confirm_leave')
               // eslint-disable-next-line no-restricted-globals
               if (cnf && !confirm('Данные могут быть утеряны, вы уверены, что хотите покинуть страницу?')) {
