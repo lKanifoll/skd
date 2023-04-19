@@ -105,7 +105,6 @@ class AccessPoints {
   }
 
   static async getPointsData(points) {
-    console.log('points', points)
     const controllers = await AccessPoints.getClusterControllers()
 
     // lpr - устройство распознования номеров для (шлакбаум-barrier)

@@ -1,6 +1,6 @@
 import m from 'mithril'
 
-export default class AccessPointComponents {
+export default class _deleteAccessPointComponents {
   /**
    Методы работы с элементами
    */

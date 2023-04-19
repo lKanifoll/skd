@@ -33,13 +33,34 @@ export default class AccessPointConstructor {
   /**
    Индивидуальные элементы с уникальной логикой
    */
+  // html_header() {
+  //   return m('.access-point__header', [
+  //     m('h5.access-point__header-name', this.point.name),
+  //     m('.access-point__header-box', [
+  //       // this.html({
+  //       //   text: 'Сохранить', method: 'save', class: 'btn-green', html: 'html_btn'
+  //       // }),
+  //       this.html({
+  //         text: 'Создать новую точку на основе этой', method: 'clonePoint', class: 'btn-lightblue', html: 'html_btn'
+  //       }),
+  //       this.html({
+  //         text: 'Удалить', method: 'deletePoint', class: 'btn-red', html: 'html_btn'
+  //       })
+  //     ])
+  //   ])
+  // }
+
   html_header() {
     return m('.access-point__header', [
-      m('h5.access-point__header-name', this.point.name),
+      m('h5.access-point__header-name', {
+        onclick: e => {
+          e.target.closest('.access-point').classList.toggle('access-point__header-box__style-flex')
+        }
+      }, this.point.name),
       m('.access-point__header-box', [
-        this.html({
-          text: 'Сохранить', method: 'save', class: 'btn-green', html: 'html_btn'
-        }),
+        // this.html({
+        //   text: 'Сохранить', method: 'save', class: 'btn-green', html: 'html_btn'
+        // }),
         this.html({
           text: 'Создать новую точку на основе этой', method: 'clonePoint', class: 'btn-lightblue', html: 'html_btn'
         }),
@@ -87,8 +108,10 @@ export default class AccessPointConstructor {
   }
 
   html_controller(params) {
-    return m('.access-point__field', [
-      m('.access-point__field-name', m('strong', (params.name || 'Контроллер'))),
+    const name = this.point[params.value] ? 'Контроллер' : 'Выберите котроллер'
+    return m(`.access-point__field${this.point[params.value] ? '' : '.access-point__field--warning'}`, [
+      // m('.access-point__field-name', m('strong', (params.name || name))),
+      m('.access-point__field-name', m('strong', name)),
       m('select.access-point__field-select', {
         value: this.point[params.value],
         onchange: m.withAttr('value', value => {
@@ -168,6 +191,19 @@ export default class AccessPointConstructor {
     ])
   }
 
+  checkForInteger(value) {
+    // let minus = ''
+    // if (value[0] === '-') {
+    //   value = value.substr(1)
+    //   minus = '-'
+    // }
+
+    value = value.replace(/\D+/gm, '')
+    if (Number.isNaN(parseInt(value, 10))) value = ''
+    else value = parseInt(value, 10)
+    return value
+  }
+
   html_input_integer(params) {
     return m('.access-point__field', [
       m('.access-point__field-name', params.name),
@@ -176,12 +212,19 @@ export default class AccessPointConstructor {
         value: params.key ? this.point[params.key] : this.htmlGetDynamicKeyValue(params.dynamicKey),
         placeholder: params.placeholder,
         oninput: m.withAttr('value', value => {
-          value = value.replace(/\D+/gm, '')
+          value = this.checkForInteger(value)
+
+          // value = value.replace(/\D+/gm, '')
+
+          // value = value.replace(/(?<!^)[^\d]/gm, '')
+          // value = value.replace(/^[+-]?(?:\d+\.?\d*|\.\d+)$/gm, '')
           // isNaN(parseInt(value)) ? value = '' : value = parseInt(value)
-          if (Number.isNaN(parseInt(value, 10))) value = ''
-          else value = parseInt(value, 10)
+
+          // if (Number.isNaN(parseInt(value, 10))) value = ''
+          // else value = parseInt(value, 10)
           if (params.key) this.point[params.key] = value
           else this.htmlSetDynamicKeyValue(params.dynamicKey, value)
+
           // params.key ? this.point[params.key] = value : this.htmlSetDynamicKeyValue(params.dynamicKey, value)
         }),
         onblur: () => {

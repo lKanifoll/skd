@@ -1,3 +1,5 @@
+@import '../common'
+
 .access-point
   position: relative
   flex-direction: column
@@ -14,10 +16,15 @@
     .access-point__ext-params-free
       display: flex
 
+  &.access-point__header-box__style-flex
+    .access-point__header-box
+      display: flex
+
   display: none
 
 .access-point__header
   display: flex
+  flex-flow: column
   flex-wrap: wrap
   justify-content: space-between
   gap: 15px
@@ -27,15 +34,20 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.125)
   border-radius: 4px 4px 0 0
 
-  position: sticky
+  //position: sticky
   top: 0
+
+.access-point__header--row
+  flex-flow: row
 
 .access-point__header-name
   margin: 0px
   line-height: unset
+  cursor: pointer
 
 .access-point__header-box
-  display: flex
+  display: none
+  //display: flex
   gap: 10px
 
 .access-point__sub-header
@@ -90,6 +102,17 @@
   display: flex
   width: 100%
   margin-bottom: 4px
+
+.access-point__field--warning
+  //border: 2px solid $red
+  //outline-radius: 4px
+  //outline: 2px double $red
+  //outline-style: double
+
+  .access-point__field-name
+    color: white
+    background-color: $red
+
 
 .access-point__field-name
   display: flex
