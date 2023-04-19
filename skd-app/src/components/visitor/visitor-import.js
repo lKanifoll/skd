@@ -99,8 +99,8 @@ export default class VisitorImport {
     this.importCols_ = []
 
     /**
-     * Staff properites
-     * @type {StaffPropertyModel[]}
+     * Staff properties
+     * @type {VisitorPropertyModel[]}
      */
     this.props_ = [{
       name: 'surname',
@@ -152,12 +152,12 @@ export default class VisitorImport {
     },
     {
       name: 'first_access',
-      display_name: 'Время первого прохода',
+      display_name: 'Первый проход',
       default: true
     },
     {
       name: 'last_access',
-      display_name: 'Время последнего прохода',
+      display_name: 'Последний проход',
       default: true
     },
     {
@@ -182,7 +182,7 @@ export default class VisitorImport {
     this.dirs_ = []
 
     /**
-     * Present acces profiles
+     * Present access profiles
      * @type {AccessProfileModel[]}
      */
     this.profiles_ = []
@@ -218,7 +218,7 @@ export default class VisitorImport {
     this.progress_ = 0
 
     /**
-     * Replace present employeese data with import data flag
+     * Replace present visitor data with import data flag
      * @type {boolean}
      */
     this.replacePresent_ = true
@@ -258,12 +258,6 @@ export default class VisitorImport {
      * @type {boolean}
      */
     this.createCards_ = false
-
-    /**
-     * Cards field mapping on import data
-     * @type {number}
-     */
-    this.cardsMapping_ = -1
 
     /**
      * Image path field mapping on import data
@@ -364,19 +358,8 @@ export default class VisitorImport {
       })
       .then(profiles => {
         this.profiles_ = profiles
-        // return StaffPropertyModel.loadAll()
       })
-      // .then(props => {
-      //   this.props_ = props
-      //   this.props_.forEach(prop => {
-      //     if (prop.type === 'directory_entry') {
-      //       const dir = this.dirs_.find(item => item.name === prop.value_directory)
-      //       if (!dir) { return }
-      //       prop.import_default = dir.values.length && prop.required ? dir.values[0] : ''
-      //     }
-      //     prop.mapping = -1
-      //   })
-      // })
+
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors/import' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
@@ -817,12 +800,6 @@ export default class VisitorImport {
           // Access profile
           employee.access_profile = await this.handleAccessProfile(this.profileMapping_ > -1 ? params[this.profileMapping_] : '')
 
-          // Cards
-          // if (this.cardsMapping_ > -1 && params[this.cardsMapping_]) {
-          //   params[this.cardsMapping_].split(',').forEach(cardCode => { employee.addCard(cardCode) })
-          // }
-          // await this.handleCards(employee)
-
           if (this.generateIdentifiers) {
             const code = await this.handleCode()
             employee.setProperty('code', code)
@@ -834,19 +811,6 @@ export default class VisitorImport {
             const dupUuid = await this.findDuplicate(employee)
             if (dupUuid) { employee.uuid = dupUuid }
           }
-
-          // Pin
-          // if (this.pinMapping_ > -1) {
-          //   const newPin = params[this.pinMapping_]
-          //   if (newPin) {
-          //     if (newPin.length >= 4 && newPin.length <= 8) {
-          //       employee.pin = newPin
-          //     } else {
-          //       employee.data_.error = 'pin'
-          //       this.saveLocalLogImport(employee.data_)
-          //     }
-          //   }
-          // }
 
           if (this.carNumberMapping_ > -1) {
             const newCarNumber = params[this.carNumberMapping_]
@@ -944,7 +908,7 @@ export default class VisitorImport {
   async handleCode() {
     const codeNumber = (await IdentifierModel.generateCode(this.defaultFormat_)).toString()
     const code = new IdentifierModel({
-      code: codeNumber.toString(),
+      code: codeNumber,
       format: this.defaultFormat_,
       privilege: this.defaultPrivilege_,
       disposable: this.defaultDisposable_,
@@ -1160,7 +1124,7 @@ export default class VisitorImport {
             },
           })),
           m('.text-wrapper.p-1', {
-          }, 'Не удалять по истечению срока')
+          }, 'Не удалять по истечении срока')
         ]),
       ])
     ])
@@ -1170,19 +1134,6 @@ export default class VisitorImport {
     return m('', [
       // Handle unknown values
       m('h5.card-title', 'Обработка новых значений'),
-
-      // Directories
-      // m('.input-group.mt-2', [
-      //   m('.input-group-prepend', m('span.input-group-text', 'Справочники')),
-      //   m('select.custom-select', {
-      //     disabled: this.importing_,
-      //     value: this.appendDicts_,
-      //     oninput: m.withAttr('value', value => { this.appendDicts_ = value === 'true' })
-      //   }, [
-      //     m('option', { value: true, selected: this.appendDicts_ }, 'Добавлять новые значения'),
-      //     m('option', { value: false, selected: !this.appendDicts_ }, 'Заменять значениями по-умолчанию')
-      //   ])
-      // ]),
 
       // Access profiles
       m('.input-group.mt-1', [
@@ -1197,31 +1148,19 @@ export default class VisitorImport {
         ])
       ]),
 
-      // // Cards
-      // m('.input-group.mt-1', [
-      //   m('.input-group-prepend', m('span.input-group-text', 'Карты')),
-      //   m('select.custom-select', {
-      //     value: this.createCards_,
-      //     disabled: this.importing_,
-      //     oninput: m.withAttr('value', value => { this.createCards_ = value === 'true' })
-      //   }, [
-      //     m('option', { value: false, selected: !this.createCards_ }, 'Игнорировать'),
-      //     m('option', { value: true, selected: this.createCards_ }, 'Добавлять новые карты в систему')
-      //   ])
-      // ]),
-      // this.format_ === 'JSON' && m('.custom-file.mt-1', [
-      //   m('input.custom-file-input#image_files_input', {
-      //     type: 'file',
-      //     multiple: true,
-      //     onchange: m.withAttr('files', files => {
-      //       this.photoFiles_ = []
-      //       for (let i = 0; i < files.length; ++i) {
-      //         this.photoFiles_.push(files[i])
-      //       }
-      //     })
-      //   }),
-      //   m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, `Использовать файлы для фото (${this.photoFiles_.length} шт.)`)
-      // ])
+      this.format_ === 'JSON' && m('.custom-file.mt-1', [
+        m('input.custom-file-input#image_files_input', {
+          type: 'file',
+          multiple: true,
+          onchange: m.withAttr('files', files => {
+            this.photoFiles_ = []
+            for (let i = 0; i < files.length; ++i) {
+              this.photoFiles_.push(files[i])
+            }
+          })
+        }),
+        m('label.custom-file-label', { for: 'image_files_input', 'data-browse': 'Выбрать файлы для импорта фото' }, `Использовать файлы для фото (${this.photoFiles_.length} шт.)`)
+      ])
     ])
   }
 
@@ -1341,7 +1280,7 @@ export default class VisitorImport {
         ])
       ]),
 
-      // Staff properties
+      // Visitor properties
       this.props_.map(prop => m('.input-group.mb-1', { style: (this.fullNameMode !== 1 && (prop.name === 'surname' || prop.name === 'name' || prop.name === 'second_name')) ? 'display: none' : '', key: prop.name }, [
         m('.input-group-prepend', m('span.input-group-text', [
           prop.display_name,
@@ -1369,55 +1308,6 @@ export default class VisitorImport {
           this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.profileMapping_ === idx }, `${col} (поле ${idx + 1})`))
         ])
       ]),
-
-      // Cards
-      // m('.mb-1', m(DoubleSelectInput, {
-      //   name: 'Карты',
-      //   firstSelect: {
-      //     model: this,
-      //     model_prop: 'cardsMapping_',
-      //     options: [{ name: '', value: -1 }, ...this.importCols_.map((col, i) => ({ name: `${col} (поле ${i + 1})`, value: i }))],
-      //     value_type: 'integer',
-      //     disabled: this.loading_ || this.importing_
-      //   },
-      //   secondSelect: {
-      //     model: this,
-      //     model_prop: 'cardCodeFormat_',
-      //     hidden: this.cardsMapping_ === -1,
-      //     options: [
-      //       { name: 'Десятеричный формат', value: '10' },
-      //       { name: 'Шестнадцатеричный формат', value: '16' },
-      //       { name: 'Формат Perco', value: 'perco' },
-      //     ],
-      //     disabled: this.loading_ || this.importing_
-      //   }
-      // })),
-
-      // Car number
-      // m('.input-group.mb-1', [
-      //   m('.input-group-prepend', m('span.input-group-text', 'Номер автомобиля')),
-      //   m('select.custom-select', {
-      //     value: this.carNumberMapping_,
-      //     disabled: this.loading_ || this.importing_,
-      //     oninput: event => { this.carNumberMapping_ = Number.parseInt(event.target.value, 10) }
-      //   }, [
-      //     m('option', { value: -1, selected: this.carNumberMapping_ === -1 }),
-      //     this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.carNumberMapping_ === idx }, `${col} (поле ${idx + 1})`))
-      //   ])
-      // ]),
-
-      // // Access point
-      // m('.input-group.mb-1', [
-      //   m('.input-group-prepend', m('span.input-group-text', 'Личная точка прохода')),
-      //   m('select.custom-select', {
-      //     value: this.accessPointMapping_,
-      //     disabled: this.loading_ || this.importing_,
-      //     oninput: event => { this.accessPointMapping_ = Number.parseInt(event.target.value, 10) }
-      //   }, [
-      //     m('option', { value: -1, selected: this.accessPointMapping_ === -1 }),
-      //     this.importCols_.map((col, idx) => m('option', { value: idx, selected: this.accessPointMapping_ === idx }, `${col} (поле ${idx + 1})`))
-      //   ])
-      // ]),
 
       // Photo
       m('.input-group', [
@@ -1905,6 +1795,6 @@ export default class VisitorImport {
 
       (this.loading_ || this.importing_) ? m('#confirm_leave', { style: 'display: none' }) : null
 
-    ]) // staff_import
+    ]) // visitor_import
   }
 }

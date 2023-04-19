@@ -109,22 +109,20 @@ class UserModel {
   }
 
   /**
-   * Load sorted user by page from server
-   * @return {Promise<UserModel[]>} Promise with user array or error
+   * Load sorted staff by page from server
+   * @return {Promise<UserModel[]>} Promise with staff array or error
    */
-  static loadSortedPage(page, direction, columnName, set_page_size = UserModel.PAGE_SIZE) {
+  static loadSortedPage(page, direction, set_page_size = UserModel.PAGE_SIZE) {
     return new Promise((resolve, reject) => {
       m.request({
         method: 'GET',
         url: `/api/v1/${this.TYPE}/sort`,
         timeout: 600000,
-        data: {
-          direction, page, page_size: set_page_size, column_name: columnName
-        },
+        data: { page, page_size: set_page_size, direction },
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       })
-        .then(data => resolve(data.map(user => new this(user))))
+        .then(data => resolve(data.map(employee => new this(employee))))
         .catch(err => reject(err))
     })
   }
@@ -176,7 +174,6 @@ class UserModel {
     if (options.cursor) { query.cursor = options.cursor }
     if (options.filter) { query.filter = options.filter }
     if (options.direction) { query.direction = options.direction }
-    if (options.columnName) { query.column_name = options.columnName }
 
     return new Promise((resolve, reject) => {
       m.request({

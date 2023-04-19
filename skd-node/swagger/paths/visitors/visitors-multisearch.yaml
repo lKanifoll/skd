@@ -35,11 +35,6 @@ get:
       name: direction
       description: Direction of sorting ASC, DESC or empty string for no sort search
       required: false
-    - in: query
-      type: string
-      name: column_name
-      description: Sorted column
-      required: false
   responses:
     200:
       description: Successfully returned list of visitor
