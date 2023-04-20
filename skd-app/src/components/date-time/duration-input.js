@@ -103,7 +103,7 @@ export default class DurationInput {
         'data-toggle': 'dropdown',
         readonly: true,
         value: this.keyboardDuration_ || this.duration_.toFormat('h:mm'),
-        style: 'width: 100%'
+        style: 'width: 100%; background-color: #fff;'
       }),
       m('.dropdown-menu.p-2', {
         onclick: event => event.stopPropagation()
