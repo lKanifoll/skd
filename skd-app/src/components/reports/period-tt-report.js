@@ -532,7 +532,7 @@ export default class PeriodTtReport {
     this.settingReportText = `<b>Период:</b> ${PERIODS[this.config_.period]}<br>
     <b>Начало рабочего дня:</b> ${this.config_.work_start_time}<br>
     <b>Длительность рабочего дня:</b> ${Duration.fromObject({ minutes: this.config_.work_day_length_min }).toFormat('hh:MM')}<br>
-    <b>Длительность обеденного перерыв:</b> ${this.config_.lunch_break ? this.config_.lunch_break : 0} мин<br>
+    <b>Длительность обеденного перерыва:</b> ${this.config_.lunch_break ? this.config_.lunch_break : 0} мин<br>
     <b>Учитывать обед в расчете конца рабочего дня:</b> ${this.config_.lunch_calc_day_end ? 'да' : 'нет'}<br>
     <b>Окончание рабочего дня:</b> ${this.config_.work_end_time}<br>
     <b>Учитывать зоны:</b> ${this.config_.use_zones ? 'да' : 'нет'}<br>
