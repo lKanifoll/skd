@@ -326,7 +326,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(TextInput, {
-            name: 'Адрес МС-1 - Канал',
+            name: 'Адрес удаленного сервера',
             model: conn,
             model_prop: 'ms1_address',
             required: true,
@@ -335,7 +335,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(SelectInput, {
-            name: 'Скорость шины МС-1',
+            name: 'Скорость шины',
             model: conn,
             model_prop: 'ms1_baud_rate',
             options: BAUDS.map(baud => ({ name: baud, value: baud })),
@@ -348,7 +348,7 @@ export default class SkdR3 extends BasicComponent {
             disabled: !conn.controller,
             model_prop: 'config_file',
             css_class: 'mb-4',
-            name: 'Файл конфигурации МС-1',
+            name: 'Файл конфигурации',
             on_change: this.loadConfigFile.bind(this, conn),
             uploadSameFile: true
           }),
