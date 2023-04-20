@@ -111,15 +111,11 @@ export default class AccessPointModel extends AccessPointConstructor {
       state: 'NORMAL'
     }
 
-    // this.point.save = this.save()
-    // this.point.save = () => {
-    //   console.log('hello world')
-    //   // console.log(this)
-    //   this.save()
-    // }
-
     this.building = ''
     this.floor = ''
+
+    // Временное решение поддержки старых точек прохода без модульности, когда не указывалось свойство mode при их создании
+    if (!this.point.mode) this.point.mode = 'default'
   }
 
   get uuid() { return this.point.uuid }
