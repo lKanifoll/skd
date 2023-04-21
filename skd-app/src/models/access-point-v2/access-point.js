@@ -205,9 +205,9 @@ export default class AccessPointModel extends AccessPointConstructor {
    */
   get identification_methods() {
     return this.point_models[this.point.type].identification_methods || {
-      card: 'по карте',
-      card_and_pin: 'по карте и пин коду',
-      card_or_pin: 'по карте или пин коду',
+      card: 'по идентификатору',
+      card_and_pin: 'по идентификатору и пин коду',
+      card_or_pin: 'по идентификатору или пин коду',
       bio: 'по биометрии',
       multi_factor: 'многофакторная авторизация'
     }

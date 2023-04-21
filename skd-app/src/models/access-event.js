@@ -138,7 +138,7 @@ class AccessEventModel extends EventModel {
   }
 
   /** @type {string} */
-  get user_link() { return `/employee/${this.data_.user_uuid}` }
+  get user_link() { return `/${this.data_.user_type === 'visitor' ? 'visitor' : 'employee'}/${this.data_.user_uuid}` }
 
   /** @type {boolean} */
   get checked() { return this.checked_ }
@@ -150,7 +150,7 @@ class AccessEventModel extends EventModel {
         m(`a.show-text-xxl-nowrap[href=${this.user_link}]`, { oncreate: m.route.link }, this.user_name),
         this.data_.card_code
           ? this.data_.card_code.split(' ')
-            .map(code => m(`a.d-inline-block[href=/card/${code}]`, { oncreate: m.route.link }, `(карта #${code})`))
+            .map(code => m(`a.d-inline-block[href=/card/${code}]`, { oncreate: m.route.link }, `(индентификатор #${code})`))
           : null
       ])
     }
@@ -158,7 +158,7 @@ class AccessEventModel extends EventModel {
     if (this.data_.reason === 'UNKNOWN CARD') {
       return m('span', [
         m('span.d-inline-block.mr-xl-1', 'неизвестно'),
-        m('span', ` (карта #${this.data_.card_code})`)
+        m('span', ` (индентификатор #${this.data_.card_code})`)
       ])
     }
 
@@ -208,10 +208,22 @@ class AccessEventModel extends EventModel {
       time_string: 'Время:',
       date_string: 'Дата:',
       href: 'Куда:',
-      staff_link: 'Сотрудник:'
+      staff_link: this.data_.user_type === 'visitor' ? 'Посетитель:' : 'Сотрудник:'
     }
 
-    if (this.data_.card_code) { ret.card_link = 'По карте:' }
+    if (this.data_.card_code) {
+      switch (this.data_.identifier_format) {
+        case 'qr':
+          ret.card_link = 'По QR-коду:'
+          break
+        case 'barcode':
+          ret.card_link = 'По штрихкоду:'
+          break
+        default:
+          ret.card_link = 'По карте:'
+          break
+      }
+    }
     if (this.data_.pin) { ret.pin_code = 'По пин коду:' }
     if (this.data_.car_number) { ret.car_number = 'По номеру авто:' }
 
@@ -224,8 +236,8 @@ class AccessEventModel extends EventModel {
       type: 'Событие:',
       access_point_name_export: 'Точка прохода:',
       direction_travel_export: 'Направление прохода:',
-      user_name: 'ФИО сотрудника:',
-      card_export: 'Карта:',
+      user_name: 'ФИО пользователя:',
+      card_export: 'Идентификатор:',
     }
   }
 
@@ -243,6 +255,9 @@ class AccessEventModel extends EventModel {
 
   /** @type {string} */
   get from() { return this.data_.from }
+
+  /** @type {string} */
+  get user_type() { return this.data_.user_type }
 }
 
 export default AccessEventModel

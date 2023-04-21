@@ -7,7 +7,7 @@ import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
-import StaffFloatingImage from './staff-floating-image'
+import FloatingImage from '../floating-image'
 
 const MAX_PAGES = 7
 const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
@@ -578,7 +578,7 @@ class StaffList {
         style: {
           position, top, right, width, height
         }
-      }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
+      }, m(FloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
     ]
   }
 

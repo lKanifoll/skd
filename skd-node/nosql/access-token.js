@@ -133,6 +133,8 @@ class AccessTokenModel {
   get access_profile() { return this.data_.access_profile }
   /** @type {string[]} */
   get cards() { return this.data_.cards }
+   /** @type {string} */
+   get code() { return this.data_.code }
   /** @type {boolean} */
   get modified() { return this.modified_ }
   /** @type {number} */

@@ -1,12 +1,18 @@
 import m from 'mithril'
 import validator from 'validator'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import StaffModel from '../../models/staff'
+import VisitorModel from '../../models/visitor'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 
 const MAX_PAGES = 7
+const IDENTIFIER_FORMAT_MAP = {
+  qr: 'QR-Код',
+  barcode: 'Штрихкод',
+  card: 'Карта'
+}
 
 class CardList {
   constructor() {
@@ -76,7 +82,7 @@ class CardList {
   }
 
   async loadCardsCount() {
-    const count = await CardModel.count()
+    const count = await IdentifierModel.count()
     this.cardsCount_ = count
     this.pagesCount_ = Math.ceil(this.cardsCount_ / this.maxShowItems_) || 1
     if (this.page_ > this.pagesCount_) { this.page_ = this.pagesCount_ }
@@ -87,10 +93,10 @@ class CardList {
     const promises = cards.map(async card => {
       if (card.user_uuid) {
         try {
-          const employee = await StaffModel.load(card.user_uuid)
+          const employee = card.user_type === 'visitor' ? await VisitorModel.load(card.user_uuid) : await StaffModel.load(card.user_uuid)
           card.user_name = employee.full_name
         } catch (err) {
-          this.status_.error = `Не удалось загрузить данные сотрудника: ${err.message}`
+          this.status_.error = `Не удалось загрузить данные идентификатора: ${err.message}`
         }
       }
     })
@@ -107,7 +113,7 @@ class CardList {
       this.status_.clear()
       if (page === 1 || this.cardsCount_ === 0) { await this.loadCardsCount() }
 
-      this.pages_[page] = await CardModel.loadPage(page, this.maxShowItems_)
+      this.pages_[page] = await IdentifierModel.loadPage(page, this.maxShowItems_)
       await this.loadUsers(this.pages_[page])
 
       this.loading_ = false
@@ -173,7 +179,7 @@ class CardList {
   onDeleteSelected() {
     let count = 0
     if (this.allChecked_) {
-      count = this.cardsCount_
+      count = this.cardsCount_ - Object.keys(this.forceChecked).length
     } else {
       for (const page of this.pages_) {
         if (!page) { continue }
@@ -183,8 +189,8 @@ class CardList {
     if (!count) { return }
 
     this.deleteDialog_ = m(CustomDialog, {
-      header: 'Удаление сотрудников',
-      body: `Вы действительно хотите удалить ${count} карт(ы)?`,
+      header: 'Удаление идентификаторов',
+      body: `Вы действительно хотите удалить ${count} идентификатор(ов)?`,
       confirmCb: () => { this.deleteSelected() },
       cancelCb: () => { this.deleteDialog_ = null },
     })
@@ -197,7 +203,7 @@ class CardList {
     let stopDelete_ = false
 
     this.deleteDialog_ = m(CustomDialog, {
-      header: 'Удаление сотрудников',
+      header: 'Удаление идентификаторов',
       body: 'Не покидайте страницу',
       showCancelBtn: false,
       showCancelCross: false,
@@ -210,10 +216,12 @@ class CardList {
         for (;;) {
           await this.onCardSearch()
           this.loading_ = true
-          if (!this.pages_[1].length || stopDelete_) { break }
+          if (!(this.pages_[1].length - Object.keys(this.forceChecked).length) || stopDelete_) { break }
           for (const card of this.pages_[1]) {
             if (this.removed_) { return }
-            await card.delete()
+            if (!this.forceChecked[card.code]) {
+              await card.delete()
+            }
             m.redraw()
           }
         }
@@ -235,7 +243,7 @@ class CardList {
       }
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/cards' }); return }
-      this.status_.error = `Ошибка при удалении работника: ${err.message}`
+      this.status_.error = `Ошибка при удалении идентификатора: ${err.message}`
       m.redraw()
     }
 
@@ -248,7 +256,7 @@ class CardList {
     card.delete()
       .then(() => m.redraw())
       .catch(err => {
-        this.status_.error = `Ошибка при удалении карты: ${err.message}`
+        this.status_.error = `Ошибка при удалении идентификатора: ${err.message}`
       })
   }
 
@@ -346,19 +354,19 @@ class CardList {
 
     try {
       this.searching_ = true
-      const res = await CardModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
-      await this.loadUsers(res.cards)
+      const res = await IdentifierModel.search(+this.searchQuery_, this.searchCursor_, this.maxShowItems_)
+      await this.loadUsers(res.identifiers)
       if ('count' in res) {
         this.cardsCount_ = res.count
         this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
         this.page_ = 1
         this.pages_ = []
-        this.pages_[1] = res.cards
-        this.cards_ = res.cards.slice(0)
+        this.pages_[1] = res.identifiers
+        this.cards_ = res.identifiers.slice(0)
         this.startIdx_ = 1
         this.pageOffset_ = 0
       } else {
-        this.pages_[this.pages_.length] = res.cards
+        this.pages_[this.pages_.length] = res.identifiers
       }
       this.searchCursor_ = res.cursor
       this.searching_ = false
@@ -372,7 +380,8 @@ class CardList {
   }
 
   onExport() {
-    if (this.allChecked_) {
+    const forceCheckedLength = Object.keys(this.forceChecked).length
+    if (this.allChecked_ && !forceCheckedLength) {
       if (this.cardsCount_ === 0) { return }
 
       if (this.searchMode_) {
@@ -389,6 +398,9 @@ class CardList {
       if (!page) { continue }
       for (const card of page) {
         if (card.checked) { cardList.push(card.code) }
+        if (forceCheckedLength) {
+          if (!this.forceChecked[card.code]) cardList.push(card.code)
+        }
       }
     }
 
@@ -398,7 +410,8 @@ class CardList {
   }
 
   onEdit() {
-    if (this.allChecked_) {
+    const forceCheckedLength = Object.keys(this.forceChecked).length
+    if (this.allChecked_ && !forceCheckedLength) {
       if (this.searchMode_) {
         m.route.set('/cards/editor', { search_query: this.searchQuery_ })
       } else {
@@ -412,6 +425,9 @@ class CardList {
       if (!page) { continue }
       for (const card of page) {
         if (card.checked) { codes.push(card.code) }
+        if (forceCheckedLength) {
+          if (!this.forceChecked[card.code]) codes.push(card.code)
+        }
       }
     }
 
@@ -447,11 +463,13 @@ class CardList {
       },
       { name: '_idx', display_name: '#' },
       { name: 'code', display_name: 'Код' },
+      { name: 'format', display_name: 'Формат' },
       { name: 'privilege', display_name: 'Уровень' },
       { name: 'disposable', display_name: 'Тип' },
-      { name: 'expire', display_name: 'Время действия' },
-      { name: 'user', display_name: 'Пользователь', setAttr: { width: 400 } },
-      { name: 'comment', display_name: 'Описание' }
+      { name: 'active_from', display_name: 'Действет с' },
+      { name: 'active_to', display_name: 'Действует до' },
+      { name: 'user', display_name: 'Пользователь' },
+      { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }
     ]
   }
 
@@ -459,9 +477,9 @@ class CardList {
     const obj = {}
     let user = null
     if (validator.isUUID(card.user_uuid)) {
-      user = m(`a[href=/employee/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
+      user = m(`a[href=/${card.user_type === 'visitor' ? 'visitor' : 'employee'}/${card.user_uuid}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.user_name)
     } else {
-      user = 'не привязана'
+      user = 'не привязан'
     }
 
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
@@ -472,16 +490,21 @@ class CardList {
         if (this.allChecked_ && !this.forceChecked[card.code]) {
           this.forceChecked[card.code] = card
           card.checked = false
-        } else { card.checked = !card.checked }
+        } else {
+          delete this.forceChecked[card.code]
+          card.checked = !card.checked
+        }
       }
     }), m('label.custom-control-label', { for: `${card.code}_check` }))
     obj._idx = this.startIdx_ + idx
     obj.code = m(`a[href=/card/${card.code}]`, { oncreate: m.route.link, onupdate: m.route.link }, card.code)
     obj.privilege = card.privilege
-    obj.disposable = card.disposable ? 'Разовая' : 'Многоразовая'
-    obj.expire = card.expire < Date.now() ? m('span.text-danger', card.expire_string) : card.expire_string
+    obj.disposable = card.disposable ? 'Разовый' : 'Многоразовый'
+    obj.active_from = card.active_from_string
+    obj.active_to = card.active_to_string
     obj.user = user
     obj.comment = card.comment
+    obj.format = IDENTIFIER_FORMAT_MAP[card.format]
 
     obj.class = ''
     if (card.deleted) { obj.class = 'table-danger' } else if (card.checked || this.allChecked_) { obj.class = 'table-warning' }
@@ -490,7 +513,10 @@ class CardList {
       if (this.allChecked_ && !this.forceChecked[card.code]) {
         this.forceChecked[card.code] = card
         card.checked = false
-      } else { card.checked = !card.checked }
+      } else {
+        delete this.forceChecked[card.code]
+        card.checked = !card.checked
+      }
     }
 
     return obj
@@ -550,7 +576,7 @@ class CardList {
             ? m('button.btn.btn-outline-success.mr-2.mb-2', { type: 'submit', disabled: true }, m('.spinner-grow.spinner-grow-sm'))
             : [
               m('button.btn.btn-outline-success.mr-4.mb-2', { type: 'submit', disabled: false }, m('i.fa.fa-search')),
-              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего карт: ${this.cardsCount_}`)
+              m('span.font-weight-bold.mb-2', { style: 'white-space: nowrap' }, `Всего идентификаторов: ${this.cardsCount_}`)
             ]
         ]), // form
       ]),

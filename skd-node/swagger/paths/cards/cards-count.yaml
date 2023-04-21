@@ -1,4 +1,5 @@
 get:
+  deprecated: true
   tags:
     - cards
   description: Get cards overall count

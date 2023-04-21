@@ -63,7 +63,7 @@ class Util {
    * @param {Blob} file - Blob файл.
    * @param {string} fileName - имя файла вместе с расширением.
    * */
-  triggerDownloadFile(file, fileName) {
+  static triggerDownloadFile(file, fileName) {
     const url = window.URL.createObjectURL(file)
     const link = document.createElement('a')
 
