@@ -9,6 +9,7 @@ export default class ZonesSelect {
     this.validate_ = false
     this.isValid_ = true
     this.oninit(vnode)
+    this.id = ''
   }
 
   oninit(vnode) {
@@ -23,6 +24,7 @@ export default class ZonesSelect {
     } else {
       this.isValid_ = true
     }
+    this.id = vnode.attrs.id
   }
 
   onupdate(vnode) {
@@ -79,12 +81,12 @@ export default class ZonesSelect {
           disabled: this.items_.length === 0 || this.select_ === null,
           class: this.isValid_ ? '' : 'is-invalid',
           value: this.select_ === null ? '' : this.items_[this.select_],
+          id: this.id,
           onchange: event => { this.select_ = this.items_.length ? this.items_.indexOf(event.target.value) : null },
         }, [
           this.items_.map((item, idx) => m('option', { key: item, value: item, selected: this.select_ === idx }, item))
         ])
       ]),
-      // this.isValid_ ? null : m('.invalid-feedback', { style: 'display: block;' }, 'Выберите хотя бы одну зону')
     ])
   }
 }

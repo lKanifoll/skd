@@ -58,6 +58,15 @@ export default class DailyTtReport {
   }
 
   async onCreateReport() {
+    if (this.countTimeMode_ && (this.inner_zones.length === 0 || this.outer_zones.length === 0)) {
+      if (this.inner_zones.length === 0) {
+        document.getElementById('inner_select').focus()
+      }
+      if (this.outer_zones.length === 0) {
+        document.getElementById('outer_select').focus()
+      }
+      return
+    }
     this.loading_ = true
     this.defaultDuration = Duration.fromObject(this.dayDuration_.values)
     this.staffMap_ = {}
@@ -753,12 +762,20 @@ export default class DailyTtReport {
                 }, m('i.fas.fa-exchange-alt')) : null])])),
             this.countTimeMode_ ? m('.col-xl-6',
               m('.mb-2', m(ZonesSelect, {
-                items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны', validate: this.countTimeMode_
+                items: this.unused_terras,
+                selected_items: this.outer_zones,
+                label: 'Внешние зоны',
+                validate: this.countTimeMode_,
+                id: 'outer_select'
               })),)
               : null,
             this.countTimeMode_ ? m('.col-xl-6',
               m('.mb-2', m(ZonesSelect, {
-                items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны', validate: this.countTimeMode_
+                items: this.unused_terras,
+                selected_items: this.inner_zones,
+                label: 'Внутренние зоны',
+                validate: this.countTimeMode_,
+                id: 'inner_select'
               })),)
               : null,
             m('.col-xl-12',
