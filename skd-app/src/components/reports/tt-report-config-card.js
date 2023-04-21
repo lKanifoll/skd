@@ -65,8 +65,20 @@ export default class TtReportConfigCard {
 
   onSave() {
     this.proccess_ = 'onSave'
+    if (this.config_.inner_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+      if (this.config_.inner_zones.length === 0) {
+        document.getElementById(`inner_select${this.config_.uuid}`).focus()
+      } if (this.config_.outer_zones.length === 0) {
+        document.getElementById(`outer_select${this.config_.uuid}`).focus()
+      }
 
+      this.proccess_ = null
+      return
+    }
     this.config_.save()
+      .then(() => {
+
+      })
       .catch(err => {
         this.onError(err, 'Ошибка при сохранении конфигурации')
       })
@@ -90,6 +102,16 @@ export default class TtReportConfigCard {
   }
 
   onCreate() {
+    if (this.config_.inner_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+      if (this.config_.inner_zones.length === 0) {
+        document.getElementById(`inner_select${this.config_.uuid}`).focus()
+      } if (this.config_.outer_zones.length === 0) {
+        document.getElementById(`outer_select${this.config_.uuid}`).focus()
+      }
+
+      this.proccess_ = null
+      return
+    }
     this.config_.create()
       .then(() => this.onCreated_(this.config_))
       .catch(err => this.onError(err, 'Ошибка при добавлении новой конфигурации'))
@@ -250,11 +272,19 @@ export default class TtReportConfigCard {
 
         // Select outer zones
         this.config_.use_zones ? m('.mb-2', m(ZonesSelect, {
-          items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны', validate: this.config_.use_zones
+          items: this.config_.unused_terras,
+          selected_items: this.config_.outer_zones,
+          label: 'Внешние зоны',
+          validate: this.config_.use_zones,
+          id: `outer_select${this.config_.uuid}`
         })) : null,
         // Select inner zones
         this.config_.use_zones ? m('.mb-4', m(ZonesSelect, {
-          items: this.config_.unused_terras, selected_items: this.config_.inner_zones, label: 'Внутренние зоны', validate: this.config_.use_zones
+          items: this.config_.unused_terras,
+          selected_items: this.config_.inner_zones,
+          label: 'Внутренние зоны',
+          validate: this.config_.use_zones,
+          id: `inner_select${this.config_.uuid}`
         })) : null,
 
         // Staff filter
