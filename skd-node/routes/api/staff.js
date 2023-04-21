@@ -42,7 +42,7 @@ const sendAuditEvent = (reason, employee, user) => {
 router.get('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.GET')
 
-  req.Model.readPage(req.query.page, req.query.page_size, req.query.filter)
+  StaffModel.readPage(req.query.page, req.query.page_size, req.query.filter)
     .then(staff => {
       res.status(200).json(staff.map(employee => {
         const data = employee.json()
@@ -121,7 +121,7 @@ router.get('/multisearch', (req, res) => {
     return
   }
 
-  req.Model.multiSearch(req.query)
+  StaffModel.multiSearch(req.query)
     .then(search => {
       log.debug(`Found ${search.staff.length} employees`)
       search.staff = search.staff.map(employee => {
@@ -144,7 +144,7 @@ router.get('/count', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF.GET.COUNT`)
   log.debug('Getting staff count')
 
-  req.Model.count(req.query.filter)
+  StaffModel.count(req.query.filter)
     .then(count => res.status(200).json({ count }))
     .catch(err => {
       const message = `Error getting staff count: ${err.message}`
@@ -159,7 +159,7 @@ router.get('/count', (req, res) => {
  router.get('/sort', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.GET.SORT')
 
-  req.Model.readSortedPage(req.query.page, req.query.page_size, req.query.direction)
+  StaffModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction)
     .then(staff => {
       res.status(200).json(staff.map(employee => {
         const data = employee.json()
@@ -187,7 +187,7 @@ router.get('/:uuid', (req, res) => {
     return
   }
 
-  req.Model.findById(req.params.uuid)
+  StaffModel.findById(req.params.uuid)
     .then(employee => {
       if (employee) {
         const data = employee.json()
@@ -240,7 +240,7 @@ router.post('/', (req, res) => {
   req.body.access_profile = req.body.access_profile.toLowerCase()
   req.body.access_point = req.body.access_point.toLowerCase()
 
-  const employee = new req.Model(req.body)
+  const employee = new StaffModel(req.body)
 
   log.info(`Adding staff: ${JSON.stringify(employee.json())}`)
 
@@ -536,7 +536,7 @@ router.put('/:uuid', (req, res) => {
   req.body.access_point = req.body.access_point.toLowerCase()
 
   let employee = undefined
-  req.Model.findById(req.params.uuid)
+  StaffModel.findById(req.params.uuid)
     .then(found => {
       employee = found
       if (employee) {
@@ -576,7 +576,7 @@ router.delete('/:uuid', (req, res) => {
   }
 
   let employee = null
-  req.Model.findById(uuid)
+  StaffModel.findById(uuid)
     .then(found => {
       if (!found) {
         throw new RequestError(404, `Employee ${req.params.uuid} does not exists`)

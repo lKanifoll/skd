@@ -20,7 +20,7 @@ const VISITOR_STATUS_MAP = {
   WAITING: 'Ождается',
   ACTIVE: 'Активен',
   ARCHIVE: 'Архив',
-  WORK: 'Действует'
+  WORKING: 'Действует'
 }
 
 class VisitorsList {
@@ -287,16 +287,16 @@ class VisitorsList {
 
     try {
       const res = await VisitorModel.multiSearch(search, this.maxShowItems_)
-      this.visitors_ = res.staff.slice(0)
+      this.visitors_ = res.visitors.slice(0)
       this.visitorsCount_ = res.count
       this.searchCursor_ = res.cursor
       this.pagesCount_ = Math.ceil(res.count / this.maxShowItems_) || 1
-      this.pages_[1] = res.staff
+      this.pages_[1] = res.visitors
       this.startIdx_ = 1
       this.pageOffset_ = 0
       await this.loadVisitors(this.page_ + 1)
     } catch (err) {
-      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
     }
 

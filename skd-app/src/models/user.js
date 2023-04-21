@@ -185,7 +185,7 @@ class UserModel {
         extract: Util.extractor
       })
         .then(res => {
-          res.staff = res.staff.map(employee => new this(employee))
+          res[this.TYPE] = res[this.TYPE].map(user => new this(user))
           resolve(res)
         })
         .catch(err => reject(err))

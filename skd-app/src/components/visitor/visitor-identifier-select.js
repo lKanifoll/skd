@@ -39,7 +39,7 @@ export default class VisitorsIdentifierSelect {
       privilege: 1,
       disposable: false,
       active_from: DateTime.local().startOf('day').toMillis(),
-      active_to: DateTime.local().plus({ years: 5 }).endOf('day').toMillis(),
+      active_to: DateTime.local().plus({ days: 1 }).startOf('day').toMillis(),
       comment: '',
       user_uuid: '',
       ext_privileges: []
@@ -102,7 +102,13 @@ export default class VisitorsIdentifierSelect {
     try {
       const code = (await IdentifierModel.generateCode(this.format)).toString()
       m.mount(document.getElementById('code_container'),
-        { view: () => m(QrBarCode, { format: this.format, code }) })
+        {
+          view: () => [m(QrBarCode, { format: this.format, code }),
+            m(DownloadCanvasButton, {
+              id: 'qr_bar_code',
+              pic_name: `code_${this.identifierCode}`,
+            })]
+        })
       this.generatingCode_ = true
       this.onAddIdentifier(code)
       this.onSuccess_('Код успешно сгенерирован')
@@ -264,14 +270,15 @@ export default class VisitorsIdentifierSelect {
             ]),
             (this.format === 'barcode' || this.format === 'qr')
             && m('.d-flex.flex-column', [
-              m('#code_container', [
-                this.identifierCode && !this.generatingCode_
-                 && m(QrBarCode, { format: this.format, code: this.identifierCode })
-              ]),
-              this.identifierCode && m(DownloadCanvasButton, {
-                id: 'qr_bar_code',
-                pic_name: `code_${this.identifierCode}`,
-              })
+              m('#code_container',
+                this.identifierCode && !this.generatingCode_ && [
+                  m(QrBarCode, { format: this.format, code: this.identifierCode }),
+                  m(DownloadCanvasButton, {
+                    id: 'qr_bar_code',
+                    pic_name: `code_${this.identifierCode}`,
+                  })
+                ]),
+
             ])
           ])
         ])

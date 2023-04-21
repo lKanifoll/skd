@@ -24,5 +24,12 @@ class VisitorModel extends StaffModel {
    * @type {string}
    */
   static get LIST_KEY() { return 'visitors_all' }
+
+  /**
+   * Search read buffer size
+   * @type {number}
+   */
+  static get SEARCH_CHUNK_SIZE() { return 100 }
 }
+
 module.exports = VisitorModel

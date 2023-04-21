@@ -164,7 +164,7 @@ class StaffModel {
    * @return {Promise<StaffModel[]>}       promise with read models array
    */
   static async readList(staff) {
-    const models = await Util.readModels(db, staff.map(uuid => `${this.TYPE}:${uuid}`), StaffModel, 'employee')
+    const models = await Util.readModels(db, staff.map(uuid => `${this.TYPE}:${uuid}`), this, 'employee')
     await Promise.all(models.map(employee => employee.onRead()))
     return models
   }
@@ -364,10 +364,10 @@ class StaffModel {
       for (;;) {
         options.page_size - found.length
 
-        if(direction){
+        if (direction) {
           const staff = await this.readSortedStaff(
             start,
-            start + StaffModel.SEARCH_CHUNK_SIZE,
+            start + this.SEARCH_CHUNK_SIZE,
             direction
           ).catch((err) => {
             log.error(err.message)
@@ -377,11 +377,11 @@ class StaffModel {
         } else {
           uuids = await this.readInRange(
             start,
-            start + StaffModel.SEARCH_CHUNK_SIZE,
+            start + this.SEARCH_CHUNK_SIZE,
           ).catch((err) => {
           log.error(err.message)
           throw new Error(err)
-        })
+          })
         }
 
         const fields = await this.readFieldsWithFilters(
@@ -426,7 +426,7 @@ class StaffModel {
       return {
         count,
         cursor: count === found.length ? 0 : options.cursor,
-        staff: found.length ? await this.readList(found) : [],
+        [this.TYPE]: found.length ? await this.readList(found) : [],
       }
     }
 
@@ -449,7 +449,7 @@ class StaffModel {
       } else {
         uuids = await this.readInRange(
           start,
-          start + StaffModel.SEARCH_CHUNK_SIZE,
+          start + this.SEARCH_CHUNK_SIZE,
         ).catch((err) => {
         log.error(err.message)
         throw new Error(err)
@@ -505,7 +505,7 @@ class StaffModel {
 
     return {
       cursor: options.cursor,
-      staff: found.length
+      [this.TYPE]: found.length
         ? await this.readStaffData(found.map((uuid) => `${this.TYPE}:${uuid}`))
         : [],
     }
