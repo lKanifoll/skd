@@ -17,7 +17,7 @@ import StaffModel from '../../models/staff'
 import Status from '../status'
 import DurationInput from '../date-time/duration-input'
 import ZonesSelect from './zones-select'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPointModel from '../../models/access-point-v2/access-point'
 import DirectionFilter from './util/direction-filter'
 import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
@@ -245,7 +245,7 @@ export default class DailyTtReport {
       })
       .then(dirs => {
         this.dirs_ = dirs.sort()
-        return AccessPointsFactory.loadAll()
+        return AccessPointModel.loadAll()
       })
       .then(points => {
         points.forEach(point => point.tags.forEach(tag => {
@@ -361,10 +361,12 @@ export default class DailyTtReport {
     if (this.showPairsPopovers) {
       uniqueArray.forEach(row => {
         let pairsText = ''
-        row[row.length - 1].forEach(item => {
-          pairsText += `${item.enter} - ${item.exit} = ${item.duration} | `
-        })
-        row[row.length - 1] = pairsText
+        if (Array.isArray(row)) {
+          row[row.length - 1].forEach(item => {
+            pairsText += `${item.enter} - ${item.exit} = ${item.duration} | `
+          })
+          row[row.length - 1] = pairsText
+        }
       })
     }
     uniqueArray.forEach(row => {
@@ -465,11 +467,13 @@ export default class DailyTtReport {
     const uniqueArray = rows.filter((item, pos) => rows.indexOf(item) === pos)
     if (this.showPairsPopovers) {
       uniqueArray.forEach(row => {
-        let pairsText = ''
-        row[row.length - 1].forEach(item => {
-          pairsText += `${item.enter} - ${item.exit} = ${item.duration}\n`
-        })
-        row[row.length - 1] = pairsText
+        if (Array.isArray(row)) {
+          let pairsText = ''
+          row[row.length - 1].forEach(item => {
+            pairsText += `${item.enter} - ${item.exit} = ${item.duration}\n`
+          })
+          row[row.length - 1] = pairsText
+        }
       })
     }
     uniqueArray.forEach((row, idx) => {
@@ -748,10 +752,14 @@ export default class DailyTtReport {
                   }
                 }, m('i.fas.fa-exchange-alt')) : null])])),
             this.countTimeMode_ ? m('.col-xl-6',
-              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны' })),)
+              m('.mb-2', m(ZonesSelect, {
+                items: this.unused_terras, selected_items: this.outer_zones, label: 'Внешние зоны', validate: this.countTimeMode_
+              })),)
               : null,
             this.countTimeMode_ ? m('.col-xl-6',
-              m('.mb-2', m(ZonesSelect, { items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны' })),)
+              m('.mb-2', m(ZonesSelect, {
+                items: this.unused_terras, selected_items: this.inner_zones, label: 'Внутренние зоны', validate: this.countTimeMode_
+              })),)
               : null,
             m('.col-xl-12',
               m('button.btn.btn-outline-danger', {

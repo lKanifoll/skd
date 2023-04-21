@@ -6,7 +6,7 @@ import SelectInput from './select-input'
 import AccessEvent from '../../models/access-event'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import TtReportConfigModel from '../../models/tt-report-config'
 import StaffModel from '../../models/staff'
 import Status from '../status'
@@ -37,7 +37,14 @@ const LIGHT_GREY = {
 }
 const DARK_RED = { argb: 'FF0000' }
 const DARK_GREEN = { argb: '008000' }
-
+const PERIODS = {
+  prev_day: 'За вчера',
+  day: 'За сегодня',
+  prev_week: 'За прошлую неделю',
+  week: 'За текущую неделю',
+  prev_month: 'За прошлый месяц',
+  month: 'За текущий месяц'
+}
 export default class PeriodTtReport {
   constructor() {
     this.from_ = DateTime.local().startOf('day')
@@ -93,6 +100,7 @@ export default class PeriodTtReport {
 
     this.selectedAdditionalFields_ = []
     this.groupBy_ = 'null'
+    this.settingReportText = ''
   }
 
   oninit() {
@@ -107,7 +115,7 @@ export default class PeriodTtReport {
       })
       .then(dirs => {
         this.dirs_ = dirs.sort()
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         points.forEach(point => point.tags.forEach(tag => {
@@ -128,13 +136,19 @@ export default class PeriodTtReport {
     m.mount(document.getElementById('period_tt_report_status'), this.status_)
   }
 
+  onupdate() {
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popoverList = [...popoverTriggerList].map(item => new Popover(item))
+  }
+
   onremove() {
     this.stop_ = true
     document.removeEventListener('resize', this.onResize_)
   }
 
   onError(err, dsc) {
-    dsc = dsc || 'Ошибка при загрузке данных'
+    dsc = dsc || 'Ошибка при загрузке данных 22'
     if (err.status === 401) { m.route.set('/login', { redirect: '/reports/tt_export' }); return }
     this.status_.error = `${dsc}: ${err.message}`
   }
@@ -259,8 +273,6 @@ export default class PeriodTtReport {
           // await tracker.handleAccess(event, calcModeByZone) // calcModeByZone is true - no check config zone, false - check config zone, default - false
           if (this.config_.use_zones) {
             await tracker.handleAccess(event, calcModeByZone)
-          } else if (this.config_.count_time_mode) {
-            await tracker.handleAccess(event, calcModeByZone)
           } else {
             await tracker.handleAccess(event, true)
           }
@@ -272,7 +284,7 @@ export default class PeriodTtReport {
         if (this.stop_) { return }
       } while (res.cursor)
 
-      if (this.config_.use_zones) {
+      if (this.config_.use_zones && !this.config_.count_time_mode) {
         for (const user in this.staff_) {
           const days = this.staff_[user].track
           for (const day in days) {
@@ -302,7 +314,8 @@ export default class PeriodTtReport {
       }
       this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
         this.staffArrayFiltered_, this.staffArraySorted_,
-        this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
+        this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode,
+        Duration.fromObject({ minutes: this.config_.work_day_length_min }))
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -480,7 +493,8 @@ export default class PeriodTtReport {
     this.groupingByProp(this.groupBy_)
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
       this.staffArrayFiltered_, this.staffArraySorted_,
-      this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode)
+      this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode,
+      Duration.fromObject({ minutes: this.config_.work_day_length_min }))
     this.onNewPageSize()
   }
 
@@ -510,11 +524,24 @@ export default class PeriodTtReport {
   }
 
   onConfigSelected(uuid) {
-    if (!uuid) { this.config_ = null; return }
+    if (!uuid) { this.config_ = null; this.settingReportText = ''; return }
     this.config_ = this.configs_.find(config => config.uuid === uuid) || null
 
-    if (!this.config_) { return }
+    if (!this.config_) { this.settingReportText = ''; return }
 
+    this.settingReportText = `<b>Период:</b> ${PERIODS[this.config_.period]}<br>
+    <b>Начало рабочего дня:</b> ${this.config_.work_start_time}<br>
+    <b>Длительность рабочего дня:</b> ${Duration.fromObject({ minutes: this.config_.work_day_length_min }).toFormat('hh:MM')}<br>
+    <b>Длительность обеденного перерыв:</b> ${this.config_.lunch_break ? this.config_.lunch_break : 0} мин<br>
+    <b>Учитывать обед в расчете конца рабочего дня:</b> ${this.config_.lunch_calc_day_end ? 'да' : 'нет'}<br>
+    <b>Окончание рабочего дня:</b> ${this.config_.work_end_time}<br>
+    <b>Учитывать зоны:</b> ${this.config_.use_zones ? 'да' : 'нет'}<br>
+    ${this.config_.use_zones ? '<b>Внешние зоны:</b>' : ''}
+    ${this.config_.use_zones ? `${this.config_.outer_zones}</br>` : ''}
+    ${this.config_.use_zones ? '<b>Внутренние зоны:</b>' : ''}
+    ${this.config_.use_zones ? `${this.config_.inner_zones}<br>` : ''}
+    <b>Учитывать проходы в течении дня:</b> ${this.config_.count_time_mode ? 'да' : 'нет'}<br>
+    <b>Учитывать перерыв на обед:</b> ${this.config_.lunch_break_mode ? 'да' : 'нет'}`
     // Set period
     const now = DateTime.local()
     switch (this.config_.period) {
@@ -741,7 +768,7 @@ export default class PeriodTtReport {
 
   generateXLS() {
     this.excelUnil = new ExcelUtil(this.from_, this.to_, this.config_.count_time_mode, this.config_.work_start_time,
-      this.config_.work_end_time, this.config_.work_day_length_min)
+      this.config_.work_end_time, this.config_.work_day_length_min, this.config_.lunch_break_mode, this.config_.lunch_break)
     const workbook = new ExcelJS.Workbook()
     workbook.created = new Date()
     const sheet = workbook.addWorksheet(`Отчет за ${this.from_.toFormat('dd.MM.yyyy')}-${this.to_.toFormat('dd.MM.yyyy')}`)
@@ -1167,8 +1194,16 @@ export default class PeriodTtReport {
                   ),
                 })
               ])),
-            m('.form-row.mt-2', m('.col-lg-auto', [
+            m('.form-row.mt-2', m('.col-lg-auto', { style: 'display: flex;' }, [
               m('button.btn.btn-outline-dark', { type: 'submit', disabled: this.loading_ || !this.config_ }, 'Сформировать'),
+              this.settingReportText ? m('i.fa.fa-info-circle.text-secondary', {
+                style: { 'margin-left': '10px', 'align-self': 'center' },
+                'data-toggle': 'popover',
+                'data-content': this.settingReportText,
+                'data-html': 'true',
+                'data-trigger': 'hover',
+                title: 'Настройки отчета',
+              }) : null,
             ]))]),
           ]),
         ]), // Form

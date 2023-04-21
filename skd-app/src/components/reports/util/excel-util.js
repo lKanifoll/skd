@@ -23,13 +23,15 @@ const LIGHT_BLUE = {
 const COL_NAME = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P']
 
 class ExcelUtil {
-  constructor(from, to, countTimeMode, startTime, endTime, dayLength) {
+  constructor(from, to, countTimeMode, startTime, endTime, dayLength, lunchBreakMode, lunchBreakLength) {
     this.totalRowNum = 0
     this.underRowNum = 0
     this.overRowNum = 0
     this.from_ = from
     this.to_ = to
     this.countTimeMode_ = countTimeMode
+    this.lunchBreakMode_ = lunchBreakMode
+    this.lunchBreakLength_ = lunchBreakLength
     this.startTime = startTime
     this.endTime = endTime
     this.dayLength = dayLength
@@ -124,6 +126,9 @@ class ExcelUtil {
           }
           if (this.lunchBreakMode_ && duration) {
             duration = duration.minus({ minutes: this.lunchBreakLength_ })
+            if (duration < 0) {
+              duration = Duration.fromObject({ milliseconds: 0 })
+            }
           }
           if (duration) {
             const diff = dayLength.minus(duration)
@@ -135,7 +140,7 @@ class ExcelUtil {
               over.push('', '')
             }
             this.total = this.total.plus(duration)
-          } else { duration = '00:00' }
+          } else { duration = '00:00'; over.push('', '') }
           first = data.first
           last = data.last
           for (const item in data.pairsPassages) {
@@ -154,10 +159,10 @@ class ExcelUtil {
           first = data.first.toFormat('HH:mm')
           last = data.last.toFormat('HH:mm')
           if (duration !== '00:00') { duration = duration.toFormat('hh:mm') }
-        }
+        } else { notesTop.push('', ''); notesBottom.push('', ''); over.push('', '') }
         weekTop.push(dt.day, first || '')
         weekBottom.push(duration || '', last || '')
-      } else { weekTop.push('', ''); weekBottom.push('', ''); notesTop.push('', ''); notesBottom.push('', '') }
+      } else { weekTop.push('', ''); weekBottom.push('', ''); notesTop.push('', ''); notesBottom.push('', ''); over.push('', '') }
 
       dt = dt.plus({ days: 1 })
     }

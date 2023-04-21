@@ -30,6 +30,7 @@ const testConfig = {
   count_time_mode: true,
   lunch_break_mode: true,
   use_zones: true,
+  lunch_calc_day_end: true,
 }
 
 const updateConfig = {
@@ -46,6 +47,7 @@ const updateConfig = {
   count_time_mode: false,
   lunch_break_mode: true,
   use_zones: false,
+  lunch_calc_day_end: false,
 }
 
 describe('tt_report', () => {

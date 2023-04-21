@@ -149,7 +149,15 @@ class AccessPointReader {
     let subdevices = []
     switch(point.type) {
       case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
-      case 'lift': subdevices = ['reader', 'side_inner_open_sensor', 'access_confirmed_relay']; break
+      case 'lift':
+        subdevices = ['reader'];
+        try {
+          point.floors = JSON.parse(point.floors)
+        } catch (err) {
+          this.log_.error(`Error reading floors ${err}`)
+          return null
+        }
+        break
       case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                       'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',

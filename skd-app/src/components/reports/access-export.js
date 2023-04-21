@@ -2,7 +2,7 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import DateTimeInput from '../date-time/date-time-input'
 import Status from '../status'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import StaffFilter from './staff-filter'
 import AccessEventModel from '../../models/access-event'
 import StaffModel from '../../models/staff'
@@ -61,7 +61,7 @@ export default class AccessExport {
   oncreate() {
     m.mount(document.getElementById('access_export_status'), this.status_)
 
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         this.points_ = points
         if (points.length) { this.point_ = points[0] }

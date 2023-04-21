@@ -23,8 +23,7 @@ import SkdControllerSearch from '../components/skd/skd-controller-search'
 import SkdVpn from '../components/skd/skd-vpn'
 import SkdDirectories from '../components/skd/skd-directories'
 import SkdStaffProps from '../components/skd/skd-staff-props'
-import AccessPointList from '../components/access-point/access-point-list'
-import AccessPointListV2 from '../components/access-point-v2/access-point-list'
+import AccessPointList from '../components/access-point-v2/access-point-list'
 import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
@@ -172,7 +171,6 @@ const roleMenu = {
         { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
-        { path: 'access_points_v2', name: 'Точки прохода v2', component: AccessPointListV2 },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
         { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
@@ -300,7 +298,6 @@ const roleMenu = {
         { path: 'device_list', name: 'Карта устройств', component: DeviceList },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
-        { path: 'access_points_v2', name: 'Точки прохода v2', component: AccessPointListV2 },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 }
       ]

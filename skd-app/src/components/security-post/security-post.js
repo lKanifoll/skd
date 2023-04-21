@@ -4,7 +4,7 @@ import PointLog from './sp-point-log'
 import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import DropdownInputSearch from '../dropdown-input-search'
 import DISnew from '../dropdown-input-search-new'
 import listener from '../../services/sse-listener'
@@ -76,7 +76,7 @@ export default class SecurityPost extends BasicComponent {
   }
 
   oninit() {
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         this.accessPointsList_ = points
       })
@@ -420,7 +420,7 @@ export default class SecurityPost extends BasicComponent {
     const auditPoint = this.accessPointFilter_.find(point => point.val === event.object_id)
     if (auditPoint) {
       const point_index = this.accessPointsList_.findIndex(point => point.uuid === auditPoint.val)
-      AccessPointsFactory.loadById(auditPoint.val)
+      AccessPoints.loadByUuid(auditPoint.val)
         .then(point => {
           this.accessPointsList_[point_index].state = point.state
         })

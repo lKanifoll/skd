@@ -2,7 +2,7 @@ import m from 'mithril'
 import { Duration } from 'luxon'
 
 export default class ReportBuilder {
-  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode) {
+  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode, dayLength) {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
@@ -11,6 +11,7 @@ export default class ReportBuilder {
     this.lunchBreakMode_ = lunchBreakMode || false
     this.lunchBreakLength_ = lunchBreakLength || ''
     this.countTimeMode_ = countTimeMode || false
+    this.dayLength_ = dayLength
   }
 
   build(start, end, addProps = [], isGrouped = false, groupBy) {
@@ -99,20 +100,25 @@ export default class ReportBuilder {
 
   total(dt, track) {
     let sum = Duration.fromObject({ milliseconds: 0 })
+    let overwork = Duration.fromObject({ milliseconds: 0 })
+    let underwork = Duration.fromObject({ milliseconds: 0 })
     let cursor = dt.startOf('month') > this.from_.startOf('month') ? dt.startOf('month') : this.from_.startOf('month')
     const end = dt.endOf('month') < this.to_.endOf('month') ? dt.endOf('month') : this.to_.endOf('month')
 
     while (cursor <= end) {
       let temp = Duration.fromObject({ milliseconds: 0 })
+      let diff = Duration.fromObject({ milliseconds: 0 })
       if (track[cursor.toFormat('dd.MM.yyyy')]) {
         if (this.countTimeMode_) {
           if (track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs) {
             sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
             temp = track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs
+            diff = this.dayLength_.minus(track[cursor.toFormat('dd.MM.yyyy')].durationWithPairs)
           }
         } else {
           sum = sum.plus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
           temp = track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first)
+          diff = this.dayLength_.minus(track[cursor.toFormat('dd.MM.yyyy')].last.diff(track[cursor.toFormat('dd.MM.yyyy')].first))
         }
         if (this.lunchBreakMode_) {
           const temp1 = temp.toFormat('mm')
@@ -121,13 +127,25 @@ export default class ReportBuilder {
           } else {
             sum = sum.minus(temp)
           }
+          if (diff < 0) {
+            overwork = overwork.plus({ minutes: this.lunchBreakLength_ })
+          } else {
+            underwork = underwork.plus({ minutes: this.lunchBreakLength_ })
+          }
+        }
+        if (diff < 0) { overwork = overwork.plus(diff) } else {
+          underwork = underwork.plus(diff)
         }
       }
       cursor = cursor.plus({ day: 1 })
     }
 
     sum = sum.shiftTo('hours', 'minutes', 'seconds')
-    return m('span', { style: 'font-size: .8rem' }, `рабочее время ${sum.hours}:${sum.minutes}`)
+    overwork = overwork.shiftTo('hours', 'minutes', 'seconds')
+    underwork = underwork.shiftTo('hours', 'minutes', 'seconds')
+    return m('div', [m('div', { style: 'font-size: .8rem' }, `рабочее время ${sum.hours}:${sum.minutes}`),
+      m('div', { style: 'font-size: .8rem' }, `переработка ${Math.abs(overwork.hours)}:${Math.abs(overwork.minutes)}`),
+      m('div', { style: 'font-size: .8rem' }, `недоработка ${underwork.hours}:${underwork.minutes}`)])
   }
 
   createWeek(dt, month, track) {
@@ -173,7 +191,7 @@ export default class ReportBuilder {
             // eslint-disable-next-line eqeqeq
             duration[0] !== 0 && duration[1] != '00'
               ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : '' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
-              : [m('.span.result-time.empty-result-time ', { class: data ? 'text-danger' : '' }, m('span.hh', `${duration[0]}:${duration[1]}`))]
+              : [m('.span.result-time.empty-result-time ', { class: data ? 'text-danger' : '' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
           ]),
           m('.day-info-bottom', [
             first

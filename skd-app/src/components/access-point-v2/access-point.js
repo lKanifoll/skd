@@ -236,14 +236,14 @@ export default class AccessPoint extends AccessPointModel {
   getFreeDevicesInController(controller, type) {
     let freeDevices = []
     const devices = this.getControllerDevices(controller)
-    if (devices) freeDevices = devices[type].filter(device => !device.access_point)
+    if (devices && devices[type]) freeDevices = devices[type].filter(device => !device.access_point)
     return freeDevices
   }
 
   getCurrentDeviceForSelect(controller, type, value) {
     let currentDevice = false
     const devices = this.getControllerDevices(controller)
-    if (devices) currentDevice = devices[type].find(device => device.redis_value === value)
+    if (devices && devices[type]) currentDevice = devices[type].find(device => device.redis_value === value)
     return currentDevice
   }
   /** ********* */
@@ -389,24 +389,28 @@ export default class AccessPoint extends AccessPointModel {
     this.point.uuid = genUuid()
     this.point.name = `Новая точка прохода на основе ${name}`
     this.clearPointDevices()
-    this.create()
+    this.create22()
     this.hideClonePointBlock()
   }
 
   async createNewPoint() {
     this.setNewPointDefaultValues()
-    this.create()
+    this.create22()
   }
 
   // TODO сделать create Промисом и разделить его логики then у каждого свой в новой и клонированной точке
-  create() {
-    return m.request({
-      method: 'POST',
-      url: `/api/v1/access_points/${this.point.type}`,
-      data: this.point,
-      headers: { Authorization: `Bearer ${AuthService.token}` },
-      extract: Util.extractor
-    })
+  create22() {
+    // return m.request({
+    //   method: 'POST',
+    //   url: `/api/v1/access_points/${this.point.type}`,
+    //   data: this.point,
+    //   headers: { Authorization: `Bearer ${AuthService.token}` },
+    //   extract: Util.extractor
+    // })
+    if (this.point.type === 'lift') {
+      this.point.floors = JSON.stringify(this.point.floors)
+    }
+    this.create()
       .then(() => {
         this.vnode.reloadPoints()
         if (this.hideNewPointBlock) this.hideNewPointBlock(false)
