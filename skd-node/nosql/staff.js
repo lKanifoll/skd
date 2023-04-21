@@ -670,7 +670,6 @@ class StaffModel {
     delete data.biometry
     this.data_ = data
 
-    if (data.cards || data.code) {
       this.token_ = new AccessTokenModel({
         uuid: data.uuid,
         access_point: data.access_point,
@@ -688,7 +687,6 @@ class StaffModel {
       delete this.data_.banned
       delete this.data_.car_number
       delete this.data_.code
-    }
 
     Object.keys(this.data_).forEach(key => {
       const prop = props[key]
