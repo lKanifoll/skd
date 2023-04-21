@@ -335,7 +335,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(SelectInput, {
-            name: 'Скорость шины',
+            name: 'Скорость интерфейса RS-485 R3',
             model: conn,
             model_prop: 'ms1_baud_rate',
             options: BAUDS.map(baud => ({ name: baud, value: baud })),
@@ -348,7 +348,7 @@ export default class SkdR3 extends BasicComponent {
             disabled: !conn.controller,
             model_prop: 'config_file',
             css_class: 'mb-4',
-            name: 'Файл конфигурации',
+            name: 'Файл со списком зон',
             on_change: this.loadConfigFile.bind(this, conn),
             uploadSameFile: true
           }),
