@@ -351,11 +351,6 @@ async function startServer() {
       })
     }
   }
-  const job = new CronJob("0 0 * * *", function() {
-    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
-  });
-
-  job.start();
 
   // Onvif HTTP server
   const onvifApp = express()
