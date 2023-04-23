@@ -616,10 +616,11 @@ class VisitorsList {
     m.redraw()
   }
 
-  setColumnSorting({ name, display_name }) {
+  setColumnSorting({ name, display_name, setAttr }) {
     return {
       name,
       display_name,
+      setAttr,
       class: `sort-by ${this.sortData.name === name && this.sortData.id
         ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
         : 'sort-by-desc sort-by-asc'}`,
@@ -630,6 +631,7 @@ class VisitorsList {
           this.sortData.name = name
           this.sortData.id = 1
           localStorage.setItem('sortId-visitor', this.sortData.id.toString())
+          await this.initSorting(this.page_)
           return
         }
 
@@ -669,17 +671,16 @@ class VisitorsList {
       this.setColumnSorting({ name: 'full_name', display_name: 'ФИО' }),
       { name: 'access_profile', display_name: 'Профиль доступа' },
       { name: 'identifier_format', display_name: 'Формат' },
-      this.setColumnSorting({ name: 'company', display_name: 'Компания' }),
+      this.setColumnSorting({ name: 'company', display_name: 'Компания', setAttr: { style: 'min-width: 110px' } }),
       { name: 'status', display_name: 'Статус' },
-      this.setColumnSorting({ name: 'first_access', display_name: 'Время первого прохода' }),
-      this.setColumnSorting({ name: 'last_access', display_name: 'Время последнего прохода' }),
+      this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'min-width: 100px' } }),
+      this.setColumnSorting({ name: 'last_access', display_name: 'Последний проход', setAttr: { style: 'min-width: 120px' } }),
     ]
 
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
-    this._tableProps_[1].setAttr = { width: '20' }
-    this._tableProps_[2].setAttr = { width: '70' }
-    this._tableProps_[8].setAttr = { style: 'min-width: 120px' }
+    this._tableProps_[1].setAttr = { width: '50' }
+    this._tableProps_[2].setAttr = { style: 'min-width: 100px' }
   }
 
   setRow4Table(employee, idx) {
