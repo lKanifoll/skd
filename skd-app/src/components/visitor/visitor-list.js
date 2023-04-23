@@ -673,8 +673,8 @@ class VisitorsList {
       { name: 'identifier_format', display_name: 'Формат' },
       this.setColumnSorting({ name: 'company', display_name: 'Компания', setAttr: { style: 'min-width: 110px' } }),
       { name: 'status', display_name: 'Статус' },
-      this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'min-width: 100px' } }),
-      this.setColumnSorting({ name: 'last_access', display_name: 'Последний проход', setAttr: { style: 'min-width: 120px' } }),
+      this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'width: 155px' } }),
+      this.setColumnSorting({ name: 'last_access', display_name: 'Последний проход', setAttr: { style: 'width: 180px' } }),
     ]
 
     this._tableProps_[0].setAttr = { width: '30' }
