@@ -368,7 +368,8 @@ class UserModel {
           const staff = await this.readSortedStaff(
             start,
             start + this.SEARCH_CHUNK_SIZE,
-            direction
+            direction,
+            options?.column_name
           ).catch((err) => {
             log.error(err.message)
             throw new Error(err)
