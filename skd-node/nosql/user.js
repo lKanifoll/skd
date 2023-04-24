@@ -721,7 +721,7 @@ class UserModel {
   }
 
   /**
-   * Read employee image hash if exists
+   * Read user image hash if exists
    * @return {Promise} image hash or empty string
    */
   async readImageHash() {
@@ -782,7 +782,7 @@ class UserModel {
   }
 
   /**
-   * Create new employee in database. Returns error if employee already exists
+   * Create new user in database. Returns error if employee already exists
    * @returns {Promise<UserModel>} promise with this or error
    */
   create() {
@@ -791,7 +791,8 @@ class UserModel {
     this.data_.second_name = capFirst(this.data_.second_name)
 
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha(`${this.constructor.TYPE}/create.lua`)
+      const scriptName = `${this.constructor.TYPE}/create.lua`
+      const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
@@ -799,8 +800,8 @@ class UserModel {
           if (err) { reject(new Error(`Error creating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              replicator.replicate('staff/create.lua', [this.uuid], [dataStr, tokenStr])
-                .catch(err => log.error(`Error sending 'staff/create.lua' command for replication: ${err.message}`))
+              replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [ dataStr, tokenStr])
+                .catch(err => log.error(`Error sending '${scriptName}' command for replication: ${err.message}`))
               resolve()
             } else {
               reject(new RequestError(400, res[1]))
@@ -810,7 +811,7 @@ class UserModel {
           }
         })
       } else {
-        reject(new Error(`'staff/create.lua' sha1 was not found`))
+        reject(new Error(`'${scriptName}' sha1 was not found`))
       }
     })
   }
@@ -832,7 +833,7 @@ class UserModel {
   }
 
   /**
-   * Update employee with data
+   * Update user with data
    * @param  {UserModel.StaffParameters} data - employee data
    * @returns {Promise} empty promise or error
    */
@@ -844,7 +845,8 @@ class UserModel {
     update.data_.second_name = capFirst(update.data_.second_name)
 
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha(`${this.constructor.TYPE}/update.lua`)
+      const scriptName = `${this.constructor.TYPE}/update.lua`
+      const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
         update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
@@ -859,8 +861,8 @@ class UserModel {
               // Check data was modified
               this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
               // Replicate
-              replicator.replicate('staff/update.lua', [this.uuid], [tokenCardsStr, updateStr, tokenStr])
-                .catch(err => log.error(`Error sending 'staff/update.lua' for replication: ${err.message}`))
+              replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenCardsStr, updateStr, tokenStr])
+                .catch(err => log.error(`Error sending '${scriptName}' for replication: ${err.message}`))
               // Return success
               resolve()
             } else {
@@ -871,7 +873,7 @@ class UserModel {
           }
         })
       } else {
-        reject(new Error(`'staff/update.lua' sha1 was not found`))
+        reject(new Error(`'${scriptName}' sha1 was not found`))
       }
     })
   }
@@ -882,20 +884,21 @@ class UserModel {
    */
   delete() {
     return new Promise((resolve, reject) => {
-      const sha = LuaLoader.getScriptSha(`${this.constructor.TYPE}/delete.lua`)
+      const scriptName = `${this.constructor.TYPE}/delete.lua`
+      const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
         db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY,  (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
-            replicator.replicate('staff/delete.lua', [this.uuid], [])
-              .catch(err => log.error(`Error sending 'staff/delete.lua' command for replication: ${err.message}`))
+            replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [])
+              .catch(err => log.error(`Error sending '${scriptName}' command for replication: ${err.message}`))
             resolve()
           } else {
             reject(new RequestError(404, `Employee ${this.uuid} does not exist exists`))
           }
         })
       } else {
-        reject(new Error(`'staff/delete.lua' sha1 was not found`))
+        reject(new Error(`'${scriptName}' sha1 was not found`))
       }
     })
   }
