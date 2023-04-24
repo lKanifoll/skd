@@ -14,6 +14,7 @@ export default class SkdBackup extends BasicComponent {
     this.stage_ = ''
     this.events_ = true
     this.staff_ = true
+    this.visitors_ = true
     this.devices_ = true
     this.skd_config_ = true
     this.replace_ = true
@@ -82,6 +83,7 @@ export default class SkdBackup extends BasicComponent {
       const importOpt = {}
       if (this.events_) { importOpt.events = true }
       if (this.staff_) { importOpt.staff = true }
+      if (this.visitors_) { importOpt.visitors = true }
       if (this.devices_) { importOpt.devices = true }
       if (this.skd_config_) { importOpt.skd_config = true }
       if (this.replace_) { importOpt.replace = true }
@@ -157,7 +159,7 @@ export default class SkdBackup extends BasicComponent {
         await BackupModel.postPack(postPack, importOpt)
       }
 
-      if (this.staff_) {
+      if (this.staff_ || this.visitors_) {
         // Images
         maxObjectsInPack.images = maxObjectsInPack.images || 20
         postPack = {}
@@ -261,6 +263,7 @@ export default class SkdBackup extends BasicComponent {
     const backupOpt = {}
     if (this.events_) { backupOpt.events = true }
     if (this.staff_) { backupOpt.staff = true }
+    if (this.visitors_) { backupOpt.visitors = true }
     if (this.devices_) { backupOpt.devices = true }
     if (this.skd_config_) { backupOpt.skd_config = true }
 
@@ -295,7 +298,7 @@ export default class SkdBackup extends BasicComponent {
         m.redraw()
       }
 
-      if (this.staff_) {
+      if (this.staff_ || this.visitors_) {
         // Images
         for (let i = 0; ; ++i) {
           if (this.removed_) { return }
@@ -384,6 +387,19 @@ export default class SkdBackup extends BasicComponent {
               }, 'Настройки СКД')
             ]),
           ]),
+          m('.col-md-4.col-6', [
+            m('.custom-control.custom-checkbox.py-2.py-md-0', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.visitors_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.visitors_ = !this.visitors_ },
+                disabled: this.waiting_
+              }, 'Посетители')
+            ]),
+          ]),
         ]),
       ]),
 
@@ -402,7 +418,7 @@ export default class SkdBackup extends BasicComponent {
             m('button.btn.btn-outline-dark.btn-block.mr-2', {
               type: 'button',
               onclick: this.onImport.bind(this),
-              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_ || this.visitors_)
             }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])),
           m('.custom-control.custom-checkbox', [
             m('input.custom-control-input', {
@@ -420,7 +436,7 @@ export default class SkdBackup extends BasicComponent {
           m('button.btn.btn-outline-dark.btn-block', {
             type: 'button',
             onclick: this.onExport.bind(this),
-            disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+            disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_ || this.visitors_)
           }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
       ]),
       m('.d-flex.flex-column.flex-md-row.pb-2.mt-3', [
