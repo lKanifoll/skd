@@ -266,6 +266,9 @@ export default class DailyTtReport {
 
   oncreate() {
     m.mount(document.getElementById('daily_apb_status'), this.status_)
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popoverList = [...popoverTriggerList].map(item => new Popover(item))
   }
 
   onupdate() {
@@ -275,6 +278,9 @@ export default class DailyTtReport {
       this.addProps_displayName_ = selectedProp ? selectedProp.display_name : undefined
       m.redraw()
     }
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popoverList = [...popoverTriggerList].map(item => new Popover(item))
   }
 
   onApplyFilter(value = '') {

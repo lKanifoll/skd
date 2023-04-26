@@ -2,7 +2,7 @@ import m from 'mithril'
 import { Duration } from 'luxon'
 
 export default class ReportBuilder {
-  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode, dayLength) {
+  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode, dayLength, lunchCalcDayEnd) {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
@@ -11,7 +11,9 @@ export default class ReportBuilder {
     this.lunchBreakMode_ = lunchBreakMode || false
     this.lunchBreakLength_ = lunchBreakLength || ''
     this.countTimeMode_ = countTimeMode || false
-    this.dayLength_ = dayLength
+    this.dayLength_ = lunchCalcDayEnd || lunchBreakMode
+      ? dayLength.plus({ minutes: lunchBreakLength })
+      : dayLength
   }
 
   build(start, end, addProps = [], isGrouped = false, groupBy) {
@@ -127,11 +129,11 @@ export default class ReportBuilder {
           } else {
             sum = sum.minus(temp)
           }
-          if (diff < 0) {
-            overwork = overwork.plus({ minutes: this.lunchBreakLength_ })
-          } else {
-            underwork = underwork.plus({ minutes: this.lunchBreakLength_ })
-          }
+          // if (diff < 0) {
+          //   overwork = overwork.plus({ minutes: this.lunchBreakLength_ })
+          // } else {
+          //   underwork = underwork.plus({ minutes: this.lunchBreakLength_ })
+          // }
         }
         if (diff < 0) { overwork = overwork.plus(diff) } else {
           underwork = underwork.plus(diff)
@@ -143,9 +145,9 @@ export default class ReportBuilder {
     sum = sum.shiftTo('hours', 'minutes', 'seconds')
     overwork = overwork.shiftTo('hours', 'minutes', 'seconds')
     underwork = underwork.shiftTo('hours', 'minutes', 'seconds')
-    return m('div', [m('div', { style: 'font-size: .8rem' }, `рабочее время ${sum.hours}:${sum.minutes}`),
-      m('div', { style: 'font-size: .8rem' }, `переработка ${Math.abs(overwork.hours)}:${Math.abs(overwork.minutes)}`),
-      m('div', { style: 'font-size: .8rem' }, `недоработка ${underwork.hours}:${underwork.minutes}`)])
+    return m('div', [m('div', { style: 'font-size: .8rem' }, `рабочее время ${sum.toFormat('hh:mm')}`),
+      m('div', { style: 'font-size: .8rem' }, `переработка ${overwork.toFormat('hh:mm').replaceAll('-', '')}`),
+      m('div', { style: 'font-size: .8rem' }, `недоработка ${underwork.toFormat('hh:mm').replaceAll('-', '')}`)])
   }
 
   createWeek(dt, month, track) {
