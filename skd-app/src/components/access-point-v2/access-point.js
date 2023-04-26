@@ -35,6 +35,8 @@ export default class AccessPoint extends AccessPointModel {
     this.vnode.getPointsData = vnode.attrs.getPointsData
     this.vnode.updatePointsData = vnode.attrs.updatePointsData
     this.vnode.changeShownElements = vnode.attrs.changeShownElements
+    this.vnode.createAccessPoint = vnode.attrs.createAccessPoint
+    this.vnode.index = vnode.attrs.index
 
     // Обновляем данные, чтобы передать их в компонент фильтр
     this.vnode.updatePointsData(this.data)
@@ -289,30 +291,60 @@ export default class AccessPoint extends AccessPointModel {
   /**
    Point in table
    */
-  createPointInTable(point, index) {
+  createPointInTable(point) {
     point = this.getPointValuesForTable(point.point)
-    return m('tr', {
-      class: this.setPointColorInTable(this.point.state),
-      onclick: () => {
-        this.hideAccessPoints()
-        this.hideAccessPointsTable()
-        this.showAccessPoint(this.point.uuid)
+    const index = this.vnode.index
 
-        this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
-        this.scrollToTop()
-      }
-    }, [
-      m('th', index + 1),
-      m('td', point.name),
-      m('td', point.type),
-      m('td', point.privilege),
-      m('td', point.building),
-      m('td', point.floor),
-      m('td', point.zone),
-      m('td', { style: 'min-width: 135px;' }, point.terra_a),
-      m('td', { style: 'min-width: 55px;' }, point.zk),
-      m('td', { style: 'min-width: 135px;' }, point.terra_b),
-    ])
+    return {
+      view: () => m('tr', {
+        class: this.setPointColorInTable(this.point.state),
+        onclick: () => {
+          this.hideAccessPoints()
+          this.hideAccessPointsTable()
+          // this.showAccessPoint(this.point.uuid)
+          // создавать элемент ТП
+
+          // this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
+          this.vnode.createAccessPoint(point.uuid)
+          this.scrollToTop()
+        }
+      }, [
+        m('th', index + 1),
+        m('td', point.name),
+        m('td', point.type),
+        m('td', point.privilege),
+        m('td', point.building),
+        m('td', point.floor),
+        m('td', point.zone),
+        m('td', { style: 'min-width: 135px;' }, point.terra_a),
+        m('td', { style: 'min-width: 55px;' }, point.zk),
+        m('td', { style: 'min-width: 135px;' }, point.terra_b),
+      ])
+    }
+    // return m('tr', {
+    //   class: this.setPointColorInTable(this.point.state),
+    //   onclick: () => {
+    //     this.hideAccessPoints()
+    //     this.hideAccessPointsTable()
+    //     // this.showAccessPoint(this.point.uuid)
+    //     // создавать элемент ТП
+    //
+    //     this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
+    //     // this.vnode.createAccessPoint(point.uuid)
+    //     this.scrollToTop()
+    //   }
+    // }, [
+    //   m('th', index + 1),
+    //   m('td', point.name),
+    //   m('td', point.type),
+    //   m('td', point.privilege),
+    //   m('td', point.building),
+    //   m('td', point.floor),
+    //   m('td', point.zone),
+    //   m('td', { style: 'min-width: 135px;' }, point.terra_a),
+    //   m('td', { style: 'min-width: 55px;' }, point.zk),
+    //   m('td', { style: 'min-width: 135px;' }, point.terra_b),
+    // ])
   }
 
   getPointValuesForTable(point) {
@@ -508,6 +540,16 @@ export default class AccessPoint extends AccessPointModel {
   }
 
   /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+  // view() {
+  //   return m('div', { class: 'access-point', id: `access-point:${this.point.uuid}` }, [
+  //     this.html({ html: 'html_header' }),
+  //     m('.access-point__body', [
+  //       // TODO сделать вызов метода из фабрики компонентов с передачей в нее this
+  //       this.htmlRenderPointByAlgorithm(this.pointsAlgorithms[this.point.type][this.point.mode])
+  //     ])
+  //   ])
+  // }
 
   view() {
     return m('div', { class: 'access-point', id: `access-point:${this.point.uuid}` }, [

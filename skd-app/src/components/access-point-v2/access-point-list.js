@@ -33,6 +33,8 @@ export default class AccessPointList extends AccessPointListModel {
     this.points_data = {}
     this.new_point = new NewAccessPoint()
 
+    this.points = {}
+
     // Объект this.elements отвечает за то, какие элементы будут отображены в данный момент
     // При его редактировании происходит изменение видимости блоков методом this.showElements() в onupdate
     this.elements = {
@@ -103,6 +105,7 @@ export default class AccessPointList extends AccessPointListModel {
   async loadPoints() {
     // this.point_list = await AccessPoints.getAccessPoints()
     this.point_list = await this.getAccessPointList()
+    this.point_list.forEach(point => { this.points[point.uuid] = point })
   }
 
   // Принудительное обновление всех точек после их редактирования
@@ -206,12 +209,17 @@ export default class AccessPointList extends AccessPointListModel {
             m('th', 'Территория В')
           ])
         ]),
-        m('tbody', { style: 'cursor: pointer' }, this.point_list.map((point, index) => point.createPointInTable(point, index)))
+        // m('tbody', { style: 'cursor: pointer' }, this.point_list.map((point, index) => point.createPointInTable(point, index)))
+        m('tbody', { style: 'cursor: pointer' }, this.point_list.map((point, index) => m(point.createPointInTable(point, {
+          index, createAccessPoint: data => this.createAccessPoint(data)
+        }))))
       ]))
   }
 
   componentHeader() {
-    return m(AccessPointListHeader, { elements: this.elements, reloadPoints: () => this.reloadPoints(), changeShownElements: data => this.changeShownElements(data) })
+    return m(AccessPointListHeader, {
+      elements: this.elements, createAccessPoint: data => this.createAccessPoint(data), reloadPoints: () => this.reloadPoints(), changeShownElements: data => this.changeShownElements(data)
+    })
   }
 
   componentFilter() {
@@ -228,13 +236,46 @@ export default class AccessPointList extends AccessPointListModel {
     })
   }
 
+  componentAccessPoint(uuid) {
+    const point = this.points[uuid]
+
+    return {
+      view(uuid) {
+        m(point,
+          {
+            reloadPoints: () => this.reloadPoints(),
+            updatePointsData: data => { this.updatePointsData(data) },
+            changeShownElements: data => this.changeShownElements(data),
+            createAccessPoint: data => this.createAccessPoint(data),
+          })
+      }
+    }
+  }
+
+  createAccessPoint(uuid) {
+    console.log('createAccessPoint uuid', uuid)
+    // const point = this.points[uuid]
+    //
+    // const component_point = m(point,
+    //   {
+    //     reloadPoints: () => this.reloadPoints(),
+    //     updatePointsData: data => { this.updatePointsData(data) },
+    //     changeShownElements: data => this.changeShownElements(data)
+    //   })
+
+    const point_list = document.querySelector('.access-points-list')
+
+    m.render(point_list, this.componentAccessPoint(uuid))
+  }
+
   componentAccessPoints() {
-    return m('div', { class: 'access-points-list' }, [this.point_list.map(point => m(point,
-      {
-        reloadPoints: () => this.reloadPoints(),
-        updatePointsData: data => { this.updatePointsData(data) },
-        changeShownElements: data => this.changeShownElements(data)
-      }))])
+    return m('div', { class: 'access-points-list' })
+    //   [this.point_list.map(point => m(point,
+    // {
+    //   reloadPoints: () => this.reloadPoints(),
+    //   updatePointsData: data => { this.updatePointsData(data) },
+    //   changeShownElements: data => this.changeShownElements(data)
+    // }))])
   }
 
   view() {
