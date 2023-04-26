@@ -192,6 +192,34 @@
         "rev_id": "0",
         "self_point": "{SERIAL}"
       }
+    ],
+    "access_profiles": [
+      {
+        "uuid": "{ACCESS_PROFILE_UUID}",
+        "name": "Предустановленный профиль турникета {TURNSTILE_NAME}",
+        "access_points": [
+          {
+            "uuid": "{ACCESS_POINT_UUID}",
+            "schedule_uuid": ""
+          }
+        ],
+        "rev_id": "0"
+      }
+    ],
+    "staff": [
+      {
+        "second_name": "",
+        "uuid": "{STAFF_UUID}",
+        "name": "Турникета {TURNSTILE_NAME}",
+        "surname": "Пользователь",
+        "image_hash": "",
+        "biometry": {},
+        "pin": "",
+        "access_profile": "{ACCESS_PROFILE_UUID}",
+        "access_point": "",
+        "banned": false,
+        "cards": []
+      }
     ]
   }
 }
