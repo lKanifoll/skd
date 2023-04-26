@@ -1063,7 +1063,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Проверить вскрытие/закрытие корпуса",
-        "func": "const event = msg.payload\n\nif (event.status === 'OK' && event.subdevice.error_status) {\n    if (event.device_addr === '/0') {\n        msg.payload = {\n            type: 'INFO',\n            reason: 'Корпус контроллера закрыт',\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1002\n        }\n    } else {\n        msg.payload = {\n            type: 'INFO',\n            reason: `Корпус модуля доступа ${event.device_addr} закрыт`,\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1003\n        }\n    }\n    return msg\n} else if (event.status !== 'OK' && !event.subdevice.error_status) {\n    if (event.device_addr === '/0') {\n        msg.payload = {\n            type: 'ALERT',\n            reason: 'Корпус контроллера вскрыт',\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1002\n        }\n    } else {\n        msg.payload = {\n            type: 'ALERT',\n            reason: `Корпус модуля доступа ${event.device_addr} вскрыт`,\n            source: `${event.device.uuid}:${event.subdev_addr}`,\n            error_code: 1003\n        }\n    }\n    return msg;\n}",
+        "func": "const event = msg.payload\n\nconst device_addr = event.device_addr\nconst status = event.status === 'OK' ? true : false\nconst error_status = event.subdevice.error_status\n\nconst error_code = device_addr === '/0' ? 1002 : 1003\n\n// const reason = event.device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа ${event.device_addr} закрыт`\n// const error_code = event.device_addr === '/0' ? 1002 : 1003\n// const event_reason = event.device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа закрыт`\n\nif (status && error_status) {\n    const reason = device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа ${event.device_addr} закрыт`\n    const event_reason = device_addr === '/0' ? 'Корпус контроллера закрыт' : `Корпус модуля доступа закрыт`\n\n    msg.payload = {\n        type: 'INFO',\n        reason,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'INFO',\n        event_reason,\n    }\n    \n    return msg\n    \n} else if (status && !error_status) {\n    const reason = device_addrr === '/0' ? 'Корпус контроллера вскрыт' : `Корпус модуля доступа ${event.device_addr} вскрыт`\n    const event_reason = device_addr === '/0' ? 'Корпус контроллера вскрыт' : `Корпус модуля доступа вскрыт`\n    \n    msg.payload = {\n        type: 'ALERT',\n        reason,\n        source: `${event.device.uuid}:${event.subdev_addr}`,\n        \n        error_code,\n        \n        event_system_type: 'SECURITY',\n        event_type: 'ALERT',\n        event_reason,\n    }\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -3633,7 +3633,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1470,
         "y": 40,
         "wires": [
@@ -3731,7 +3730,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2230,
         "y": 500,
         "wires": [
@@ -4917,7 +4915,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1550,
         "y": 40,
         "wires": [
@@ -5104,7 +5101,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2300,
         "y": 320,
         "wires": [
@@ -6699,7 +6695,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2000,
         "y": 160,
         "wires": [
@@ -6723,7 +6718,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2000,
         "y": 280,
         "wires": [
@@ -6938,7 +6932,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1680,
         "y": 520,
         "wires": [
@@ -6963,7 +6956,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1680,
         "y": 560,
         "wires": [
@@ -8174,7 +8166,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2620,
         "y": 420,
         "wires": [
@@ -8422,7 +8413,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2620,
         "y": 180,
         "wires": [
@@ -8490,7 +8480,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2620,
         "y": 260,
         "wires": [
@@ -8668,7 +8657,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1920,
         "y": 580,
         "wires": [
@@ -8693,7 +8681,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1920,
         "y": 620,
         "wires": [
@@ -9609,7 +9596,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1900,
         "y": 260,
         "wires": [
@@ -9650,7 +9636,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 3260,
         "y": 780,
         "wires": [
@@ -10055,7 +10040,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2720,
         "y": 780,
         "wires": [
@@ -13480,7 +13464,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1420,
         "y": 120,
         "wires": [
@@ -13583,7 +13566,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1470,
         "y": 380,
         "wires": [
@@ -14318,7 +14300,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 160,
         "y": 1700,
         "wires": [
@@ -14417,7 +14398,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2010,
         "y": 1220,
         "wires": [
@@ -14472,7 +14452,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1970,
         "y": 1560,
         "wires": [
@@ -14815,7 +14794,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 4370,
         "y": 2040,
         "wires": [
@@ -17838,7 +17816,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1420,
         "y": 240,
         "wires": [
@@ -17944,7 +17921,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1470,
         "y": 500,
         "wires": [
@@ -18651,7 +18627,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 160,
         "y": 1820,
         "wires": [
@@ -18750,7 +18725,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2010,
         "y": 1340,
         "wires": [
@@ -18805,7 +18779,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1970,
         "y": 1680,
         "wires": [
@@ -19157,7 +19130,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 4370,
         "y": 2160,
         "wires": [
@@ -20765,7 +20737,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2680,
         "y": 200,
         "wires": [
@@ -20906,7 +20877,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2680,
         "y": 440,
         "wires": [
@@ -21175,7 +21145,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 3560,
         "y": 700,
         "wires": [
@@ -21612,7 +21581,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 250,
         "y": 760,
         "wires": [
@@ -21636,7 +21604,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 400,
         "y": 820,
         "wires": [
@@ -21660,7 +21627,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2490,
         "y": 140,
         "wires": [
@@ -21700,7 +21666,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2510,
         "y": 500,
         "wires": [
@@ -21740,7 +21705,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 3330,
         "y": 660,
         "wires": [
@@ -22578,7 +22542,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 1470,
         "y": 60,
         "wires": [
@@ -22676,7 +22639,6 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
-        "outputs": 1,
         "x": 2130,
         "y": 520,
         "wires": [
