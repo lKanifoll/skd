@@ -14,6 +14,8 @@ redis.call('select', 0)
 
 if redis.call('exists', key) ~= 1 then return nil end
 
+if redis.call('exists', 'access_point_self:'..uuid) == 1 then return 'Self point can not be deleted' end
+
 local function getDevicesList()
   local type = redis.call('hget', key, 'type')
   local devices = {}
