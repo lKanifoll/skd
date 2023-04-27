@@ -419,18 +419,21 @@ class AccessEventsHandler extends EventsHandlerImpl {
       switch (factor.type) {
         case 'CARD READ': {
           let card = factor.data
-          const [expire, disposableCard] = await new Promise((resolve, reject) => {
-            this.mainDb_.hmget(`card:${card}`, 'expire', 'disposable', (err, res) => {
+          const [expire, disposableCard, active_to, active_from, format] = await new Promise((resolve, reject) => {
+            this.mainDb_.hmget(`card:${card}`, 'expire', 'disposable', 'active_to', 'active_from', 'format' ,(err, res) => {
               if (err) {
                 reject(new Error(`Error getting card ${card} expiration time: ${err}`))
               } else {
-                resolve([parseInt(res[0] || 0, 10), res[1] == '1'])
+                resolve([parseInt(res[0] || 0, 10), res[1] == '1', res[2], res[3], res[4] ])
               }
             })
           })
           // Expired
-          if (expire < Date.now()) {
+          if (!format && expire < Date.now() || format && Date.now() > active_to) {
             return { access: false, reason: 'CARD EXPIRED' }
+          }
+          if (format && Date.now() < active_from) {
+            return { access: false, reason: 'NOT IN SCHEDULE' }
           }
           // Disposable not allowed
           const noA = accessPoint.disposable_forbidden_on_side_a === '1',
@@ -694,7 +697,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
 
       // TODO: привести логику шлюза к единообразию с другими точками прохода
-      if (cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation && accessPoint.type !== 'mantrap') {
+      if (cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation && (accessPoint.type !== 'mantrap' || !event.request_flag)) {
         return { skip: true }
       }
 
@@ -829,36 +832,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
           resolve()
         }
       })
-    })
-  }
-
-   /**
-   * Update access index for visitor
-   * @param {string} uuid      - visitor UUID
-   * @param {'last_access' | 'first_access'} accessType - access type
-   */
-   async updateAccessIndex(uuid, accessType) {
-      return new Promise((resolve, reject) => {
-        const multi = this.mainDb_.multi()
-        multi.zrem(`indexes:visitor:${accessType}`, `0:${accessType}:${uuid}`, err => {
-          if (err) {
-            this.log(new Error(`Error deleting visitor ${uuid} access index: ${err}`))
-          }
-        })
-
-        multi.zadd(`indexes:visitor:${accessType}`, Date.now(), `0:${uuid}`, err => {
-          if (err) {
-            this.log(new Error(`Error adding visitor ${uuid} access index: ${err}`))
-          }
-        })
-
-        multi.exec(err => {
-          if (err) {
-            reject(new Error(`Error updating visitor ${uuid} access index: ${err}`))
-          } else {
-            resolve()
-          }
-        })
     })
   }
 
@@ -1305,11 +1278,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
       if (event.user_type === 'visitor') {
         const res = await this.readVisitorAccess(event.user_uuid)
-        if (!res) {
-          await this.updateAccessIndex(event.user_uuid, 'first_access')
-        }
         await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
-        await this.updateAccessIndex(event.user_uuid, 'last_access')
       }
       this.handleOnGuardAutomation(event)
     }
