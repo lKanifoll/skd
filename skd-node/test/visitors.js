@@ -35,7 +35,7 @@ const testVisitor1 = {
   company: 'Google',
   code: '111111',
   image_hash: '',
-  status: 'ACTIVE',
+  status: 'ACTIVE:INNER',
   comment: '',
   car_number: '123456',
 }
@@ -52,7 +52,7 @@ const testVisitor2 = {
   company: 'Yandex',
   comment: '',
   image_hash: '',
-  status: 'ACTIVE',
+  status: 'ACTIVE:INNER',
   car_number: '123456',
 }
 
