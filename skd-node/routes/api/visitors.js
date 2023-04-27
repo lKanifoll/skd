@@ -34,6 +34,8 @@ router.get('/', (req, res) => {
     .then(visitor => {
       res.status(200).json(visitor.map(visitor => {
         const data = visitor.json()
+        delete data.biometry
+        delete data.cards
         data.pin = data.pin ? '********' : ''
         return data
       }))
@@ -84,7 +86,8 @@ router.get('/search', (req, res) => {
       log.debug(`Found ${search.visitor.length} visitors`)
       search.visitor = search.visitor.map(visitor => {
         const data = visitor.json()
-        data.pin = data.pin ? '********' : ''
+        delete data.biometry
+        delete data.cards
         return data
       })
       res.status(200).json(search)
@@ -114,7 +117,8 @@ router.get('/multisearch', (req, res) => {
       log.debug(`Found ${search.visitor.length} visitors`)
       search.visitors = search.visitor.map(visitor => {
         const data = visitor.json()
-        data.pin = data.pin ? '********' : ''
+        delete data.biometry
+        delete data.cards
         return data
       })
       delete search.visitor
@@ -152,7 +156,8 @@ router.get('/count', (req, res) => {
     .then(visitors => {
       res.status(200).json(visitors.map(visitor => {
         const data = visitor.json()
-        data.pin = data.pin ? '********' : ''
+        delete data.biometry
+        delete data.cards
         return data
       }))
     })
@@ -180,7 +185,8 @@ router.get('/:uuid', (req, res) => {
     .then(visitor => {
       if (visitor) {
         const data = visitor.json()
-        data.pin = data.pin ? '********' : ''
+        delete data.cards
+        delete data.biometry
         res.status(200).json(data)
       } else {
         throw new RequestError(404, `Visitor with UUID ${req.params.uuid} was not found`)

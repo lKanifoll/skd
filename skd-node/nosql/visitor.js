@@ -57,26 +57,26 @@ static async readSortedStaff(start, end, direction, columnName){
 }
 
   /**
- * Read sorted by surname page of employees of full staff list
- * @param  {number}  id                      - page id
- * @param  {number}  size                    - page size
- * @param  {'ASC' | 'DESC'}  direction       - sorting direction
- * @return {Promise<UserModel[]>}      promise with read models array
- */
-static async readSortedPage(id, size, direction, columnName) {
-  const start = (id - 1)*size
-  const end = id*size - 1
+   * Read sorted by surname page of employees of full staff list
+   * @param  {number}  id                      - page id
+   * @param  {number}  size                    - page size
+   * @param  {'ASC' | 'DESC'}  direction       - sorting direction
+   * @return {Promise<UserModel[]>}      promise with read models array
+   */
+  static async readSortedPage(id, size, direction, columnName) {
+    const start = (id - 1)*size
+    const end = id*size - 1
 
-  const staff = await this.readSortedStaff(start, end, direction, columnName)
-  const uuids = staff.map(uuid => this.findById(uuid.split(':')[1]))
+    const staff = await this.readSortedStaff(start, end, direction, columnName)
+    const uuids = staff.map(uuid => this.findById(uuid.split(':')[1]))
 
-  const sortedStaff = await Promise.all(uuids).catch((err) => {
-    log.error(err.message)
-    throw new Error(err)
-  })
+    const sortedStaff = await Promise.all(uuids).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
 
-  return sortedStaff
-}
+    return sortedStaff
+  }
 }
 
 module.exports = VisitorModel
