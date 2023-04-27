@@ -48,6 +48,7 @@ import AddressMap from '../components/skd/access-control-plan/address-map'
 import VisitorExport from '../components/visitor/visitor-export'
 import VisitorImport from '../components/visitor/visitor-import'
 import SkdModules from '../components/skd-modules'
+import SkdModules from '../components/skd-modules'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
