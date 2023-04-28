@@ -41,6 +41,7 @@ class VisitorsList {
     this.filterDirectory2_ = null
     this.filterValue_ = ''
     this.filterValue2_ = ''
+    this.sortData = { name: '', id: 0 }
 
     this.pages_ = []
     this.prev_ = []
@@ -66,7 +67,10 @@ class VisitorsList {
     this.deleteDialog_ = null
     this.stopDelete_ = false
 
-    this.directionId_ = +localStorage.getItem('visitor-sortId')
+    this.sortData = {
+      id: +localStorage.getItem('sortId-visitor') || 0,
+      name: localStorage.getItem('sortName-visitor') || ''
+    }
   }
 
   oninit() {
@@ -125,8 +129,10 @@ class VisitorsList {
       this.status_.clear()
       if (page === 1 || this.visitorsCount_ === 0) { await this.loadVisitorsCount() }
 
-      this.pages_[page] = this.directionId_
-        ? await VisitorModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], this.maxShowItems_)
+      const { id, name } = this.sortData
+
+      this.pages_[page] = id
+        ? await VisitorModel.loadSortedPage(page, SORTING_DIRECTIONS[id], name, this.maxShowItems_)
         : await VisitorModel.loadPage(page, this.maxShowItems_)
 
       this.loading_ = false
@@ -260,8 +266,11 @@ class VisitorsList {
     if (this.filterProp2_) {
       search.filter[this.filterProp2_.name] = this.filterValue2_
     }
-    if (this.directionId_) {
-      search.direction = SORTING_DIRECTIONS[this.directionId_]
+    if (this.sortData.id) {
+      search.direction = SORTING_DIRECTIONS[this.sortData.id]
+    }
+    if (this.sortData.name) {
+      search.columnName = this.sortData.name
     }
 
     try {
@@ -607,6 +616,39 @@ class VisitorsList {
     m.redraw()
   }
 
+  setColumnSorting({ name, display_name, setAttr }) {
+    return {
+      name,
+      display_name,
+      setAttr,
+      class: `sort-by ${this.sortData.name === name && this.sortData.id
+        ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
+        : 'sort-by-desc sort-by-asc'}`,
+      onclick_func: async () => {
+        localStorage.setItem('sortName-visitor', name)
+
+        if (name !== this.sortData.name) {
+          this.sortData.name = name
+          this.sortData.id = 1
+          localStorage.setItem('sortId-visitor', this.sortData.id.toString())
+          await this.initSorting(this.page_)
+          return
+        }
+
+        this.sortData.name = name
+
+        if (this.sortData.id === 2) {
+          this.sortData.id = 0
+        } else {
+          ++this.sortData.id
+        }
+        localStorage.setItem('sortId-visitor', this.sortData.id.toString())
+
+        await this.initSorting(this.page_)
+      }
+    }
+  }
+
   setStyle4Table() {
     this._tableProps_ = [
       {
@@ -626,35 +668,19 @@ class VisitorsList {
           }), m('label.custom-control-label', { for: 'staff_all_check' }))
       },
       { name: '_idx', display_name: '#' },
-      {
-        name: 'full_name',
-        display_name: 'ФИО',
-        class: `sort-by ${this.directionId_
-          ? `sort-by-${SORTING_DIRECTIONS[this.directionId_].toLowerCase()}`
-          : 'sort-by-desc sort-by-asc'}`,
-        onclick_func: async () => {
-          if (this.directionId_ === 2) {
-            localStorage.setItem('visitor-sortId', '0')
-            this.directionId_ = 0
-          } else {
-            localStorage.setItem('visitor-sortId', ++this.directionId_)
-          }
-
-          await this.initSorting(this.page_)
-        }
-      },
+      this.setColumnSorting({ name: 'full_name', display_name: 'ФИО' }),
       { name: 'access_profile', display_name: 'Профиль доступа' },
       { name: 'identifier_format', display_name: 'Формат' },
-      { name: 'company', display_name: 'Компания' },
+      this.setColumnSorting({ name: 'company', display_name: 'Компания', setAttr: { style: 'min-width: 110px' } }),
       { name: 'status', display_name: 'Статус' },
-      { name: 'first_access', display_name: 'Время первого прохода' },
-      { name: 'last_access', display_name: 'Время последнего прохода' },
+      this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'width: 155px' } }),
+      this.setColumnSorting({ name: 'last_access', display_name: 'Последний проход', setAttr: { style: 'width: 180px' } }),
     ]
 
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
     this._tableProps_[1].setAttr = { width: '50' }
-    this._tableProps_[2].setAttr = { width: '135' }
+    this._tableProps_[2].setAttr = { style: 'min-width: 100px' }
   }
 
   setRow4Table(employee, idx) {

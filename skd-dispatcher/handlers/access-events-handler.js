@@ -698,7 +698,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
         return { skip: true }
       }
 
-      if (cardPrivilege < accessPoint.privilege && accessPoint.external_access_confirmation !== '1'
+      if (cardPrivilege < accessPoint.privilege
+        && accessPoint.external_access_confirmation !== 'NOT_ENOUGH_PRIVILEGE' && accessPoint.external_access_confirmation !== 'ALWAYS'
+        && accessPoint.access_with_card_confirmation !== 'NOT_ENOUGH_PRIVILEGE' && accessPoint.access_with_card_confirmation !== 'ALWAYS'
         && ((accessPoint.low_privilege_access_confirmation !== '1') || (accessPoint.low_privilege_access_confirmation === '1' && !event.request_flag))) {
         this.log_.warn(`Card ${event.card_code} privilege (${event.card_privilege}) + pin (${accessPoint.pin_code_additional_privilege}) lower than access point ${event.access_point_uuid} privilege (${accessPoint.privilege})`)
         return { access: false, reason: 'LOW CARD PRIVILEGE' }
@@ -827,6 +829,36 @@ class AccessEventsHandler extends EventsHandlerImpl {
           resolve()
         }
       })
+    })
+  }
+
+   /**
+   * Update access index for visitor
+   * @param {string} uuid      - visitor UUID
+   * @param {'last_access' | 'first_access'} accessType - access type
+   */
+   async updateAccessIndex(uuid, accessType) {
+      return new Promise((resolve, reject) => {
+        const multi = this.mainDb_.multi()
+        multi.zrem(`indexes:visitor:${accessType}`, `0:${accessType}:${uuid}`, err => {
+          if (err) {
+            this.log(new Error(`Error deleting visitor ${uuid} access index: ${err}`))
+          }
+        })
+
+        multi.zadd(`indexes:visitor:${accessType}`, Date.now(), `0:${uuid}`, err => {
+          if (err) {
+            this.log(new Error(`Error adding visitor ${uuid} access index: ${err}`))
+          }
+        })
+
+        multi.exec(err => {
+          if (err) {
+            reject(new Error(`Error updating visitor ${uuid} access index: ${err}`))
+          } else {
+            resolve()
+          }
+        })
     })
   }
 
@@ -1273,7 +1305,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
       if (event.user_type === 'visitor') {
         const res = await this.readVisitorAccess(event.user_uuid)
+        if (!res) {
+          await this.updateAccessIndex(event.user_uuid, 'first_access')
+        }
         await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
+        await this.updateAccessIndex(event.user_uuid, 'last_access')
       }
       this.handleOnGuardAutomation(event)
     }

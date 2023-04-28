@@ -3,6 +3,8 @@ const intel = require('intel')
 const log = intel.getLogger('REST.LOAD_PRECONFIG.TURNSTILE')
 const DeviceModel = require('../../../nosql/device')
 const AccessPointModel = require('../../../nosql/access-point')
+const AccessProfileModel = require('../../../nosql/access-profile')
+const StaffModel = require('../../../nosql/staff')
 const {v1: genUuid} = require('uuid')
 const mqtt = require('mqtt')
 const DeviceSearchModel = require('../../../nosql/device-search')
@@ -77,6 +79,8 @@ class WebTurnstile {
       MODULE_HW_UUID = genUuid(),
       MODULE_UUID = genUuid(),
       ACCESS_POINT_UUID = genUuid(),
+      ACCESS_PROFILE_UUID = genUuid(),
+      STAFF_UUID = genUuid(),
       TURNSTILE_NAME = `Турникет ${config.serial}`
     const restoreData = JSON.parse(
       JSON.stringify(preconfig)
@@ -87,6 +91,8 @@ class WebTurnstile {
         .replace(new RegExp("{ACCESS_POINT_UUID}", 'g'), ACCESS_POINT_UUID)
         .replace(new RegExp("{TURNSTILE_NAME}", 'g'), TURNSTILE_NAME)
         .replace(new RegExp("{SERIAL}", 'g'), config.serial)
+        .replace(new RegExp("{ACCESS_PROFILE_UUID}", 'g'), ACCESS_PROFILE_UUID)
+        .replace(new RegExp("{STAFF_UUID}", 'g'), STAFF_UUID)
     )
     // TODO: Очистка при ошибках
     for (const device of restoreData.devices) {
@@ -104,6 +110,22 @@ class WebTurnstile {
         await new AccessPointModel(accessPoint).create()
       } catch (err) {
         log.error(`Access point create error ${err.message}`)
+        return err
+      }
+    }
+    for (const accessProfile of restoreData.access_profiles) {
+      try {
+        await new AccessProfileModel(accessProfile).create()
+      } catch (err) {
+        log.error(`Access profile create error ${err.message}`)
+        return err
+      }
+    }
+    for (const staff of restoreData.staff) {
+      try {
+        await new StaffModel(staff).create()
+      } catch (err) {
+        log.error(`Staff create error ${err.message}`)
         return err
       }
     }

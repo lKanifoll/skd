@@ -545,7 +545,7 @@ class AccessPointModel {
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
-              reject(new RequestError(400, res[1]))
+              reject(new RequestError(400, res))
             }
           } else {
             reject(new RequestError(409, `Access point ${this.uuid} already exists`))

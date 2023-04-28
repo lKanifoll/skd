@@ -315,7 +315,7 @@ export default class PeriodTtReport {
       this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
         this.staffArrayFiltered_, this.staffArraySorted_,
         this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode,
-        Duration.fromObject({ minutes: this.config_.work_day_length_min }))
+        Duration.fromObject({ minutes: this.config_.work_day_length_min }), this.config_.lunch_calc_day_end)
       this.onNewPageSize()
     } catch (err) {
       this.status_.error = `Ошибка во время формирования отчёта: ${err.message}`
@@ -328,7 +328,9 @@ export default class PeriodTtReport {
   async calculateViolations() {
     const ids = Object.keys(this.staff_)
 
-    const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+    const dayLength = this.config_.lunch_calc_day_end || this.config_.lunch_break_mode
+      ? Duration.fromObject({ minutes: this.config_.work_day_length_min + this.config_.lunch_break })
+      : Duration.fromObject({ minutes: this.config_.work_day_length_min })
     for (let i = 0; i < ids.length; ++i) {
       await new Promise(resolve => window.setTimeout(() => {
         for (let j = 0; j < 20 && i < ids.length; ++j, ++i) {
@@ -494,7 +496,7 @@ export default class PeriodTtReport {
     this.reportBuilder_ = new ReportBuilder(this.from_, this.to_,
       this.staffArrayFiltered_, this.staffArraySorted_,
       this.config_.lunch_break_mode, this.config_.lunch_break, this.config_.count_time_mode,
-      Duration.fromObject({ minutes: this.config_.work_day_length_min }))
+      Duration.fromObject({ minutes: this.config_.work_day_length_min }), this.config_.lunch_calc_day_end)
     this.onNewPageSize()
   }
 

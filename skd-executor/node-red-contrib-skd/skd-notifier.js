@@ -1,6 +1,9 @@
 const mqtt = require('mqtt')
 const genUuid = require('uuid/v1')
 
+const AlertAntiSpam = require('../util/alert-anti-spam')
+const alertAntiSpam = new AlertAntiSpam()
+
 module.exports = function(RED) {
   function notifier(nodeConfig) {
     RED.nodes.createNode(this, nodeConfig)
@@ -65,7 +68,7 @@ module.exports = function(RED) {
       if (event.error_code) { data.error_code = event.error_code }
       client.publish(topic, JSON.stringify(data), { qos: 2 })
 
-      if (alert_data && alerts_reasons[event.event_reason]) {
+      if (alert_data && alertAntiSpam.handle(alert_data)) {
         const topic = '/' + config.serial + config.alerts_events_topic
         client.publish(topic, JSON.stringify(alert_data), { qos: 2 })
       }
