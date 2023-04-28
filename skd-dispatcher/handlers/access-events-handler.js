@@ -929,13 +929,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param  {string}  accessPoint - UUID
    * @return {Promise<boolean>}  yes or no
    */
-  async confirmByCard(cardCode, accessPoint){
+  async confirmByCard(cardCode, accessPoint, userUuid, userPrivilege){
     const extPrivileges = await this.readCardExtPrivileges(cardCode).catch(err => {
       this.log_.error(`Error reading extPrivileges card ${cardCode}: ${err.message}`)
       return true
     })
 
     if (extPrivileges.includes('CONFIRM_ACCESS')
+      && this.hookCtx_[accessPoint.uuid].user_uuid !== userUuid
+      && accessPoint.cardPrivilege <= userPrivilege
       && accessPoint.access_with_card_confirmation
       && accessPoint.access_with_card_confirmation !== 'NEVER'
       && this.hookCtx_[accessPoint.uuid]) {
@@ -960,12 +962,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if(event.identification_method === 'multi_factor') {
       for (const factor of event.auth_factors) {
         if (factor.type === 'CARD READ') {
-          if (await this.confirmByCard(factor.data, accessPoint)) return
+          if (await this.confirmByCard(factor.data, accessPoint, factor.user_uuid, factor.privilege)) return
         }
       }
     }
 
-    if (await this.confirmByCard(event.card_code, accessPoint)) return
+    if (await this.confirmByCard(event.card_code, accessPoint, event.user_uuid, event.privilege)) return
 
     const { user_notify, from_card_box, request_flag } = event
     // TODO: Перенести в правильное место
@@ -1028,10 +1030,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.detach_card = event.detach_card
 
         const handleExtRequest = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
-        accessPoint.external_access_confirmation !== 'NEVER' &&
-        (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
-        || accessPoint.external_access_confirmation === 'ALWAYS'
-        || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
+          accessPoint.external_access_confirmation !== 'NEVER' &&
+          (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
+          || accessPoint.external_access_confirmation === 'ALWAYS'
+          || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
 
         if (handleExtRequest) {
           let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
@@ -1044,16 +1046,17 @@ class AccessEventsHandler extends EventsHandlerImpl {
             request: event,
             response: reply,
             timestamp: Date.now(),
+            user_uuid: event.user_uuid,
             timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
             allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
           }
         }
 
         const handleCardConfirm = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
-        accessPoint.access_with_card_confirmation !== 'NEVER' &&
-        (accessPoint.access_with_card_confirmation === 'ALWAYS'
-        || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege
-        || event.card_privilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+          accessPoint.access_with_card_confirmation !== 'NEVER' &&
+          (accessPoint.access_with_card_confirmation === 'ALWAYS'
+          || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege
+          || event.card_privilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
 
         if (handleCardConfirm) {
           let timeout = Number.parseInt(accessPoint.access_with_card_confirmation_timeout, 10)
@@ -1066,6 +1069,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
             request: event,
             response: reply,
             timestamp: Date.now(),
+            user_uuid: event.user_uuid,
             timer: setTimeout(() => this.handleCardConfirmHookTimeout(accessPoint.uuid), timeout),
           }
         } // Handle card confirm hook
