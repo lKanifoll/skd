@@ -12,6 +12,7 @@ export default class SkdModules {
       { name: 'Описание', link: 'module_description' }
     ]
     this._data = []
+    this._selectedRow = null
     this.loadData()
   }
 
@@ -29,20 +30,22 @@ export default class SkdModules {
           m('tr', this._tableHead.map((item) => m('th', item.name)))
         ]),
         m('tbody', { style: 'cursor: pointer' }, [
-          // Проверьте, что данные загружены, иначе отобразите индикатор загрузки
           this._data
-            ? this._data.map(rowData => m('tr', {
-              onclick: () => {
-                // обработка клика на строку таблицы
-              }
-            }, this._tableHead.map(column => {
-              const key = column.link
-              let value = rowData[key] || 'Нет'
-              if (Array.isArray(value)) {
-                value = value.length
-              }
-              return m('td', value)
-            })))
+            ? this._data.map(rowData => (rowData !== this._selectedRow
+              ? m('tr', {
+                onclick: () => {
+                  this._selectedRow = rowData
+                  m.redraw()
+                }
+              }, this._tableHead.map(column => {
+                const key = column.link
+                let value = rowData[key] || 'Нет'
+                if (Array.isArray(value)) {
+                  value = value.length
+                }
+                return m('td', value)
+              }))
+              : this.getRowDetails(rowData)))
             : m('tr', { class: 'text-center' }, [
               m('td', { colspan: 6 }, 'Загрузка данных...')
             ]),
@@ -66,6 +69,60 @@ export default class SkdModules {
           ])
         ])
       ]))
+  }
+
+  getRowDetails(rowData) {
+    return m('tr', [
+      m('td[colspan=6]', [
+        m('div.card', [
+          m('div.card-header', {
+            onclick: (e) => {
+              e.stopPropagation()
+              this._selectedRow = null
+              m.redraw()
+            }
+          }, [
+            m('div.row.align-items-center', [
+              m('div.col', [
+                m('h5', `${rowData.access_point_type}: ${rowData.name}`)
+              ]),
+              m('div.col.text-right', [
+                m('div', [
+                  m('button.btn.btn-outline-danger', { type: 'button', onclick: (e) => { e.stopPropagation() /* Удалить алгоритм */ } }, [
+                    m('i.fas.fa-trash-alt')
+                  ])
+                ])
+              ])
+            ])
+          ]),
+          m('div.card-body', [
+            m('p', { style: { 'font-weight': 'bold' } }, 'Описание:'),
+            m('p', rowData.module_description),
+            m('h6', { style: { 'font-weight': 'bold', 'padding-top': '10px' } }, 'Дополнительные параметры:'),
+            rowData.additional_parameters.length > 0
+              ? m('table.table.table-bordered.table-sm', [
+                m('thead', [
+                  m('tr', [
+                    m('th', 'Имя параметра'),
+                    m('th', 'Тип'),
+                    m('th', 'Значение по умолчанию'),
+                  ])
+                ]),
+                m('tbody', rowData.additional_parameters.map(param => m('tr', [
+                  m('td', param.additional_parameter_name),
+                  m('td', param.additional_parameter_type),
+                  m('td', param.additional_parameter_value),
+                ])))
+              ])
+              : m('p', 'Отсутствуют'),
+            m('h6', { style: { 'font-weight': 'bold', 'padding-top': '10px' } }, 'Точки прохода, использующие алгоритм:'),
+            rowData.access_points_in_use.length > 0
+              ? m('.list-group', rowData.access_points_in_use.map(point => m('.list-group-item', point.access_point_name)))
+              : m('p', 'Отсутствуют'),
+          ])
+        ])
+      ])
+    ])
   }
 
   async handleFileUpload(event) {
@@ -94,7 +151,7 @@ export default class SkdModules {
 
   view() {
     return m('div', { class: 'skd-modules' }, [
-      this.componentSkdModulesTable(),
+      this.componentSkdModulesTable()
     ])
   }
 }

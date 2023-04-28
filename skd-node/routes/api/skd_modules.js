@@ -4,26 +4,39 @@ const router = express.Router()
 
 const fish = [
   {
+    uuid: 'ddd814b4-e5a1-11ed-b5ea-0242ac120002',
     name: '3 кнопки',
     access_point_type: 'Шлюз',
     version: '1.0',
     additional_parameters: [],
     access_points_in_use: [
       {
-        access_point_name: 'Новая точка прохода: da520b40-e4ef-11ed-8a4f-e972633fd2fe',
+        access_point_name: 'Шлюз главный вход',
         access_point_uuid: 'da520b40-e4ef-11ed-8a4f-e972633fd2fe'
       },
     ],
     module_description: 'Трёхкнопочный алгоритм шлюза'
   },
   {
+    uuid: 'ee0ae758-e5a1-11ed-b5ea-0242ac120002',
     name: 'Устаревший',
     access_point_type: 'Шлюз',
     version: '1.0',
-    additional_parameters: [],
+    additional_parameters: [
+      {
+        additional_parameter_name: 'Параметр, который мы придумали для нашего алгоритма',
+        additional_parameter_type: 'string',
+        additional_parameter_value: 'STRAZH FOREVER'
+      },
+      {
+        additional_parameter_name: 'Еще один супер важный параметр без которого никак',
+        additional_parameter_type: 'integer',
+        additional_parameter_value: '255'
+      }
+    ],
     access_points_in_use: [
       {
-        access_point_name: 'Новая точка прохода: fb0b6fd1-e4f3-11ed-b990-5d187e4239d2',
+        access_point_name: 'Шлюз административное здание',
         access_point_uuid: 'fb0b6fd1-e4f3-11ed-b990-5d187e4239d2'
       },
     ],

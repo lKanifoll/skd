@@ -28,6 +28,9 @@ class SkdModuleModel extends BasicModel {
   }
 
   /** @type {string} */
+  get uuid() { return this.data_.uuid }
+
+  /** @type {string} */
   get name() { return this.data_.name }
 
   /** @type {string} */
