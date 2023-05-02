@@ -31,6 +31,18 @@ export default class AlertsModel {
       .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
   }
 
+  static deleteAll() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: '/api/v1/alerts',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(data => resolve(data))
+        .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } reject(err) })
+    })
+  }
+
   /**
    * Alerts API
    */

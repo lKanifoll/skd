@@ -23,7 +23,9 @@ router.get('/', (req, res) => {
 router.delete('/', (req, res) => {
     const log = intel.getLogger('REST.API.ALERTS.DELETE')
 
-    AlertsModel.deleteAllAlerts()
+    const user = req.user
+
+    AlertsModel.deleteAllAlerts(user)
         .then(data => res.status(200).json(data))
         .catch(err => res.status(200).json(err.message))
 

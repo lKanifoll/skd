@@ -133,12 +133,18 @@ class AlertsModel extends EventModel {
 
     }
 
-    static deleteAllAlerts() {
+    static deleteAllAlerts(user) {
         return new Promise((resolve, reject) => {
             AlertsModel.readAll()
                 .then(alerts => {
                     const promises = alerts.map(alert => AlertsModel.deleteAlert(alert, false))
-                    return Promise.all(promises)
+                    return Promise.all(promises).then(() => {
+                        const currentDate = new Date()
+                        const setTime = time => time < 10 ? '0' + time : time
+                        const event_date = setTime(currentDate.getDate()) + "." + setTime((currentDate.getMonth()+1)) + "."  + setTime(currentDate.getFullYear())
+                        const event_time = setTime(currentDate.getHours()) + ":" + setTime(currentDate.getMinutes()) + ":" + setTime(currentDate.getSeconds())
+                        sendAuditEvent('Сброс всех тревог', {uuid: 0, comment: 'Был выполнен сброс всех тревог системы', event_reason: 'Очистка системы от тревог', access_point_name: 'Все точки прохода', event_time, event_date }, user)
+                    })
                 })
                 .then(data => resolve(data))
                 .catch(err => reject(err))

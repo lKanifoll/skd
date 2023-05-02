@@ -5,6 +5,7 @@ import Status from '../status'
 import UserNotificationModel from '../../models/user-notification'
 import DeviceModel from '../../models/device'
 import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AlertsModel from '../../models/alerts'
 import CustomDialog from '../common/custom-dialog'
 
 export default class SkdNotifications {
@@ -317,6 +318,17 @@ export default class SkdNotifications {
   view() {
     return m('', [
       m('#skd_notifications_status'),
+
+      m('', [
+        m('button.btn.btn-outline-dark#pc_btn', {
+          style: 'margin-bottom:20px;',
+          onclick: () => {
+            AlertsModel.deleteAll().then(() => {
+              m.route.set(m.route.get(), { key: Date.now() })
+            }).catch(err => console.error(err))
+          }
+        }, 'Сбросить тревоги')
+      ]),
 
       // Notifications list
       m('.row', [
