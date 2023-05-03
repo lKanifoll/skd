@@ -32,6 +32,11 @@ const fish = [
         additional_parameter_name: 'Еще один супер важный параметр без которого никак',
         additional_parameter_type: 'integer',
         additional_parameter_value: '255'
+      },
+      {
+        additional_parameter_name: 'Действие с нарушителем правопорядка',
+        additional_parameter_type: 'ENUM',
+        additional_parameter_value: '[ "разряд тока", "струя газа", "электрический кулак по морде" ]'
       }
     ],
     access_points_in_use: [
