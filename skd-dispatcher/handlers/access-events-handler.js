@@ -625,8 +625,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
         return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
       }
 
+      const isOuterZone = event.to.split(':')[3] === 'outer'
+
       // Take from user on card box
-      event.detach_card = disposableCard && event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap')
+        event.detach_card = disposableCard && (event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap') || isOuterZone)
     }
 
     // Check pin code
