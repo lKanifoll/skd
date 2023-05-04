@@ -124,7 +124,7 @@ function r3Integration(RED) {
               const pzones = r3Config.points.get(point)
               log.debug(`Sending security update for zones: ${JSON.stringify(pzones)}`)
               if (state === 'GUARDED') {
-                if(event.type === 'ALERT' && event.error_code == 5002) {
+                if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
                   if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET ALARM', zones: pzones })) }
                 } else {
                   if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET SECURITY ON', zones: pzones })) }
