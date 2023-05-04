@@ -118,12 +118,14 @@ function r3Integration(RED) {
           // Skip changes from ourselves
           if (event.source == 'R3') { return }
 
+          log.debug(`Variables: ${event.type} ${event.event_reason}`)
+
           if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
             const point = event.source
             readApState(mainDb, point)
               .then(state => {
                 const pzones = r3Config.points.get(point)
-                log.debug(`Sending security update for zones: ${JSON.stringify(pzones)}`)
+                log.debug(`Sending alert update for zones: ${JSON.stringify(pzones)}`)
                 if (state === 'GUARDED') {
                   if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET ALARM', zones: pzones })) }
                 }
