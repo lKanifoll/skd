@@ -117,6 +117,19 @@ function r3Integration(RED) {
         if (topic === apStateTopic) {
           // Skip changes from ourselves
           if (event.source == 'R3') { return }
+
+          if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
+            const point = event.source
+            readApState(mainDb, point)
+              .then(state => {
+                const pzones = r3Config.points.get(point)
+                log.debug(`Sending security update for zones: ${JSON.stringify(pzones)}`)
+                if (state === 'GUARDED') {
+                  if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET ALARM', zones: pzones })) }
+                }
+              })
+              .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
+          }
           
           const point = event.uuid
           readApState(mainDb, point)
@@ -131,24 +144,6 @@ function r3Integration(RED) {
             })
             .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
           return
-        }
-
-        if(topic === notifTopic)
-        {
-          if(event.type === 'ALERT' && event.error_code == 5002) // trig if only break-in access point
-          {
-            const point = event.source
-            readApState(mainDb, point)
-              .then(state => {
-                const pzones = r3Config.points.get(point)
-                log.debug(`Sending security update for zones: ${JSON.stringify(pzones)}`)
-                if (state === 'GUARDED') {
-                  if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET ALARM', zones: pzones })) }
-                }
-              })
-              .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
-            return                
-          }
         }
 
         if (!event.type === 'STATUS') { return log.warn(`Unexpeced R3 event type ${event.type}`) }
