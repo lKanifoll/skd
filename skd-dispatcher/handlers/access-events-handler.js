@@ -627,8 +627,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
       const isOuterZone = event.to.split(':')[3] === 'outer'
 
-      // Take from user on card box
-        event.detach_card = disposableCard && (event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap') || isOuterZone)
+      // Take from user on card box or outer zone
+      event.detach_card = disposableCard && (event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap') || isOuterZone)
     }
 
     // Check pin code
@@ -815,18 +815,24 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
    /**
    * Set visitor access fields
-   * @param {string} uuid      - visitor UUID
-   * @param {number} timestamp - access timestamp
-   * @param {string} haveFirstAccess - whether first access
+   * @param  {Object} event - event data
+   * @param  {number} event.timestamp  - timestamp number
+   * @param  {string} event.uuid - user uuid
+   * @param  {string} event.to - event to
+   * @param {boolean} haveFirstAccess - whether first access
    */
-   setVisitorAccess(uuid, timestamp, haveFirstAccess) {
+   setVisitorAccess(event, haveFirstAccess) {
+    const { timestamp, user_uuid, to } = event
+    const isOuterZone = to.split(':')[3] === 'outer'
+    const activeStatus = isOuterZone ? 'ACTIVE:OUTER' : 'ACTIVE:INNER'
+
     const args = haveFirstAccess ?
-      [`visitor:${uuid}`, 'last_access', timestamp, 'status', 'ACTIVE'] :
-      [`visitor:${uuid}`, 'last_access', timestamp, 'first_access', timestamp, 'status', 'ACTIVE']
+      [`visitor:${user_uuid}`, 'last_access', timestamp, 'status', activeStatus] :
+      [`visitor:${user_uuid}`, 'last_access', timestamp, 'first_access', timestamp, 'status', activeStatus]
     return new Promise((resolve, reject) => {
       this.mainDb_.hmset( ...args, err => {
         if (err) {
-          reject(new Error(`Error setting user ${uuid} current territory: ${err}`))
+          reject(new Error(`Error setting visitor ${user_uuid} current status: ${err}`))
         } else {
           resolve()
         }
@@ -1310,7 +1316,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         if (!res) {
           await this.updateAccessIndex(event.user_uuid, 'first_access')
         }
-        await this.setVisitorAccess(event.user_uuid, event.timestamp, !!res)
+        await this.setVisitorAccess(event, !!res)
         await this.updateAccessIndex(event.user_uuid, 'last_access')
       }
       this.handleOnGuardAutomation(event)

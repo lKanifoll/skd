@@ -229,6 +229,7 @@ export default class Visitor {
   onDetachCode() {
     this.status_.clear()
     this.visitor_.code = ''
+    this.visitor_.identifier_format = ''
 
     const container = document.getElementById('code_container')
     if (container) {
@@ -338,6 +339,8 @@ export default class Visitor {
           this.createControlButtons()
         ]),
         m('.card-body', [
+          this.visitor_.banned && m('.text-danger.mb-2', 'Пользователь заблокирован'),
+
           this.props_.map(prop => this.createPropInput(prop)),
 
           // Access profiles select
@@ -391,6 +394,26 @@ export default class Visitor {
               oninput: m.withAttr('value', value => { this.visitor_.comment = value })
             }),
           ]),
+
+          this.visitor_.banned
+            ? m('button.btn.btn-block.btn-outline-success', {
+              type: 'button',
+              onclick: () => {
+                this.visitor_.banned = false
+                this.visitor_.status = ''
+
+                this.onSubmit()
+              }
+            }, 'Разблокировать')
+            : m('button.btn.btn-block.btn-outline-danger', {
+              type: 'button',
+              onclick: () => {
+                this.visitor_.banned = true
+                this.visitor_.status = 'BANNED'
+
+                this.onSubmit()
+              }
+            }, 'Заблокировать'),
 
         ]) // card-body
       ]
@@ -480,6 +503,9 @@ export default class Visitor {
   async onAttachIdentifier(code, format) {
     this.visitor_.code = code
     this.visitor_.identifier_format = format
+    if (!this.visitor_.status) {
+      this.visitor_.status = 'WAITING'
+    }
     if (this.editForm_) { this.onSaveVisitor() }
     await this.loadCode()
   }

@@ -133,6 +133,20 @@ router.get('/count', (req, res) => {
   const log = intel.getLogger(`REST.API.VISITOR.GET.COUNT`)
   log.debug('Getting visitor count')
 
+  // For count with status case
+  if (req.query.status) {
+    VisitorModel.statusCount(req.query.status)
+      .then(count => {
+         res.status(200).json({ count })
+         })
+      .catch(err => {
+        const message = `Error getting visitor with specified status count: ${err.message}`
+        log.error(message)
+        res.status(500).json({ success: false, message })
+      })
+      return
+  }
+
   VisitorModel.count(req.query.filter)
     .then(count => res.status(200).json({ count }))
     .catch(err => {

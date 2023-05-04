@@ -18,9 +18,6 @@ class VisitorModel extends UserModel {
     delete this.data_.biometry
     delete this.data_.access_point
     delete this.data_.pin
-
-    this.data_.identifier_format = data ? data.identifier_format || 'qr' : 'qr'
-    this.data_.status = data ? data.status || 'WAITING' : 'WAITING'
   }
 
   // Getters

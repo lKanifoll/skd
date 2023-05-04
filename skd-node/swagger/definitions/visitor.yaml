@@ -15,10 +15,10 @@ visitor:
       description: Last visitor access ms
     identifier_format:
       type: string
-      enum: ['qr', barcode, card]
+      enum: ['', 'qr', barcode, card]
     status:
       type: string
-      enum: [ACTIVE, WAITING, ARCHIVE, WORKING, BANNED]
+      enum: ['', WAITING, ACTIVE:INNER, ACTIVE:OUTER, BANNED, NOT-COME]
     surname:
       type: string
     name:

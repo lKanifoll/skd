@@ -386,9 +386,10 @@ class IdentifierModel {
         const isExpired = model.active_to <= Date.now()
 
         if (isExpired){
-          const archiveVisitor = await VisitorModel.findById(model.user_uuid)
-          if (archiveVisitor) {
-            await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'})
+          const visitor = await VisitorModel.findById(model.user_uuid)
+          if (visitor) {
+            const isVisitorWalked = !!visitor.first_access
+            await visitor.update({ ...visitor.json(), status: isVisitorWalked ? 'ARCHIVE' : 'NOT-COME'})
           }
           if (!model.no_expire_delete && model.format !== 'card') {
             await model.delete()
