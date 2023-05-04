@@ -118,7 +118,7 @@ function r3Integration(RED) {
           // Skip changes from ourselves
           if (event.source == 'R3') { return }
 
-          log.debug(`Variables: ${event.type} ${event.event_reason}`)
+          log.debug(`Variables: ${JSON.stringify(event)}`)
 
           if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
             const point = event.source
