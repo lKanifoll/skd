@@ -2,7 +2,7 @@ import m from 'mithril'
 import { Duration } from 'luxon'
 
 export default class ReportBuilder {
-  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode, dayLength, lunchCalcDayEnd) {
+  constructor(from, to, staff, staffGrouped, lunchBreakMode, lunchBreakLength, countTimeMode, dayLength) {
     this.from_ = from
     this.to_ = to
     this.staffArray_ = staff
@@ -11,9 +11,7 @@ export default class ReportBuilder {
     this.lunchBreakMode_ = lunchBreakMode || false
     this.lunchBreakLength_ = lunchBreakLength || ''
     this.countTimeMode_ = countTimeMode || false
-    this.dayLength_ = lunchCalcDayEnd || lunchBreakMode
-      ? dayLength.plus({ minutes: lunchBreakLength })
-      : dayLength
+    this.dayLength_ = dayLength
   }
 
   build(start, end, addProps = [], isGrouped = false, groupBy) {
@@ -129,6 +127,7 @@ export default class ReportBuilder {
           } else {
             sum = sum.minus(temp)
           }
+          diff = diff.plus({ minutes: this.lunchBreakLength_ })
           // if (diff < 0) {
           //   overwork = overwork.plus({ minutes: this.lunchBreakLength_ })
           // } else {

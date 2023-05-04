@@ -19,11 +19,12 @@ const IDENTIFIER_FORMAT_MAP = {
   card: 'Карта'
 }
 const VISITOR_STATUS_MAP = {
+  'ACTIVE:INNER': 'Активен: На территории',
+  'ACTIVE:OUTER': 'Активен: Вышел',
+  'NOT-COME': 'Не пришел',
   WAITING: 'Ожидается',
-  ACTIVE: 'Активен',
   ARCHIVE: 'Архив',
-  WORKING: 'Действует',
-  BANNED: 'Заблокирован'
+  BANNED: 'Заблокирован',
 }
 
 class VisitorsList {
@@ -775,7 +776,7 @@ class VisitorsList {
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
-    obj.status = VISITOR_STATUS_MAP[employee.status] || 'Ожидается'
+    obj.status = VISITOR_STATUS_MAP[employee.status]
     obj.last_access = employee.last_access_date_string || ''
     obj.first_access = employee.first_access_date_string || ''
 
