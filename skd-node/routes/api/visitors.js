@@ -133,7 +133,7 @@ router.get('/count', (req, res) => {
   const log = intel.getLogger(`REST.API.VISITOR.GET.COUNT`)
   log.debug('Getting visitor count')
 
-  // For count with status case
+  // For count with status case. We won`t need filter.
   if (req.query.status) {
     VisitorModel.statusCount(req.query.status)
       .then(count => {

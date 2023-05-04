@@ -20,6 +20,7 @@
 @import 'alerts/alerts';
 @import 'navigation/navigation';
 @import 'access-control-plans/access-control-plans';
+@import 'visitors/statistics';
 
 .label-xxl {
   @include media((
@@ -1124,52 +1125,4 @@
     border-top-color:  var(--white);
     margin-bottom: 0px;
   }
-}
-
-.statistic-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-left: 2em;
-
-  &__box {
-    height: 10em;
-    width: 30em;
-    display: flex;
-    background-color: #f8f9fa;
-    margin: 0.3em;
-
-    &__text {
-      margin: auto;
-    }
-
-    &__text_medium {
-      font-size: 2em;
-    }
-
-    &__text_big_blue {
-      font-size: 2.5em;
-      color: #5691f7;
-    }
-
-    &__border {
-      border-right: 1px solid #c8c9c9
-    };
-  }
-}
-
-.card-header__button {
-  background-color: #f8f9fa;
-  color: #242424;
-  border: 1px #b2b2b3 solid ;
-}
-
-.card-header__button:hover {
-  background-color: #66a5f6;
-  color: #fff;
-  border: 1px #b2b2b3 solid ;
-}
-
-.card-header__button:focus {
-  outline:0;
 }

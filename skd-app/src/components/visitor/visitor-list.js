@@ -46,6 +46,10 @@ class VisitorsList {
     this.filterValue_ = ''
     this.filterValue2_ = ''
     this.sortData = { name: '', id: 0 }
+    this.visitorsStatusCount = {
+      inner: 0,
+      plannedToday: 0,
+    }
 
     this.pages_ = []
     this.prev_ = []
@@ -83,7 +87,7 @@ class VisitorsList {
     this.removed_ = false
   }
 
-  async drawStatisticChart(format = 'day') {
+  async drawStatisticChart(format) {
     if (this.chart) {
       this.chart.destroy()
     }
@@ -104,7 +108,7 @@ class VisitorsList {
       labels.push(isWeek ? cursor.weekdayLong : `${cursor.day} ${cursor.monthLong}`)
       data.push(visitorEventsCount)
       eventsCountAll += visitorEventsCount
-      if (now.hasSame(cursor, 'week')) { colors.push('rgba(15, 150, 200, 0.4)') } else { colors.push('rgba(150, 150, 150, 0.4)') }
+      colors.push('rgba(198, 216, 249)')
       cursor = cursor.plus({ days: 1 })
     }
 
@@ -143,7 +147,7 @@ class VisitorsList {
     m.mount(document.getElementById('staff_list_status'), this.status_)
     document.getElementById('fio_search_input').focus()
 
-    this.drawStatisticChart()
+    this.drawStatisticChart(this.dateFormat)
 
     // Get previous watched page
     const page = sessionStorage.getItem('staff_list_page')
@@ -157,6 +161,14 @@ class VisitorsList {
       .then(profiles => {
         this.profiles_ = profiles
         return this.onPageSelected(this.page_)
+      })
+      .then(() => VisitorModel.count({ status: 'ACTIVE:INNER' }))
+      .then(({ count }) => {
+        this.visitorsStatusCount.inner = count
+        return VisitorModel.count({ status: 'WAITING' })
+      })
+      .then(({ count }) => {
+        this.visitorsStatusCount.plannedToday = count
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
@@ -868,14 +880,14 @@ class VisitorsList {
           m('.card-header.d-flex.justify-content-between', [
             m('span.h4', 'Статистика проходов'),
             m('.d-flex', [
-              m('button.card-header__button.m-1', {
+              m(`button.card-header__button.m-1${this.dateFormat === 'week' ? '.card-header__button_selected' : ''}`, {
                 onclick: async () => {
                   const dateFormat = 'week'
                   await this.drawStatisticChart(dateFormat)
                   this.dateFormat = dateFormat
                 }
               }, 'Неделя'),
-              m('button.card-header__button.m-1', {
+              m(`button.card-header__button.m-1${this.dateFormat === 'month' ? '.card-header__button_selected' : ''}`, {
                 onclick: async () => {
                   const dateFormat = 'month'
                   await this.drawStatisticChart(dateFormat)
@@ -895,12 +907,12 @@ class VisitorsList {
           m('.statistic-container__box.shadow  ', [
             m('.p-2.statistic-container__box__text.statistic-container__box__text_medium', 'Посетителей на объекте'),
             m('.statistic-container__box__border'),
-            m('.p-2.statistic-container__box__text.statistic-container__box__text_big_blue', 25),
+            m('.p-2.statistic-container__box__text.statistic-container__box__text_big_blue', this.visitorsStatusCount.inner),
           ]),
           m('.statistic-container__box.shadow', [
             m('.p-2.statistic-container__box__text.statistic-container__box__text_medium', 'Запланировано сегодня'),
             m('.statistic-container__box__border'),
-            m('.p-2.statistic-container__box__text.statistic-container__box__text_big_blue', 18),
+            m('.p-2.statistic-container__box__text.statistic-container__box__text_big_blue', this.visitorsStatusCount.plannedToday),
           ])])),
 
       // Pagination

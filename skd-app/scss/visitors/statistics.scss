@@ -1,0 +1,52 @@
+.statistic-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 50%;
+  margin-left: 1em;
+
+  &__box {
+    height: 50%;
+    width: 100%;
+    display: flex;
+    background-color: #f8f9fa;
+    margin: 0.3em;
+    text-align: center;
+
+    &__text {
+      width: 20%;
+      margin: auto;
+      text-overflow: ellipsis
+    }
+
+    &__text_medium {
+      width: 80%;
+      font-size: 16px;
+    }
+
+    &__text_big_blue {
+      font-size: 35px;
+      color: #5691f7;
+    }
+
+    &__border {
+      border-right: 3px solid #c8c9c9
+    };
+  }
+}
+
+.card-header__button {
+  background-color: #f8f9fa;
+  color: #242424;
+  border: 1px #b2b2b3 solid ;
+
+  &:focus {
+    outline:0;
+  }
+
+  &_selected, &:hover {
+    background-color: #66a5f6;
+    color: #fff;
+    border: 1px #b2b2b3 solid;
+  }
+}

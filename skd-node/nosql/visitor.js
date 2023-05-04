@@ -39,7 +39,7 @@ class VisitorModel extends UserModel {
   // Get visitors with specified status.
   static async statusCount(status) {
     let count = 0
-    let pageId = 0
+    let pageId = 1
 
     for (;;) {
       const visitors = await VisitorModel.readPage(pageId, VisitorModel.SEARCH_CHUNK_SIZE)

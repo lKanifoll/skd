@@ -3,7 +3,10 @@
  * @module models/visitors
  */
 import { DateTime } from 'luxon'
+import m from 'mithril'
 import UserModel from './user'
+import AuthService from '../services/auth'
+import Util from '../utils/util'
 
 /**
  * @class VisitorsModel represents visitors
@@ -18,6 +21,24 @@ class VisitorModel extends UserModel {
     delete this.data_.biometry
     delete this.data_.access_point
     delete this.data_.pin
+  }
+
+  /**
+   * Count visitor count
+   * @return {Promise<number>} promise with staff count
+   */
+  static count(options) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/visitors/count',
+        data: options,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(res => resolve(res.count))
+        .catch(err => reject(err))
+    })
   }
 
   // Getters
