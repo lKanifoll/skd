@@ -216,9 +216,22 @@ export default class VisitorsIdentifierSelect {
       // Access ponint listener controls
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
         m('.form-row', [
-          m('.col-auto', this.listen_
-            ? m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off'))
-            : m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),),
+          m('.col-auto',
+            // this.listen_
+            //   ? m('button.btn.btn-outline-danger.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off'))
+            //   : m('button.btn.btn-outline-success.mr-2', { type: 'button', onclick: () => this.onToggleListen() }, m('i.fa.fa-power-off')),
+            m('.custom-control.custom-switch', { style: 'margin-top: 10px;' }, [
+              m('input', {
+                type: 'checkbox',
+                class: 'custom-control-input',
+                id: 'read_card_toggle',
+                checked: this.listening_,
+                onclick: () => {
+                  this.onToggleListen()
+                }
+              }),
+              m('label.custom-control-label', { for: 'read_card_toggle' }, ''),
+            ])),
           m('.col', [
             m('select.custom-select.mb-2', {
               value: this.point_ ? this.point_.uuid : '',
