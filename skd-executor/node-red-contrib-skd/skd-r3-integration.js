@@ -117,7 +117,7 @@ function r3Integration(RED) {
         if (topic === config.r3_events_replica) {
           log.debug(`Event json: ${JSON.stringify(event)}`)
 
-          if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
+          if(event.event.type === 'ALERT' && event.event.event_reason === 'Взлом точки прохода') {
             const point = event.access_point_uuid
             log.debug(`event.access_point_uuid: ${JSON.stringify(point)}`)
             readApState(mainDb, point)
