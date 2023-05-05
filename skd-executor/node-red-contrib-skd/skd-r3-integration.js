@@ -115,10 +115,11 @@ function r3Integration(RED) {
         const event = JSON.parse(message)
 
         if (topic === config.r3_events_replica) {
-          log.debug(`Variables: ${JSON.stringify(event)}`)
+          log.debug(`Event json: ${JSON.stringify(event)}`)
 
           if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
-            const point = event.source
+            const point = event.access_point_uuid
+            log.debug(`event.access_point_uuid: ${JSON.stringify(point)}`)
             readApState(mainDb, point)
               .then(state => {
                 const pzones = r3Config.points.get(point)
@@ -128,6 +129,7 @@ function r3Integration(RED) {
                 }
               })
               .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
+            return;
           }          
         }
 
