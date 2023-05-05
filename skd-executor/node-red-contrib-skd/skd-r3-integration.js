@@ -114,7 +114,7 @@ function r3Integration(RED) {
 
         const event = JSON.parse(message)
 
-        if (topic === config.events_replica) {
+        if (topic === config.r3_events_replica) {
           log.debug(`Variables: ${JSON.stringify(event)}`)
 
           if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
