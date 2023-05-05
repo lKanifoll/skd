@@ -88,7 +88,7 @@ function r3Integration(RED) {
 
     client.on('error', err => log.error(`MQTT error: ${err.message}`))
     client.on('connect', () => {
-      client.subscribe([r3Events, configTopic, apStateTopic, notifTopic], { qos: 2 }, err => {
+      client.subscribe([r3Events, configTopic, apStateTopic, notifTopic, config.r3_events_replica], { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to topics: ${err.message}`) }
         else {
           log.info('Successfully subscribed to topics')
@@ -114,10 +114,7 @@ function r3Integration(RED) {
 
         const event = JSON.parse(message)
 
-        if (topic === apStateTopic) {
-          // Skip changes from ourselves
-          if (event.source == 'R3') { return }
-
+        if (topic === config.events_replica) {
           log.debug(`Variables: ${JSON.stringify(event)}`)
 
           if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
@@ -131,19 +128,20 @@ function r3Integration(RED) {
                 }
               })
               .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
-          }
-          
+          }          
+        }
+
+        if (topic === apStateTopic) {
+          // Skip changes from ourselves
+          if (event.source == 'R3') { return }
+
           const point = event.uuid
           readApState(mainDb, point)
             .then(state => {
               const pzones = r3Config.points.get(point)
               log.debug(`Sending security update for zones: ${JSON.stringify(pzones)}`)
               if (state === 'GUARDED') {
-                if(event.type === 'ALERT' && event.event_reason === 'Взлом точки прохода') {
-                  if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET ALARM', zones: pzones })) }
-                } else {
-                  if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET SECURITY ON', zones: pzones })) }
-                }
+                if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET SECURITY ON', zones: pzones })) }
               } else {
                 if (pzones) { client.publish(r3Cmd, JSON.stringify({ type: 'SET SECURITY OFF', zones: pzones })) }
               }
