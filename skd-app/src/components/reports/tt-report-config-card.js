@@ -102,7 +102,7 @@ export default class TtReportConfigCard {
   }
 
   onCreate() {
-    if (this.config_.inner_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+    if (this.config_.use_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
       if (this.config_.inner_zones.length === 0) {
         document.getElementById(`inner_select${this.config_.uuid}`).focus()
       } if (this.config_.outer_zones.length === 0) {
