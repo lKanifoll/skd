@@ -69,7 +69,6 @@ function r3Integration(RED) {
     const autoTopic = '/' + config.serial + config.automation_topic
     const configTopic = '/' + config.serial + config.config_set_topic
     const apStateTopic = '/' + config.serial + config.access_point_state_topic
-    const notifTopic = '/' + config.serial + config.notification_events_topic
 
     const client = mqtt.connect(config.mqtt_server)
     const db = redis.createClient(config.redis_config)
@@ -88,7 +87,7 @@ function r3Integration(RED) {
 
     client.on('error', err => log.error(`MQTT error: ${err.message}`))
     client.on('connect', () => {
-      client.subscribe([r3Events, configTopic, apStateTopic, notifTopic, config.r3_events_replica], { qos: 2 }, err => {
+      client.subscribe([r3Events, configTopic, apStateTopic, config.r3_events_replica], { qos: 2 }, err => {
         if (err) { log.error(`Error subscribing to topics: ${err.message}`) }
         else {
           log.info('Successfully subscribed to topics')
@@ -115,11 +114,8 @@ function r3Integration(RED) {
         const event = JSON.parse(message)
 
         if (topic === config.r3_events_replica) {
-          log.debug(`Event json: ${JSON.stringify(event)}`)
-
           if(event.event.type === 'ALERT' && event.event.event_reason === 'Взлом точки прохода') {
             const point = event.event.access_point_uuid
-            log.debug(`event.access_point_uuid: ${JSON.stringify(point)}`)
             readApState(mainDb, point)
               .then(state => {
                 const pzones = r3Config.points.get(point)
