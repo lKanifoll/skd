@@ -29,9 +29,9 @@ const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, 
 }
 
 const sendClientAlertEvent = message => {
-    // #alert-325 отправляем sse на клиент для обновления компонента alerts ('CLIENT_DELETE_ALERT' - случайное название без логики для использования)
+    // #alert-325 отправляем sse на клиент для обновления компонента alerts ('ACCEPT' - так же в Диспетчере обновляет локальное Храннилище тревог)
     // тело message может быть любым, как и тип, кроме задейстованных в логике
-    message.type = 'CLIENT_DELETE_ALERT'
+    message.type = 'ACCEPT'
     mqttHandler.sendMessage(AlertsModel.TYPE, message)
 }
 
