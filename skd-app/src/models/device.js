@@ -306,6 +306,9 @@ class DeviceModel extends BasicModel {
   /** @type {boolean} */
   set modified(value) { this.modifyed_ = !!value }
 
+  /** @type {string} */
+  set address(value) { this.data_.address = value }
+
   hasSubdevice(address) {
     return this.subdevices_.find(sub => sub.address === address) !== undefined
   }

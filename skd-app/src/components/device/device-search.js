@@ -386,12 +386,36 @@ export default class DeviceSearch {
           oninput: m.withAttr('value', value => { device.name = value })
         })
       ]),
+      // m('.input-group', [
+      //   m('.input-group-prepend.mb-1', m('.input-group-text', 'Адрес')),
+      //   m('input.form-control', {
+      //     type: 'text',
+      //     value: device.address,
+      //     readonly: true
+      //   })
+      // ]),
+      m('.input-group', [
+        m('.input-group-prepend.mb-1', m('.input-group-text', 'Линия')),
+        m('input.form-control', {
+          type: 'text',
+          value: device.address === '/0' ? device.address : device.address.match(/\/\d+/)[0], // get line value
+          readonly: true
+        })
+      ]),
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Адрес')),
         m('input.form-control', {
-          type: 'text',
-          value: device.address,
-          readonly: true
+          type: 'number',
+          value: device.address === '/0' ? '' : device.address.match(/\d+$/)[0],
+          min: 1,
+          max: 125,
+          readonly: device.address === '/0',
+          oninput: m.withAttr('value', value => {
+            const old = device.address
+            device.address = device.address === '/0' ? device.address : `${device.address.match(/\/\d+/)[0]}/${value}`
+            device.save()
+              .catch(err => { this.status_.error = `Не удалось изменить адрес устройства ${device.name}: ${err.message}`; device.address = old })
+          })
         })
       ]),
       m('.input-group', [
