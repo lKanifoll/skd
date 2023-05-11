@@ -174,7 +174,7 @@ export default class TtReportConfigCard {
           m(DateTimeInput, {
             mode: 'time',
             date_time: DateTime.fromFormat(this.config_.work_start_time, 'HH:mm'),
-            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm'); this.calcutateWorkEnd().bind(this) }
+            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm'); this.calcutateWorkEnd() }
           })
         ]),
         // Work day length
@@ -182,7 +182,7 @@ export default class TtReportConfigCard {
           m('.input-group-prepend', m('.input-group-text', 'Длительность рабочего дня')),
           m(DurationInput, {
             duration: Duration.fromObject({ minutes: this.config_.work_day_length_min }),
-            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes'); this.calcutateWorkEnd().bind(this) }
+            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes'); this.calcutateWorkEnd() }
           })
         ]),
         m('.input-group.mb-1', [
