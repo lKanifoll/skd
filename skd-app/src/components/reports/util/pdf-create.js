@@ -73,8 +73,8 @@ class pdf {
       cursor = cursor.plus({ day: 1 })
     }
 
-    sum = sum.shiftTo('hours', 'minutes', 'seconds')
-    return `${sum.hours}:${sum.minutes}`
+    // sum = sum.shiftTo('hours', 'minutes', 'seconds')
+    return sum.toFormat('hh:mm')
   }
 
   createWeekRow(startW, endM, track) {
