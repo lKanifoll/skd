@@ -14,6 +14,11 @@ post:
       required: false
       description: Import staff data from backup
     - in: query
+      name: visitors
+      type: boolean
+      required: false
+      description: Import visitor data from backup
+    - in: query
       name: devices
       type: boolean
       required: false
@@ -41,4 +46,3 @@ post:
       description: Server error
       schema:
         $ref: '../../definitions/status.yaml'
-

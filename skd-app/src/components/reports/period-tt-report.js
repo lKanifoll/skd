@@ -340,7 +340,10 @@ export default class PeriodTtReport {
             const data = ctx.track[date]
             workStart = workStart.set({ day: data.first.day, month: data.first.month, year: data.first.year })
             workEnd = workEnd.set({ day: data.last.day, month: data.last.month, year: data.last.year })
-            const diff = data.last.diff(data.first)
+            let diff = data.last.diff(data.first)
+            if (this.config_.lunch_break_mode) {
+              diff = diff.minus({ minutes: this.config_.lunch_break })
+            }
             data.start_violation = data.first > workStart
             data.end_violation = data.last < workEnd
             data.length_violation = diff < dayLength ? diff : null

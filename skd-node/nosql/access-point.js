@@ -42,7 +42,7 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
   { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
   { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек' },
-  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
+  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 0, description: 'Время ожидания перед блокировкой турникета, мс.' },
   { sectionID: 0, name: 'access_with_card_confirmation_timeout', type: 'integer', default_value: 3, description: 'Максимальное время ожидания прохода с подтверждением картой, сек.' },
 
   // Считыватели
@@ -545,7 +545,7 @@ class AccessPointModel {
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
-              reject(new RequestError(400, res[1]))
+              reject(new RequestError(400, res))
             }
           } else {
             reject(new RequestError(409, `Access point ${this.uuid} already exists`))

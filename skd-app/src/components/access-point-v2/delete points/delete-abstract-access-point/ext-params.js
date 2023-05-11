@@ -31,7 +31,7 @@ const EXT_PARAMS = {
     section: 'Время ожидания', sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description_default: 'по умолчанию: 20 сек.', description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек'
   },
   turnstile_block_timeout_ms: {
-    section: 'Время ожидания', sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description_default: 'по умолчанию: 500 мс.', description: 'Время ожидания перед блокировкой турникета, мс.'
+    section: 'Время ожидания', sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 0, description_default: 'по умолчанию: 0 мс.', description: 'Время ожидания перед блокировкой турникета, мс.'
   },
   low_privilege_access_confirmation: {
     section: 'Время ожидания', sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description_default: 'по умолчанию: Нет', description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий'

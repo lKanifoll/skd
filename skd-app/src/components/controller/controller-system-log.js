@@ -140,9 +140,29 @@ export default class ControllerSystemLog {
                   m('option', { value: 2, selected: this.level_ === 2 }, 'Ошибки и предупреждения')
                 ]),
               ]),
-              m('.col-2.col-lg-auto', [this.listening_
-                ? m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
-                : m('button.btn.btn-outline-success.w-100.h-100', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off'))])
+              m('.col-2.col-lg-auto', { style: 'display: flex;align-items: center;' }, [
+                // this.listening_
+                //   ? m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
+                //   : m('button.btn.btn-outline-success.w-100.h-100', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off')),
+                m('.custom-control.custom-switch', [
+                  m('input', {
+                    type: 'checkbox',
+                    class: 'custom-control-input',
+                    id: 'auto_update_check',
+                    checked: this.listening_,
+                    onclick: (event) => {
+                      if (event.target.checked) {
+                        listener.subscribe('log', this.cb_)
+                        this.listening_ = true
+                      } else {
+                        listener.unsubscribe('log', this.cb_)
+                        this.listening_ = false
+                      }
+                    }
+                  }),
+                  m('label.custom-control-label', { for: 'auto_update_check' }, 'Автообновление'),
+                ])
+              ])
             ]),
           ]),
           // Control buttons
