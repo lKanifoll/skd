@@ -409,12 +409,12 @@ export default class DeviceSearch {
           value: device.address === '/0' ? '' : device.address.match(/\d+$/)[0],
           min: 1,
           max: 125,
-          readonly: device.address === '/0',
+          readonly: device.address === '/0' || this.devices_.find(item => item.address === device.address),
           oninput: m.withAttr('value', value => {
-            const old = device.address
+            // const old = device.address
             device.address = device.address === '/0' ? device.address : `${device.address.match(/\/\d+/)[0]}/${value}`
-            device.save()
-              .catch(err => { this.status_.error = `Не удалось изменить адрес устройства ${device.name}: ${err.message}`; device.address = old })
+            // device.save()
+            //   .catch(err => { this.status_.error = `Не удалось изменить адрес устройства ${device.name}: ${err.message}`; device.address = old })
           })
         })
       ]),
