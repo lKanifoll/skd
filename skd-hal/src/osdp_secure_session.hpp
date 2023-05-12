@@ -149,13 +149,13 @@ protected:
     {
       if (packet.REPLY() == static_cast<unsigned char>(Osdp::RepType::NAK) && packet.DATA(0) == 0x06)
       {
-        Message(ml::error, "Do init a new secure session\n");
+        Message(ml::error, "Do init a new secure session (NAK == 0x06)\n");
         ConnState = 1;
       }
 
       if (1 == DefaultConnState && 0 == packet.SEC_BLK_LEN())
       {
-        Message(ml::error, "Do init a new secure session\n");
+        Message(ml::error, "Do init a new secure session ()\n");
         ConnState = 1;
       }
     }
@@ -211,7 +211,7 @@ protected:
     {
       if (10 < ConnTryCounter++)
       {
-        Message(ml::info, "SC ConnTryCounter is overflow addr = %d, ConnState = %zu\n", addr, ConnState);
+        Message(ml::info, "SC ConnTryCounter is overflow addr = %d, ConnState = %zu, DefaultConnState = %zu\n", addr, ConnState, DefaultConnState);
         ConnTryCounter = 0;
         ConnState = DefaultConnState;
       }
