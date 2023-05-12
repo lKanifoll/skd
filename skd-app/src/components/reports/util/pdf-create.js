@@ -73,8 +73,8 @@ class pdf {
       cursor = cursor.plus({ day: 1 })
     }
 
-    sum = sum.shiftTo('hours', 'minutes', 'seconds')
-    return `${sum.hours}:${sum.minutes}`
+    // sum = sum.shiftTo('hours', 'minutes', 'seconds')
+    return sum.toFormat('hh:mm')
   }
 
   createWeekRow(startW, endM, track) {
@@ -218,7 +218,8 @@ class pdf {
           doc.text(item.employee.full_name, 15, finalY + 25)
           doc.setFontSize(10)
           doc.setTextColor(100)
-          doc.text(addProps.join(', '), 15, finalY + 30)
+          const addFieldsText = addProps.filter(elem => elem !== ' ')
+          doc.text(addFieldsText.join(', '), 15, finalY + 30)
           doc.setTextColor(0, 0, 0)
           doc.setFontSize(10)
           doc.text(`${start_.toFormat('y LLLL', { locale: 'ru' })} - рабочее время: ${this.total(start_, item.track)}`, 15, finalY + 35)

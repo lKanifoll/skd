@@ -676,7 +676,8 @@ export default class PeriodTtReport {
           this.selectedAdditionalFields_.forEach(i => {
             additionalFields.push(item.employee.data_[i.value])
           })
-          rows.push(`${additionalFields.join(', ')}\n`)
+          const notEmptyAdditionalField = additionalFields.filter(elem => elem !== undefined)
+          rows.push(`${notEmptyAdditionalField.join(', ')}\n`)
         }
         if (this.config_.count_time_mode) {
           rows.push('Дата;День недели;Первый проход;Последний проход;Продолжительность;Пары проходов\n')
@@ -821,8 +822,9 @@ export default class PeriodTtReport {
           this.selectedAdditionalFields_.forEach(i => {
             additionalFields.push(item.employee.data_[i.value])
           })
+          const notEmptyAdditionalField = additionalFields.filter(elem => elem !== undefined)
           const rowAddFielsd = sheet.getRow(rowNum)
-          rowAddFielsd.values = [additionalFields.join(', ')]
+          rowAddFielsd.values = [notEmptyAdditionalField.join(', ')]
           this.excelUnil.setRowBackground(rowAddFielsd, DARK_GREY)
           sheet.mergeCells(`A${rowNum}:P${rowNum}`)
           sheet.getCell(`A${rowNum}`).border = {
@@ -894,8 +896,9 @@ export default class PeriodTtReport {
           this.selectedAdditionalFields_.forEach(i => {
             additionalFields.push(item.employee.data_[i.value])
           })
+          const notEmptyAdditionalField = additionalFields.filter(elem => elem !== undefined)
           const rowAddFielsd = sheet.getRow(rowNum)
-          rowAddFielsd.values = [additionalFields.join(', ')]
+          rowAddFielsd.values = [notEmptyAdditionalField.join(', ')]
           this.excelUnil.setRowBackground(rowAddFielsd, LIGHT_GREY)
           sheet.mergeCells(`A${rowNum}:${colunmCount}${rowNum}`)
           sheet.getCell(`A${rowNum}`).border = {
