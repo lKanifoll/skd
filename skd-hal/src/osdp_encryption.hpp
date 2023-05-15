@@ -64,7 +64,7 @@ public:
     {
       return ExternalParserCallback(std::move(packet));
     }
-    else
+/*    else
     {
       if (Message(ml::info, "Bad encryption:\n"))
         packet.print();
@@ -75,7 +75,7 @@ public:
       nack += {static_cast<unsigned char>(Osdp::RepType::NAK)};
       nack += {0x06};
       return ExternalParserCallback(std::move(nack));
-    }
+    }*/
   }
 
   void BindExternalParser(const std::function<void(Packet&& dref)>& callback)
