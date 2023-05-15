@@ -89,6 +89,8 @@ protected:
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
       return;
 
+    Message(ml::info, "IN ------ packet.CMND() == 0x%02X\n", packet.CMND());
+
     if (packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_VER)) 
       return;
 
@@ -203,7 +205,7 @@ protected:
 
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
       return;
-
+    Message(ml::info, "OUT ------ packet.CMND() == 0x%02X\n", packet.CMND());
     /*// Unspecified commands
     KIRILLOV_APP_TO_BOOT = 0xEE,   /// @brief Unspecified command. Switch to the bootloader
     KIRILLOV_BOOT_VER = 0x01,      /// @brief Unspecified command. Get bootloader version
