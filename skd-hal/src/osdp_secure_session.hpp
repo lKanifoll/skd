@@ -89,6 +89,10 @@ protected:
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
       return;
 
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_VER)) 
+      return;
+
+
     auto& ConnState = State.Client[addr].State;
 
     switch (ConnState)
@@ -150,12 +154,12 @@ protected:
       if (packet.REPLY() == static_cast<unsigned char>(Osdp::RepType::NAK) && packet.DATA(0) == 0x06)
       {
         Message(ml::error, "Do init a new secure session (NAK == 0x06)\n");
-        ConnState = 6;
+        ConnState = 1;
       }
 
       if (1 == DefaultConnState && 0 == packet.SEC_BLK_LEN())
       {
-        Message(ml::error, "Do init a new secure session ()\n");
+        Message(ml::error, "Do init a new secure session (only secure session)\n");
         ConnState = 1;
       }
     }
@@ -198,6 +202,22 @@ protected:
     const auto addr = packet.Header().ADDR;
 
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
+      return;
+
+    /*// Unspecified commands
+    KIRILLOV_APP_TO_BOOT = 0xEE,   /// @brief Unspecified command. Switch to the bootloader
+    KIRILLOV_BOOT_VER = 0x01,      /// @brief Unspecified command. Get bootloader version
+    KIRILLOV_BOOT_TO_APP = 0x02,   /// @brief Unspecified command. Switch to the application
+    KIRILLOV_BOOT_RESET = 0x03,    /// @brief Unspecified command. Software reset
+    KIRILLOV_BOOT_ERASE = 0x06,    /// @brief Unspecified command. Erase memory
+    KIRILLOV_BOOT_FW_START = 0x09, /// @brief Unspecified command. Start update
+    KIRILLOV_BOOT_FW_NEXT = 0x0A,  /// @brief Unspecified command. Continue update
+    */
+    if (packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_VER)       ||
+        packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_RESET)     ||
+        packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_ERASE)     ||
+        packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_FW_START)  ||
+        packet.CMND() == static_cast<unsigned char>(CmdType::KIRILLOV_BOOT_FW_NEXT)) 
       return;
 
     auto& ConnState = State.Client[addr].State;
