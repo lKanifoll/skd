@@ -150,7 +150,7 @@ protected:
       if (packet.REPLY() == static_cast<unsigned char>(Osdp::RepType::NAK) && packet.DATA(0) == 0x06)
       {
         Message(ml::error, "Do init a new secure session (NAK == 0x06)\n");
-        ConnState = 1;
+        ConnState = 6;
       }
 
       if (1 == DefaultConnState && 0 == packet.SEC_BLK_LEN())
