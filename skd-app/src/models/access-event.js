@@ -48,45 +48,47 @@ class AccessEventModel extends EventModel {
       this.setupHumanType()
     }
 
-    // switch (this.data_.reason) {
-    //   case 'ACCESS REQUEST': this.humanType_ = 'запрос доступа'; break
+    switch (this.data_.reason) {
+      case 'ACCESS REQUEST': this.humanType_ = 'Запрос на доступ через точку прохода'; break
+      case 'ACCESS POINT': this.humanType_ = 'Совершён проход через личную точку прохода'; break
+      case 'ACCESS PROFILE': this.humanType_ = 'Совершён проход по профилю доступа'; break
+      case 'PIN CODE': this.humanType_ = 'Совершён проход по пин коду точки прохода'; break
+      case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'Запрос прохода через точку прохода по нажатию кнопки' : 'Совершён проход по нажатию кнопки'; break
+      case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'Запрос прохода через точку прохода по нажатию кнопки удалённого открытия' : 'Совершён проход по нажатию кнопки удалённого открытия'; break
+      case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'Совершён проход через разблокированную точку прохода'; break
+      case 'REQUEST TIMEOUT': this.humanType_ = 'Доступ запрещён из-за долгой обработки запроса'; break
+      case 'NO PROFILE': this.humanType_ = 'Доступ запрещён из-за отсутствия профиля доступа'; break
+      case 'APB': this.humanType_ = 'Доступ запрещён из-за нарушения правил зонального контроля'; break
+      case 'NOT IN PROFILE': this.humanType_ = 'Доступ запрещён из-за нехватки прав доступа'; break
+      case 'NO SCHEDULE': this.humanType_ = 'Доступ запрещён из-за отсутствия расписания'; break
+      case 'NOT IN SCHEDULE': this.humanType_ = 'Доступ запрещён из-за попытки прохода вне расписания'; break
+      case 'NO CARD USER': this.humanType_ = 'Доступ запрещён для идентификатора не привязанного к пользователю'; break
+      case 'UNKNOWN CARD': this.humanType_ = 'Доступ запрещён для неизвестного идентификатора'; break
+      case 'LOW CARD PRIVILEGE': this.humanType_ = 'Доступ запрещён из-за низких привилегий идентификатора'; break
+      case 'CARD EXPIRED': this.humanType_ = 'Доступ запрещён из-за окончания срока действия идентификатора'; break
+      case 'WRONG PIN CODE': this.humanType_ = 'Доступ запрещён из-за неверного пин кода'; break
+      case 'ERROR': this.humanType_ = 'Ошибка системы!'; break
+      case 'ACCESS POINT BLOCKED': this.humanType_ = 'Доступ запрещён: точка прохода заблокирована'; break
 
-    //   case 'ACCESS POINT': this.humanType_ = 'доступ разрешён через личную ТП'; break
-    //   case 'ACCESS PROFILE': this.humanType_ = 'доступ разрешён по профилю'; break
-    //   case 'PIN CODE': this.humanType_ = 'доступ разрешён по пин коду точки прохода'; break
-    //   case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка' : 'доступ разрешён по нажатию кнопки'; break
-    //   case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'нажата кнопка удалённого открытия' : 'доступ разрешён по нажатию кнопки удалённого открытия'; break
-    //   case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'доступ разрешён: точка прохода разблокирована'; break
+      case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'Доступ запрещён: точка прохода частично заблокирована'; break
 
-    //   case 'REQUEST TIMEOUT': this.humanType_ = 'доступ запрещён: достигнут таймаут запроса'; break
-    //   case 'NO PROFILE': this.humanType_ = 'доступ запрещён: не назначен профиль'; break
-    //   case 'APB': this.humanType_ = 'доступ запрещён: нарушение правил зонального контроля'; break
-    //   case 'NOT IN PROFILE': this.humanType_ = 'доступ запрещён: недостаточно прав'; break
-    //   case 'NO SCHEDULE': this.humanType_ = 'доступ запрещён: нет расписания'; break
-    //   case 'NOT IN SCHEDULE': this.humanType_ = 'доступ запрещён: вне расписания'; break
-    //   case 'NO CARD USER': this.humanType_ = 'доступ запрещён: карта не привязана к пользователю'; break
-    //   case 'UNKNOWN CARD': this.humanType_ = 'доступ запрещён: неизвестная карта'; break
-    //   case 'LOW CARD PRIVILEGE': this.humanType_ = 'доступ запрещён: низкий уровень привилегий карты'; break
-    //   case 'CARD EXPIRED': this.humanType_ = 'доступ запрещён: время действия карты истекло'; break
-    //   case 'WRONG PIN CODE': this.humanType_ = 'доступ запрещён: неверный пин код'; break
-    //   case 'ERROR': this.humanType_ = 'Ошибка системы!'; break
-    //   case 'ACCESS POINT BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода заблокирована'; break
-    //   case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'доступ запрещён: точка прохода частично заблокирована'; break
-    //   case 'ACCESS POINT GUARDED': this.humanType_ = 'доступ запрещён: точка прохода на охране'; break
-    //   case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = 'доступ по разовым картам запрещён'; break
-    //   case 'EXTERNAL RESOLUTION': this.humanType_ = 'доступ разрешен: подтвержден оператором'; break
-    //   case 'EXTERNAL RESOLUTION TIMEOUT': this.humanType_ = 'доступ запрещён: истекло время ожидания'; break
-    //   case 'DIFFERENT USER': this.humanType_ = 'доступ запрещён: карта или пин принадлежат другому пользователю'; break
-    //   case 'DURESS PIN CODE':
-    //     this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'доступ по пин коду под принуждением запрещён' : 'доступ разрешён по пин коду под принуждением'
-    //     this.rowClass_ = 'table-danger'
-    //     this.textClass_ = 'text-danger'
-    //     break
-    //   default: this.humanType_ = this.data_.reason
-    // }
+      case 'ACCESS POINT GUARDED': this.humanType_ = 'Доступ запрещён: точка прохода на охране'; break
 
-    // if (this.data_.type === 'EXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'совершён').replace('доступ', 'проход') }
-    // if (this.data_.type === 'UNEXECUTED') { this.humanType_ = this.humanType_.replace('разрешён', 'не совершён').replace('доступ', 'проход') }
+      case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = 'Доступ по разовым картам запрещён'; break
+
+      case 'EXTERNAL RESOLUTION': this.humanType_ = 'Доступ запрещён внешней системой'; break
+      case 'EXTERNAL RESOLUTION TIMEOUT': this.humanType_ = 'Доступ запрещён: время ожидания подтверждения внешней системой истекло'; break
+
+      case 'DIFFERENT USER': this.humanType_ = 'Доступ запрещён: карта или пин принадлежат другому пользователю'; break
+      case 'DURESS PIN CODE':
+        this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещён: попытка доступа по пин-коду под принуждением' : 'Совершён проход по пин коду под принуждением'
+        this.rowClass_ = 'table-danger'
+        this.textClass_ = 'text-danger'
+        break
+      default: this.humanType_ = this.data_.reason
+    }
+
+    if (this.data_.type === 'UNEXECUTED') { this.humanType_ = this.humanType_.replace('Совершён', 'Несовершённый') }
   }
 
   setupHumanType() {
