@@ -69,16 +69,11 @@ class AccessEventModel extends EventModel {
       case 'WRONG PIN CODE': this.humanType_ = 'Доступ запрещён из-за неверного пин кода'; break
       case 'ERROR': this.humanType_ = 'Ошибка системы!'; break
       case 'ACCESS POINT BLOCKED': this.humanType_ = 'Доступ запрещён: точка прохода заблокирована'; break
-
       case 'ACCESS POINT SIDE BLOCKED': this.humanType_ = 'Доступ запрещён: точка прохода частично заблокирована'; break
-
       case 'ACCESS POINT GUARDED': this.humanType_ = 'Доступ запрещён: точка прохода на охране'; break
-
       case 'DISPOSABLE CARDS FORBIDDEN': this.humanType_ = 'Доступ по разовым картам запрещён'; break
-
       case 'EXTERNAL RESOLUTION': this.humanType_ = 'Доступ запрещён внешней системой'; break
       case 'EXTERNAL RESOLUTION TIMEOUT': this.humanType_ = 'Доступ запрещён: время ожидания подтверждения внешней системой истекло'; break
-
       case 'DIFFERENT USER': this.humanType_ = 'Доступ запрещён: карта или пин принадлежат другому пользователю'; break
       case 'DURESS PIN CODE':
         this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещён: попытка доступа по пин-коду под принуждением' : 'Совершён проход по пин коду под принуждением'
