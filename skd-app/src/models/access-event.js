@@ -46,16 +46,17 @@ class AccessEventModel extends EventModel {
     // User data from server if loaded
     if (this.constructor.type_list.length) {
       this.setupHumanType()
+      return
     }
 
     switch (this.data_.reason) {
       case 'ACCESS REQUEST': this.humanType_ = 'Запрос на доступ через точку прохода'; break
-      case 'ACCESS POINT': this.humanType_ = 'Совершён проход через личную точку прохода'; break
-      case 'ACCESS PROFILE': this.humanType_ = 'Совершён проход по профилю доступа'; break
-      case 'PIN CODE': this.humanType_ = 'Совершён проход по пин коду точки прохода'; break
-      case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'Запрос прохода через точку прохода по нажатию кнопки' : 'Совершён проход по нажатию кнопки'; break
-      case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'Запрос прохода через точку прохода по нажатию кнопки удалённого открытия' : 'Совершён проход по нажатию кнопки удалённого открытия'; break
-      case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'Совершён проход через разблокированную точку прохода'; break
+      case 'ACCESS POINT': this.humanType_ = 'Разрешён проход через личную точку прохода'; break
+      case 'ACCESS PROFILE': this.humanType_ = 'Разрешён проход по профилю доступа'; break
+      case 'PIN CODE': this.humanType_ = 'Разрешён проход по пин коду точки прохода'; break
+      case 'BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'Запрос прохода через точку прохода по нажатию кнопки' : 'Разрешён проход по нажатию кнопки'; break
+      case 'REMOTE BUTTON PRESSED': this.humanType_ = this.data_.type === 'REQUEST' ? 'Запрос прохода через точку прохода по нажатию кнопки удалённого открытия' : 'Разрешён проход по нажатию кнопки удалённого открытия'; break
+      case 'ACCESS POINT UNBLOCKED': this.humanType_ = 'Разрешён проход через разблокированную точку прохода'; break
       case 'REQUEST TIMEOUT': this.humanType_ = 'Доступ запрещён из-за долгой обработки запроса'; break
       case 'NO PROFILE': this.humanType_ = 'Доступ запрещён из-за отсутствия профиля доступа'; break
       case 'APB': this.humanType_ = 'Доступ запрещён из-за нарушения правил зонального контроля'; break
@@ -76,7 +77,7 @@ class AccessEventModel extends EventModel {
       case 'EXTERNAL RESOLUTION TIMEOUT': this.humanType_ = 'Доступ запрещён: время ожидания подтверждения внешней системой истекло'; break
       case 'DIFFERENT USER': this.humanType_ = 'Доступ запрещён: карта или пин принадлежат другому пользователю'; break
       case 'DURESS PIN CODE':
-        this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещён: попытка доступа по пин-коду под принуждением' : 'Совершён проход по пин коду под принуждением'
+        this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещён: попытка доступа по пин-коду под принуждением' : 'Разрешён проход по пин коду под принуждением'
         this.rowClass_ = 'table-danger'
         this.textClass_ = 'text-danger'
         break
@@ -84,6 +85,7 @@ class AccessEventModel extends EventModel {
     }
 
     if (this.data_.type === 'UNEXECUTED') { this.humanType_ = this.humanType_.replace('Совершён', 'Несовершённый') }
+    if (this.data_.type === 'EXECUTED') { this.humanType_ = this.humanType_.replace('Разрешён', 'Совершён') }
   }
 
   setupHumanType() {
