@@ -272,7 +272,8 @@ export default class DeviceSearch {
         uuid,
         name: device.name,
         subdevices: subs,
-        baudrate: device.baudrate
+        baudrate: device.baudrate,
+        newAddress: device.newAddress || ''
       },
       headers: { Authorization: `Bearer ${AuthService.token}` },
       extract: Util.extractor
@@ -386,12 +387,37 @@ export default class DeviceSearch {
           oninput: m.withAttr('value', value => { device.name = value })
         })
       ]),
+      // m('.input-group', [
+      //   m('.input-group-prepend.mb-1', m('.input-group-text', 'Адрес')),
+      //   m('input.form-control', {
+      //     type: 'text',
+      //     value: device.address,
+      //     readonly: true
+      //   })
+      // ]),
+      m('.input-group', [
+        m('.input-group-prepend.mb-1', m('.input-group-text', 'Линия')),
+        m('input.form-control', {
+          type: 'text',
+          value: device.address === '/0' ? device.address : device.address.match(/\/\d+/)[0], // get line value
+          readonly: true
+        })
+      ]),
       m('.input-group', [
         m('.input-group-prepend.mb-1', m('.input-group-text', 'Адрес')),
         m('input.form-control', {
-          type: 'text',
-          value: device.address,
-          readonly: true
+          type: 'number',
+          // eslint-disable-next-line no-nested-ternary
+          value: device.newAddress ? device.newAddress.match(/\d+$/)[0] : device.address === '/0' ? '' : device.address.match(/\d+$/)[0],
+          min: 1,
+          max: 125,
+          readonly: device.address === '/0' || this.devices_.find(item => item.address === device.address),
+          oninput: m.withAttr('value', value => {
+            if (!value || value < 1 || value > 125) {
+              value = 1
+            }
+            device.newAddress = device.address === '/0' ? device.address : `${device.address.match(/\/\d+/)[0]}/${value}`
+          })
         })
       ]),
       m('.input-group', [
