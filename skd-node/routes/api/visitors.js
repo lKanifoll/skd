@@ -278,7 +278,7 @@ router.put('/ban/:uuid', (req, res) => {
 
 
 /**
- * Put banned status visitor
+ * Put unban visitor
  */
 router.put('/unban/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.VISITOR.PUT.${req.params.uuid}`)
@@ -289,7 +289,7 @@ router.put('/unban/:uuid', (req, res) => {
       visitor = found
       if (visitor) {
         visitor.banned = false
-        visitor.status = 'WORKING'
+        visitor.status = ''
         return visitor.update(visitor.json())
       } else {
         throw new RequestError(404, `Visitor does not exists`)

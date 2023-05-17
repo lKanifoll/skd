@@ -1,6 +1,4 @@
 import m from 'mithril'
-import Chart from 'chart.js'
-import { DateTime } from 'luxon'
 import Util from '../../utils/util'
 import VisitorModel from '../../models/visitor'
 import AccessProfileModel from '../../models/access-profile'
@@ -8,7 +6,8 @@ import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
-import AccessEventModel from '../../models/access-event'
+import VisitorPropertyModel from '../../models/visitor-property'
+import DirectoryModel from '../../models/directory'
 
 // TODO: Вынести одинаковую логику и стили для staff и visitor, возможно и таблицу с идентификаторами
 const MAX_PAGES = 7
@@ -22,6 +21,7 @@ const VISITOR_STATUS_MAP = {
   'ACTIVE:INNER': 'Активен: На территории',
   'ACTIVE:OUTER': 'Активен: Вышел',
   'NOT-COME': 'Не пришел',
+  VIOLATION: 'Нарушение',
   WAITING: 'Ожидается',
   ARCHIVE: 'Архив',
   BANNED: 'Заблокирован',
@@ -46,10 +46,6 @@ class VisitorsList {
     this.filterValue_ = ''
     this.filterValue2_ = ''
     this.sortData = { name: '', id: 0 }
-    this.visitorsStatusCount = {
-      inner: 0,
-      plannedToday: 0,
-    }
 
     this.pages_ = []
     this.prev_ = []
@@ -75,7 +71,6 @@ class VisitorsList {
     this.deleteDialog_ = null
     this.stopDelete_ = false
     this.chart = null
-    this.dateFormat = 'week'
 
     this.sortData = {
       id: +localStorage.getItem('sortId-visitor') || 0,
@@ -87,67 +82,9 @@ class VisitorsList {
     this.removed_ = false
   }
 
-  async drawStatisticChart(format) {
-    if (this.chart) {
-      this.chart.destroy()
-    }
-    const duration = format === 'week' ? { days: 6 } : { month: 1 }
-    let cursor = DateTime.local().minus(duration).startOf('day')
-    const now = DateTime.local().endOf('day')
-    const data = []
-    const colors = []
-    const labels = []
-    const isWeek = format === 'week'
-    const element = document.getElementById('bar-chart')
-    let eventsCountAll = 0
-
-    while (cursor < now) {
-      const dayEnd = cursor.endOf('day')
-      const eventModels = await AccessEventModel.find(new Date(cursor.toMillis()), new Date(dayEnd.toMillis()))
-      const visitorEventsCount = (eventModels.events.filter(event => event.user_type === 'visitor')).length
-      labels.push(isWeek ? cursor.weekdayLong : `${cursor.day} ${cursor.monthLong}`)
-      data.push(visitorEventsCount)
-      eventsCountAll += visitorEventsCount
-      colors.push('rgba(198, 216, 249)')
-      cursor = cursor.plus({ days: 1 })
-    }
-
-    m.render(element, null)
-    m.render(element, m('canvas', {
-      oncreate: vnode => {
-        const ctx = vnode.dom.getContext('2d')
-        this.chart = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              data,
-              label: 'Проходы',
-              backgroundColor: colors,
-              fill: false,
-              lineTension: 0.2
-            }]
-          },
-          options: {
-            title: {
-              display: true,
-              fontSize: 16,
-              position: 'bottom',
-              text: [`Всего проходов: ${eventsCountAll}`]
-            },
-            scales: { yAxes: [{ ticks: { min: 0, precision: 0 } }] },
-            legend: { display: false }
-          }
-        })
-      }
-    }))
-  }
-
   oncreate() {
     m.mount(document.getElementById('staff_list_status'), this.status_)
     document.getElementById('fio_search_input').focus()
-
-    this.drawStatisticChart(this.dateFormat)
 
     // Get previous watched page
     const page = sessionStorage.getItem('staff_list_page')
@@ -162,13 +99,14 @@ class VisitorsList {
         this.profiles_ = profiles
         return this.onPageSelected(this.page_)
       })
-      .then(() => VisitorModel.count({ status: 'ACTIVE:INNER' }))
-      .then(({ count }) => {
-        this.visitorsStatusCount.inner = count
-        return VisitorModel.count({ status: 'WAITING' })
+      .then(() => VisitorPropertyModel.loadAll())
+      .then(props => {
+        this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
+        this.filters_ = this.tableProps_.filter(prop => prop.type === 'directory_entry')
+        return this.loadDirectories(this.filters_.map(filter => filter.value_directory))
       })
-      .then(({ count }) => {
-        this.visitorsStatusCount.plannedToday = count
+      .then((directories) => {
+        this.directories_ = directories
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
@@ -244,6 +182,18 @@ class VisitorsList {
         this.next_ = this.pages_[this.page_ + 1].slice(0)
       }
     }
+  }
+
+  async loadDirectories(directories) {
+    const dirs = []
+    for (const dir of directories) {
+      try {
+        dirs.push(await DirectoryModel.load(dir))
+      } catch (err) {
+        if (err.status !== 404) { throw err }
+      }
+    }
+    return dirs
   }
 
   updatePages() {
@@ -755,7 +705,7 @@ class VisitorsList {
       { name: 'status', display_name: 'Статус' },
       this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'width: 155px' } }),
       this.setColumnSorting({ name: 'last_access', display_name: 'Последний проход', setAttr: { style: 'width: 180px' } }),
-    ]
+    ].concat(this.tableProps_.map(prop => ({ name: prop.name, display_name: prop.display_name })))
 
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
@@ -864,6 +814,110 @@ class VisitorsList {
           })
         ]),
 
+        m('.col-sm-8', [
+          m('select.custom-select.mr-2.mb-2.ml-1', {
+            style: { width: '140px' },
+            title: this.filterProp_ ? this.filterProp_.value_directory : '',
+            value: this.filterProp_ ? this.filterProp_.name : '',
+            oninput: m.withAttr('value', value => {
+              if (!value) {
+                if (this.filterProp2_) {
+                  this.filterProp_ = this.filterProp2_
+                  this.filterProp2_ = null
+                  this.filterDirectory_ = this.filterDirectory2_
+                  this.filterValue_ = this.filterValue2_
+                } else { this.filterProp_ = null }
+                if (!this.loading_) {
+                  this.onStartSearch()
+                }
+                return
+              }
+              this.filterProp_ = this.filters_.find(filter => filter.name === value)
+              this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
+              this.filterValue_ = this.filterDirectory_.values[0]
+              if (!this.loading_) { this.onStartSearch() }
+            })
+          }, [
+            m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
+            this.filters_.map(filter => m('option', {
+              value: filter.name,
+              selected: this.filterProp_ && this.filterProp_.name === filter.name,
+              hidden: this.filterProp2_ && this.filterProp2_.name === filter.name
+            }, filter.display_name)),
+          ]),
+
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '140px' },
+              title: this.filterValue_,
+              value: this.filterValue_,
+              oninput: m.withAttr('value', value => {
+                this.filterValue_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue_ === '' }, ''),
+              this.filterDirectory_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue_ === dirValue
+              }, dirValue))
+            ])
+            : null,
+
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2.ml-1', {
+              style: { width: '140px' },
+              title: this.filterProp2_ ? this.filterProp2_.value_directory : '',
+              value: this.filterProp2_ ? this.filterProp2_.name : '',
+              oninput: m.withAttr('value', value => {
+                if (!value) { this.filterProp2_ = null; if (!this.loading_) { this.onStartSearch() } return }
+                this.filterProp2_ = this.filters_.find(filter => filter.name === value)
+                this.filterDirectory2_ = this.directories_.find(dir => dir.name === this.filterProp2_.value_directory)
+                this.filterValue2_ = this.filterDirectory2_.values[0]
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: !!this.filterProp2_ }, 'Без фильтра'),
+              this.filters_.map(filter => m('option', {
+                value: filter.name,
+                selected: this.filterProp2_ && this.filterProp2_.name === filter.name,
+                hidden: this.filterProp_ && this.filterProp_.name === filter.name
+              }, filter.display_name)),
+            ]) : null,
+
+          this.filterProp2_ && this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '140px' },
+              title: this.filterValue2_,
+              value: this.filterValue2_,
+              oninput: m.withAttr('value', value => {
+                this.filterValue2_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue2_ === '' }, ''),
+              this.filterDirectory2_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue2_ === dirValue
+              }, dirValue))
+            ])
+            : null,
+
+          this.search_ || this.filterProp_ || this.filterProp2_ || this.filterValue_ || this.filterValue2_
+            ? m('button.btn.btn-outline-danger.mr-4.mb-2', {
+              onclick: m.withAttr('', () => {
+                this.search_ = ''
+                this.filterProp_ = null
+                this.filterValue_ = ''
+                this.filterProp2_ = null
+                this.filterValue2_ = ''
+                if (!this.loading_) { this.onStartSearch() }
+              }),
+              disabled: false,
+              title: 'Сбросить все фильтры'
+            }, m('i.fa.fa-times'))
+            : null
+        ]),
       ]) // form
     ]) // navbar
   }
@@ -874,46 +928,6 @@ class VisitorsList {
 
       // Visitor search form
       this.createNavbar(),
-
-      m('.d-flex.mb-4',
-        m('.col-lg-6.mb-2', m('.card.shadow', [
-          m('.card-header.d-flex.justify-content-between', [
-            m('span.h4', 'Статистика проходов'),
-            m('.d-flex', [
-              m(`button.card-header__button.m-1${this.dateFormat === 'week' ? '.card-header__button_selected' : ''}`, {
-                onclick: async () => {
-                  const dateFormat = 'week'
-                  await this.drawStatisticChart(dateFormat)
-                  this.dateFormat = dateFormat
-                }
-              }, 'Неделя'),
-              m(`button.card-header__button.m-1${this.dateFormat === 'month' ? '.card-header__button_selected' : ''}`, {
-                onclick: async () => {
-                  const dateFormat = 'month'
-                  await this.drawStatisticChart(dateFormat)
-                  this.dateFormat = dateFormat
-                }
-              }, 'Месяц'),
-            ]),
-            m('span.float-right', m('button.btn.btn-outline-dark', {
-              id: 'week_access_btn',
-              type: 'button',
-              onclick: () => { this.drawStatisticChart(this.dateFormat) }
-            }, m('i.fas.fa-sync-alt')))
-          ]),
-          m('.card-body', m('#bar-chart'))
-        ])),
-        m('.statistic-container', [
-          m('.statistic-container__box.shadow  ', [
-            m('.p-2.statistic-container__box__text.statistic-container__box__text_medium', 'Посетителей на объекте'),
-            m('.statistic-container__box__border'),
-            m('.p-2.statistic-container__box__text.statistic-container__box__text_big_blue', this.visitorsStatusCount.inner),
-          ]),
-          m('.statistic-container__box.shadow', [
-            m('.p-2.statistic-container__box__text.statistic-container__box__text_medium', 'Запланировано сегодня'),
-            m('.statistic-container__box__border'),
-            m('.p-2.statistic-container__box__text.statistic-container__box__text_big_blue', this.visitorsStatusCount.plannedToday),
-          ])])),
 
       // Pagination
       m('nav', [

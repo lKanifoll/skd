@@ -34,17 +34,17 @@ get:
 post:
   tags:
     - visitors
-  description: Add new employee to staff
+  description: Add new visitor
   parameters:
   - in: body
     name: visitor
-    description: New employee data in staff database
+    description: New visitor data in visitors database
     required: true
     schema:
       $ref: '../../definitions/visitor.yaml#/visitor'
   responses:
     201:
-      description: Successfully added new employee to staff
+      description: Successfully added new visitor
       schema:
         $ref: '../../definitions/status.yaml'
     400:

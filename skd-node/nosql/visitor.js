@@ -1,5 +1,3 @@
-const UserModel = require('./user')
-
 /**
  * Visitor model module
  * @module nosql/staff
@@ -12,7 +10,8 @@ const dbManager = require('../util/redis-manager')
 const intel = require('intel')
 const log = intel.getLogger('REST.MODEL.VISITOR')
 const db = dbManager.createConnection(config.redis_main, log)
-
+const UserModel = require('./user')
+const Notifier = require('../util/notifier')
 
 /**
  * Class VisitorModel represents visitor
@@ -35,6 +34,10 @@ class VisitorModel extends UserModel {
   get first_access() { return this.data_.first_access }
 
   get status() { return this.data_.status }
+
+  get identifier_format() { return this.data_.identifier_format }
+
+  set identifier_format(value) { this.data_.identifier_format = value }
 
   // Get visitors with specified status.
   static async statusCount(status) {
@@ -104,6 +107,16 @@ class VisitorModel extends UserModel {
     })
 
     return sortedStaff
+  }
+
+  setAlertState(reason) {
+    const id = setInterval(async () => {
+      const { status } = await VisitorModel.findById(this.uuid)
+      Notifier.notify(Notifier.ALERT, reason, Notifier.SRC_VISITOR, 'Исключительное событие')
+      if (status !== 'VIOLATION' && status !== 'ACTIVE:INNER') {
+        clearInterval(id)
+      }
+    }, 3000)
   }
 }
 

@@ -9,7 +9,8 @@ import listener from '../../services/sse-listener'
 import QrBarCode from '../qr-bar-code'
 import Status from '../status'
 import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
-import DownloadCanvasButton from '../download-canvas-button'
+import DownloadButton from '../download-button'
+import PrintButton from '../print-button'
 
 const MAX_CARDS_IN_LIST = 10
 
@@ -108,10 +109,18 @@ export default class VisitorsIdentifierSelect {
       m.mount(document.getElementById('code_container'),
         {
           view: () => [m(QrBarCode, { format: this.format, code }),
-            m(DownloadCanvasButton, {
-              id: 'qr_bar_code',
-              pic_name: `code_${code}`,
-            })]
+            m('.d-flex.flex-row', [
+              m(PrintButton, {
+                id: 'qr_bar_code',
+                additionalClasses: '.mr-1',
+                format: this.format
+              }),
+              m(DownloadButton, {
+                id: 'qr_bar_code',
+                pic_name: `code_${code}`,
+              }),
+            ]),
+          ]
         })
       this.onAddIdentifier(code)
       this.onSuccess_('Код успешно сгенерирован и добавлен')
@@ -277,10 +286,16 @@ export default class VisitorsIdentifierSelect {
               m.mount(document.getElementById('code_container'),
                 {
                   view: () => [m(QrBarCode, { format: this.format, code: this.code_ }),
-                    m(DownloadCanvasButton, {
-                      id: 'qr_bar_code',
-                      pic_name: `code_${this.code_}`,
-                    })]
+                    m('.d-flex.flex-row', [
+                      m(PrintButton, {
+                        id: 'qr_bar_code',
+                        additionalClasses: '.mr-1',
+                        format: this.format,
+                      }),
+                      m(DownloadButton, {
+                        id: 'qr_bar_code',
+                        pic_name: `code_${this.code_}`,
+                      })])]
                 })
             }
             this.code_ = ''

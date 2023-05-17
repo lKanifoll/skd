@@ -49,6 +49,10 @@
   $ref: './visitors/visitors-sort.yaml'
 /visitors/multisearch:
   $ref: './visitors/visitors-multisearch.yaml'
+/visitors_properties:
+  $ref: './visitors/visitors_properties.yaml'
+/visitors_properties/{name}:
+  $ref: './visitors/visitors_properties-name.yaml'
 
 # Cards
 /cards:

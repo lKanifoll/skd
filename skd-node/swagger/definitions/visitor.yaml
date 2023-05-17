@@ -5,6 +5,12 @@ visitor:
     - name
     - uuid
   properties:
+    surname:
+      type: string
+    name:
+      type: string
+    second_name:
+      type: string
     comment:
       type: string
     first_access:
@@ -15,16 +21,22 @@ visitor:
       description: Last visitor access ms
     identifier_format:
       type: string
-      enum: ['', 'qr', barcode, card]
+      enum:
+        - ''
+        - qr
+        - barcode
+        - card
     status:
       type: string
-      enum: ['', WAITING, ACTIVE:INNER, ACTIVE:OUTER, BANNED, NOT-COME]
-    surname:
-      type: string
-    name:
-      type: string
-    second_name:
-      type: string
+      enum:
+        - ''
+        - WAITING
+        - 'ACTIVE:INNER'
+        - 'ACTIVE:OUTER'
+        - BANNED
+        - NOT-COME
+        - ARCHIVE
+        - VIOLATION
     uuid:
       type: string
       pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'

@@ -69,6 +69,12 @@ class VisitorModel extends UserModel {
   /** @type {string} */
   get first_access_date_string() { return this.first_access && DateTime.fromMillis(+this.first_access).toFormat('dd.MM.yyyy HH:mm') }
 
+  /** @type {string} */
+  get phone() { return this.data_.phone }
+
+  /** @type {string} */
+  get email() { return this.data_.email }
+
   // Setters
   /** @type {string} */
   set code(value) { this.data_.code = value }
@@ -84,6 +90,12 @@ class VisitorModel extends UserModel {
 
   /** @type {string} */
   set status(value) { this.data_.status = value }
+
+  /** @type {string} */
+  set phone(value) { this.data_.phone = value }
+
+  /** @type {string} */
+  set email(value) { this.data_.email = value }
 }
 
 export default VisitorModel

@@ -45,6 +45,21 @@ router.get('/count', (req, res) => {
   if (req.query.to !== undefined) { to = req.query.to }
   log.debug(`Getting events count from ${from.toFormat('dd.MM.yyyy HH:mm:ss')} to ${req.query.to ? DateTime.fromMillis(req.query.to).setZone(zone).toFormat('dd.MM.yyyy HH:mm:ss') : to}`)
 
+
+  if (req.query.user_type) {
+    req.EventModel.userCount(req.query.from, to, req.query.user_type)
+      .then(count => {
+        log.debug(`Found ${count} ${req.EventModel.TYPE} events`)
+        res.status(200).json({ count })
+      })
+      .catch(err => {
+        log.error(`Error counting events by time interval: ${err.message}`)
+        res.status(500).json({ success: false, message: err.message })
+      })
+
+      return
+  }
+
   req.EventModel.countByTimeInterval(req.query.from, to)
     .then(count => {
       log.debug(`Found ${count} ${req.EventModel.TYPE} events`)

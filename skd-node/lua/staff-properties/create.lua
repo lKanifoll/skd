@@ -14,15 +14,17 @@ redis.call('select', 0)
 
 local replica = ARGV[2] == 'r'
 local allProps = cjson.decode(ARGV[1])
+local userType = KEYS[2]
+
 local newProps = {}
 for i, v in ipairs(names) do
-  if redis.call('exists', 'staff_property:'..v) == 0 then
+  if redis.call('exists', userType..'_property:'..v) == 0 then
     table.insert(newProps, allProps[i])
   elseif not replica then return nil
   end
 end
 
-redis.call('rpush', 'staff_properties_all', unpack(names))
+redis.call('rpush', userType..'_properties_all', unpack(names))
 for i, prop in ipairs(newProps) do
   local args = {}
   if prop.required == true then prop.required = 1 else prop.required = 0 end
@@ -33,7 +35,7 @@ for i, prop in ipairs(newProps) do
     table.insert(args, k)
     table.insert(args, v)
   end
-  redis.call('hmset', 'staff_property:'..prop.name, unpack(args))
+  redis.call('hmset', userType..'_property:'..prop.name, unpack(args))
 end
 
 return 'ok'

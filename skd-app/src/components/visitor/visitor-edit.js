@@ -7,13 +7,16 @@ import SelectByName from '../select-by-name'
 import ImageModel from '../../models/image'
 import ComponentPhotoPicker from '../photo-picker'
 import QrBarCode from '../qr-bar-code'
-import DownloadCanvasButton from '../download-canvas-button'
+import DownloadButton from '../download-button'
 import Status from '../status'
 import VisitorsIdentifierSelect from './visitor-identifier-select'
 import IdentifierModel from '../../models/identifier'
 import DropdownInput from '../dropdown-input'
 import Validations from '../../utils/validations'
+import DirectoryModel from '../../models/directory'
 import TextInput from '../common/controls/text-input'
+import PrintButton from '../print-button'
+import VisitorPropertyModel from '../../models/visitor-property'
 import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
 
 // TODO: Вынести одинаковую логику и стили для staff и visitor
@@ -23,29 +26,8 @@ export default class Visitor {
     this.myIdentifier_ = null
     this.deleteDialog_ = m('div')
     this.profiles_ = []
-    this.props_ = [{
-      default: true,
-      display_name: 'Фамилия',
-      name: 'surname',
-      required: true,
-      show_in_search: true,
-      type: 'string',
-    }, {
-      default: true,
-      display_name: 'Имя',
-      name: 'name',
-      required: true,
-      show_in_search: true,
-      type: 'string',
-    },
-    {
-      default: true,
-      display_name: 'Отчество',
-      name: 'second_name',
-      required: false,
-      show_in_search: true,
-      type: 'string',
-    }]
+    this.props_ = []
+    this.dirs_ = []
     this.photo_ = null
     this.status_ = new Status()
     this.editForm_ = false
@@ -54,12 +36,16 @@ export default class Visitor {
     this.operationSuccess_ = false
   }
 
-  oncreate() {
+  async oncreate() {
     m.mount(document.getElementById('staff_edit_status_container'), this.status_)
     jquery('[data-toggle="tooltip"]').tooltip()
 
     // Load visitor
     const uuid = m.route.param('uuid')
+    this.props_ = await VisitorPropertyModel.loadAll()
+    this.dirs_ = await DirectoryModel.loadAll()
+
+    this.setupProperties()
 
     if (uuid) {
       this.visitor_.uuid = uuid
@@ -75,10 +61,18 @@ export default class Visitor {
             m.mount(document.getElementById('code_container'),
               {
                 view: () => [m(QrBarCode, { format: this.visitor_.identifier_format, code: this.visitor_.code }),
-                  m(DownloadCanvasButton, {
-                    id: 'qr_bar_code',
-                    pic_name: `code_${this.visitor_.code}`,
-                  })]
+                  m('.d-flex.flex-row', [
+                    m(PrintButton, {
+                      id: 'qr_bar_code',
+                      additionalClasses: '.mr-1',
+                      format: this.format,
+                    }),
+                    m(DownloadButton, {
+                      id: 'qr_bar_code',
+                      pic_name: `code_${this.visitor_.code}`,
+                    }),
+                  ])
+                ],
               })
           }
         })
@@ -124,6 +118,23 @@ export default class Visitor {
     }
   }
 
+  setupProperties() {
+    this.props_.forEach(prop => {
+      if (prop.type === 'directory_entry') {
+        const dir = this.dirs_.find(item => item.name === prop.value_directory)
+        if (dir && dir.values.length) {
+          if (prop.required) {
+            if (!this.employee_.getProperty(prop.name)) {
+              this.employee_.setProperty(prop.name, '')
+            }
+          } else if (!dir.values.find(value => value === '')) {
+            dir.values.unshift('')
+          }
+        }
+      }
+    })
+  }
+
   createImage(image) {
     if (!image) { document.getElementById('photo_caption').innerText = 'Сделать фото посетителя' }
 
@@ -154,6 +165,22 @@ export default class Visitor {
       const value = this.visitor_.getProperty(prop.name)
       if (prop.required && !value) {
         ok = false
+      }
+
+      if (prop.type === 'directory_entry' && prop.required && value) {
+        const dir = this.dirs_.find(dirItem => dirItem.name === prop.value_directory)
+        if (dir && dir.values.find(item => item === value) === undefined) {
+          ok = false
+        }
+      }
+
+      if (prop.type === 'integer' && value) {
+        const int = Number.parseInt(value, 10)
+        if (Number.isNaN(int) || int === null) {
+          ok = false
+        } else {
+          this.visitor_.setProperty(prop.name, int)
+        }
       }
 
       if (!ok) {
@@ -374,13 +401,39 @@ export default class Visitor {
           ]),
 
           // Сar number
-          m('.mb-4', [
+          m('.mb-2', [
             m(TextInput, {
               name: 'Номер автомобиля',
               model: this.visitor_,
               model_prop: 'car_number',
               validation: {
                 callback: (value) => Validations.carNumber(value),
+                text: 'Неверный формат'
+              }
+            })
+          ]),
+
+          // Phone number
+          m('.mb-2', [
+            m(TextInput, {
+              name: 'Телефон',
+              model: this.visitor_,
+              model_prop: 'phone',
+              validation: {
+                callback: (value) => Validations.phone(value),
+                text: 'Неверный формат'
+              }
+            })
+          ]),
+
+          // Email
+          m('.mb-4', [
+            m(TextInput, {
+              name: 'Почта',
+              model: this.visitor_,
+              model_prop: 'email',
+              validation: {
+                callback: (value) => Validations.email(value),
                 text: 'Неверный формат'
               }
             })

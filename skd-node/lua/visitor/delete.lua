@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- DELETE STAFF LUA REDIS EXTENSION                                           --
+-- DELETE VISITOR LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
 -- Deletes specified employee. All KEYS and ARGV are strings
 -- KEYS[1] - user UUID

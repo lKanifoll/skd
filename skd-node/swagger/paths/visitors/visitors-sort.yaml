@@ -1,6 +1,6 @@
 get:
   tags:
-    - visitor
+    - visitors
   description: Returns sorted by column_name visitor page
   parameters:
     - in: query
@@ -34,30 +34,6 @@ get:
         type: array
         items:
           $ref: '../../definitions/visitor.yaml#/visitor'
-    400:
-      description: Bad request parameters
-      schema:
-        $ref: '../../definitions/status.yaml'
-    500:
-      description: Something went wrong. It seems there is a bug on server
-      schema:
-        $ref: '../../definitions/status.yaml'
-post:
-  tags:
-    - visitor
-  description: Add new employee to visitor
-  parameters:
-    - in: body
-      name: visitor
-      description: New employee data in visitor database
-      required: true
-      schema:
-        $ref: '../../definitions/visitor.yaml#/visitor'
-  responses:
-    201:
-      description: Successfully added new employee to visitor
-      schema:
-        $ref: '../../definitions/status.yaml'
     400:
       description: Bad request parameters
       schema:

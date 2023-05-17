@@ -274,7 +274,7 @@ export default class AccessPointConstructor {
 
     return m('.access-point__grid',
       [terra.map((name, index) => this.html_terra(params, value, index)),
-        m('label.access-point__field-name', { key: isOuterZone ? 'outer' : 'inner', style: 'margin-bottom: 4px' }, 'Внешняя зона', [
+        m('label.access-point__field-name.justify-content-center', { key: isOuterZone ? 'outer' : 'inner', style: 'margin-bottom: 4px; ' }, 'Внешняя', [
           m('input.access-point__field-checkbox', {
             checked: isOuterZone,
             type: 'checkbox',

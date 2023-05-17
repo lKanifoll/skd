@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- CREATE STAFF LUA REDIS EXTENSION                                           --
+-- CREATE VISITOR LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
 -- Checks employee for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
@@ -100,7 +100,7 @@ for k, v in pairs(tokenParams) do
 end
 
 if tokenParams.car_number ~= nil then
-  redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
+  redis.call('rpush', 'visitor_by_car_number:'..tokenParams.car_number, uuid)
 end
 
 redis.call('rpush', userList, uuid)

@@ -32,10 +32,12 @@ export default class Navigation {
 
   seeSubscribe() {
     sse.subscribe(this.topic, this.sseAlertsHandler)
+    sse.subscribe('notification', this.sseNotificationHandler)
   }
 
   seeUnsubscribe() {
     sse.unsubscribe(this.topic, this.sseAlertsHandler)
+    sse.subscribe('notification', this.sseNotificationHandler)
   }
 
   sseAlertsHandler(event) {
@@ -43,6 +45,19 @@ export default class Navigation {
     if (this.sseAlertsJurnal[event.uuid]) return
     this.addToJurnalAlertEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
     if (event.type === 'ALERT') this.showAlertAttention(event)
+  }
+
+  sseNotificationHandler(event) {
+    try {
+      event = JSON.parse(event)
+      if (event.source_type !== 'VISITOR') { return }
+      const attention = document.querySelector('#componentAlertAttention')
+      const attentionText = document.querySelector('#componentAlertAttentionPoint')
+      if (attention) attention.style.display = 'flex'
+      if (attentionText) attentionText.innerHTML = event.reason
+    } catch (err) {
+      this.status_.error = `Ошибка при обработке нового исключительного события посетителя: ${err.message}`
+    }
   }
 
   showAlertAttention(event) {
