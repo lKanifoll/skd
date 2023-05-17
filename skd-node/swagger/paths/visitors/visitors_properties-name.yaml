@@ -11,7 +11,7 @@ get:
     200:
       description: Successfully received property
       schema:
-        $ref: '../../definitions/s-property.yaml'
+        $ref: '../../definitions/visitor-property.yaml'
     404:
       description: Specified property does not exist
       schema:
