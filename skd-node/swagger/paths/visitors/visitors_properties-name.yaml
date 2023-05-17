@@ -1,7 +1,7 @@
 get:
   tags:
     - visitors
-  description: Get staff property by name
+  description: Get visitors property by name
   parameters:
   - in: path
     name: name
@@ -11,7 +11,7 @@ get:
     200:
       description: Successfully received property
       schema:
-        $ref: '../../definitions/visitor-property.yaml'
+        $ref: '../../definitions/s-property.yaml'
     404:
       description: Specified property does not exist
       schema:
@@ -24,7 +24,7 @@ get:
 put:
   tags:
     - visitors
-  description: Update staff property data
+  description: Update visitors property data
   parameters:
   - name: name
     in: path
@@ -56,7 +56,7 @@ put:
 delete:
   tags:
     - visitors
-  description: Delete staff property by name
+  description: Delete visitors property by name
   parameters:
   - in: path
     name: name
