@@ -11,6 +11,7 @@ class VisitorStatistic {
       plannedToday: 0,
     }
     this.dateFormat = 'week'
+    this.chart = null
   }
 
   async oncreate() {
