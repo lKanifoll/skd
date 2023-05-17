@@ -1,4 +1,4 @@
-const SseStream = require('ssestream')
+const SseStream = require('./SseStream')
 const mqtt = require('mqtt')
 const intel = require('intel')
 const config = require('config')
