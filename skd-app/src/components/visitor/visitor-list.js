@@ -642,10 +642,6 @@ class VisitorsList {
     m.redraw()
   }
 
-  updateChart() {
-
-  }
-
   setColumnSorting({ name, display_name, setAttr }) {
     return {
       name,
