@@ -49,7 +49,7 @@ class NewAccessPoint extends AccessPoint {
     m('.access-points-new-point__block', [
       m('.access-point__header.access-point__header--row', [
         m('h5.access-point__header-name', 'Новая точка прохода'),
-        this.html({ method: 'hideNewPointBlock', class: 'btn-icon fa fa-times', html: 'html_btn_icon' })
+        this.html({ method: 'hideNewPointBlock', class: 'button btn btn-outline-dark fas fa-times', html: 'html_btn_icon' })
       ]),
       m('.access-points-new-point__content', [
         this.html({
@@ -63,7 +63,7 @@ class NewAccessPoint extends AccessPoint {
           name: 'Уровень привилегий', key: 'privilege', type: 'integer', html: 'html_input_integer', placeholder: '0'
         }),
         this.html({
-          text: 'Создать', method: 'createNewPoint', class: 'btn-green btn-large width-100 margin-top-10', html: 'html_btn'
+          text: 'Создать', method: 'createNewPoint', class: 'button btn btn-outline-success btn-large width-100 margin-top-10', html: 'html_btn'
         }),
       ])
     ]))

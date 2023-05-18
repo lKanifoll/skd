@@ -390,7 +390,7 @@ export default class AccessPoint extends AccessPointModel {
     this.point.name = `Новая точка прохода на основе ${name}`
     this.clearPointDevices()
     this.create22()
-    this.hideClonePointBlock()
+    // this.hideClonePointBlock()
   }
 
   async createNewPoint() {

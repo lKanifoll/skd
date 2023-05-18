@@ -64,17 +64,17 @@ export default class AccessPointListHeader {
 
   componentBtnNewPoint() {
     return m('button', {
-      class: 'btn-green',
+      class: 'button btn btn-outline-success',
       onclick: () => {
         // this.vnode.changeShownElements({ mode: 'newPoint' })
         this.showNewPoint()
       }
-    }, 'Создать новую точку')
+    }, m('i.fas.fa-plus'))
   }
 
   componentBtnBackToTable() {
     return m('button', {
-      class: 'btn-dark',
+      class: 'btn-secondary',
       onclick: async () => {
         // this.showDefaultHeader()
         this.vnode.reloadPoints()
@@ -95,8 +95,8 @@ export default class AccessPointListHeader {
   }
 
   componentHeaderForTable() {
-    return m('div', { class: 'access-points__header access-points__header-table' }, [
-      m('div', { style: 'display: flex; gap: 10px;' }, [this.componentBtnSwitchTableToPoints(), this.componentBtnFilter()]),
+    return m('div', { class: 'access-points__header access-points__header-table', style: 'justify-content: end;' }, [
+      // m('div', { style: 'display: flex; gap: 10px;' }, [this.componentBtnSwitchTableToPoints(), this.componentBtnFilter()]),
       this.componentBtnNewPoint(),
     ])
   }
