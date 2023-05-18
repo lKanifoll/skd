@@ -15,6 +15,11 @@ get:
     type: integer
     format: int64
     description: UTC UNIX timestamp in milliseconds to get events happened before (inclusive)
+  - name: user_type
+    in: query
+    required: false
+    type: string
+    description: Type of user visitor or staff
   responses:
     200:
       description: Successfully returned events count in specified time period

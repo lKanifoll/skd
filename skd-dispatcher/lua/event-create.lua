@@ -42,4 +42,9 @@ end
 redis.call('hmset', key, unpack(args))
 redis.call('zadd', type, params.timestamp, uuid)
 
+-- Записываем проходы по типам пользователей в отдельные zset
+if (type == 'access' and params.type == 'EXECUTED') then
+  redis.call('zadd', params.user_type..'_'..type, params.timestamp, uuid)
+end
+
 return 'ok'

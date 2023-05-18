@@ -1,0 +1,81 @@
+get:
+  tags:
+    - visitors
+  description: Get visitors property by name
+  parameters:
+  - in: path
+    name: name
+    type: string
+    required: true
+  responses:
+    200:
+      description: Successfully received property
+      schema:
+        $ref: '../../definitions/visitor-property.yaml'
+    404:
+      description: Specified property does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on a server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+put:
+  tags:
+    - visitors
+  description: Update visitors property data
+  parameters:
+  - name: name
+    in: path
+    type: string
+    required: true
+  - name: property
+    in: body
+    required: true
+    schema:
+      $ref: '../../definitions/visitor-property.yaml'
+  responses:
+    200:
+      description: Successfully updated property
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified property does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on a server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - visitors
+  description: Delete visitors property by name
+  parameters:
+  - in: path
+    name: name
+    type: string
+    required: true
+  responses:
+    200:
+      description: Successfully deleted property
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified property does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Specified property is default property and can't be deleted
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on a server
+      schema:
+        $ref: '../../definitions/status.yaml'

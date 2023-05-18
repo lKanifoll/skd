@@ -2,6 +2,12 @@ get:
   tags:
     - visitors
   description: Returns visitors count
+  parameters:
+    - in: query
+      name: status
+      type: string
+      enum: [ACTIVE:INNER, WAITING]
+      required: false
   responses:
     200:
       description: Successfully got staff count

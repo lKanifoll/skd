@@ -18,6 +18,7 @@ import TextInput from '../common/controls/text-input'
 import AuthService from '../../services/auth'
 import IdentifierModel from '../../models/identifier'
 import DateTimeInput from '../date-time/date-time-input'
+import VisitorPropertyModel from '../../models/visitor-property'
 
 const WIDTH = 320
 const HEIGHT = 240
@@ -69,7 +70,7 @@ export default class VisitorImport {
     this.loading_ = false
 
     /**
-     * CSV fields delimeter
+     * CSV fields delimiter
      * @type {String}
      */
     this.delimiter_ = ';'
@@ -105,30 +106,10 @@ export default class VisitorImport {
     this.importCols_ = []
 
     /**
-     * Staff properites
-     * @type {StaffPropertyModel[]}
+     * Visitor properties
+     * @type {VisitorPropertyModel[]}
      */
     this.props_ = [{
-      name: 'surname',
-      display_name: 'Фамилия',
-      required: true,
-      default: true,
-      import_default: ''
-    },
-    {
-      name: 'name',
-      display_name: 'Имя',
-      required: true,
-      default: true,
-      import_default: ''
-    },
-    {
-      name: 'second_name',
-      display_name: 'Отчество',
-      default: true,
-      import_default: ''
-    },
-    {
       name: 'identifier_format',
       display_name: 'Формат',
       default: true,
@@ -169,6 +150,16 @@ export default class VisitorImport {
     {
       name: 'status',
       display_name: 'Статус',
+      default: true
+    },
+    {
+      name: 'phone',
+      display_name: 'Телефон',
+      default: true
+    },
+    {
+      name: 'email',
+      display_name: 'Почта',
       default: true
     }]
 
@@ -351,19 +342,19 @@ export default class VisitorImport {
       })
       .then(profiles => {
         this.profiles_ = profiles
-        // return StaffPropertyModel.loadAll()
+        return VisitorPropertyModel.loadAll()
       })
-      // .then(props => {
-      //   this.props_ = props
-      //   this.props_.forEach(prop => {
-      //     if (prop.type === 'directory_entry') {
-      //       const dir = this.dirs_.find(item => item.name === prop.value_directory)
-      //       if (!dir) { return }
-      //       prop.import_default = dir.values.length && prop.required ? dir.values[0] : ''
-      //     }
-      //     prop.mapping = -1
-      //   })
-      // })
+      .then(props => {
+        this.props_ = [...props, ...this.props_]
+        this.props_.forEach(prop => {
+          if (prop.type === 'directory_entry') {
+            const dir = this.dirs_.find(item => item.name === prop.value_directory)
+            if (!dir) { return }
+            prop.import_default = dir.values.length && prop.required ? dir.values[0] : ''
+          }
+          prop.mapping = -1
+        })
+      })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors/import' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`

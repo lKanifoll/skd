@@ -6,6 +6,7 @@ const ScheduleModel = require('./schedule')
 const AccessPointModel = require('./access-point')
 const AccessProfileModel = require('./access-profile')
 const StaffPropertyModel = require('./staff-property')
+const VisitorPropertyModel = require('./visitor-property')
 const ImageModel = require('./image')
 const StaffBioModel = require('./staff-bio')
 const StaffModel = require('./staff')
@@ -32,12 +33,13 @@ const models = [
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
   StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
-  Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel
+  Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel,
+  VisitorPropertyModel, IdentifierModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent, AlertsEvent]
 const staffModels = [IdentifierModel, DirectoryModel, StaffPropertyModel, StaffModel, ImageModel, StaffBioModel]
-const visitorsModels = [IdentifierModel, VisitorModel, ImageModel]
+const visitorsModels = [IdentifierModel, VisitorModel, ImageModel, VisitorPropertyModel]
 const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationModel, TmpAccessModel, UserNotificationModel]
 const skdConfigModels = [
   ScheduleModel, AccessProfileModel,

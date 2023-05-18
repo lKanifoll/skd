@@ -133,6 +133,20 @@ router.get('/count', (req, res) => {
   const log = intel.getLogger(`REST.API.VISITOR.GET.COUNT`)
   log.debug('Getting visitor count')
 
+  // For count with status case. We won`t need filter.
+  if (req.query.status) {
+    VisitorModel.statusCount(req.query.status)
+      .then(count => {
+         res.status(200).json({ count })
+         })
+      .catch(err => {
+        const message = `Error getting visitor with specified status count: ${err.message}`
+        log.error(message)
+        res.status(500).json({ success: false, message })
+      })
+      return
+  }
+
   VisitorModel.count(req.query.filter)
     .then(count => res.status(200).json({ count }))
     .catch(err => {
@@ -264,7 +278,7 @@ router.put('/ban/:uuid', (req, res) => {
 
 
 /**
- * Put banned status visitor
+ * Put unban visitor
  */
 router.put('/unban/:uuid', (req, res) => {
   const log = intel.getLogger(`REST.API.VISITOR.PUT.${req.params.uuid}`)
@@ -275,7 +289,7 @@ router.put('/unban/:uuid', (req, res) => {
       visitor = found
       if (visitor) {
         visitor.banned = false
-        visitor.status = 'WORKING'
+        visitor.status = ''
         return visitor.update(visitor.json())
       } else {
         throw new RequestError(404, `Visitor does not exists`)

@@ -7,19 +7,11 @@ import ImageModel from '../../models/image'
 import Status from '../status'
 import SelectInput from '../common/controls/select-input'
 import Util from '../../utils/util'
+import VisitorPropertyModel from '../../models/visitor-property'
 
 export default class VisitorExport {
   constructor() {
     this.props_ = [
-      {
-        name: 'surname'
-      },
-      {
-        name: 'name'
-      },
-      {
-        name: 'second_name'
-      },
       {
         name: 'identifier_format'
       },
@@ -43,6 +35,12 @@ export default class VisitorExport {
       },
       {
         name: 'status'
+      },
+      {
+        name: 'phone'
+      },
+      {
+        name: 'email'
       }
     ]
     this.profiles_ = []
@@ -68,7 +66,7 @@ export default class VisitorExport {
     this.zip_ = new JSZip()
   }
 
-  oncreate() {
+  async oncreate() {
     m.mount(document.getElementById('visitor_export_status'), this.status_)
 
     this.exportList_ = m.route.param('visitors_list') || null
@@ -77,6 +75,10 @@ export default class VisitorExport {
     } else {
       this.exportCount_ = this.exportList_.length
     }
+
+    const visitorProps = await VisitorPropertyModel.loadAll()
+
+    this.props_ = [...visitorProps, ...this.props_]
 
     AccessProfileModel.loadAll()
       .then(profiles => {

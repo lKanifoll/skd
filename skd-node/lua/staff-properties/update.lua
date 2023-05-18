@@ -11,7 +11,8 @@
 --------------------------------------------------------------------------------
 
 local oldName = KEYS[1]
-local key = 'staff_property:'..oldName
+local userType = KEYS[2]
+local key = userType..'_property:'..oldName
 
 redis.call('select', 0)
 
@@ -20,7 +21,7 @@ local exists = redis.call('exists', key) == 1
 if not replica and not exists then return nil end
 
 local params = cjson.decode(ARGV[1])
-local newKey = 'staff_property:'..params.name
+local newKey = userType..'_property:'..params.name
 
 -- On replication, check which revision to take (our or new)
 local rev_id = tonumber(redis.call('hget', key, 'rev_id'))
@@ -37,8 +38,8 @@ if oldName ~= params.name or updateNoCreate then
   if redis.call('exists', newKey) == 1 and not replica then
     return { 'error', 'Property "'..params.name..'" already exists' }
   end
-  redis.call('lrem', 'staff_properties_all', 1, oldName)
-  redis.call('rpush', 'staff_properties_all', params.name)
+  redis.call('lrem', userType..'_properties_all', 1, oldName)
+  redis.call('rpush', userType..'_properties_all', params.name)
 end
 
 redis.call('del', key)

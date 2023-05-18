@@ -122,7 +122,7 @@ export default class CardExport {
   }
 
   createAutoTable(pdf, identifiers) {
-    const headers = ['Код', 'Формат', 'Уровень', 'Тип', 'Действет с', 'Действует по', 'Пользователь', 'Описание', 'Изображение']
+    const headers = ['Код', 'Формат', 'Уровень', 'Тип', 'Дейстувет с', 'Действует по', 'Пользователь', 'Описание', 'Изображение']
     autoTable(pdf, {
       theme: 'grid',
       head: [headers],

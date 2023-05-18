@@ -1,6 +1,6 @@
 import m from 'mithril'
 
-export default class DownloadCanvasButton {
+export default class DownloadButton {
   view(vnode) {
     const { attrs: { pic_name, id } } = vnode
 

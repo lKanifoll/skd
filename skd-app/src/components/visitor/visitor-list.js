@@ -6,6 +6,8 @@ import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
+import VisitorPropertyModel from '../../models/visitor-property'
+import DirectoryModel from '../../models/directory'
 
 // TODO: Вынести одинаковую логику и стили для staff и visitor, возможно и таблицу с идентификаторами
 const MAX_PAGES = 7
@@ -16,11 +18,13 @@ const IDENTIFIER_FORMAT_MAP = {
   card: 'Карта'
 }
 const VISITOR_STATUS_MAP = {
+  'ACTIVE:INNER': 'Активен: На территории',
+  'ACTIVE:OUTER': 'Активен: Вышел',
+  'NOT-COME': 'Не пришел',
+  VIOLATION: 'Нарушение',
   WAITING: 'Ожидается',
-  ACTIVE: 'Активен',
   ARCHIVE: 'Архив',
-  WORKING: 'Действует',
-  BANNED: 'Заблокирован'
+  BANNED: 'Заблокирован',
 }
 
 class VisitorsList {
@@ -66,6 +70,7 @@ class VisitorsList {
     this.navPages_ = []
     this.deleteDialog_ = null
     this.stopDelete_ = false
+    this.chart = null
 
     this.sortData = {
       id: +localStorage.getItem('sortId-visitor') || 0,
@@ -93,6 +98,15 @@ class VisitorsList {
       .then(profiles => {
         this.profiles_ = profiles
         return this.onPageSelected(this.page_)
+      })
+      .then(() => VisitorPropertyModel.loadAll())
+      .then(props => {
+        this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
+        this.filters_ = this.tableProps_.filter(prop => prop.type === 'directory_entry')
+        return this.loadDirectories(this.filters_.map(filter => filter.value_directory))
+      })
+      .then((directories) => {
+        this.directories_ = directories
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
@@ -168,6 +182,18 @@ class VisitorsList {
         this.next_ = this.pages_[this.page_ + 1].slice(0)
       }
     }
+  }
+
+  async loadDirectories(directories) {
+    const dirs = []
+    for (const dir of directories) {
+      try {
+        dirs.push(await DirectoryModel.load(dir))
+      } catch (err) {
+        if (err.status !== 404) { throw err }
+      }
+    }
+    return dirs
   }
 
   updatePages() {
@@ -675,7 +701,7 @@ class VisitorsList {
       { name: 'status', display_name: 'Статус' },
       this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'width: 155px' } }),
       this.setColumnSorting({ name: 'last_access', display_name: 'Последний проход', setAttr: { style: 'width: 180px' } }),
-    ]
+    ].concat(this.tableProps_.map(prop => ({ name: prop.name, display_name: prop.display_name })))
 
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
@@ -708,7 +734,7 @@ class VisitorsList {
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
-    obj.status = VISITOR_STATUS_MAP[employee.status] || 'Ожидается'
+    obj.status = VISITOR_STATUS_MAP[employee.status]
     obj.last_access = employee.last_access_date_string || ''
     obj.first_access = employee.first_access_date_string || ''
 
@@ -784,6 +810,110 @@ class VisitorsList {
           })
         ]),
 
+        m('.col-sm-8', [
+          m('select.custom-select.mr-2.mb-2.ml-1', {
+            style: { width: '140px' },
+            title: this.filterProp_ ? this.filterProp_.value_directory : '',
+            value: this.filterProp_ ? this.filterProp_.name : '',
+            oninput: m.withAttr('value', value => {
+              if (!value) {
+                if (this.filterProp2_) {
+                  this.filterProp_ = this.filterProp2_
+                  this.filterProp2_ = null
+                  this.filterDirectory_ = this.filterDirectory2_
+                  this.filterValue_ = this.filterValue2_
+                } else { this.filterProp_ = null }
+                if (!this.loading_) {
+                  this.onStartSearch()
+                }
+                return
+              }
+              this.filterProp_ = this.filters_.find(filter => filter.name === value)
+              this.filterDirectory_ = this.directories_.find(dir => dir.name === this.filterProp_.value_directory)
+              this.filterValue_ = this.filterDirectory_.values[0]
+              if (!this.loading_) { this.onStartSearch() }
+            })
+          }, [
+            m('option', { value: '', selected: !!this.filterProp_ }, 'Без фильтра'),
+            this.filters_.map(filter => m('option', {
+              value: filter.name,
+              selected: this.filterProp_ && this.filterProp_.name === filter.name,
+              hidden: this.filterProp2_ && this.filterProp2_.name === filter.name
+            }, filter.display_name)),
+          ]),
+
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '140px' },
+              title: this.filterValue_,
+              value: this.filterValue_,
+              oninput: m.withAttr('value', value => {
+                this.filterValue_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue_ === '' }, ''),
+              this.filterDirectory_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue_ === dirValue
+              }, dirValue))
+            ])
+            : null,
+
+          this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2.ml-1', {
+              style: { width: '140px' },
+              title: this.filterProp2_ ? this.filterProp2_.value_directory : '',
+              value: this.filterProp2_ ? this.filterProp2_.name : '',
+              oninput: m.withAttr('value', value => {
+                if (!value) { this.filterProp2_ = null; if (!this.loading_) { this.onStartSearch() } return }
+                this.filterProp2_ = this.filters_.find(filter => filter.name === value)
+                this.filterDirectory2_ = this.directories_.find(dir => dir.name === this.filterProp2_.value_directory)
+                this.filterValue2_ = this.filterDirectory2_.values[0]
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: !!this.filterProp2_ }, 'Без фильтра'),
+              this.filters_.map(filter => m('option', {
+                value: filter.name,
+                selected: this.filterProp2_ && this.filterProp2_.name === filter.name,
+                hidden: this.filterProp_ && this.filterProp_.name === filter.name
+              }, filter.display_name)),
+            ]) : null,
+
+          this.filterProp2_ && this.filterProp_
+            ? m('select.custom-select.mr-2.mb-2', {
+              style: { width: '140px' },
+              title: this.filterValue2_,
+              value: this.filterValue2_,
+              oninput: m.withAttr('value', value => {
+                this.filterValue2_ = value
+                if (!this.loading_) { this.onStartSearch() }
+              })
+            }, [
+              m('option', { value: '', selected: this.filterValue2_ === '' }, ''),
+              this.filterDirectory2_.values.map(dirValue => m('option', {
+                value: dirValue,
+                selected: this.filterValue2_ === dirValue
+              }, dirValue))
+            ])
+            : null,
+
+          this.search_ || this.filterProp_ || this.filterProp2_ || this.filterValue_ || this.filterValue2_
+            ? m('button.btn.btn-outline-danger.mr-4.mb-2', {
+              onclick: m.withAttr('', () => {
+                this.search_ = ''
+                this.filterProp_ = null
+                this.filterValue_ = ''
+                this.filterProp2_ = null
+                this.filterValue2_ = ''
+                if (!this.loading_) { this.onStartSearch() }
+              }),
+              disabled: false,
+              title: 'Сбросить все фильтры'
+            }, m('i.fa.fa-times'))
+            : null
+        ]),
       ]) // form
     ]) // navbar
   }
@@ -792,7 +922,7 @@ class VisitorsList {
     return m('staff_list', [
       m('#staff_list_status'),
 
-      // Staff search form
+      // Visitor search form
       this.createNavbar(),
 
       // Pagination
