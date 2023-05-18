@@ -203,14 +203,19 @@ protected:
 
   /** @brief OSDP device comm settings setter
    */
-  void SetOsdpDeviceBaudrate(int addr, int baudrate)
+  void SetOsdpDeviceBaudrate(int addr, int newaddr, int baudrate)
   {
     const char* br = reinterpret_cast<const char*>(&baudrate);
     Packet newPacket;
     newPacket.Header().ADDR = addr;
     newPacket.Header().CTRL.CRC = 1;
     newPacket += {static_cast<char>(CmdType::COMSET)};
-    newPacket += {static_cast<char>(addr)};
+    
+    if(newaddr != addr)
+      newPacket += {static_cast<char>(newaddr)};
+    else 
+      newPacket += {static_cast<char>(addr)};
+
     newPacket += {br[0], br[1], br[2], br[3]};
     newPacket.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
@@ -271,6 +276,8 @@ protected:
         else if (type == "OSDP-device")
         {
           int addr = GetDeviceAddressByString(message["address"].asString());
+          int newaddr = GetDeviceAddressByString(message["newaddress"].asString());
+
           if (addr < 0 || addr == InternalProxyAddress)
           {
             return;
@@ -279,7 +286,7 @@ protected:
           Message(ml::trace, "Get OSDP-device config command\n");
 
           SetOsdpBusBaudrate(message["curr-baudrate"].asInt());
-          SetOsdpDeviceBaudrate(addr, message["new-baudrate"].asInt());
+          SetOsdpDeviceBaudrate(addr, newaddr, message["new-baudrate"].asInt());
           SetOsdpBusBaudrate(0);
 
           Json::Value reply;

@@ -95,12 +95,13 @@ class DeviceSearchModel {
               if (err) { return reject(new Error(`Error adding device with address ${device.address}, as ${device.uuid} (data: ${dataStr}): ${err}`)) }
 
               if (res === 'ok') {
-                // Configure OSDP speed
-                if (oldBaudrate !== device.baudrate) {
+                // Configure OSDP speed and address
+                if ((oldBaudrate !== device.baudrate) || (device.newAddress !== device.address)) {
                   configurator.sendRequest({
                     req_id: genUuid(),
                     type: 'OSDP-device',
                     address: device.address,
+                    newaddress: device.newAddress,
                     'curr-baudrate': oldBaudrate,
                     'new-baudrate': device.baudrate
                   })
