@@ -282,6 +282,7 @@ export default class DeviceSearch {
       .then(dev => {
         this.devices_.push(dev)
         this.getSearchResults()
+        this.selectedRow_ = null
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
