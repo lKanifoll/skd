@@ -820,10 +820,10 @@ export default class AccessPointConstructor {
         name: 'Кнопка запрета', key: 'deny_remote_button', device_type: 'input', html: 'html_devices'
       }),
       up_lock: this.html({
-        name: 'Реле подъёма', key: 'up_lock', device_type: 'input', html: 'html_devices'
+        name: 'Реле подъёма', key: 'up_lock', device_type: 'lock', html: 'html_devices'
       }),
       down_lock: this.html({
-        name: 'Реле опускания', key: 'down_lock', device_type: 'input', html: 'html_devices'
+        name: 'Реле опускания', key: 'down_lock', device_type: 'lock', html: 'html_devices'
       }),
 
       // Side A
