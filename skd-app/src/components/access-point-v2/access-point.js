@@ -308,10 +308,10 @@ export default class AccessPoint extends AccessPointModel {
       m('td', point.privilege),
       m('td', point.building),
       m('td', point.floor),
-      m('td', point.zone),
-      m('td', { style: 'min-width: 135px;' }, point.terra_a),
-      m('td', { style: 'min-width: 55px;' }, point.zk),
-      m('td', { style: 'min-width: 135px;' }, point.terra_b),
+      point.zone ? m('td', { colspan: 3, style: { 'text-align': 'center' } }, point.zone)
+        : [m('td', { style: 'min-width: 135px;' }, point.terra_a),
+          m('td', { style: 'min-width: 55px;' }, point.zk),
+          m('td', { style: 'min-width: 135px;' }, point.terra_b)],
     ])
   }
 

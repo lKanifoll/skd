@@ -200,7 +200,7 @@ export default class AccessPointList extends AccessPointListModel {
             m('th', 'Уровень привилегий'),
             m('th', 'Здание'),
             m('th', 'Этаж'),
-            m('th', 'Зона'),
+            // m('th', 'Зона'),
             m('th', 'Территория А'),
             m('th', 'ЗК'),
             m('th', 'Территория В')
