@@ -68,7 +68,7 @@ export default class AccessPointConstructor {
           },
           title: 'Создать новую точку прохода на основе этой'
         }, m('i.far.fa-clone')),
-        m('button.btn.btn-outline-dark', {
+        m('button.btn.btn-outline-secondary', {
           title: 'Сохранить изменения',
           onclick: () => {
             this.save()
@@ -129,10 +129,11 @@ export default class AccessPointConstructor {
 
   html_controller(params) {
     const name = this.point[params.value] ? 'Контроллер' : 'Выберите контроллер'
-    return m(`.access-point__field${this.point[params.value] ? '' : '.access-point__field--warning'}`, [
+    return m('.access-point__field', [
       // m('.access-point__field-name', m('strong', (params.name || name))),
-      m('.access-point__field-name', m('strong', name)),
+      m('.access-point__field-name', m('', name)),
       m('select.access-point__field-select', {
+        class: this.point[params.value] ? '' : 'form-control is-invalid',
         value: this.point[params.value],
         onchange: m.withAttr('value', value => {
           const controller = this.point[params.value] // контроллер, который был установлен на точке до смены на другой
@@ -549,7 +550,7 @@ export default class AccessPointConstructor {
     }, m('.access-point__ext-params-free-body', [
       m('.access-point__ext-params-free-header', [
         m('h5', this.point.name),
-        this.html({ method: 'hideExtParams', class: 'btn-icon fa fa-times', html: 'html_btn_icon' })
+        this.html({ method: 'hideExtParams', class: 'button btn btn-outline-secondary fas fa-times', html: 'html_btn_icon' })
       ]),
       m('.access-point__ext-params-free-list', [this.html_ext_params_free_list(sortedExtParams)]),
     ]))
@@ -571,9 +572,10 @@ export default class AccessPointConstructor {
   html_ext_params_free_row(ext_param) {
     return m('.access-point__ext-params-free-section-box', { 'data-ext-param': ext_param.name }, [
       m('.access-point__ext-params-free-section-value', `${ext_param.description}`, m('.access-point__ext-params-free-section-value-default', ext_param.description_default)),
-      this.html({
-        text: 'Добавить', method: 'addExtParam', class: 'btn-green', html: 'html_btn'
-      })
+      m('button.btn.btn-outline-success', { type: 'submit', onclick: (event) => this.addExtParam(event), title: 'добавить' }, m('i.fa.fa-plus')),
+      // this.html({
+      //   text: 'Добавить', method: 'addExtParam', class: 'button btn btn-outline-success fa fa-plus', html: 'html_btn'
+      // })
     ])
   }
   /**
@@ -712,10 +714,10 @@ export default class AccessPointConstructor {
       ]),
       m('.access-point__confirm-window__block-buttons', [
         this.html({
-          text: 'Отмена', method: 'hideDeletePointBlock', class: 'btn-dark btn-large-72', html: 'html_btn'
+          text: 'Отмена', method: 'hideDeletePointBlock', class: 'button btn btn-outline-secondary btn-large-72', html: 'html_btn'
         }),
         this.html({
-          text: 'Удалить', method: 'delete', class: 'btn-red btn-large-72', html: 'html_btn'
+          text: 'Удалить', method: 'delete', class: 'button btn btn-outline-danger btn-large-72', html: 'html_btn'
         })
       ]),
     ]))
@@ -737,10 +739,10 @@ export default class AccessPointConstructor {
       ]),
       m('.access-point__confirm-window__block-buttons', [
         this.html({
-          text: 'Отмена', method: 'hideClonePointBlock', class: 'btn-dark btn-large-72', html: 'html_btn'
+          text: 'Отмена', method: 'hideClonePointBlock', class: 'button btn btn-outline-secondary btn-large-72', html: 'html_btn'
         }),
         this.html({
-          text: 'Создать', method: 'clone', class: 'btn-lightblue btn-large-72', html: 'html_btn'
+          text: 'Создать', method: 'clone', class: 'button btn btn-outline-success btn-large-72', html: 'html_btn'
         })
       ]),
     ]))
