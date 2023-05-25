@@ -96,7 +96,7 @@ class DeviceSearchModel {
 
               if (res === 'ok') {
                 // Configure OSDP speed and address
-                if ((oldBaudrate !== device.baudrate) || (device.newAddress !== device.address)) {
+                if ((oldBaudrate !== device.baudrate) || (device.newAddress !== -1)) {
                   configurator.sendRequest({
                     req_id: genUuid(),
                     type: 'OSDP-device',
