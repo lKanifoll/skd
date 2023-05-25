@@ -283,6 +283,11 @@ protected:
             return;
           }
 
+          if(newaddr == -1) // newaddress: "", when we do not change addr after searching 
+          {
+            newaddr = addr;
+          }
+
           Message(ml::trace, "Get OSDP-device config command\n");
 
           SetOsdpBusBaudrate(message["curr-baudrate"].asInt());
