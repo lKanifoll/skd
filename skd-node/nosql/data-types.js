@@ -34,7 +34,7 @@ const models = [
   StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
   Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel,
-  VisitorPropertyModel, IdentifierModel
+  VisitorPropertyModel, IdentifierModel, VisitorModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent, AlertsEvent]
