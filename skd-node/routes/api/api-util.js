@@ -126,8 +126,9 @@ class ApiUtil {
    * @param  {function}  DataModel         - model class
    * @return {function}                    router middleware function
    */
-  static defaultModelGet(DataModel) {
+  static defaultModelGet(model) {
     return (req, res) => {
+      const DataModel = model || req.Model
       const id = req.params.id
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.GET.' + id)
 
