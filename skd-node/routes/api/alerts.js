@@ -4,31 +4,6 @@ const AlertsModel = require('../../nosql/alerts-event')
 
 const router = express.Router()
 
-/**
- * Get all alerts
- */
-router.get('/', (req, res) => {
-    const log = intel.getLogger('REST.API.ALERTS.GET')
-
-    AlertsModel.getAlerts()
-        .then(data => res.status(200).json(data))
-        .catch(err => res.status(400).json(err.message))
-
-    log.verbose(`Getting alerts`)
-})
-
-/**
- * Delete all alerts
- */
-router.delete('/', (req, res) => {
-    const log = intel.getLogger('REST.API.ALERTS.DELETE')
-
-    AlertsModel.deleteAllAlerts()
-        .then(data => res.status(200).json(data))
-        .catch(err => res.status(200).json(err.message))
-
-    log.verbose(`All alerts have been deleted`)
-})
 
 /**
  * Get sorted alerts
@@ -66,18 +41,6 @@ router.delete('/:uuid', (req, res) => {
     log.verbose(`Deleting alert with uuid:${req.params.uuid}`)
 })
 
-/**
- * Get alerts count
- */
-router.get('/count', (req, res) => {
-    const log = intel.getLogger('REST.API.ALERTS.COUNT.GET')
-
-    AlertsModel.count()
-        .then(data => res.status(200).json(data))
-        .catch(err => res.status(400).json(err.message))
-
-    log.verbose(`Getting alerts count`)
-})
 
 
 /**
@@ -144,6 +107,27 @@ router.get('/access_points/:uuid/count', (req, res) => {
         .catch(err => res.status(400).json(err.message))
 
     log.verbose(`Getting count alerts of access point with uuid:${uuid}`)
+})
+
+/**
+ * Get violations by type and access point uuid
+ */
+router.get('/violations', (req, res) => {
+  const log = intel.getLogger('REST.API.ALERTS.VIOLATIONS.GET')
+
+  const uuid = req.query.uuid
+  const type = req.query.type
+  const cursor = req.query.cursor
+  const page_size = +req.query.page_size
+
+  AlertsModel.getViolations(uuid, type, cursor, page_size)
+      .then(violations => {
+        violations.events = violations.events.map(event => event.json())
+        res.status(200).json(violations)
+      })
+      .catch(err => res.status(400).json(err.message))
+
+  log.verbose(`Getting violation of access point: ${uuid}`)
 })
 
 module.exports = router
