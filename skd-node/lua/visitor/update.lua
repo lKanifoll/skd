@@ -141,6 +141,11 @@ end
 
 -- Attach code
 if tokenParams.code ~= nil and tokenParams.code ~= '' then
+  local id = 'card:'..tokenParams.code
+  local user = redis.call('hget', id, 'user_uuid')
+  if user ~= '' and user ~= false and user ~= uuid then
+    return { 'error', 'Идентификатор уже подключен к другому пользователю' }
+  end
   local cardKey = 'card:'..tokenParams.code
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
