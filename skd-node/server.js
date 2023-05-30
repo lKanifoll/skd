@@ -13,6 +13,7 @@ const http = require('http')
 const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
+const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
 const CronJob = require('cron').CronJob;
 
 // Setup timezone
@@ -325,6 +326,10 @@ async function startServer() {
   } catch (err) {
     log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
   }
+
+  AlertsJournalCleaner.clearEvents().catch(err => {
+    log.error(`Error clearing alerts events: ${err}`)
+  })
 
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
