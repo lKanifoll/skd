@@ -122,7 +122,7 @@ export default class VisitorsIdentifierSelect {
             ]),
           ]
         })
-      this.onAddIdentifier(code)
+      await this.onAddIdentifier(code)
       this.onSuccess_('Код успешно сгенерирован и добавлен')
     } catch (err) {
       this.onError_(`Ошибка генерации кода  ${err.message}`)
@@ -156,7 +156,7 @@ export default class VisitorsIdentifierSelect {
     if (el) el.style.display = 'flex'
   }
 
-  async isCodeExists(code) {
+  async getIdentifier(code) {
     // Функция работает на проверку true/false
     return IdentifierModel.load(code).then(data => data).catch(() => '')
   }
@@ -172,12 +172,11 @@ export default class VisitorsIdentifierSelect {
     } catch (err) { this.onError_(`Ошибка при добавлении идентификатора ${this.code_}: ${err.message}`) }
   }
 
-  async onAddIdentifier(code) {
-    const identifierExists = await this.isCodeExists(code)
+  async onAddIdentifier(code, identifierExists) {
     if (!identifierExists) {
       await this.createNewIdentifier(code)
     }
-    this.onCodeAdd_(code, this.format)
+    return this.onCodeAdd_(code, this.format)
   }
 
   async onIdentifierSearch(query) {
@@ -193,7 +192,7 @@ export default class VisitorsIdentifierSelect {
 
       m.redraw()
     } catch (err) {
-      if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
+      if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
       this.onError_(`Ошибка при поиске карт: ${err.message}`)
     }
     this.searching_ = false
@@ -286,15 +285,27 @@ export default class VisitorsIdentifierSelect {
 
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
         m('form.flex-grow-1', {
-          onsubmit: event => {
+          onsubmit: async (event) => {
             event.preventDefault()
-            this.onDetachCode()
             if (!validator.isNumeric(this.code_, { no_symbols: true })
             || (this.format === 'barcode' && this.code_.length !== 12)) {
               return
             }
 
-            this.onAddIdentifier(this.code_)
+            const identifier = await this.getIdentifier(this.code_)
+            if (identifier.user_uuid) {
+              this.status_.error = 'Идентификатор уже подключен к пользователю'
+              return
+            }
+
+            if (identifier && identifier.format !== this.format) {
+              this.status_.error = 'Идентифкатор неверного формата'
+              return
+            }
+
+            await this.onDetachCode()
+            await this.onAddIdentifier(this.code_, identifier)
+
             if (this.format !== 'card') {
               m.mount(document.getElementById('code_container'),
                 {
