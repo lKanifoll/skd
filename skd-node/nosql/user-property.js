@@ -226,29 +226,29 @@ class UserPropertyModel extends BasicModelImpl {
   /** @type {string} */
   set uuid(value) { this.data_.name = value }
 
-  // /**
-  //  * Create user property in db
-  //  * @return {Promise} empty promise on success
-  //  */
-  // create() {
-  //   return new Promise((resolve, reject) => {
-  //     const sha = LuaLoader.getScriptSha(this.constructor.CREATE_SCRIPT)
-  //     const props = [this.json()]
-  //     const names = props.map(prop => prop.name)
-  //     if (sha) {
-  //       const namesStr = JSON.stringify(names)
-  //       const propsStr = JSON.stringify(props)
-  //       this.constructor.DB.evalsha(sha, 2, namesStr, this.USER_TYPE, propsStr, (err, res) => {
-  //         if (err) { reject(new Error(`Error creating ${this.constructor.MODEL_DESCRIPTION} ${this.id}: ${err}`)); return }
-  //         if (!res) { reject(new RequestError(409, `${this.constructor.MODEL_DESCRIPTION} ${this.id} already exists`)) }
+  /**
+   * Create user property in db
+   * @return {Promise} empty promise on success
+   */
+  create() {
+    return new Promise((resolve, reject) => {
+      const sha = LuaLoader.getScriptSha(this.constructor.CREATE_SCRIPT)
+      const props = [this.json()]
+      const names = props.map(prop => prop.name)
+      if (sha) {
+        const namesStr = JSON.stringify(names)
+        const propsStr = JSON.stringify(props)
+        this.constructor.DB.evalsha(sha, 2, namesStr, this.USER_TYPE, propsStr, (err, res) => {
+          if (err) { reject(new Error(`Error creating ${this.constructor.MODEL_DESCRIPTION} ${this.id}: ${err}`)); return }
+          if (!res) { reject(new RequestError(409, `${this.constructor.MODEL_DESCRIPTION} ${this.id} already exists`)) }
 
-  //         resolve()
-  //       })
-  //     } else {
-  //       reject(new Error(`'${this.constructor.CREATE_SCRIPT}' sha1 was not found`))
-  //     }
-  //   })
-  // }
+          resolve()
+        })
+      } else {
+        reject(new Error(`'${this.constructor.CREATE_SCRIPT}' sha1 was not found`))
+      }
+    })
+  }
 
   /**
    * Delete user from db
