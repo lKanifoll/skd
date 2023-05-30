@@ -4,11 +4,26 @@
  * @see AlertsModel
  */
 
-const EventModel = require('./event')
+const NotificationEventModel = require('./notification-event')
 const EventSender = require('../util/event-sender')
 const mqttHandler = require('../util/mqtt-handler/index')
+const config = require('config')
+const redis = require('redis')
+const db = redis.createClient(config.redis_main)
+const DateTime = require('luxon').DateTime
+const replicator = require('../util/replicator')
+const intel = require('intel')
+const Util = require('./util')
+
+const log = intel.getLogger('REST.MODEL.ALERTS')
+
+replicator.on('deleteAlert', cmd => AlertsModel.onReplica(cmd))
 
 const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, user = {}) => {
+  const timestamp = +alert.first
+  const date = DateTime.fromMillis(timestamp).toFormat('dd.MM.yyyy')
+  const time = DateTime.fromMillis(timestamp).toFormat('HH:mm:ss')
+
     EventSender.sendEvent({
         reason,
         object_type: AlertsModel.TYPE,
@@ -24,53 +39,42 @@ const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, 
         author_image: user.author_image,
         author_comment: alert.comment || '',
 
-        alert_description: `${alert.event_reason} "${alert.access_point_name}", Дата: ${alert.event_date}, Время: ${alert.event_time}`
+        alert_description: `${alert.reason}, Дата: ${date}, Время: ${time}`
     })
 }
 
 const sendClientAlertEvent = message => {
     // #alert-325 отправляем sse на клиент для обновления компонента alerts ('CLIENT_DELETE_ALERT' - случайное название без логики для использования)
     // тело message может быть любым, как и тип, кроме задейстованных в логике
-    message.type = 'CLIENT_DELETE_ALERT'
     mqttHandler.sendMessage(AlertsModel.TYPE, message)
 }
 
 /**
- * @class AlertsModel represents audit event db model
+ * @class AlertsModel represents alerts by point event db model
  * @extends EventModel
  * @alias AlertsModel
  */
-class AlertsModel extends EventModel {
-
+class AlertsModel {
+    constructor(params){
+      this.data_ = { events: params }
+    }
     static get TYPE() { return 'alerts' }
 
-    static getAlerts() {
-        return new Promise((resolve, reject) => {
-            AlertsModel.readAll()
-                .then(data => {
-                    data = data.map(item => item.data_)
-                    resolve(data)
-                })
-                .catch(err => reject(err))
-        })
+    static get ALERTS_HASH () { return 'access_points_alerts' }
+
+    static get LIST_KEY() { return 'access_points_alerts_list' }
+
+    static get ALERT_CODES_TYPES() {
+      return {
+        5002: 'BREAK',
+        5001: 'HOLD',
+      }
     }
 
     static getSortedAlerts() {
         return new Promise((resolve, reject) => {
-            AlertsModel.readAll()
+          AlertsModel.sortAlertsByAccessPoints()
                 .then(data => {
-                    data = AlertsModel.sortAlertsByAccessPoints(data)
-                    resolve(data)
-                })
-                .catch(err => reject(err))
-        })
-    }
-
-    static getAlertsOfAccessPoint(uuid) {
-        return new Promise((resolve, reject) => {
-            AlertsModel.readAll()
-                .then(data => {
-                    data = data.filter(item => item.data_.access_point_uuid == uuid)
                     resolve(data)
                 })
                 .catch(err => reject(err))
@@ -78,22 +82,56 @@ class AlertsModel extends EventModel {
     }
 
     static getAccessPoints() {
-        return new Promise((resolve, reject) => {
-            AlertsModel.readAll()
-                .then(data => {
-                    const accessPoints = Object.keys(AlertsModel.sortAlertsByAccessPoints(data))
-                    resolve(accessPoints)
-                })
-                .catch(err => reject(err))
-        })
+      return new Promise((resolve, reject) => {
+        AlertsModel.sortAlertsByAccessPoints()
+            .then(data => {
+                const accessPoints = Object.keys(data)
+                resolve(accessPoints)
+            })
+            .catch(err => reject(err))
+      })
     }
 
-    static deleteAlert(data, audit = true) {
+    static deleteAlertPoint(uuid){
+      return new Promise((resolve, reject) => {
+        db.lrem(this.LIST_KEY, 1, uuid, err =>{
+          if (err){
+            reject(err)
+          }
+          resolve()
+        })
+      })
+    }
+
+    static async onReplica(cmd){
+      this.deletePointAlert(cmd.data, true).then(() => {
+        replicator.sendReplicaReply(cmd)
+      }).catch(err => {
+        log.error(`Error on alerts replica ${err.message}`)
+      })
+    }
+
+    static async deletePointAlert(alert, skipReplication = false){
+      const accessPointUuid = alert.access_point_uuid
+      const key = `${this.ALERTS_HASH}:${accessPointUuid}`
+        await this.deleteAlertType(key, alert.type)
+        const pointAlertsExists = await Util.exists(db, key)
+        if (!pointAlertsExists) await this.deleteAlertPoint(accessPointUuid)
+
+        sendClientAlertEvent(alert)
+        if (!skipReplication) this.replicateDeleteToAllControllers(alert, 'deleteAlert')
+    }
+
+    static replicateDeleteToAllControllers(alert){
+      replicator.replicateNative(alert, 'deleteAlert').catch(err => this.log_.error(`Error replicating delete alert event: ${err.message}`))
+    }
+
+    static async deleteAlert(data, audit = true) {
+        const alert = data.alert
         return new Promise((resolve, reject) => {
-            AlertsModel.deleteById(data.uuid)
+              this.deletePointAlert(alert)
                 .then(() => {
-                    sendClientAlertEvent(data.alert)
-                    if(audit) sendAuditEvent(data.reason || 'Принятие тревоги', data.alert, data.user)
+                    if(audit) sendAuditEvent(data.reason || 'Принятие тревоги', alert, data.user)
                     resolve(data.uuid)
                 })
                 .catch(err => reject(err))
@@ -110,7 +148,6 @@ class AlertsModel extends EventModel {
     }
 
     static convertAlertDataForAuditEvent(alert, data) {
-        alert = alert.data_ // Данные принимаемой тревоги из редиса
         alert.comment = data.alert.comment || '' // Получаем комментарий для принятой тревоги с клиента
 
         const uuid = alert.uuid // uuid тревоги
@@ -121,61 +158,141 @@ class AlertsModel extends EventModel {
     }
 
     static deleteAccessPointAlerts(data) {
-        return new Promise((resolve, reject) => {
-            AlertsModel.getAlertsOfAccessPoint(data.uuid)
-                .then(alerts => {
-                    // eslint-disable-next-line promise/no-nesting
-                    AlertsModel.deleteGroup(alerts, data)
-                        .then(uuids => resolve(uuids))
-                        .catch(err => { throw err })
-            }).catch(err => reject(err))
-        })
-
-    }
-
-    static deleteAllAlerts() {
-        return new Promise((resolve, reject) => {
-            AlertsModel.readAll()
-                .then(alerts => {
-                    const promises = alerts.map(alert => AlertsModel.deleteAlert(alert, false))
-                    return Promise.all(promises)
-                })
-                .then(data => resolve(data))
-                .catch(err => reject(err))
-        })
+      const uuid = data.alert.access_point_uuid
+      return new Promise((resolve, reject) => {
+      AlertsModel.readPointAlerts(uuid)
+              .then(alerts => {
+                  // eslint-disable-next-line promise/no-nesting
+                  AlertsModel.deleteGroup(alerts, data)
+                      .then(uuids => resolve(uuids))
+                      .catch(err => { throw err })
+          }).catch(err => reject(err))
+      })
     }
 
     static count(uuid) {
         return new Promise((resolve, reject) => {
-            AlertsModel.readAll()
+            AlertsModel.sortAlertsByAccessPoints()
                 .then(data => {
-                    if(uuid) data = (AlertsModel.sortAlertsByAccessPoints(data)[uuid] || []).length
-                    else data = (data || []).length
+                    const count = (data[uuid] || []).length
                     // Во всем проекте результат возвращается через объект со свойством count
-                    const result = { count: data }
+                    const result = { count }
                     resolve(result)
                 })
                 .catch(err => reject(err))
         })
     }
 
-    static sortAlertsByAccessPoints(alerts) {
-        const list = {}
-        // Сортируем по точкам прохода
-        alerts.forEach(alert => {
-            alert = alert.data_ // Ответ от БД это объект со свойством data_, который является тревогой
-            list[alert.access_point_uuid] ? list[alert.access_point_uuid].push(alert) : list[alert.access_point_uuid] = [alert]
+    static async readPointAlerts(uuid){
+      return new Promise((resolve, reject) => {
+        db.hgetall(`${this.ALERTS_HASH}:${uuid}`, (err, alerts) => {
+          if (err) {
+            reject(err)
+          }
+          resolve(alerts ?
+            Object.values(alerts).map(alert => JSON.parse(alert)) : null
+          )
         })
-        Object.keys(list).forEach(key => list[key].sort((a, b) => a.timestamp - b.timestamp)) // Сортируем по времени
-        return list
+      })
     }
 
-    constructor(params) {
-        super(params)
+    static create(params){
+      const multi = db.multi()
+      const events = params.events
+      // У каждого типа тревоги есть access_point_uuid
+      const [ {access_point_uuid } ] = events
+      multi.rpush(this.LIST_KEY, access_point_uuid)
+      events.forEach(event => {
+        const { type } = event
+        multi.hset(`${this.ALERTS_HASH}:${access_point_uuid}`, type, JSON.stringify(event))
+      })
+
+      return new Promise((resolve, reject) => {
+        multi.exec(err => {
+          if(err){
+            reject(err)
+          }
+          resolve()
+        })
+      })
     }
 
-    get TYPE() {
-        return 'alerts'
+    static async readAllIds(){
+      return await new Promise((resolve, reject) => {
+        db.lrange(this.LIST_KEY, 0, -1, (err, results) => {
+            if (err) { return reject(new Error(`Error getting list: ${err}`)) }
+            resolve(results)
+          })
+      })
+    }
+
+    static async readList(alertedPointsUuids){
+      const alertsData = await Promise.all(alertedPointsUuids.map(uuid => this.readPointAlerts(uuid, false)))
+
+      return alertsData.map(data => new AlertsModel(data))
+    }
+
+    static async sortAlertsByAccessPoints() {
+      const alertedPointsUuids = await this.readAllIds()
+      const list = {}
+      for (let i = 0; i < alertedPointsUuids.length; i++){
+        const uuid = alertedPointsUuids[i]
+        list[uuid] = []
+        const pointsAlerts = await this.readPointAlerts(uuid)
+        pointsAlerts.forEach(alert => {
+          list[uuid].push(alert)
+        })
+      }
+
+      return list
+    }
+
+    static deleteAlertType(key, type) {
+      return new Promise((resolve, reject) => {
+        db.hdel(key, type, err => {
+          if (err) {
+            reject(err)
+          }
+          resolve()
+        })
+      })
+    }
+
+    static readAlert(uuid, type){
+      return new Promise((resolve, reject) => {
+        db.hget(`${this.ALERTS_HASH}:${uuid}`, type, (err, res) => {
+          if (err) {
+            reject(err)
+          }
+          resolve(JSON.parse(res))
+        })
+      })
+    }
+
+    static async getViolations(uuid, type, cursor, pageSize) {
+      const alert = await this.readAlert(uuid, type)
+      const count = alert.count
+      const violations = []
+      let diff = pageSize || 200
+
+      // Ищем нужные notification события в заданом временном интервале
+      while (diff > 0) {
+        const { events, cursor: cur } = await NotificationEventModel.findByTimeInterval(alert.first, alert.last, diff, cursor)
+        const filteredViolations = events.filter(event =>
+          this.ALERT_CODES_TYPES[event.error_code] === type
+          && event.source === uuid
+          && event.type === 'ALERT'
+        )
+        cursor = cur
+        violations.push(...filteredViolations)
+        diff = pageSize - violations.length
+      }
+
+      return {events: violations, count }
+    }
+
+    json(){
+      return this.data_
     }
 
 }
