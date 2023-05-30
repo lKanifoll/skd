@@ -3,6 +3,7 @@
 --------------------------------------------------------------------------------
 -- Checks few staff properties for existence and if they does not exist - creates new
 -- KEYS[1] - array of properties names as JSON string
+-- KEYS[2] - type of user: visitor or staff
 -- ARGV[1] - array of properties data as JSON string
 -- ARGV[2] - replication flag ('r') to allow creation on update or nil
 -- Returns nil if all properties already exist, 'ok' if operation succeeded
