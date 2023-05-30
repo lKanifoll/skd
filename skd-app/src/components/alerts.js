@@ -1,6 +1,10 @@
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import AlertsModel from '../models/alerts'
 import sse from '../services/sse-listener'
+
+// Violation notification events limit
+const VIOLATIONS_LIMIT = 200
 
 export default class Alerts extends AlertsModel {
   constructor() {
@@ -9,8 +13,8 @@ export default class Alerts extends AlertsModel {
     this.points_state = {}
     this.comments = {}
 
-    this.defaul_alerts_limit = 20
     this.access_point_alerts_limit = {}
+    this.violations = {}
 
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
   }
@@ -41,6 +45,7 @@ export default class Alerts extends AlertsModel {
     if (event.type === 'INFO') this.removeAlertState(event.access_point_uuid)
     this.checkAccessPointsByAlertState()
     this.getSortedAlerts()
+    this.closeForms(`${event.access_point_uuid}:${this.ALERT_TYPES[event.event_reason]}`)
   }
 
   /**
@@ -95,18 +100,8 @@ export default class Alerts extends AlertsModel {
   }
 
   countAlerts() {
-    let count = 0
     const points = Object.keys(this.sorted_alerts)
-    if (points) {
-      points.forEach(point => {
-        count += this.sorted_alerts[point].length
-      })
-    }
-    return count
-  }
-
-  clearPointAlertsLimits(uuid) {
-    this.access_point_alerts_limit[uuid] = this.defaul_alerts_limit
+    return points.length
   }
 
   /**
@@ -116,10 +111,9 @@ export default class Alerts extends AlertsModel {
   componentAccessPointHeader(accessPointAlerts) {
     return m('div', {
       class: 'alerts__access-point-header',
-      onclick: event => {
+      onclick: async (event) => {
         const header = event.target.closest('.alerts__access-point-header')
         if (header) header.closest('.alerts__access-point').classList.toggle('toggle')
-        this.clearPointAlertsLimits(accessPointAlerts[0].access_point_uuid)
       }
     }, [
       m('div', { class: 'alerts__access-point-header__box' }, [
@@ -128,20 +122,49 @@ export default class Alerts extends AlertsModel {
         ]),
         m('h6', { class: 'alerts__access-point-header__name' }, accessPointAlerts[0].access_point_name)
       ]),
-      m('p', { class: 'alerts__access-point-header__alerts-count' }, m('strong', `количество тревог (${accessPointAlerts.length})`))
     ])
   }
 
+  componentViolation(violation, index, count) {
+    const dateTime = DateTime.fromMillis(violation.timestamp).toFormat('dd.MM.yyyy HH:mm:ss')
+    return m('.alerts__access-point__alert-row', [
+      m('p.d-flex', { class: 'alerts__access-point__alert-header-reason' }, [m('strong.pr-1.5', `${count - index}`), m('.', ` ${violation.reason}`)]),
+      m('p', { class: 'alerts__access-point__alert-header-date' }, `${dateTime}`),
+    ])
+  }
+
+  closeForms(key) {
+    const forms = document.querySelectorAll(`[data-alert-key="${key}"]`)
+    forms.forEach((form) => {
+      form.classList.remove('alerts__show-form')
+    })
+  }
+
   componentAccessPointAlert(alert) {
-    return m('div', { class: 'alerts__access-point__alert', 'data-alert-uuid': `${alert.uuid}` }, [
+    const type = alert.type
+    const accessPointUuid = alert.access_point_uuid
+    const violations = this.violations[accessPointUuid] && this.violations[accessPointUuid][type]
+    const dateTime = DateTime.fromMillis(+alert.first).toFormat('dd.MM.yyyy HH:mm:ss')
+    const that = this
+
+    return m('div', { class: 'alerts__access-point__alert', 'data-alert-key': `${accessPointUuid}:${type}` }, [
       m('div', {
         class: 'alerts__access-point__alert-header',
         onclick() {
           this.parentNode.classList.toggle('alerts__show-form')
+          const uuid = alert.access_point_uuid
+          const page_size = alert.count >= VIOLATIONS_LIMIT ? VIOLATIONS_LIMIT : alert.count
+          that.getViolations({ uuid, type, page_size }).then(pointViolations => {
+            if (!that.violations[uuid]) {
+              that.violations[uuid] = {}
+            }
+            that.violations[uuid][type] = pointViolations
+            that.violations[uuid][type].page_size = alert.count - page_size
+          })
         }
       }, [
-        m('p', { class: 'alerts__access-point__alert-header-reason' }, alert.event_reason),
-        m('p', { class: 'alerts__access-point__alert-header-date' }, `${alert.event_date} ${alert.event_time}`),
+        m('p', { class: 'alerts__access-point__alert-header-reason' }, `${alert.reason} (${alert.count})`),
+        m('p', { class: 'alerts__access-point__alert-header-date' }, `${dateTime}`),
       ]),
       m('div', { class: 'alerts__access-point__alert-form', 'data-alert-form': `${alert.uuid}` }, [
         m('textarea', {
@@ -167,7 +190,10 @@ export default class Alerts extends AlertsModel {
             })
             this.acceptAlert(alert, comment)
           }
-        }, 'Принять тревогу')
+        }, 'Принять тревогу'),
+
+        violations?.events.map((violation, index) => this.componentViolation(violation, index, violations.count)),
+        violations ? this.componentShowMore(accessPointUuid, type) : null
       ])
     ])
   }
@@ -176,40 +202,27 @@ export default class Alerts extends AlertsModel {
     return m('div', { class: 'alerts__access-point__alerts-list' }, accessPointAlerts.map(alert => this.componentAccessPointAlert(alert)))
   }
 
-  componentShowMoreAlerts(accessPointAlerts, that) {
-    const alert = accessPointAlerts[0]
-    const uuid = alert.access_point_uuid
-    if (that.access_point_alerts_limit[uuid] >= accessPointAlerts.length) return
+  componentShowMore(uuid, type) {
+    const violation = this.violations[uuid][type]
+    const events = violation.events
+    if (violation.events.length >= violation.count) return
+
     // eslint-disable-next-line consistent-return
     return m('div', { class: 'alerts__access-point__more-alerts' }, [
       m('p', {
         class: 'alerts__access-point__show-more-btn',
-        onclick() {
-          that.access_point_alerts_limit[uuid] += that.defaul_alerts_limit
-        }
-      }, 'Показать ещё тревоги', m('i', { class: 'fas fa-cloud-upload-alt', style: 'margin-left: 10px;' })),
-    ])
-  }
+        onclick: async () => {
+          const violations = await this.getViolations({
+            uuid,
+            type,
+            cursor: events[events.length - 1].uuid,
+            page_size: violation.page_size >= VIOLATIONS_LIMIT ? VIOLATIONS_LIMIT : violation.page_size
+          })
 
-  componentShowAllAlerts(accessPointAlerts, that) {
-    const alert = accessPointAlerts[0]
-    const uuid = alert.access_point_uuid
-    if (that.access_point_alerts_limit[uuid] >= accessPointAlerts.length) return
-    // eslint-disable-next-line consistent-return
-    return m('div', { class: 'alerts__access-point__more-alerts alerts__access-point__more-alerts-dark' }, [
-      m('p', {
-        class: 'alerts__access-point__show-more-btn alerts__access-point__show-more-btn-dark',
-        onclick() {
-          that.access_point_alerts_limit[uuid] = accessPointAlerts.length
+          violation.events.push(...violations.events)
+          violation.page_size -= VIOLATIONS_LIMIT
         }
-      }, 'Показать все тревоги'),
-    ])
-  }
-
-  componentShowBtns(accessPointAlerts, that) {
-    return m('.alerts__access-point__more', [
-      this.componentShowMoreAlerts(accessPointAlerts, that),
-      this.componentShowAllAlerts(accessPointAlerts, that)
+      }, 'Показать ещё', m('i', { class: 'fas fa-cloud-upload-alt', style: 'margin-left: 10px;' })),
     ])
   }
 
@@ -249,15 +262,10 @@ export default class Alerts extends AlertsModel {
     const alert = accessPointAlerts[0] // Получения данных о точке прохода из любой тревоги
     if (!alert) return
 
-    if (!this.access_point_alerts_limit[alert.access_point_uuid]) this.access_point_alerts_limit[alert.access_point_uuid] = this.defaul_alerts_limit
-    const limit = this.access_point_alerts_limit[alert.access_point_uuid] // Лимит отображаеммых тревог
-    const limitAlerts = accessPointAlerts.slice(-limit).reverse() // Берем тревоги с конца (последние события)
-
     // eslint-disable-next-line consistent-return
     return m('div', { class: 'alerts__access-point', 'data-access-point-uuid-status': alert.access_point_uuid }, [
       this.componentAccessPointHeader(accessPointAlerts),
-      this.componentAccessPointAlertsList(limitAlerts),
-      this.componentShowBtns(accessPointAlerts, this),
+      this.componentAccessPointAlertsList(accessPointAlerts),
       this.componentAcceptAccessPoint(alert, this)
     ])
   }

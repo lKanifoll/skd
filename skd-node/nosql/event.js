@@ -225,6 +225,15 @@ class EventModel {
   /** @type {string} */
   get uuid() { return this.data_.uuid }
 
+    /** @type {string} */
+  get error_code() { return this.data_.error_code }
+
+  /** @type {string} */
+  get source() { return this.data_.source }
+
+  /** @type {string} */
+  get type() { return this.data_.type }
+
   /**
    * Delete event from db
    * @return {Promise} empty promise or error
