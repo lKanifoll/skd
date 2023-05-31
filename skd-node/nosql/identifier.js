@@ -519,7 +519,7 @@ class IdentifierModel {
     this.data_.disposable = !!options.disposable
     this.data_.format = options.format || 'card'
     this.data_.active_from = options.active_from ? Number.parseInt(options.active_from, 10) : Date.now()
-    this.data_.active_to = options.active_to ? Number.parseInt(options.active_to, 10) : options.expire
+    this.data_.active_to = options.active_to ? Number.parseInt(options.active_to, 10) : Number.parseInt(options.expire, 10)
     this.data_.no_expire_delete = !!options.no_expire_delete
     if (!this.data_.user_uuid) {
       this.data_.user_uuid = ''
