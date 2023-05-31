@@ -238,7 +238,7 @@ class UserPropertyModel extends BasicModelImpl {
       if (sha) {
         const namesStr = JSON.stringify(names)
         const propsStr = JSON.stringify(props)
-        this.constructor.DB.evalsha(sha, 2, namesStr, this.USER_TYPE, propsStr, (err, res) => {
+        this.constructor.DB.evalsha(sha, 2, namesStr, this.constructor.USER_TYPE, propsStr, (err, res) => {
           if (err) { reject(new Error(`Error creating ${this.constructor.MODEL_DESCRIPTION} ${this.id}: ${err}`)); return }
           if (!res) { reject(new RequestError(409, `${this.constructor.MODEL_DESCRIPTION} ${this.id} already exists`)) }
 
