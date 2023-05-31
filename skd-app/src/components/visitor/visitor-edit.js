@@ -269,10 +269,10 @@ export default class Visitor {
 
     if (!this.editForm_) {
       this.myIdentifier_ = null
-      return
+      return Promise.resolve()
     }
 
-    this.visitor_.save()
+    return this.visitor_.save()
       .then(() => {
         this.myIdentifier_ = null
         m.redraw()
