@@ -42,8 +42,6 @@ export default class Visitor {
 
     // Load visitor
     const uuid = m.route.param('uuid')
-    this.props_ = await VisitorPropertyModel.loadAll()
-    this.dirs_ = await DirectoryModel.loadAll()
 
     this.setupProperties()
 
@@ -81,6 +79,13 @@ export default class Visitor {
             this.status_.warning = `Посетитель с идентификатором ${uuid} не существует`
           } else { throw err }
         })
+    }
+
+    try {
+      this.props_ = await VisitorPropertyModel.loadAll()
+      this.dirs_ = await DirectoryModel.loadAll()
+    } catch (err) {
+      this.status_.error = `Ошибка при загрузке данных: ${err.message}`
     }
 
     ImageModel.load(this.visitor_.uuid)

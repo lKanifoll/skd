@@ -546,11 +546,11 @@ class VisitorsList {
         const [surname, name] = this.search_.trim().split(' ')
         const search = { surname, name }
         if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        m.route.set('/staff/editor', { search })
+        m.route.set('/visitors/editor', { search })
         return
       }
 
-      m.route.set('/staff/editor')
+      m.route.set('/visitors/editor')
       return
     }
 
@@ -570,7 +570,7 @@ class VisitorsList {
         const [surname, name] = this.search_.trim().split(' ')
         const search = { surname, name }
         if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        m.route.set('/staff/editor', { search })
+        m.route.set('/visitors/editor', { search })
         return
       }
       return
@@ -578,7 +578,7 @@ class VisitorsList {
 
     if (staff.length === 1) { m.route.set(`/visitors/${staff[0]}`); return }
 
-    m.route.set('/staff/editor', { staff_list: staff })
+    m.route.set('/visitors/editor', { staff_list: staff })
   }
 
   createFloatingImage() {
@@ -781,7 +781,10 @@ class VisitorsList {
             class: '.btn-sm.btn-outline-success', icon: '.fa-plus', onclick_func: () => m.route.set('/visitor/add'), title: 'Добавить'
           },
           {
-            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить '
+            class: '.btn-sm.btn-outline-danger', icon: '.fa-trash-alt', onclick_func: () => this.onDeleteSelected(), title: 'Удалить ',
+          },
+          {
+            class: '.btn-sm.btn-outline-dark', icon: '.fa-edit', onclick_func: () => this.onEdit(), title: 'Редактировать'
           },
           {
             class: '.btn-sm.btn-outline-dark', icon: '.fa-download', onclick_func: () => this.onExport(), title: 'Экспортировать'
