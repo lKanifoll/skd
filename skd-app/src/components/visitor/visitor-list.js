@@ -576,7 +576,7 @@ class VisitorsList {
       return
     }
 
-    if (staff.length === 1) { m.route.set(`/visitors/${staff[0]}`); return }
+    if (staff.length === 1) { m.route.set(`/visitor/${staff[0]}`); return }
 
     m.route.set('/visitors/editor', { staff_list: staff })
   }

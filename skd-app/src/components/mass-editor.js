@@ -201,7 +201,7 @@ export default class StaffMassEditor extends StatusForm {
       if (employeeUpdate.result) {
         this.transformToInteger(employee)
         await employee.save()
-        this.log_.addSuccess(`Данные сотрудника ${employee.full_name} сохранены`)
+        this.log_.addSuccess(`Данные пользователя ${employee.full_name} сохранены`)
       } else {
         employeeUpdate.errProp.forEach(err => this.log_.addError(`${employee.full_name} ${err.msg ? `Ошибка редактирования ${err.msg}` : 'Ошибка редактирования поля'} ${err.display_name}`))
       }
@@ -249,11 +249,11 @@ export default class StaffMassEditor extends StatusForm {
 
         searchRes = await this.Model.search(options)
         this.staffCount_ = searchRes.count || 0
-        this.formOptions.title += ` (Найдено сотрудников: ${this.staffCount_})`
+        this.formOptions.title += ` (Найдено пользователей: ${this.staffCount_})`
         this.stopFormLoading()
       } else {
         this.staffCount_ = await this.Model.count()
-        this.formOptions.title += ` (Выбрано сотрудников: ${this.staffCount_})`
+        this.formOptions.title += ` (Выбрано пользователей: ${this.staffCount_})`
         this.stopFormLoading()
       }
       m.redraw()
@@ -293,7 +293,7 @@ export default class StaffMassEditor extends StatusForm {
         })
         .catch(err => {
           if (err.status === 404) {
-            this.status_.warning = `Сотрудник с идентификатором ${staff} не существует`
+            this.status_.warning = `Пользователь с идентификатором ${staff} не существует`
           } else { throw err }
         })
     })
