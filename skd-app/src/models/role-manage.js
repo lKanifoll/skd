@@ -211,7 +211,7 @@ const roleMenu = {
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
         { path: 'import', name: 'Импорт', component: StaffImport },
-        { path: 'editor', name: 'Редактор', component: VisitorMassEditor }
+        { path: 'editor', name: 'Редактор', component: StaffMassEditor }
       ]
     },
     {
