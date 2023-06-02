@@ -169,6 +169,7 @@ export default class VisitorsIdentifierSelect {
     if (!identifierExists) {
       await this.createNewIdentifier(code)
     }
+    this.showCardSettingsButton()
     return this.onCodeAdd_(code, this.format)
   }
 
