@@ -29,8 +29,7 @@ export default class SingleAccessPointSchema {
         },
         privilege: {
           type: 'number',
-          enum: [''],
-          enumName: [''],
+          default: 0,
           title: 'Уровень привилегий'
         },
         terra: {
@@ -90,14 +89,6 @@ export default class SingleAccessPointSchema {
           type: 'array',
           'x-widget': 'additional_params_list',
           items: [
-            {
-              key: '',
-              type: '',
-              title: '',
-              default: 2,
-              'x-block': ''
-            },
-
             {
               key: 'close_timeout',
               type: 'number',
