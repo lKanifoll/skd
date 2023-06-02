@@ -6,6 +6,7 @@ import Auth from '../../services/auth'
 export default class VisitorsIdentifierSettingsForm {
   constructor(vnode) {
     this.pressButton = vnode.attrs.on_button_press || (() => {})
+    this.format = vnode.attrs.format
     this.type = vnode.attrs.type || 'create'
 
     this.defaultSettings = {
@@ -15,9 +16,43 @@ export default class VisitorsIdentifierSettingsForm {
         .join('-')}`,
       active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
       active_to: DateTime.local().startOf('day').plus({ day: 1 }).toFormat('yyyy-LL-dd'),
-      no_expire_delete: false
+      no_expire_delete: false,
+      ext_privileges: []
     }
     this.settings = {}
+
+    this.privileges = {
+      SET_AP_STATE: {
+        value: 'SET_AP_STATE',
+        text: 'Установка режима точек прохода (кроме постановки/снятия режима охраны)',
+        state: ''
+      },
+      SET_ON_GUARD: {
+        value: 'SET_ON_GUARD',
+        text: 'Постановка точки прохода на охрану',
+        state: ''
+      },
+      UNSET_ON_GUARD: {
+        value: 'UNSET_ON_GUARD',
+        text: 'Снятие точки прохода с охраны',
+        state: ''
+      },
+      START_AUTOMATION: {
+        value: 'START_AUTOMATION',
+        text: 'Запуск автоматизации',
+        state: ''
+      },
+      CONFIRM_ACCESS: {
+        value: 'CONFIRM_ACCESS',
+        text: 'Подтверждение прохода',
+        state: ''
+      },
+      EASY_ACCESS: {
+        value: 'EASY_ACCESS',
+        text: 'Упрощенный проход',
+        state: ''
+      },
+    }
 
     this.init()
   }
@@ -35,7 +70,11 @@ export default class VisitorsIdentifierSettingsForm {
     // Сохраняем текущие настройки при обновлении, пока модальное окно закрыто
     if (this.type === 'edit' && document.getElementById('edit-form').style.display !== 'flex') {
       this.settings = { ...vnode.attrs.settings }
+      this.settings.ext_privileges?.forEach(value => {
+        this.privileges[value].state = true
+      })
     }
+    this.format = vnode.attrs.format
   }
 
   componentInput(prop) {
@@ -112,15 +151,53 @@ export default class VisitorsIdentifierSettingsForm {
     ])
   }
 
+  addPrivilege(key) {
+    const index = this.settings.ext_privileges.indexOf(key)
+    if (index === -1) this.settings.ext_privileges.push(key)
+    else this.settings.ext_privileges.splice(index, 1)
+  }
+
+  componentCheckBoxesBody() {
+    return m('div', { class: 'staff-cards-settings-form__body-checkboxes' }, [
+      m('label', { class: 'staff-cards-settings-form__label staff-cards-settings-form__label-header' }, 'Дополнительные привилегии'),
+      m('div', { class: 'staff-cards-settings-form__all-checkboxes' }, [
+        Object.keys(this.privileges).map(item => this.componentCheckBox(item))
+      ])
+    ])
+  }
+
+  componentCheckBox(key) {
+    return m('label', { class: 'staff-cards-settings-form__check-box-block' }, [
+      m('input', {
+        class: 'staff-cards-settings-form__check-box',
+        type: 'checkbox',
+        'data-value': this.privileges[key].value,
+        checked: this.privileges[key].state,
+        onclick: () => {
+          this.privileges[key].state = !this.privileges[key].state
+          this.addPrivilege(key)
+        }
+      }),
+      m('span', { class: 'staff-cards-settings-form__check-box-text' }, this.privileges[key].text)
+    ])
+  }
+
   componentCardBody() {
-    return m('div', { class: 'staff-cards-settings-form__body' }, [
+    const elements = [
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
       this.componentSelect({ label: 'Тип идентификатора', attr: 'disposable' }),
       this.componentDate({ label: 'Действует с', attr: 'active_from', max: this.settings.active_to }),
       this.componentDate({ label: 'До', attr: 'active_to', min: this.settings.active_from }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
-      this.createNotExpireCheckbox({ label: 'Не удалять по истечению срока', attr: 'no_expire_delete' }),
-    ])
+    ]
+
+    if (this.format === 'card') {
+      elements.push(this.componentCheckBoxesBody())
+    } else {
+      elements.push(this.createNotExpireCheckbox({ label: 'Не удалять по истечению срока', attr: 'no_expire_delete' }))
+    }
+
+    return m('div', { class: 'staff-cards-settings-form__body' }, elements)
   }
 
   componentButtonCloseForm() {
