@@ -9,6 +9,7 @@ import VisitorsList from '../components/visitor/visitor-list'
 import StaffExport from '../components/staff/staff-export'
 import StaffImport from '../components/staff/staff-import'
 import StaffMassEditor from '../components/staff/staff-mass-editor'
+import VisitorMassEditor from '../components/visitor/visitor-mass-editor'
 import AccessExport from '../components/reports/access-export'
 import TimeTrackingExport from '../components/reports/time-tracking-export'
 import DailyTtReport from '../components/reports/daily-tt-report'
@@ -126,6 +127,9 @@ const roleMenu = {
           path: 'import', name: 'Импорт', component: VisitorImport
         },
         {
+          path: 'editor', name: 'Редактор', hidden: true, component: VisitorMassEditor
+        },
+        {
           path: 'statistic', name: 'Статистка', component: VisitorStatistic
         },
       ]
@@ -222,6 +226,9 @@ const roleMenu = {
         },
         {
           path: 'import', name: 'Импорт', component: VisitorImport
+        },
+        {
+          path: 'editor', name: 'Редактор', component: VisitorMassEditor
         },
       ]
     },

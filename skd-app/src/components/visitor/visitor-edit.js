@@ -42,6 +42,9 @@ export default class Visitor {
 
     // Load visitor
     const uuid = m.route.param('uuid')
+
+    this.setupProperties()
+
     if (uuid) {
       this.visitor_.uuid = uuid
       VisitorModel.load(uuid)
@@ -81,7 +84,6 @@ export default class Visitor {
     try {
       this.props_ = await VisitorPropertyModel.loadAll()
       this.dirs_ = await DirectoryModel.loadAll()
-      this.setupProperties()
     } catch (err) {
       this.status_.error = `Ошибка при загрузке данных: ${err.message}`
     }

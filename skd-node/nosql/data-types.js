@@ -31,10 +31,10 @@ const PlanImageModel = require('./access-control-plan-image')
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
   ScheduleModel, AccessPointModel, AccessProfileModel, StaffPropertyModel,
-  StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
+  VisitorModel, StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
   Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel,
-  VisitorPropertyModel, IdentifierModel, VisitorModel
+  VisitorPropertyModel, IdentifierModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent, AlertsEvent]
