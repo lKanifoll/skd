@@ -73,7 +73,7 @@ export default class DoubleAccessPointSchema {
             },
             side_a_apb: {
               type: 'boolean',
-              title: 'СчитывЗональный контроль ->'
+              title: 'Зональный контроль ->'
             },
             side_a_identification_method: {
               type: 'string',
@@ -100,7 +100,7 @@ export default class DoubleAccessPointSchema {
             },
             side_b_apb: {
               type: 'boolean',
-              title: 'СчитывЗональный контроль ->'
+              title: 'Зональный контроль ->'
             },
             side_b_identification_method: {
               type: 'string',

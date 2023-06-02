@@ -55,7 +55,7 @@ export default class TurnstileWithCardBoxAccessPointSchema {
             },
             side_a_apb: {
               type: 'boolean',
-              title: 'СчитывЗональный контроль ->'
+              title: 'Зональный контроль ->'
             },
             side_a_reader: {
               type: 'string',
@@ -100,7 +100,7 @@ export default class TurnstileWithCardBoxAccessPointSchema {
             },
             side_b_apb: {
               type: 'boolean',
-              title: 'СчитывЗональный контроль ->'
+              title: 'Зональный контроль ->'
             },
             side_b_reader: {
               type: 'string',
