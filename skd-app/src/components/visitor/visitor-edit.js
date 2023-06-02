@@ -63,7 +63,7 @@ export default class Visitor {
                     m(PrintButton, {
                       id: 'qr_bar_code',
                       additionalClasses: '.mr-1',
-                      format: this.format,
+                      format: this.visitor_.identifier_format,
                     }),
                     m(DownloadButton, {
                       id: 'qr_bar_code',
@@ -258,7 +258,7 @@ export default class Visitor {
       })
   }
 
-  onDetachCode() {
+  async onDetachCode() {
     this.status_.clear()
     this.visitor_.code = ''
     this.visitor_.identifier_format = ''
@@ -269,7 +269,7 @@ export default class Visitor {
     }
 
     if (this.myIdentifier_) {
-      this.myIdentifier_.delete()
+      await this.myIdentifier_.delete()
     }
 
     if (!this.editForm_) {
@@ -500,14 +500,6 @@ export default class Visitor {
   }
 
   createCodeView() {
-    const idAttrs = this.myIdentifier_?.format === 'card' ? {
-      oncreate: m.route.link
-    } : {
-      onclick: () => {
-        document.getElementById('edit-form').style.display = 'flex'
-      }
-    }
-
     return this.myIdentifier_ && m('ul.mb-1.list-group.list-group-flush[data-toggle=buttons]', [
       m(
         'li.list-group-item.d-flex.align-items-center.justify-content-between.staff-edit__cards-list-card',
@@ -515,7 +507,11 @@ export default class Visitor {
           key: `card#${this.myIdentifier_.code}`,
         },
         m(`a[href=/card/${this.myIdentifier_.code}].mr-2.align-middle.staff-edit__cards-list-link`,
-          idAttrs,
+          {
+            onclick: () => {
+              document.getElementById('edit-form').style.display = 'flex'
+            }
+          },
           `${this.myIdentifier_.code} - уровень ${this.myIdentifier_.privilege}`),
         m('button.btn.btn-outline-danger.btn-sm.float-right', {
           type: 'button',
@@ -536,7 +532,8 @@ export default class Visitor {
       active_to: +new Date(settings.active_to),
       comment: settings.comment,
       no_expire_delete: settings.no_expire_delete,
-      format: settings.format || this.visitor_.identifier_format
+      format: settings.format || this.visitor_.identifier_format,
+      ext_privileges: settings.ext_privileges ? settings.ext_privileges : []
     }
   }
 
@@ -617,7 +614,7 @@ export default class Visitor {
               this.status_.error = `Ошибка изменения идентификатора ${err.message}`
             }
           },
-          format: this.format,
+          format: this.visitor_.identifier_format,
           settings: this.myIdentifier_ && this.myIdentifier_.settings,
           type: 'edit',
         })

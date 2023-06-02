@@ -36,6 +36,7 @@ export default class VisitorsIdentifierSelect {
     this.format = 'qr'
     this.identifierCode = ''
     this.changingFormat = false
+    this.generatingCode = false
     this.identifierSettings_ = {
       code: '',
       format: this.format,
@@ -106,22 +107,7 @@ export default class VisitorsIdentifierSelect {
   async generateCode() {
     try {
       const code = (await IdentifierModel.generateCode(this.format)).toString()
-      m.mount(document.getElementById('code_container'),
-        {
-          view: () => [m(QrBarCode, { format: this.format, code }),
-            m('.d-flex.flex-row', [
-              m(PrintButton, {
-                id: 'qr_bar_code',
-                additionalClasses: '.mr-1',
-                format: this.format
-              }),
-              m(DownloadButton, {
-                id: 'qr_bar_code',
-                pic_name: `code_${code}`,
-              }),
-            ]),
-          ]
-        })
+      this.drawCodeControls(this.format, code)
       await this.onAddIdentifier(code)
       this.onSuccess_('Код успешно сгенерирован и добавлен')
     } catch (err) {
@@ -156,6 +142,13 @@ export default class VisitorsIdentifierSelect {
     if (el) el.style.display = 'flex'
   }
 
+  showCardSettingsButton(code = '') {
+    const element = document.querySelector('.staff-cards-select_show-settings-btn')
+    // /\D/.test(code) - проверка на наличие только цифр в коде карты
+    if (code && !/\D/.test(code)) element.style.display = 'flex'
+    else element.style.display = 'none'
+  }
+
   async getIdentifier(code) {
     // Функция работает на проверку true/false
     return IdentifierModel.load(code).then(data => data).catch(() => '')
@@ -176,6 +169,7 @@ export default class VisitorsIdentifierSelect {
     if (!identifierExists) {
       await this.createNewIdentifier(code)
     }
+    this.showCardSettingsButton()
     return this.onCodeAdd_(code, this.format)
   }
 
@@ -217,6 +211,25 @@ export default class VisitorsIdentifierSelect {
       listener.subscribe('access', this.onAccess_)
     }
     this.listen_ = !this.listen_
+  }
+
+  drawCodeControls(format, code) {
+    if (this.format !== 'card') {
+      m.mount(document.getElementById('code_container'),
+        {
+          view: () => [m(QrBarCode, { format, code }),
+            m('.d-flex.flex-row', [
+              m(PrintButton, {
+                id: 'qr_bar_code',
+                additionalClasses: '.mr-1',
+                format: this.format,
+              }),
+              m(DownloadButton, {
+                id: 'qr_bar_code',
+                pic_name: `code_${this.code_}`,
+              })])]
+        })
+    }
   }
 
   view() {
@@ -272,6 +285,7 @@ export default class VisitorsIdentifierSelect {
             m('div.d-flex.mt-2', [
               (this.format === 'barcode' || this.format === 'qr') && m('button.btn.btn-outline-success', {
                 onclick: async () => {
+                  this.generatingCode = true
                   document.querySelector('.staff-cards-settings-form').style.display = 'flex'
                 }
               }, 'Сгенерировать код'),
@@ -303,26 +317,17 @@ export default class VisitorsIdentifierSelect {
               return
             }
 
-            await this.onDetachCode()
-            await this.onAddIdentifier(this.code_, identifier)
+            this.status_.clear()
 
-            if (this.format !== 'card') {
-              m.mount(document.getElementById('code_container'),
-                {
-                  view: () => [m(QrBarCode, { format: this.format, code: this.code_ }),
-                    m('.d-flex.flex-row', [
-                      m(PrintButton, {
-                        id: 'qr_bar_code',
-                        additionalClasses: '.mr-1',
-                        format: this.format,
-                      }),
-                      m(DownloadButton, {
-                        id: 'qr_bar_code',
-                        pic_name: `code_${this.code_}`,
-                      })])]
-                })
+            if (identifier) {
+              this.onAddIdentifier(this.code_, identifier)
+              this.drawCodeControls(this.format, this.code_)
+              this.code_ = ''
+            } else {
+              this.generatingCode = false
+              // Обработка для создания нового идентификатора через модальное окно
+              document.querySelector('.staff-cards-settings-form').style.display = 'flex'
             }
-            this.code_ = ''
           }
         }, [
           m('#identifier_select_status_container'),
@@ -336,6 +341,12 @@ export default class VisitorsIdentifierSelect {
                 required: true,
                 oninput: async event => {
                   this.code_ = event.target.value
+                  const identifier = await this.getIdentifier(this.code_)
+                  if (!this.code_ || identifier) {
+                    this.showCardSettingsButton()
+                  } else {
+                    this.showCardSettingsButton(this.code_)
+                  }
                   if (!this.code_) { this.loadIdentifiers() }
                   if (this.format === 'barcode' && this.code_.length !== 12) {
                     this.status_.error = 'Штрихкод должен быть 12 цифр'
@@ -386,11 +397,34 @@ export default class VisitorsIdentifierSelect {
                   }, m('.spinner-border.spinner-border-sm.text-danger'))
                   : null
               ]),
+              m('div', {
+                class: 'staff-cards-select_show-settings-btn',
+                onclick: () => {
+                  if (!validator.isNumeric(this.code_, { no_symbols: true })
+                  || (this.format === 'barcode' && this.code_.length !== 12)) {
+                    return
+                  }
+                  this.generatingCode = false
+                  document.querySelector('.staff-cards-settings-form').style.display = 'flex'
+                }
+              }, [m('i.fa.fa-cog.staff-cards-select_show-settings-icon')]),
               m(VisitorsIdentifierSettingsForm, {
-                on_button_press: cardSettings => {
+                on_button_press: async (cardSettings) => {
                   this.identifierSettings_ = { ...cardSettings }
-                  this.onDetachCode()
-                  this.generateCode()
+                  this.status_.clear()
+                  const identifier = await this.getIdentifier(this.code_)
+                  await this.onDetachCode()
+                  const container = document.getElementById('code_container')
+                  if (container) {
+                    m.mount(container, null)
+                  }
+                  if (this.generatingCode) {
+                    await this.generateCode()
+                  } else {
+                    await this.onAddIdentifier(this.code_, identifier)
+                    this.drawCodeControls(this.format, this.code_)
+                    this.code_ = ''
+                  }
                 },
                 format: this.format,
               })
