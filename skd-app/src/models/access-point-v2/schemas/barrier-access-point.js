@@ -159,13 +159,6 @@ export default class BarrierAccessPointSchema {
               'x-block': 'Время ожидания'
             },
             {
-              key: 'door_hold_timeout',
-              type: 'number',
-              title: 'Максимальное время удержания двери, сек.',
-              default: 5,
-              'x-block': 'Время ожидания'
-            },
-            {
               key: 'apb_cancel_timeout',
               type: 'number',
               title: 'Время действия ограничений зонального контроля, мин.',
@@ -180,13 +173,6 @@ export default class BarrierAccessPointSchema {
               'x-block': 'Время ожидания'
             },
             {
-              key: 'access_multiplicity_timeout_sec',
-              type: 'number',
-              title: 'Максимальное время ожидания множественного прохода, сек.',
-              default: 3,
-              'x-block': 'Время ожидания'
-            },
-            {
               key: 'external_access_confirmation_timeout_sec',
               type: 'number',
               title: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.',
@@ -198,6 +184,20 @@ export default class BarrierAccessPointSchema {
               type: 'number',
               title: 'Максимальное время ожидания подтверждения прохода картой, сек.',
               default: 3,
+              'x-block': 'Время ожидания'
+            },
+            {
+              key: 'lock_impulse_time_ms',
+              type: 'number',
+              title: 'Длительность импульса на реле шлагбаума, мс.',
+              default: 1000,
+              'x-block': 'Время ожидания'
+            },
+            {
+              key: 'low_privilege_access_confirmation_wait_time',
+              type: 'number',
+              title: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек',
+              default: 20,
               'x-block': 'Время ожидания'
             },
             {
@@ -233,6 +233,20 @@ export default class BarrierAccessPointSchema {
               type: 'boolean',
               title: 'Датчика прохода/проезда/положения двери нормально замкнутый',
               default: true,
+              'x-block': 'Датчики'
+            },
+            {
+              key: 'barrier_up_lock_impulse',
+              type: 'boolean',
+              title: 'Импульсное реле подъёма шлагбаум',
+              default: false,
+              'x-block': 'Датчики'
+            },
+            {
+              key: 'barrier_has_auto_close',
+              type: 'boolean',
+              title: 'Шлагбаум закрывается самостоятельно',
+              default: false,
               'x-block': 'Датчики'
             },
             {
