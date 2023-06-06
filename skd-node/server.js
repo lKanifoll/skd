@@ -12,6 +12,7 @@ const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
 const { DateTime } = require('luxon')
+const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -296,6 +297,10 @@ async function startServer() {
   } catch (err) {
     log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
   }
+
+  AlertsJournalCleaner.clearEvents().catch(err => {
+    log.error(`Error clearing alerts events: ${err}`)
+  })
 
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
