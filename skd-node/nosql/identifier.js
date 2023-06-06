@@ -616,7 +616,12 @@ class IdentifierModel {
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
-            reject(new RequestError(409, `Card ${this.code} already exists`))
+            // Сообщение об ошибке передается вторым элементом массива
+            if (res && res[0] === 'error' && res[1]) {
+              reject(new RequestError(400, res[1]))
+            } else {
+              reject(new RequestError(409, `Такой идентификатор уже существует ${this.code}`))
+            }
           }
         })
       } else {

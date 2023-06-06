@@ -142,6 +142,13 @@ end
 -- Attach code
 if tokenParams.code ~= nil and tokenParams.code ~= '' then
   local id = 'card:'..tokenParams.code
+
+  local deletedCardKey = 'card:deleted:'..tokenParams.code
+  if redis.call('exists', deletedCardKey) == 1 then
+    local ttlSec = redis.call('ttl', deletedCardKey)
+    return { 'error', 'Идентификатор был добавлен ранее, время до возможности повторного добавления '..ttlSec..' секунд' }
+  end
+
   local user = redis.call('hget', id, 'user_uuid')
   if user ~= '' and user ~= false and user ~= uuid then
     return { 'error', 'Идентификатор уже подключен к другому пользователю' }

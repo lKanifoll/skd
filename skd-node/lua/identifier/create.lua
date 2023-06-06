@@ -9,8 +9,14 @@
 
 local code = KEYS[1]
 local cardKey = 'card:'..code
+local deletedCardKey = 'card:deleted:'..code
 
 redis.call('select', 0)
+
+if redis.call('exists', deletedCardKey) == 1 then
+  local ttlSec = redis.call('ttl', deletedCardKey)
+  return { 'error', 'Идентификатор был добавлен ранее, время до возможности повторного добавления '..ttlSec..' секунд' }
+end
 
 if redis.call('exists', cardKey) == 1 then return nil end
 

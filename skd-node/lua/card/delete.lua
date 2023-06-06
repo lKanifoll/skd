@@ -8,6 +8,9 @@
 -- 2. affected user UUID and full name if any was affected by card deletion
 --------------------------------------------------------------------------------
 
+-- Удаленные идентификаторы формата qr и barcode нельзя создать повторно неделю
+local DELETED_TTL_SECONDS = 24 * 60 * 1000 * 7
+
 local cardKey = 'card:'..KEYS[1]
 
 redis.call('select', 0)
@@ -17,6 +20,7 @@ if redis.call('exists', cardKey) == 0 then return nil end
 -- Update related access token card field and then actually delete card
 local data = redis.call('hgetall', cardKey)
 local uuid = redis.call('hget', cardKey, 'user_uuid')
+local format = redis.call('hget', cardKey, 'format')
 
 -- Get affected user full name if any
 local name
@@ -39,6 +43,10 @@ end
 redis.call('del', cardKey)
 redis.call('lrem', 'cards_all', 1, KEYS[1])
 redis.call('lrem', 'cards_all_virtual', 1, KEYS[1])
+
+if format == 'barcode' or format == 'qr' then
+  redis.call('setex', 'card:deleted:'..KEYS[1], DELETED_TTL_SECONDS, '0')
+end
 
 local ret = {}
 ret[1] = data

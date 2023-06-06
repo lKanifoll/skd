@@ -159,18 +159,21 @@ export default class VisitorsIdentifierSelect {
     const settings = this.getIdentifierSettings(this.identifierSettings_)
     settings.code = code
 
-    try {
-      const identifierModel = new IdentifierModel(settings)
-      await identifierModel.create()
-    } catch (err) { this.onError_(`Ошибка при добавлении идентификатора ${this.code_}: ${err.message}`) }
+    const identifierModel = new IdentifierModel(settings)
+    await identifierModel.create()
   }
 
   async onAddIdentifier(code, identifierExists) {
-    if (!identifierExists) {
-      await this.createNewIdentifier(code)
+    try {
+      if (!identifierExists) {
+        await this.createNewIdentifier(code)
+      }
+      this.showCardSettingsButton()
+      return this.onCodeAdd_(code, this.format)
+    } catch (err) {
+      this.onError_(`Ошибка при добавлении идентификатора ${code}: ${err.message}`)
+      return Promise.reject()
     }
-    this.showCardSettingsButton()
-    return this.onCodeAdd_(code, this.format)
   }
 
   async onIdentifierSearch(query) {
@@ -320,7 +323,7 @@ export default class VisitorsIdentifierSelect {
             this.status_.clear()
 
             if (identifier) {
-              this.onAddIdentifier(this.code_, identifier)
+              await this.onAddIdentifier(this.code_, identifier)
               this.drawCodeControls(this.format, this.code_)
               this.code_ = ''
             } else {
