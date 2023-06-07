@@ -21,6 +21,7 @@ const EventSender = require('../util/event-sender')
 const SubdeviceModel = require('./subdevice')
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
+const schemas = require('./schemas/index')
 
 replicator.on('accessPointsListChanged', () => {
   configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
@@ -308,6 +309,16 @@ class AccessPointModel {
    */
   static filterPointsByFailureState(points) {
     return points.filter(point => point.data_.failure_state)
+  }
+
+  /**
+   * Creates default schemas of access points
+   * @return {Promise} empty promise
+   */
+  static createDefault() {
+    return new Promise((resolve, reject) => {
+      console.log(schemas)
+    })
   }
 
   /**
