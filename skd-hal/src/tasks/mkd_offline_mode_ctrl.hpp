@@ -115,7 +115,7 @@ public:
       std::map<std::string, int> managedMkdDevicesAddr;
       DeviceEnumerator DeviceEnum(true, false, true);
       DeviceEnum.ForEach([&](const DeviceEnumerator::Device& device) {
-        if (device.Info.VendorName == "RUBEZH" && device.Info.ModelName == "STR1-AP")
+        if (device.Info.VendorName == "RUBEZH" && device.Info.ModelName == "STR-1AP")
         {
           managedMkdDevices.insert(device.Info.Uuid);
           managedMkdDevicesAddr[device.Info.Uuid] = device.Addr;
