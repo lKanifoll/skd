@@ -316,10 +316,44 @@ class AccessPointModel {
    * @return {Promise} empty promise
    */
   static createDefault() {
-    return new Promise((resolve, reject) => {
-      console.log(schemas)
-    })
+    const promises = []
+    for (const key in schemas) {
+      const element = schemas[key]
+      const promise = new Promise((resolve, reject) => {
+        db.setnx(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
+          if (err) {
+            reject(err)
+          } else {
+            resolve(reply)
+          }
+        })
+      })
+      promises.push(promise)
+    }
+    return Promise.all(promises)
   }
+
+  /**
+   * Получает схему для данного типа точки доступа из Redis.
+   * @param {string} type - Тип точки доступа (например, "single", "double", и т.д.).
+   * @returns {Promise<Object>} Промис, который разрешается объектом JSON схемы для данного типа точки доступа.
+   * @throws {Error} Если происходит ошибка при чтении из Redis.
+   */
+  static getSchemaByType(type) {
+    return new Promise((resolve, reject) => {
+      db.get(`access_points_schema:${type}`, function(err, reply) {
+        if (err) {
+          reject(err);
+        } else {
+          // Переводим результат обратно в объект JSON.
+          const schema = JSON.parse(reply);
+          resolve(schema);
+        }
+      });
+    });
+  }
+
+
 
   /**
    * Constructs new access point from AccessPointParameters. Parameters can have

@@ -13,7 +13,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(SingleAccessPointSchema.getSchema(), null, 2)
+        schema: SingleAccessPointSchema.getSchema()
       }
     }
   },
@@ -23,7 +23,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(DoubleAccessPointSchema.getSchema(), null, 2)
+        schema: DoubleAccessPointSchema.getSchema()
       }
     }
   },
@@ -33,7 +33,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(TurnstileAccessPointSchema.getSchema(), null, 2)
+        schema: TurnstileAccessPointSchema.getSchema()
       }
     }
   },
@@ -43,7 +43,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(TurnstileWithCardBoxAccessPointSchema.getSchema(), null, 2)
+        schema: TurnstileWithCardBoxAccessPointSchema.getSchema()
       }
     }
   },
@@ -53,7 +53,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(LiftAccessPointSchema.getSchema(), null, 2)
+        schema: LiftAccessPointSchema.getSchema()
       }
     }
   },
@@ -63,7 +63,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(MantrapAccessPointSchema.getSchema(), null, 2)
+        schema: MantrapAccessPointSchema.getSchema()
       }
     }
   },
@@ -73,7 +73,7 @@ module.exports = {
     schemas: {
       default: {
         name: 'Стандартный',
-        schema: JSON.stringify(BarrierAccessPointSchema.getSchema(), null, 2)
+        schema: BarrierAccessPointSchema.getSchema()
       }
     }
   }
