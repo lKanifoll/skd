@@ -245,7 +245,7 @@ export default class AccessPointList extends AccessPointListModel {
     return m('div', { class: 'access-points' }, [
       this.componentHeader(),
       this.componentFilter(),
-      this.componentAccessPoints(),
+      // this.componentAccessPoints(),
       this.componentAccessPointsTable(),
       this.componentNewAccessPoint()
     ])
