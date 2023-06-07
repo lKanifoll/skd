@@ -40,6 +40,8 @@ class AlertsEventsHandler extends EventsHandlerImpl {
     }
 
     async recordEvent(event, _, skipReplication = false){
+      if (!this.ALERT_TYPES[event.event_reason]) return
+
       const type = this.ALERT_TYPES[event.event_reason]
       const key = `${this.ALERTS_HASH_KEY}:${event.source}`
       const alert = await this.readAlertJson(key, type)
