@@ -21,7 +21,7 @@ const testInt = {
   connections: [{
     controller: config.serial,
     ms1_address: '/1/12',
-    ms1_baud_rate: 115200,
+    ms1_baud_rate: 57600,
     zones: [
       { id: 1, access_points: [genUuid(), genUuid(), genUuid()] },
       { id: 3, access_points: [genUuid()] },
