@@ -17,12 +17,6 @@ class MantrapAccessPointSchema {
           title: 'Тип',
           disabled: true
         },
-        algorithm: {
-          type: 'string',
-          enum: [''],
-          enumName: [''],
-          title: 'Алгоритм',
-        },
         name: {
           type: 'string',
           title: 'Имя',
@@ -49,7 +43,9 @@ class MantrapAccessPointSchema {
             },
             side_a_apb: {
               type: 'boolean',
-              title: 'Зональный контроль ->'
+              title: 'Зональный контроль',
+              enum: [false, true],
+              enumName: ['Выключен', 'Включен'],
             },
             side_a_reader: {
               type: 'string',
@@ -130,7 +126,9 @@ class MantrapAccessPointSchema {
             },
             side_b_apb: {
               type: 'boolean',
-              title: 'Зональный контроль ->'
+              title: 'Зональный контроль',
+              enum: [false, true],
+              enumName: ['Выключен', 'Включен'],
             },
             side_b_reader: {
               type: 'string',

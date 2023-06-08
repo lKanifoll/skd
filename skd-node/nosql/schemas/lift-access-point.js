@@ -17,12 +17,6 @@ class LiftAccessPointSchema {
           title: 'Тип',
           disabled: true
         },
-        algorithm: {
-          type: 'string',
-          enum: [''],
-          enumName: [''],
-          title: 'Алгоритм',
-        },
         name: {
           type: 'string',
           title: 'Имя',

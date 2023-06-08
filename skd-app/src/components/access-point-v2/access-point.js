@@ -3,6 +3,7 @@ import m from 'mithril'
 import AccessPointModel from '../../models/access-point-v2/access-point'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
+import FormGenerator from './render/render'
 
 export default class AccessPoint extends AccessPointModel {
   constructor(point, points_data) {
@@ -23,6 +24,7 @@ export default class AccessPoint extends AccessPointModel {
       sorted_lpr_by_name: {},
       points: { uuid: {}, name: {} }
     }
+    this.render = new FormGenerator(this.data)
 
     // TODO сделать this.point_list -> points_data?.points дописать в APListModel
     this.point_list = points_data?.points || { uuid: {}, name: {} } // TODO пригодится в валидации на схожесть имен
@@ -300,6 +302,7 @@ export default class AccessPoint extends AccessPointModel {
 
         this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
         this.scrollToTop()
+        this.loadScheme(this.point.type)
       }
     }, [
       m('th', index + 1),
@@ -461,6 +464,12 @@ export default class AccessPoint extends AccessPointModel {
     await this.vnode.reloadPoints()
   }
 
+  async loadScheme(type) {
+    await AccessPointModel.loadApScheme(type).then(data => {
+      this.scheme = data.message
+    })
+  }
+
   /// //////////////////////////////////////////////////////////////////////////////////////////
 
   addFloor() {
@@ -511,11 +520,14 @@ export default class AccessPoint extends AccessPointModel {
 
   view() {
     return m('div', { class: 'access-point', id: `access-point:${this.point.uuid}` }, [
-      this.html({ html: 'html_header' }),
-      m('.access-point__body', [
-        // TODO сделать вызов метода из фабрики компонентов с передачей в нее this
-        this.htmlRenderPointByAlgorithm(this.pointsAlgorithms[this.point.type][this.point.mode])
-      ])
+      // this.html({ html: 'html_header' }),
+      // m('.access-point__body', [
+      //   // TODO сделать вызов метода из фабрики компонентов с передачей в нее this
+      //   this.htmlRenderPointByAlgorithm(this.pointsAlgorithms[this.point.type][this.point.mode]),
+
+      // ]),
+      this.render.renderForm(this.scheme, this.point)
+      // this.render.generateForm(this.scheme)
     ])
   }
 }

@@ -5,27 +5,10 @@ import AuthService from '../../../services/auth'
 // import SingleAccessPointSchema from '../../../models/access-point-v2/schemas/single-access-point'
 
 export default class FormGenerator {
-  constructor() {
+  constructor(data) {
     // const singleAccessPointSchema = new SingleAccessPointSchema()
     // this.formParams = singleAccessPointSchema.getSchema()
-    this.point = {
-      alert_state: '',
-      button: '43627190-f884-11ed-bd02-89587db26973:/input/0',
-      close_timeout: 5,
-      identification_method: 'card',
-      lock: '43627190-f884-11ed-bd02-89587db26973:/output/1',
-      mode: 'default',
-      name: 'ТП 7 Биометрия',
-      open_sensor: '43627190-f884-11ed-bd02-89587db26973:/input/1',
-      open_sensor_nc: false,
-      privilege: 1,
-      reader: '1234',
-      remote_button: '2345',
-      state: 'NORMAL',
-      terra: 'Офис:5:1:inner',
-      type: 'single',
-      uuid: '3542ebe0-4eec-11ed-8dc9-15dddd7a70b1'
-    }
+    this.point = data
   }
 
   async clone() {
@@ -175,7 +158,7 @@ export default class FormGenerator {
         continue
       }
 
-      if (property.type !== 'object' && !property.enum && !property.widget) {
+      if (property.type !== 'object' && !property.enum && !property['x-widget']) {
         const input = m(
           'input',
           {
@@ -208,11 +191,14 @@ export default class FormGenerator {
     )
   }
 
-  render(shema) {
+  renderForm(schema, point) {
+    if (!schema) { return null }
+    const defaultSchema = schema.default.schema
+    this.point = point
     return m('div',
       [
         this.generateHeader(),
-        m('div.access-point__body', this.generateForm(shema))])
+        m('div.access-point__body', this.generateForm(defaultSchema))])
   }
 }
 
