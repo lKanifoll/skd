@@ -31,12 +31,14 @@ class TurnstileWithCardBoxAccessPointSchema {
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         inside_remote_button: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Кнопка подтверждения'
+          title: 'Кнопка подтверждения',
+          'x-device-type': 'input'
         },
         side_a: {
           type: 'object',
@@ -57,25 +59,29 @@ class TurnstileWithCardBoxAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_a_lock: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле замка'
+              title: 'Реле замка',
+              'x-device-type': 'output'
             },
             side_a_open_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик положения двери'
+              title: 'Датчик положения двери',
+              'x-device-type': 'input'
             },
             side_a_remote_button: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Кнопка удаленного открытия'
+              title: 'Кнопка удаленного открытия',
+              'x-device-type': 'input'
             },
             side_a_identification_method: {
               type: 'string',
@@ -104,25 +110,30 @@ class TurnstileWithCardBoxAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_b_lock: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле замка'
+              title: 'Реле замка',
+
+              'x-device-type': 'output'
             },
             side_b_open_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик положения двери'
+              title: 'Датчик положения двери',
+              'x-device-type': 'input'
             },
             side_b_remote_button: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Кнопка удаленного открытия'
+              title: 'Кнопка удаленного открытия',
+              'x-device-type': 'input'
             },
             side_b_identification_method: {
               type: 'string',
@@ -146,19 +157,22 @@ class TurnstileWithCardBoxAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_b_card_box_lock: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле забора/возврата'
+              title: 'Реле забора/возврата',
+              'x-device-type': 'output'
             },
             side_b_card_box_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик забора/возврата карты'
+              title: 'Датчик забора/возврата карты',
+              'x-device-type': 'input'
             }
           }
         },

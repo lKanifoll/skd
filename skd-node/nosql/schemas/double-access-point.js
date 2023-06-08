@@ -30,25 +30,29 @@ class DoubleAccessPointSchema {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Реле замка'
+          title: 'Реле замка',
+          'x-device-type': 'output'
         },
         open_sensor: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Датчик положения двери'
+          title: 'Датчик положения двери',
+          'x-device-type': 'input'
         },
         remote_button: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Кнопка удаленного открытия'
+          title: 'Кнопка удаленного открытия',
+          'x-device-type': 'input'
         },
         controller: {
           type: 'string',
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         side_a: {
           type: 'object',
@@ -63,7 +67,8 @@ class DoubleAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_a_apb: {
               type: 'boolean',
@@ -92,7 +97,8 @@ class DoubleAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'input'
             },
             side_b_apb: {
               type: 'boolean',

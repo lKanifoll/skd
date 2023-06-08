@@ -31,42 +31,49 @@ class BarrierAccessPointSchema {
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         remote_button: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Кнопка удаленного открытия'
+          title: 'Кнопка удаленного открытия',
+          'x-device-type': 'input'
         },
         inside_remote_button: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Кнопка подтвержения'
+          title: 'Кнопка подтвержения',
+          'x-device-type': 'input'
         },
         deny_remote_button: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Кнопка запрета'
+          title: 'Кнопка запрета',
+          'x-device-type': 'input'
         },
         up_lock: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Реле подъема'
+          title: 'Реле подъема',
+          'x-device-type': 'output'
         },
         down_lock: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Реле опускания'
+          title: 'Реле опускания',
+          'x-device-type': 'output'
         },
         open_sensor: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Датчик положения двери'
+          title: 'Датчик положения двери',
+          'x-device-type': 'input'
         },
         side_a: {
           type: 'object',
@@ -81,13 +88,15 @@ class BarrierAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_a_lpr: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Устройство распознавания номеров'
+              title: 'Устройство распознавания номеров',
+              'x-device-type': 'reader'
             },
             side_a_apb: {
               type: 'boolean',
@@ -116,13 +125,15 @@ class BarrierAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_b_lpr: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Устройство распознавания номеров'
+              title: 'Устройство распознавания номеров',
+              'x-device-type': 'reader'
             },
             side_b_apb: {
               type: 'boolean',
