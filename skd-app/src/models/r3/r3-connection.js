@@ -23,7 +23,7 @@ class R3Connection {
     this.data_ = {
       controller: data?.controller || '',
       ms1_address: data?.ms1_address || '',
-      ms1_baud_rate: data?.ms1_baud_rate || 115200,
+      ms1_baud_rate: data?.ms1_baud_rate || 57600,
       zones: data?.zones?.map(zoneData => new R3Zone(zoneData)) || []
     }
 
@@ -31,7 +31,7 @@ class R3Connection {
     /** message to show unsaved changes */
     this.message = ''
 
-    if (!this.data_.ms1_baud_rate) { this.data_.ms1_baud_rate = 115200 }
+    if (!this.data_.ms1_baud_rate) { this.data_.ms1_baud_rate = 57600 }
   }
 
   /** @type {string} */

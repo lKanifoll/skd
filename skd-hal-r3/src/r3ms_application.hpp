@@ -433,18 +433,37 @@ protected:
       if (address >= MaxAddr)
         throw std::runtime_error("Invalid address");
 
+      /* This block inits mc-1 (remote server). Ristriction of parcel length is 255 bytes.
+         If zones is more then 255 for 1 divice, it needs to be inited the next way:
+         _____________________________________________________________________
+         |                                         | |                       |
+         | number of the zone from which to config |-| zones count to config |
+         |_________________________________________|_|_______________________|
+
+         For example: 1 device 500 zones is : |00 01 [FF]| |01 00 [F5]| 255 zones fron zone 1 + 245 zones from zone 256
+      */
+
       if (!device->Init)
       {
         R3ms::Packet newPacket = R3ms::Commands::Device::Template(address);
         newPacket.CtrlPrms().SeqNo = packet.CtrlPrms().SeqNo;
         newPacket += {0x01, 0x62};
 
-        for (const auto& zone : device->LocalSecZones)
+        auto LocalSecZonesCount = static_cast<uint16_t>(device->LocalSecZones.size());
+        uint8_t ZoneChunk = 255;
+        
+        for(uint32_t CurrentZone = 1; CurrentZone <= LocalSecZonesCount; CurrentZone+=ZoneChunk)
         {
-          auto localZone = zone.first;
-          auto globalZone = zone.second;
-          newPacket += ToBigEndian(static_cast<uint16_t>(localZone));
-          newPacket += {0x01};
+          if((LocalSecZonesCount - CurrentZone) < ZoneChunk)
+          {
+            newPacket += ToBigEndian(static_cast<uint16_t>(CurrentZone));
+            newPacket += {static_cast<uint8_t>(LocalSecZonesCount % ZoneChunk)};
+          }
+          else
+          {
+            newPacket += ToBigEndian(static_cast<uint16_t>(CurrentZone));
+            newPacket += {ZoneChunk};
+          }
         }
 
         if (newPacket.SizeofDATA() > 2)

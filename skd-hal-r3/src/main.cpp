@@ -200,7 +200,7 @@ int main(int argc, char** argv)
 
       if (gtc > LastTxTimes[address] + RootEntry::Instance()->Settings().RwDelayTimeoutMs + 1000)
       {
-        Message(ml::warning, "Start new tx session for device %d\n", address);
+        Message(ml::warning, "Start new tx session for device %d with %d zones\n", address, device.LocalSecZones.size());
         R3ms::Packet newPacket = R3ms::Commands::Device::PollEventCounters_0x20_0x25(device.Addr);
         newPacket.CtrlPrms().Out.Poll = true;
         LastSeqNo = newPacket.CtrlPrms().SeqNo;
