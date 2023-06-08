@@ -12,12 +12,9 @@ const redis = require('redis')
 const db = redis.createClient(config.redis_main)
 const DateTime = require('luxon').DateTime
 const replicator = require('../util/replicator')
-const intel = require('intel')
 const Util = require('./util')
 
-const log = intel.getLogger('REST.MODEL.ALERTS')
-
-replicator.on('deleteAlert', cmd => AlertsModel.onReplica(cmd))
+replicator.on('deleteAlert', () => AlertsModel.onReplica())
 
 const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, user = {}) => {
   const timestamp = +alert.first
@@ -43,9 +40,10 @@ const sendAuditEvent = (reason = 'Принятие тревоги', alert = {}, 
     })
 }
 
-const sendClientAlertEvent = message => {
+const sendClientAlertEvent = (message = {}) => {
     // #alert-325 отправляем sse на клиент для обновления компонента alerts ('CLIENT_DELETE_ALERT' - случайное название без логики для использования)
     // тело message может быть любым, как и тип, кроме задейстованных в логике
+    message.type = 'CLIENT_DELETE_ALERT'
     mqttHandler.sendMessage(AlertsModel.TYPE, message)
 }
 
@@ -103,23 +101,16 @@ class AlertsModel {
       })
     }
 
-    static async onReplica(cmd){
-      this.deletePointAlert(cmd.data, true).then(() => {
-        replicator.sendReplicaReply(cmd)
-      }).catch(err => {
-        log.error(`Error on alerts replica ${err.message}`)
-      })
+    static onReplica(){
+        sendClientAlertEvent()
     }
 
-    static async deletePointAlert(alert, skipReplication = false){
+    static async deletePointAlert(alert){
       const accessPointUuid = alert.access_point_uuid
       const key = `${this.ALERTS_HASH}:${accessPointUuid}`
-        await this.deleteAlertType(key, alert.type)
-        const pointAlertsExists = await Util.exists(db, key)
-        if (!pointAlertsExists) await this.deleteAlertPoint(accessPointUuid)
-
-        sendClientAlertEvent(alert)
-        if (!skipReplication) this.replicateDeleteToAllControllers(alert, 'deleteAlert')
+      await this.deleteAlertType(key, alert.type)
+      const pointAlertsExists = await Util.exists(db, key)
+      if (!pointAlertsExists) await this.deleteAlertPoint(accessPointUuid)
     }
 
     static replicateDeleteToAllControllers(alert){
@@ -132,6 +123,8 @@ class AlertsModel {
               this.deletePointAlert(alert)
                 .then(() => {
                     if(audit) sendAuditEvent(data.reason || 'Принятие тревоги', alert, data.user)
+                    replicator.replicate('event/delete-alert.lua', [alert.access_point_uuid, alert.type])
+                    sendClientAlertEvent(alert)
                     resolve(data.uuid)
                 })
                 .catch(err => reject(err))
