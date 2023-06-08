@@ -360,33 +360,6 @@ class Replicator extends EventEmitter {
     this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
   }
 
-  /**
-   * Replicate non lua command
-   * @param  {string} data  command data
-   * @param  {object} command - command name
-   * @return {Promise}       empty promise
-   */
-  replicateNative(data, command){
-    return new Promise((resolve, reject) => {
-      const cmd = {
-        is_native: true,
-        req_id: data.uuid,
-        controller: config.serial,
-        timestamp: Date.now(),
-        command,
-        data,
-        vpn_members: vpnMembersHash
-      }
-
-      db.evalsha(this.add_, 1, data.uuid, Date.now().toString(), command, err => {
-        if (err) { return reject(new Error(`Error writing to recording queue: ${err}`)) }
-        this.client_.publish(cmdTopic, JSON.stringify(cmd), { qos: 2 })
-        log.verbose(`Sending event replication command for ${command} event ${data.uuid} at ${Date.now()}`)
-        resolve()
-      })
-    })
-  }
-
    /**
    * Send replication reply
    * @param  {object} cmd - replication command to reply to
@@ -408,18 +381,6 @@ class Replicator extends EventEmitter {
    */
   onReplica(cmd) {
     if (cmd.controller === config.serial || this.ignoreMode_) { return }
-
-    if(cmd.is_native) {
-      log.debug(`Got native replication command ${cmd.req_id} with script "${cmd.command}" from ${cmd.controller} at ${Date.now()}`)
-
-      if (cmd.vpn_members !== vpnMembersHash) {
-        log.warn(`Got replication command from ${cmd.controller} with VPN members list mismatch:
-          our: ${vpnMembersHash} (list: ${JSON.stringify(vpnMembers)}), other: ${cmd.vpn_members}, skipping update`)
-        return
-      }
-      this.emit(cmd.command, cmd)
-      return
-    }
 
     log.debug(`Got replication command ${cmd.req_id} with script "${cmd.script}" from ${cmd.controller} at ${Date.now()}`)
 
@@ -488,6 +449,10 @@ class Replicator extends EventEmitter {
 
         if (Array.isArray(res) && res[0] === 'error') {
           return log.error(`Replication script returned error: ${res[1]}, skipping...`)
+        }
+
+        if (cmd.script === 'event/delete-alert.lua') {
+          this.emit('deleteAlert')
         }
 
         if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {

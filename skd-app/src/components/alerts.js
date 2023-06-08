@@ -266,7 +266,7 @@ export default class Alerts extends AlertsModel {
     return m('div', { class: 'alerts__access-point', 'data-access-point-uuid-status': alert.access_point_uuid }, [
       this.componentAccessPointHeader(accessPointAlerts),
       this.componentAccessPointAlertsList(accessPointAlerts),
-      this.componentAcceptAccessPoint(alert, this)
+      // this.componentAcceptAccessPoint(alert, this)
     ])
   }
 
