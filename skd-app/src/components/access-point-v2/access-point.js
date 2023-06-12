@@ -526,8 +526,7 @@ export default class AccessPoint extends AccessPointModel {
       //   this.htmlRenderPointByAlgorithm(this.pointsAlgorithms[this.point.type][this.point.mode]),
 
       // ]),
-      this.render.renderForm(this.scheme, this.point)
-      // this.render.generateForm(this.scheme)
+      this.render.renderForm(this.scheme, this.point, this.data.controller_list, this.data.devices,)
     ])
   }
 }

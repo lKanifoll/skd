@@ -5,12 +5,6 @@ import AuthService from '../../../services/auth'
 // import SingleAccessPointSchema from '../../../models/access-point-v2/schemas/single-access-point'
 
 export default class FormGenerator {
-  constructor(data) {
-    // const singleAccessPointSchema = new SingleAccessPointSchema()
-    // this.formParams = singleAccessPointSchema.getSchema()
-    this.point = data
-  }
-
   async clone() {
     const name = this.point.name
     this.point.uuid = genUuid()
@@ -96,17 +90,53 @@ export default class FormGenerator {
       )
 
       if (property.enum) {
-        const options = property.enum.map((enumValue, index) => m(
-          'option',
-          { value: enumValue, selected: enumValue === this.point[key] },
-          property.enumName[index]
-        ))
+        let options = []
+        if (property['x-device-type']) {
+          switch (property['x-device-type']) {
+            case 'controller':
+              options = this.controllers.map((item) => m(
+                'option',
+                { value: item, selected: item === this.point[key] },
+                item
+              ))
+              break
+            case 'input':
+              options = this.devices.inputs.map((item) => m(
+                'option',
+                { value: `${item.device_.uuid}:${item.data.address}`, selected: `${item.device_.uuid}:${item.data.address}` === this.point[key] },
+                `${item.device_.uuid}:${item.data.address}`
+              ))
+              break
+            case 'reader':
+              options = this.devices.readers.map((item) => m(
+                'option',
+                { value: `${item.device_.uuid}:${item.data.address}`, selected: `${item.device_.uuid}:${item.data.address}` === this.point[key] },
+                `${item.device_.uuid}:${item.data.address}`
+              ))
+              break
+            case 'output':
+              options = this.devices.locks.map((item) => m(
+                'option',
+                { value: `${item.device_.uuid}:${item.data.address}`, selected: `${item.device_.uuid}:${item.data.address}` === this.point[key] },
+                `${item.device_.uuid}:${item.data.address}`
+              ))
+              break
+            default:
+          }
+          options.unshift(m('option', { value: '' }, ''))
+        } else {
+          options = property.enum.map((enumValue, index) => m(
+            'option',
+            { value: enumValue, selected: enumValue === this.point[key] },
+            property.enumName[index]
+          ))
+        }
         const select = m(
           'select',
           {
             name: key,
             id: key,
-            class: 'access-point__field-select',
+            class: `access-point__field-select ${key === 'controller' && this.point[key] === '' ? 'form-control is-invalid' : ''}`,
             disabled: property.disabled,
             onchange: m.withAttr('value', value => {
               this.point[key] = value
@@ -191,10 +221,13 @@ export default class FormGenerator {
     )
   }
 
-  renderForm(schema, point) {
+  renderForm(schema, point, controllers, devices) {
     if (!schema) { return null }
+    if (!devices) { return null }
     const defaultSchema = schema.default.schema
     this.point = point
+    this.controllers = controllers
+    this.devices = devices
     return m('div',
       [
         this.generateHeader(),
