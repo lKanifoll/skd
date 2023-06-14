@@ -241,7 +241,7 @@ class DoubleAccessPointSchema {
               key: 'external_access_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Подтверждение прохода внешней системой',
               default: 'NEVER',
               'x-block': 'Доступ'
@@ -271,7 +271,7 @@ class DoubleAccessPointSchema {
               key: 'access_with_card_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Проход с подтверждением картой',
               default: 'NEVER',
               'x-block': 'Доступ'
