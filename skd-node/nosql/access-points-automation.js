@@ -143,7 +143,7 @@ class AccessPointsAutomationModel extends BasicModelImpl {
 
     if (this.data_.state_return_timout_sec && typeof this.data_.state_return_timout_sec !== 'number') {
       this.data_.state_return_timout_sec = Number.parseInt(this.data_.state_return_timout_sec, 10)
-      if (Number.isNaN(this.data_.state_return_timout_sec) || this.data_.state_return_timout_sec < 5) {
+      if (Number.isNaN(this.data_.state_return_timout_sec) || this.data_.state_return_timout_sec < 1) {
         delete this.data_.state_return_timout_sec
       }
     }
