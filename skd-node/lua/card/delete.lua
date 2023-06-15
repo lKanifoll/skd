@@ -9,7 +9,7 @@
 --------------------------------------------------------------------------------
 
 -- Удаленные идентификаторы формата qr и barcode нельзя создать повторно неделю
-local DELETED_TTL_SECONDS = 24 * 60 * 1000 * 7
+local DELETED_TTL_SECONDS = 24 * 60 * 60 * 7
 
 local cardKey = 'card:'..KEYS[1]
 
@@ -38,6 +38,7 @@ end
 
 if uuid ~= nil and uuid ~= '' then
   redis.call('hdel', 'token:'..uuid, 'code')
+  redis.call('hdel', 'visitor:'..uuid, 'idetifier_format')
 end
 
 redis.call('del', cardKey)

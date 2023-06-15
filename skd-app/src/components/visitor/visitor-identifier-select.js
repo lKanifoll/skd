@@ -272,7 +272,7 @@ export default class VisitorsIdentifierSelect {
               }, point.name))
             ]),
             m('div.d-flex', [
-              m('.input-group-prepend.rounded-0', m('span.input-group-text.rounded-0', 'Формат')),
+              m('.input-group-prepend.rounded-0', m('span.input-group-text.rounded-0', 'Тип')),
               m('select.custom-select.rounded-0',
                 {
                   value: this.format,
@@ -424,7 +424,7 @@ export default class VisitorsIdentifierSelect {
                   if (this.generatingCode) {
                     await this.generateCode()
                   } else {
-                    await this.onAddIdentifier(this.code_, identifier)
+                    await this.onAddIdentifier(String(+this.code_), identifier)
                     this.drawCodeControls(this.format, this.code_)
                     this.code_ = ''
                   }

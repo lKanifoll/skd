@@ -18,7 +18,9 @@ export default class QrBarCode {
         canvas.style.height = 'auto'
       })
     } else {
-      JsBarcode(canvas, this.code, { format: 'EAN13' })
+      JsBarcode(canvas, this.code, {
+        format: 'EAN13', width: 4, height: 150
+      })
     }
   }
 

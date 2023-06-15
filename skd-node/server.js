@@ -14,7 +14,6 @@ const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
 const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
-const CronJob = require('cron').CronJob;
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -91,18 +90,18 @@ const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
-const IdentifierModel = require('./nosql/identifier')
 const VisitorPropertyModel = require('./nosql/visitor-property')
 const StaffPropertyModel = require('./nosql/staff-property')
 
 // Utility
 const [
   AuthCheck, Notifier, CertBuilder, CaptchaChecker, PassportBuilder, LuaLoader,
-  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger
+  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger,
+  CronScheduler
 ] = [
   'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
-  'onvif/onvif-handler', 'swagger-builder', 'error-logger'
+  'onvif/onvif-handler', 'swagger-builder', 'error-logger', 'cron-scheduler'
 ].map(utilPath => require('./util/' + utilPath))
 
 // Routes
@@ -337,11 +336,7 @@ async function startServer() {
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
 
-  const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
-    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
-  })
-
-  deleteExpiredIdentifiersJob.start();
+  CronScheduler.run()
 
   // Boot preconfig
   if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {

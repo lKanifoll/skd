@@ -1,5 +1,7 @@
 import m from 'mithril'
 
+const ONE_CM_IN_PIXElS = 37.7952755906
+
 export default class PrintButton {
   oninit(vnode) {
     const { attrs: { format = 'qr' } } = vnode
@@ -15,8 +17,8 @@ export default class PrintButton {
         const image = canvas.toDataURL()
         const win = window.open()
         win.document.write(`<img
-          style="width: ${this.format === 'qr' ? '100px' : '200px'};
-          height: auto;"
+          style="width: ${ONE_CM_IN_PIXElS * (this.format === 'qr' ? 4 : 5.2)}px;
+          height: ${ONE_CM_IN_PIXElS * (this.format === 'qr' ? 4 : 2)}px;"
           src='${image}'/>`)
 
         queueMicrotask(() => {

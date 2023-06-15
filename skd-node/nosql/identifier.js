@@ -395,6 +395,8 @@ class IdentifierModel {
                 status: 'VIOLATION',
                 identifier_format: ''
              })
+
+             VisitorModel.sendAlertNotification(visitor, 'Посетитель на территории! Идентификатор не активен')
             } else {
               const isVisitorWalked = !!visitor.first_access
               await visitor.update({
