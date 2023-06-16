@@ -696,7 +696,7 @@ class VisitorsList {
       { name: '_idx', display_name: '#' },
       this.setColumnSorting({ name: 'full_name', display_name: 'ФИО' }),
       { name: 'access_profile', display_name: 'Профиль доступа' },
-      { name: 'identifier_format', display_name: 'Формат' },
+      { name: 'identifier_format', display_name: 'Тип' },
       this.setColumnSorting({ name: 'company', display_name: 'Компания', setAttr: { style: 'min-width: 110px' } }),
       { name: 'status', display_name: 'Статус' },
       this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'width: 155px' } }),

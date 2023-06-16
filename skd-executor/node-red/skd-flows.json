@@ -3857,7 +3857,8 @@
         "wires": [
             [
                 "1792862d.3f01da",
-                "dc0e6f58.5efbd"
+                "dc0e6f58.5efbd",
+                "e73cefe2.20565"
             ]
         ]
     },
@@ -3960,8 +3961,8 @@
         "y": 140,
         "wires": [
             [
-                "811dbfad.e9326",
-                "7663a66a.ddf8c8"
+                "7663a66a.ddf8c8",
+                "c9886a36.853dc8"
             ]
         ]
     },
@@ -3988,7 +3989,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1720,
+        "x": 1980,
         "y": 140,
         "wires": [
             [
@@ -4004,7 +4005,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 1855,
+        "x": 2175,
         "y": 140,
         "wires": []
     },
@@ -4070,6 +4071,9 @@
         "func": "msg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: msg.payload.access_point.uuid,\n    timestamp: Date.now(),\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1980,
         "y": 220,
         "wires": [
@@ -5309,7 +5313,7 @@
         "wires": [
             [
                 "503419f3.26a078",
-                "69365f39.53ec5"
+                "9c649234.59067"
             ]
         ]
     },
@@ -5333,7 +5337,7 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 1915,
+        "x": 2095,
         "y": 120,
         "wires": []
     },
@@ -5348,7 +5352,7 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1800,
+        "x": 1940,
         "y": 120,
         "wires": [
             [
@@ -23772,5 +23776,68 @@
         "x": 505,
         "y": 120,
         "wires": []
+    },
+    {
+        "id": "e73cefe2.20565",
+        "type": "debug",
+        "z": "f11618ac.d851d8",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 2200,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "c9886a36.853dc8",
+        "type": "switch",
+        "z": "f11618ac.d851d8",
+        "name": "Дверь закрыта?",
+        "property": "payload.access_point.ctx.state = 'CLOSE'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1770,
+        "y": 140,
+        "wires": [
+            [
+                "811dbfad.e9326"
+            ]
+        ]
+    },
+    {
+        "id": "9c649234.59067",
+        "type": "switch",
+        "z": "b7034795.c820f8",
+        "name": "Дверь закрыта?",
+        "property": "payload.access_point.ctx.state = 'CLOSE'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1750,
+        "y": 120,
+        "wires": [
+            [
+                "69365f39.53ec5"
+            ]
+        ]
     }
 ]

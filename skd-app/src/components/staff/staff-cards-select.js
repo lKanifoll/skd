@@ -271,7 +271,7 @@ export default class StaffCardsSelect {
 
       // Cards search input
       m('nav.navbar.navbar-expand-lg.navbar-light.bg-light', [
-        m('form.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.onAddCard() } }, [
+        m('form.flex-grow-1', { onsubmit: event => { event.preventDefault(); this.cardCode_ = String(+this.cardCode_); this.onAddCard() } }, [
           m('.input-group', [
             m('.input-group-prepend', m('button.btn.btn-outline-success', { type: 'submit' }, m('i.fa.fa-plus'))),
             m('.dropup#cards_select_dropdown.flex-grow-1', [
@@ -340,6 +340,7 @@ export default class StaffCardsSelect {
               }, [m('i.fa.fa-cog.staff-cards-select_show-settings-icon')]),
               m(StaffCardsSettingsForm, {
                 on_add_new_card: cardSettings => {
+                  this.cardCode_ = String(+this.cardCode_)
                   this.onAddCard(cardSettings)
                 }
               })

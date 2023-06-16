@@ -37,8 +37,8 @@ post:
   description: Add new identifier to system
   parameters:
     - in: body
-      name: card
-      description: Creates new card in database
+      name: identifier
+      description: Creates new identifier in database
       required: true
       schema:
         $ref: '../../definitions/identifier.yaml'
