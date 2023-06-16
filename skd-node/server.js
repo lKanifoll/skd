@@ -97,35 +97,73 @@ const StaffPropertyModel = require('./nosql/staff-property')
 const AccessPointModel = require("./nosql/access-point");
 
 // Utility
-const [
-  AuthCheck, Notifier, CertBuilder, CaptchaChecker, PassportBuilder, LuaLoader,
-  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger
-] = [
-  'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
-  'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
-  'onvif/onvif-handler', 'swagger-builder', 'error-logger'
-].map(utilPath => require('./util/' + utilPath))
+const AuthCheck = require('./util/auth-check');
+const Notifier = require('./util/notifier');
+const CertBuilder = require('./util/cert-builder');
+const CaptchaChecker = require('./util/captcha-checker');
+const PassportBuilder = require('./util/passport-builder');
+const LuaLoader = require('./util/lua-loader');
+const SwaggerGenerator = require('./util/swagger-generator');
+const sseEmitter = require('./util/sse-emitter');
+const configurator = require('./util/configurator');
+const replicator = require('./util/replicator');
+const onvifHandler = require('./util/onvif/onvif-handler');
+const SwaggerBuilder = require('./util/swagger-builder');
+const ErrorLogger = require('./util/error-logger');
 
 // Routes
-const [
-  info, network, date_time, auth_users, login, certificate_api, extend_session, captcha,
-  firmware_update, licence, serial, commands, controller_search, share_vpn, vpn, staff,
-  cards, devices, access_points, access_profiles, events, schedules, directories,
-  staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
-  user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
-  access_confirmation, request_access, check_access, backup, license_plate_recognition,
-  biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts, user_defined_event, error_logger, skd_modules, identifiers, visitors
-] = [
-  'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
-  'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
-  'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
-  'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
-  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
-  'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
-  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts',
-  'user_defined_event', 'error_logger', 'skd_modules', 'identifiers', 'visitors'
-].map(apiPath => require('./routes/api/' + apiPath))
+const info = require('./routes/api/info');
+const network = require('./routes/api/network');
+const date_time = require('./routes/api/date_time');
+const auth_users = require('./routes/api/auth_users');
+const login = require('./routes/api/login');
+const certificate_api = require('./routes/api/certificate');
+const extend_session = require('./routes/api/extend_session');
+const captcha = require('./routes/api/captcha');
+const firmware_update = require('./routes/api/firmware_update');
+const licence = require('./routes/api/licence');
+const serial = require('./routes/api/serial');
+const commands = require('./routes/api/commands');
+const controller_search = require('./routes/api/controller_search');
+const share_vpn = require('./routes/api/share_vpn');
+const vpn = require('./routes/api/vpn');
+const staff = require('./routes/api/staff');
+const cards = require('./routes/api/cards');
+const devices = require('./routes/api/devices');
+const access_points = require('./routes/api/access_points');
+const access_profiles = require('./routes/api/access_profiles');
+const events = require('./routes/api/events');
+const schedules = require('./routes/api/schedules');
+const directories = require('./routes/api/directories');
+const staff_properties = require('./routes/api/staff_properties');
+const images = require('./routes/api/images');
+const device_search = require('./routes/api/device_search');
+const osdp_update = require('./routes/api/osdp_update');
+const osdp = require('./routes/api/osdp');
+const tt_export = require('./routes/api/tt_export');
+const error_codes = require('./routes/api/error_codes');
+const user_defined_notifications = require('./routes/api/user_defined_notifications');
+const access_points_automations = require('./routes/api/access_points_automations');
+const onvif = require('./routes/api/onvif');
+const r3 = require('./routes/api/r3');
+const tmp_access = require('./routes/api/tmp_access');
+const access_confirmation = require('./routes/api/access_confirmation');
+const request_access = require('./routes/api/request_access');
+const check_access = require('./routes/api/check_access');
+const backup = require('./routes/api/backup');
+const license_plate_recognition = require('./routes/api/license_plate_recognition');
+const biometry = require('./routes/api/biometry');
+const biometry_update = require('./routes/api/biometry_update');
+const osdp_lines_backup = require('./routes/api/osdp_lines_backup');
+const access_control_plan = require('./routes/api/access_control_plan');
+const access_control_plan_image = require('./routes/api/access_control_plan_image');
+const device_management = require('./routes/api/device_management');
+const alerts = require('./routes/api/alerts');
+const user_defined_event = require('./routes/api/user_defined_event');
+const error_logger = require('./routes/api/error_logger');
+const skd_modules = require('./routes/api/skd_modules');
+const identifiers = require('./routes/api/identifiers');
+const visitors = require('./routes/api/visitors');
 
 const options = [
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
