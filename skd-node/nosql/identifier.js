@@ -24,16 +24,17 @@ const db = dbManager.createConnection(config.redis_main, log)
  */
 class IdentifierModel {
   /**
-   * @typedef IdentifierModel.CardParameters
+   * @typedef IdentifierModel.IdentifierParameters
    * @type {Object}
    * @property {string} code        - identifier code (primary key)
-   * @property {number} privilege   - card privilege level
-   * @property {boolean} disposable - if card disposable flag
-   * @property {number} expire      - card expiration timestamp
+   * @property {number} privilege   - identifier privilege level
+   * @property {boolean} disposable - if identifier disposable flag
+   * @property {number} expire      - identifier expiration timestamp
    * @property {string} user_uuid   - user (staff: {@link module:nosql/staff~StaffModel StaffModel}
    *                                  or visitor: {@link module:nosql/visitor~VisitorModel VisitorModel})
-   *                                  UUID to whom card attached or empty string
+   *                                  UUID to whom identifier attached or empty string
    * @property {string} [comment]   - card optional description
+   * @property {'qr' | 'barcode' | 'card'} [format] - format of identifier
    * @property {string[]} [ext_privileges] - card extended privileges
    */
 
@@ -376,8 +377,8 @@ class IdentifierModel {
     return code
   }
 
-  static async deleteExpiredIdentifiers(){
-    let id = 0
+  static async deleteExpiredIdentifiers() {
+    let id = 1
     for (;;) {
       const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
 
@@ -385,10 +386,23 @@ class IdentifierModel {
         const model = identifiersModels[i]
         const isExpired = model.active_to <= Date.now()
 
-        if (isExpired){
-          const archiveVisitor = await VisitorModel.findById(model.user_uuid)
-          if (archiveVisitor) {
-            await archiveVisitor.update({ ...archiveVisitor.json(), status: 'ARCHIVE'})
+        if (isExpired) {
+          const visitor = await VisitorModel.findById(model.user_uuid)
+          if (visitor) {
+            if (visitor.status === 'ACTIVE:INNER') {
+              await visitor.update({
+                ...visitor.json(),
+                status: 'VIOLATION',
+                identifier_format: ''
+             })
+            } else {
+              const isVisitorWalked = !!visitor.first_access
+              await visitor.update({
+                ...visitor.json(),
+                status: isVisitorWalked ? 'ARCHIVE' : 'NOT-COME',
+                identifier_format: ''
+              })
+            }
           }
           if (!model.no_expire_delete && model.format !== 'card') {
             await model.delete()
@@ -396,7 +410,7 @@ class IdentifierModel {
         }
       }
 
-      if(!identifiersModels.length){
+      if(!identifiersModels.length) {
         break
       }
 
@@ -504,8 +518,8 @@ class IdentifierModel {
     this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
     this.data_.disposable = !!options.disposable
     this.data_.format = options.format || 'card'
-    this.data_.active_from = options.active_from ? Number.parseInt(options.active_from, 10) : 0
-    this.data_.active_to = options.active_to ? Number.parseInt(options.active_to, 10) : 0
+    this.data_.active_from = options.active_from ? Number.parseInt(options.active_from, 10) : Date.now()
+    this.data_.active_to = Number.parseInt(options.active_to || options.expire, 10) || 0
     this.data_.no_expire_delete = !!options.no_expire_delete
     if (!this.data_.user_uuid) {
       this.data_.user_uuid = ''

@@ -13,7 +13,7 @@ export default class QrBarCode {
   oncreate(vnode) {
     const { dom: canvas } = vnode
     if (this.format === 'qr') {
-      QRCode.toCanvas(canvas, this.code, { errorCorrectionLevel: 'H' }).then(() => {
+      QRCode.toCanvas(canvas, this.code, { errorCorrectionLevel: 'H', scale: 15 }).then(() => {
         canvas.style.width = '100%'
         canvas.style.height = 'auto'
       })

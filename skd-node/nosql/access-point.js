@@ -21,6 +21,7 @@ const EventSender = require('../util/event-sender')
 const SubdeviceModel = require('./subdevice')
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
+const schemas = require('./schemas/index')
 
 replicator.on('accessPointsListChanged', () => {
   configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
@@ -42,7 +43,7 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
   { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
   { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек' },
-  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
+  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 0, description: 'Время ожидания перед блокировкой турникета, мс.' },
   { sectionID: 0, name: 'access_with_card_confirmation_timeout', type: 'integer', default_value: 3, description: 'Максимальное время ожидания прохода с подтверждением картой, сек.' },
 
   // Считыватели
@@ -309,6 +310,50 @@ class AccessPointModel {
   static filterPointsByFailureState(points) {
     return points.filter(point => point.data_.failure_state)
   }
+
+  /**
+   * Creates default schemas of access points
+   * @return {Promise} empty promise
+   */
+  static createDefault() {
+    const promises = []
+    for (const key in schemas) {
+      const element = schemas[key]
+      const promise = new Promise((resolve, reject) => {
+        db.setnx(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
+          if (err) {
+            reject(err)
+          } else {
+            resolve(reply)
+          }
+        })
+      })
+      promises.push(promise)
+    }
+    return Promise.all(promises)
+  }
+
+  /**
+   * Получает схему для данного типа точки доступа из Redis.
+   * @param {string} type - Тип точки доступа (например, "single", "double", и т.д.).
+   * @returns {Promise<Object>} Промис, который разрешается объектом JSON схемы для данного типа точки доступа.
+   * @throws {Error} Если происходит ошибка при чтении из Redis.
+   */
+  static getSchemaByType(type) {
+    return new Promise((resolve, reject) => {
+      db.get(`access_points_schema:${type}`, function(err, reply) {
+        if (err) {
+          reject(err);
+        } else {
+          // Переводим результат обратно в объект JSON.
+          const schema = JSON.parse(reply);
+          resolve(schema);
+        }
+      });
+    });
+  }
+
+
 
   /**
    * Constructs new access point from AccessPointParameters. Parameters can have

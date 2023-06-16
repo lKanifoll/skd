@@ -481,11 +481,23 @@ class CardAdd {
 
         m('.card-title', m('h6', 'Получать с точки прохода')),
 
-        m('.input-group', [
-          m('.input-group-prepend', [
-            this.listening_
-              ? m('button.btn.btn-block.btn-outline-danger', { type: 'submit' }, m('i.fa.fa-power-off'))
-              : m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-power-off')),
+        m('.input-group', { style: 'display: flex;' }, [
+          // m('.input-group-prepend', [
+          //   this.listening_
+          //     ? m('button.btn.btn-block.btn-outline-danger', { type: 'submit' }, m('i.fa.fa-power-off'))
+          //     : m('button.btn.btn-block.btn-outline-success', { type: 'submit' }, m('i.fa.fa-power-off')),
+          // ]),
+          m('.custom-control.custom-switch', { style: 'align-self: center;' }, [
+            m('input', {
+              type: 'checkbox',
+              class: 'custom-control-input',
+              id: 'read_card_toggle',
+              checked: this.listening_,
+              onclick: () => {
+                this.listening_ = !this.listening_
+              }
+            }),
+            m('label.custom-control-label', { for: 'read_card_toggle' }, ''),
           ]),
           m('select.custom-select', {
             value: this.point_ ? this.point_.uuid : '',

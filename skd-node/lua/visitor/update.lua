@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- UPDATE STAFF PARAMETERS LUA REDIS EXTENSION                                --
+-- UPDATE VISITOR PARAMETERS LUA REDIS EXTENSION                                --
 --------------------------------------------------------------------------------
 -- Record employee data. All KEYS and ARGV are strings
 -- KEYS[1] - user UUID
@@ -10,7 +10,7 @@
 -- ARGV[3] - token new parameters
 -- ARGV[4] - replication flag ('r') to allow creation on update or nil
 -- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
--- Returns nil if staff with uuid does not exist, ok if operation succeeded,
+-- Returns nil if visitor with uuid does not exist, ok if operation succeeded,
 -- error and description otherwise
 --------------------------------------------------------------------------------
 
@@ -81,12 +81,12 @@ end
 
 local oldCarNumber = redis.call('hget', tokenKey, 'car_number')
 if oldCarNumber then
-  redis.call('lrem', 'staff_by_car_number:'..oldCarNumber, 1, uuid)
+  redis.call('lrem', 'visitor_by_car_number:'..oldCarNumber, 1, uuid)
   redis.call('del', tokenKey, 'car_number')
 end
 
 if tokenParams.car_number ~= nil then
-  redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
+  redis.call('rpush', 'visitor_by_car_number:'..tokenParams.car_number, uuid)
 end
 
 -- Detach old cards from token
@@ -141,6 +141,11 @@ end
 
 -- Attach code
 if tokenParams.code ~= nil and tokenParams.code ~= '' then
+  local id = 'card:'..tokenParams.code
+  local user = redis.call('hget', id, 'user_uuid')
+  if user ~= '' and user ~= false and user ~= uuid then
+    return { 'error', 'Идентификатор уже подключен к другому пользователю' }
+  end
   local cardKey = 'card:'..tokenParams.code
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
@@ -155,11 +160,11 @@ end
 tokenParams.cards = nil
 args = {}
 if tokenParams.banned == true then
-  redis.call('lrem', 'staff_banned_all', 1, uuid)
-  redis.call('rpush', 'staff_banned_all', uuid)
+  redis.call('lrem', 'visitor_banned_all', 1, uuid)
+  redis.call('rpush', 'visitor_banned_all', uuid)
   tokenParams.banned = '1'
 else
-  redis.call('lrem', 'staff_banned_all', 1, uuid)
+  redis.call('lrem', 'visitor_banned_all', 1, uuid)
   redis.call('del', tokenKey, 'banned')
   tokenParams.banned = nil
 end

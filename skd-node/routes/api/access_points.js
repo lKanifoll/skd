@@ -66,6 +66,22 @@ router.get('/ext_parameters/sections', (_req, res) => {
 })
 
 /**
+ * Get schema for access point type
+ */
+router.get('/schema/:type', (req, res) => {
+  const log = intel.getLogger(`REST.API.ACCESS_POINT_SCHEMA.GET.${req.params.type}`)
+  AccessPointModel.getSchemaByType(req.params.type)
+    .then((schema) => res.json({
+      success: true,
+      message: schema
+    }))
+    .catch((err) => {
+      log.error(`${err.message} ${err.stack}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Get specified access point
  */
 router.get('/:uuid', (req, res) => {
@@ -153,7 +169,6 @@ router.post('/:type', (req, res) => {
   }
 
   const point = new AccessPointModel(req.body)
-  console.log('req.body', req.body)
   point.create()
     .then(() => {
       log.info(`Successfully added new access point ${JSON.stringify(point.json())}`)

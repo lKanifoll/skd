@@ -358,6 +358,21 @@ class Replicator extends EventEmitter {
     this.client_.publish(vpnMembersTopic, JSON.stringify({ remove: serial }), { qos: 2 })
   }
 
+   /**
+   * Send replication reply
+   * @param  {object} cmd - replication command to reply to
+   */
+   sendReplicaReply(cmd) {
+    const reply = {
+      req_id: cmd.req_id,
+      controller: config.serial,
+      destination: cmd.controller,
+      timestamp: Date.now()
+    }
+
+    this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify(reply), { qos: 2 })
+  }
+
   /**
    * Handle replication command from other controller
    * @param  {object} cmd - replication command
@@ -433,6 +448,10 @@ class Replicator extends EventEmitter {
           return log.error(`Replication script returned error: ${res[1]}, skipping...`)
         }
 
+        if (cmd.script === 'event/delete-alert.lua') {
+          this.emit('deleteAlert')
+        }
+
         if (cmd.script === 'device/delete.lua' || cmd.script === 'device_search/save.lua') {
           this.onDevicesReload()
         } else if (cmd.script === 'biometry/create.lua' || cmd.script === 'biometry/update.lua' || cmd.script === 'biometry/delete.lua') {
@@ -444,7 +463,7 @@ class Replicator extends EventEmitter {
           image.writeImage().catch(err => log.error(`Error writing image ${cmd.keys[0]} to disk: ${err.message}`))
         } else if (cmd.script === 'image/delete.lua' && res) {
           ImageModel.removeImageFile(res).catch(err => log.error(`Error deleting image ${res} on disk: ${err.message}`))
-        } else if (cmd.script === 'staff/delete.lua') {
+        } else if (cmd.script === 'staff/delete.lua' || cmd.script === 'visitor/delete.lua') {
           ImageModel.deleteById(cmd.keys[0], true).catch(err => {
             if (err.status !== 404) { log.error(`Error deleting image ${cmd.keys[0]} on disk: ${err.message}`) }
           })

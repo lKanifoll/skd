@@ -341,7 +341,16 @@ class CardImport extends BasicComponent {
       }
     } catch (err) {
       this.loginRedirect(err)
-      this.log_.addError(err.message || err, 'Ошибка импорта')
+      let errorNormalText = err.message || err
+      if (err.message.indexOf('body parameter is invalid') >= 0) {
+        const invlidParam = err.message.match(/"\/[a-z_]*"/)[0].replace('"', '').replace('/', '').replace('"', '')
+        errorNormalText = `Параметр ${this.params_[invlidParam].display_name} имеет недопустимый тип данных`
+      }
+      if (err.message === 'Cannot convert code to a BigInt') {
+        errorNormalText = 'Значение параметра Код не число'
+      }
+      this.log_.addError(errorNormalText, 'Ошибка импорта')
+      // this.log_.addError(err.message || err, 'Ошибка импорта')
       throw err
     }
 

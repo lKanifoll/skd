@@ -276,9 +276,14 @@ class DataSyncMaster {
           multi.llen(Model.LIST_KEY)
         }
       })
-      multi.select(config.redis_journal.db)
       DataTypes.events.forEach(model => {
-        multi.zcount(model.TYPE, '-inf', '+inf')
+        if (model.TYPE === 'alerts') {
+          multi.select(config.redis_main.db)
+          multi.llen(model.LIST_KEY)
+        } else {
+          multi.select(config.redis_journal.db)
+          multi.zcount(model.TYPE, '-inf', '+inf')
+        }
       })
       multi.select(config.redis_main.db)
       multi.exec((err, res) => {

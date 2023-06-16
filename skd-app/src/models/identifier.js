@@ -122,7 +122,8 @@ export default class IdentifierModel extends CardModel {
       active_from: DateTime.fromMillis(this.active_from).toFormat('yyyy-LL-dd'),
       active_to: DateTime.fromMillis(this.active_to).toFormat('yyyy-LL-dd'),
       comment: this.comment,
-      no_expire_delete: this.no_expire_delete
+      no_expire_delete: this.no_expire_delete,
+      ext_privileges: this.ext_privileges
     }
   }
 

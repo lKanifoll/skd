@@ -11,6 +11,13 @@ export default class AlertsModel {
 
   static get UI_NAME() { return 'Тревоги' }
 
+  get ALERT_TYPES() {
+    return {
+      'Взлом точки прохода': 'BREAK',
+      'Удержание двери на точке прохода': 'HOLD',
+    }
+  }
+
   static getAccessPointsWithAlertState() {
     m.request({
       method: 'GET',
@@ -57,7 +64,9 @@ export default class AlertsModel {
         this.sorted_alerts = alerts
         this.showAlertBlock()
       })
-      .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+      })
   }
 
   acceptAlert(alert, comment) {
@@ -83,5 +92,24 @@ export default class AlertsModel {
     })
       .then(() => this.getSortedAlerts())
       .catch(err => { if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) } })
+  }
+
+  getViolations(options) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/alerts/violations',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        data: options,
+        extract: Util.extractor
+      })
+        .then((violations) => {
+          resolve(violations)
+        })
+        .catch(err => {
+          if (err.status === 401) { m.route.set('/login', { redirect: '/skd/cluster' }) }
+          reject(err)
+        })
+    })
   }
 }
