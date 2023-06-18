@@ -17,8 +17,9 @@ router.post('/', (req, res) => {
   log.info(`Logging in as ${req.body.login} from ${req.ip}`)
 
   AuthUserModel.findAndAuth(req.body.login, req.body.password)
-    .then(user => {
+    .then(async (user) => {
       if (user) {
+        await AuthUserModel.writeCurrentUserLogin(user.login)
         const token = jwt.sign({ login: user.login, staff: user.data_.staff, role: user.role, exp: DateTime.utc().plus({ minutes: user.exp }).toSeconds() }, CertBuilder.secret)
         res.status(200).json({ user: user.json(), token })
         EventSender.sendEvent({

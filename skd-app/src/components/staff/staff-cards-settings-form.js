@@ -197,7 +197,7 @@ export default class StaffCardsSettingsForm {
   componentCardBody() {
     return m('div', { class: 'staff-cards-settings-form__body' }, [
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
-      this.componentSelect({ label: 'Тип карты', attr: 'disposable' }),
+      this.componentSelect({ label: 'Категория карты', attr: 'disposable' }),
       this.componentDate({ label: 'Время действия', attr: 'expire' }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
       this.componentCheckBoxesBody(),

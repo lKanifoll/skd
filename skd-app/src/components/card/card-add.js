@@ -245,10 +245,18 @@ class CardAdd {
 
         // Format
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Формат')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
           m(`select.custom-select#identifier_format_${id}`, {
             value: card.format,
-            oninput: m.withAttr('value', value => { card.format = value })
+            oninput: m.withAttr('value', value => {
+              card.format = value
+              if (card.format === 'card') {
+                card.active_to = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+              } else {
+                card.active_to = DateTime.local().plus({ days: 1 }).endOf('day').toMillis()
+              }
+              m.redraw()
+            })
           }, [
             m('option', { value: 'qr' }, 'QR-код'),
             m('option', { value: 'barcode' }, 'Штрихкод'),
@@ -258,7 +266,7 @@ class CardAdd {
 
         // Disposable
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m('.input-group-prepend', m('span.input-group-text', 'Категория')),
           m(`select.custom-select#card_disposable_${id}`, {
             value: card.disposable,
             oninput: m.withAttr('value', value => { card.disposable = value === 'true' })
@@ -382,12 +390,19 @@ class CardAdd {
         ]),
 
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Формат')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
           m('select.custom-select#identifier_format', {
             value: this.defaultFormat_,
             oninput: m.withAttr('value', value => {
               this.defaultFormat_ = value
               this.manualCard_.format = this.defaultFormat_
+              if (this.defaultFormat_ === 'card') {
+                this.defaultActiveTo_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+              } else {
+                this.defaultActiveTo_ = DateTime.local().plus({ days: 1 }).endOf('day').toMillis()
+              }
+              this.manualCard_.active_to = this.defaultActiveTo_
+              m.redraw()
             })
           }, [
             m('option', { value: 'qr' }, 'QR-код'),
@@ -398,7 +413,7 @@ class CardAdd {
 
         // Disposable
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m('.input-group-prepend', m('span.input-group-text', 'Категория')),
           m('select.custom-select#card_disposable_default', {
             value: this.defaultDisposable_,
             oninput: m.withAttr('value', value => {

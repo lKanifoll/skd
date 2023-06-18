@@ -111,7 +111,7 @@ export default class VisitorImport {
      */
     this.props_ = [{
       name: 'identifier_format',
-      display_name: 'Формат',
+      display_name: 'Тип',
       default: true,
       import_default: 'qr'
     },
@@ -1086,7 +1086,7 @@ export default class VisitorImport {
           })
         ]),
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Формат')),
+          m('.input-group-prepend', m('span.input-group-text', 'Тип')),
           m('select.custom-select#identifier_format', {
             value: this.defaultFormat_,
             oninput: m.withAttr('value', value => {
@@ -1098,7 +1098,7 @@ export default class VisitorImport {
           ])
         ]),
         m('.input-group.mb-1', [
-          m('.input-group-prepend', m('span.input-group-text', 'Тип идентификатора')),
+          m('.input-group-prepend', m('span.input-group-text', 'Категория')),
           m('select.custom-select#card_disposable_default', {
             value: this.defaultDisposable_,
             oninput: m.withAttr('value', value => {

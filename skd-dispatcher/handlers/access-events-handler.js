@@ -875,7 +875,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    * @param  {Object} cmd - event data
    * @param  {AccessEvent} cmd.event - access event
    */
-  onReplica(cmd) {
+  async onReplica(cmd) {
     const event = cmd.event
     // Update user APB data
     if (event.type === 'EXECUTED') {
@@ -888,6 +888,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
         })
       } else {
         this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+      }
+
+      if (event.user_type === 'visitor') {
+        const res = await this.readVisitorAccess(event.user_uuid)
+        if (!res) {
+          await this.updateAccessIndex(event.user_uuid, 'first_access')
+        }
+        await this.setVisitorAccess(event, !!res)
+        await this.updateAccessIndex(event.user_uuid, 'last_access')
       }
     }
 

@@ -27,7 +27,7 @@ export default class CardEdit extends BasicComponent {
       {
         class: BooleanSelect,
         attrs: {
-          model_prop: 'disposable', name: 'Тип', true_name: 'Разовая', false_name: 'Многоразовая'
+          model_prop: 'disposable', name: 'Категория', true_name: 'Разовый', false_name: 'Многоразовый'
         }
       },
       {
