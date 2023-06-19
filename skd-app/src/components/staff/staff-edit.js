@@ -16,7 +16,7 @@ import Status from '../status'
 import AuthUserModel from '../../models/auth-user'
 import AuthService from '../../services/auth'
 import StaffCardsSelect from './staff-cards-select'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import DropdownInput from '../dropdown-input'
 import Validations from '../../utils/validations'
 import TextInput from '../common/controls/text-input'
@@ -222,7 +222,7 @@ export default class Employee {
     try {
       this.myCards_ = []
       for (const code of this.employee_.cards) {
-        this.myCards_.push(await CardModel.load(code))
+        this.myCards_.push(await IdentifierModel.load(code))
       }
       m.redraw()
     } catch (err) {

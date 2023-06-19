@@ -91,8 +91,10 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   local id = 'card:'..v
   if redis.call('exists', id) == 1 then
     local user = redis.call('hget', id, 'user_uuid')
+    local surname = redis.call('hget', user, 'surname')
     if user == '' or user == false or user == uuid then
       redis.call('hset', id, 'user_uuid', '')
+      redis.call('zrem', 'indexes:identifier:user', surname..':'..uuid)
     end
   end
   redis.call('hdel', tokenKey, id)
@@ -117,6 +119,8 @@ redis.call('hmset', staffKey, unpack(args))
 -- Attach cards to token
 for i, v in ipairs(newCards) do
   redis.call('hset', v, 'user_uuid', uuid)
+  local surname = redis.call('hget', staffKey, 'surname')
+  redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..uuid)
 end
 
 -- Attach code
@@ -124,6 +128,11 @@ if tokenParams.code ~= nil and tokenParams.code ~= '' then
   local cardKey = 'card:'..tokenParams.code
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
+
+  local surname = redis.call('hget', staffKey, 'surname')
+  redis.call('zrem', 'indexes:identifier:user', surname..':'..tokenParams.code)
+  redis.call('zrem', 'indexes:identifier:user', '0:'..tokenParams.code)
+  redis.call('zadd', 'indexes:identifier:user', 0, employeeParamets.surname..':'..tokenParams.code)
 end
 
 -- Create pin link

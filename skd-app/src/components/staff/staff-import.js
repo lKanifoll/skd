@@ -7,7 +7,7 @@ import StaffModel from '../../models/staff'
 import DirectoryModel from '../../models/directory'
 import AccessProfileModel from '../../models/access-profile'
 import ImageModel from '../../models/image'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import Status from '../status'
 import DropdownInput from '../dropdown-input'
 import Log from '../common/log/log'
@@ -859,18 +859,20 @@ export default class StaffImport {
     const cards = employee.cards
 
     await Promise.all(cards.map(async cardCode => {
-      const formattedCode = CardModel.get10Code(cardCode, this.cardCodeFormat_)
+      const formattedCode = IdentifierModel.get10Code(cardCode, this.cardCodeFormat_)
 
-      await CardModel.load(formattedCode)
+      await IdentifierModel.load(formattedCode)
         .catch(async err => {
           if (err.status === 404) {
             if (this.createCards_) {
-              const card = new CardModel({
+              const card = new IdentifierModel({
                 code: formattedCode,
                 privilege: 1,
                 disposable: false,
+                format: 'card',
                 comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
-                expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+                active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
+                active_to: DateTime.local().plus({ year: 5 }).toFormat('yyyy-LL-dd'),
               })
               await card.create()
             } else {
