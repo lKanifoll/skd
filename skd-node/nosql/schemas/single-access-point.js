@@ -17,12 +17,6 @@ class SingleAccessPointSchema {
           title: 'Тип',
           disabled: true
         },
-        algorithm: {
-          type: 'string',
-          enum: [''],
-          enumName: [''],
-          title: 'Алгоритм',
-        },
         name: {
           type: 'string',
           title: 'Имя',
@@ -48,6 +42,7 @@ class SingleAccessPointSchema {
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         devices: {
           type: 'object',
@@ -57,31 +52,36 @@ class SingleAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             button: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Кнопка'
+              title: 'Кнопка',
+              'x-device-type': 'input'
             },
             lock: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле замка'
+              title: 'Реле замка',
+              'x-device-type': 'output'
             },
             open_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик положения двери'
+              title: 'Датчик положения двери',
+              'x-device-type': 'input'
             },
             remote_button: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Кнопка удаленного открытия'
+              title: 'Кнопка удаленного открытия',
+              'x-device-type': 'input'
             },
           }
         },
@@ -212,7 +212,7 @@ class SingleAccessPointSchema {
               key: 'external_access_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Подтверждение прохода внешней системой',
               default: 'NEVER',
               'x-block': 'Доступ'
@@ -242,7 +242,7 @@ class SingleAccessPointSchema {
               key: 'access_with_card_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Проход с подтверждением картой',
               default: 'NEVER',
               'x-block': 'Доступ'

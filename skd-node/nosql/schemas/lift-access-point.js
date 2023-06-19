@@ -17,12 +17,6 @@ class LiftAccessPointSchema {
           title: 'Тип',
           disabled: true
         },
-        algorithm: {
-          type: 'string',
-          enum: [''],
-          enumName: [''],
-          title: 'Алгоритм',
-        },
         name: {
           type: 'string',
           title: 'Имя',
@@ -48,6 +42,7 @@ class LiftAccessPointSchema {
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         devices: {
           type: 'object',
@@ -57,7 +52,8 @@ class LiftAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
           }
         },
@@ -89,12 +85,14 @@ class LiftAccessPointSchema {
               title: 'Кнопка этажа',
               enum: [''],
               enumName: [''],
+              'x-device-type': 'input'
             },
             busy_indication_relay: {
               type: 'string',
               title: 'Реле индикации',
               enum: [''],
               enumName: [''],
+              'x-device-type': 'output'
             },
           }
         },
@@ -174,7 +172,7 @@ class LiftAccessPointSchema {
               key: 'external_access_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Подтверждение прохода внешней системой',
               default: 'NEVER',
               'x-block': 'Доступ'
@@ -197,7 +195,7 @@ class LiftAccessPointSchema {
               key: 'access_with_card_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Проход с подтверждением картой',
               default: 'NEVER',
               'x-block': 'Доступ'

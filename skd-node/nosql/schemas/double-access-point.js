@@ -17,12 +17,6 @@ class DoubleAccessPointSchema {
           title: 'Тип',
           disabled: true
         },
-        algorithm: {
-          type: 'string',
-          enum: [''],
-          enumName: [''],
-          title: 'Алгоритм',
-        },
         name: {
           type: 'string',
           title: 'Имя',
@@ -36,25 +30,29 @@ class DoubleAccessPointSchema {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Реле замка'
+          title: 'Реле замка',
+          'x-device-type': 'output'
         },
         open_sensor: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Датчик положения двери'
+          title: 'Датчик положения двери',
+          'x-device-type': 'input'
         },
         remote_button: {
           type: 'string',
           enum: [''],
           enumName: [''],
-          title: 'Кнопка удаленного открытия'
+          title: 'Кнопка удаленного открытия',
+          'x-device-type': 'input'
         },
         controller: {
           type: 'string',
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         side_a: {
           type: 'object',
@@ -69,11 +67,14 @@ class DoubleAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_a_apb: {
               type: 'boolean',
-              title: 'Зональный контроль ->'
+              title: 'Зональный контроль',
+              enum: [false, true],
+              enumName: ['Выключен', 'Включен'],
             },
             side_a_identification_method: {
               type: 'string',
@@ -96,11 +97,14 @@ class DoubleAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'input'
             },
             side_b_apb: {
               type: 'boolean',
-              title: 'Зональный контроль ->'
+              title: 'Зональный контроль',
+              enum: [false, true],
+              enumName: ['Выключен', 'Включен'],
             },
             side_b_identification_method: {
               type: 'string',
@@ -237,7 +241,7 @@ class DoubleAccessPointSchema {
               key: 'external_access_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Подтверждение прохода внешней системой',
               default: 'NEVER',
               'x-block': 'Доступ'
@@ -267,7 +271,7 @@ class DoubleAccessPointSchema {
               key: 'access_with_card_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Проход с подтверждением картой',
               default: 'NEVER',
               'x-block': 'Доступ'

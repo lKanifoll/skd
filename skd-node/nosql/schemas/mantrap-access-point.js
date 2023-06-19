@@ -17,12 +17,6 @@ class MantrapAccessPointSchema {
           title: 'Тип',
           disabled: true
         },
-        algorithm: {
-          type: 'string',
-          enum: [''],
-          enumName: [''],
-          title: 'Алгоритм',
-        },
         name: {
           type: 'string',
           title: 'Имя',
@@ -37,6 +31,7 @@ class MantrapAccessPointSchema {
           title: 'Контроллер',
           enum: [''],
           enumName: [''],
+          'x-device-type': 'controller'
         },
         side_a: {
           type: 'object',
@@ -49,31 +44,37 @@ class MantrapAccessPointSchema {
             },
             side_a_apb: {
               type: 'boolean',
-              title: 'Зональный контроль ->'
+              title: 'Зональный контроль',
+              enum: [false, true],
+              enumName: ['Выключен', 'Включен'],
             },
             side_a_reader: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_a_lock: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле замка'
+              title: 'Реле замка',
+              'x-device-type': 'output'
             },
             side_a_open_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик положения двери'
+              title: 'Датчик положения двери',
+              'x-device-type': 'input'
             },
             side_a_remote_button: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Кнопка удаленного открытия'
+              title: 'Кнопка удаленного открытия',
+              'x-device-type': 'input'
             },
             side_a_identification_method: {
               type: 'string',
@@ -91,25 +92,29 @@ class MantrapAccessPointSchema {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_inner_open_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик прохода'
+              title: 'Датчик прохода',
+              'x-device-type': 'input'
             },
             access_confirmed_relay: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле подтверждения прохода'
+              title: 'Реле подтверждения прохода',
+              'x-device-type': 'output'
             },
             busy_indication_relay: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле индикации занятости'
+              title: 'Реле индикации занятости',
+              'x-device-type': 'output'
             },
             side_inner_identification_method: {
               type: 'string',
@@ -130,31 +135,37 @@ class MantrapAccessPointSchema {
             },
             side_b_apb: {
               type: 'boolean',
-              title: 'Зональный контроль ->'
+              title: 'Зональный контроль',
+              enum: [false, true],
+              enumName: ['Выключен', 'Включен'],
             },
             side_b_reader: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Считыватель'
+              title: 'Считыватель',
+              'x-device-type': 'reader'
             },
             side_b_lock: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Реле замка'
+              title: 'Реле замка',
+              'x-device-type': 'reader'
             },
             side_b_open_sensor: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Датчик положения двери'
+              title: 'Датчик положения двери',
+              'x-device-type': 'input'
             },
             side_b_remote_button: {
               type: 'string',
               enum: [''],
               enumName: [''],
-              title: 'Кнопка удаленного открытия'
+              title: 'Кнопка удаленного открытия',
+              'x-device-type': 'input'
             },
             side_b_identification_method: {
               type: 'string',
@@ -314,7 +325,7 @@ class MantrapAccessPointSchema {
               key: 'external_access_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Подтверждение прохода внешней системой',
               default: 'NEVER',
               'x-block': 'Доступ'
@@ -344,7 +355,7 @@ class MantrapAccessPointSchema {
               key: 'access_with_card_confirmation',
               type: 'string',
               enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-              emunName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+              enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
               title: 'Проход с подтверждением картой',
               default: 'NEVER',
               'x-block': 'Доступ'
