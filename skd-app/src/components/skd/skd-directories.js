@@ -48,6 +48,7 @@ export default class SkdDirectories {
     this.newDir_.create()
       .then(() => {
         this.dirs_.push(this.newDir_)
+        this.loadedDirs_.push(this.newDir_)
         this.newDir_ = new DirectoryModel()
       })
       .catch(err => {
@@ -60,6 +61,8 @@ export default class SkdDirectories {
 
   deleteDir(dir) {
     this.status_.clear()
+    const deletedIndex = this.loadedDirs_.findIndex(({ name }) => name === dir.name)
+    this.loadedDirs_.splice(deletedIndex, 1)
     dir.delete()
       .then(() => { this.dirs_ = this.dirs_.filter(item => dir.name !== item.name) })
       .catch(err => {
@@ -108,7 +111,9 @@ export default class SkdDirectories {
         dir,
         edit_form: true,
         dirs: this.dirs_,
-        on_cancel_cb: () => { this.setDirView(this.loadedDirs_, idx) },
+        on_cancel_cb: () => {
+          this.setDirView(this.loadedDirs_, idx)
+        },
         on_save_cb: () => {
           this.status_.clear()
           dir.values = dir.values.filter((value, index) => {
