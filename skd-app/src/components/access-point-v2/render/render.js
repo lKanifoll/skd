@@ -1,5 +1,5 @@
 import m from 'mithril'
-
+import genUuid from 'uuid/v1'
 import Util from '../../../utils/util'
 import AuthService from '../../../services/auth'
 
@@ -30,7 +30,7 @@ export default class FormGenerator {
 
   generateHeader() {
     return m('.access-point__header', [
-      m('h5.access-point__header-name', this.point.name),
+      m('h4.access-point__header-name', this.point.name),
       this.generateHeaderBtns()
     ])
   }
@@ -46,15 +46,13 @@ export default class FormGenerator {
   }
 
   addFloorsToScheme(schema, point) {
-    // const paramsList = schema.properties.floor_params_list.items
-    // paramsList.forEach(item => {
-    //   // eslint-disable-next-line no-prototype-builtins
-    //   if (point.hasOwnProperty(item.key)) {
-    //     schema.properties.additional_params.properties[item.key] = item
-    //   }
-    // })
     for (const floorItem in point.floors) {
-      schema.properties.floors.properties[floorItem] = point.floors[floorItem]
+      schema.properties.floors.properties[floorItem] = {
+        type: 'object',
+        title: point.floors[floorItem].name,
+        properties: schema.properties.floor_params_list.items,
+        'x-floor-id': floorItem
+      }
     }
   }
 
@@ -124,7 +122,16 @@ export default class FormGenerator {
     const el = event.target.closest('[data-ext-param]')
     if (el) {
       const ext_param = el.getAttribute('data-ext-param')
-      this.point[ext_param] = document.getElementById(ext_param).value
+      switch (el.getAttribute('data-ext-param-type')) {
+        case 'number':
+          this.point[ext_param] = Number(document.getElementById(ext_param).value)
+          break
+        case 'boolean':
+          this.point[ext_param] = Boolean(document.getElementById(ext_param).value)
+          break
+        default:
+          this.point[ext_param] = document.getElementById(ext_param).value
+      }
       m.redraw()
     }
   }
@@ -139,6 +146,7 @@ export default class FormGenerator {
         section.push(m('h5.access-point__ext-params-free-section-header', key))
         section.push(sortedParamsList[key].map(item => m('div.access-point__ext-params-free-section-box', {
           'data-ext-param': item.key,
+          'data-ext-param-type': item.type,
           style: schema.properties.additional_params.properties[item.key] ? 'display:none;' : ''
         },
         [
@@ -150,7 +158,7 @@ export default class FormGenerator {
               class: 'access-point__field-select',
               style: 'border-radius: 4px; width: auto; padding-right: 25px;',
               onchange: m.withAttr('value', value => {
-                this.point[item.key] = value === 'true'
+                item.default = value === 'true'
               })
             }, [
               m('option', { value: true, selected: item.default === true },
@@ -164,7 +172,7 @@ export default class FormGenerator {
               class: 'access-point__field-select',
               style: 'border-radius: 4px; width: auto; padding-right: 25px;',
               onchange: m.withAttr('value', value => {
-                console.log(value)
+                item.default = value
               })
             }, item.enum.map((enumValue, index) => m(
               'option',
@@ -175,12 +183,18 @@ export default class FormGenerator {
               value: item.default,
               style: 'border-radius: 4px; width:100px;',
               id: item.key,
+              oninput: m.withAttr('value', value => {
+                item.default = value
+              })
             }) : null,
             item.type === 'string' && !item.enum ? m('input.access-point__field-input', {
               value: item.default,
               style: 'border-radius: 4px; width: auto;',
               placeholder: 'введите значение',
               id: item.key,
+              oninput: m.withAttr('value', value => {
+                item.default = value
+              })
             }) : null,
           ]),
           m('button.btn btn-outline-success',
@@ -224,203 +238,225 @@ export default class FormGenerator {
         style: ' margin: 20px; margin-left:0; width: 50%;border-radius: 0 4px 4px 0;',
         id: 'add-some-floors-btn',
         onclick: () => {
+          for (let i = 0; i < Number(document.getElementById('add-some-floors-input').value); i++) { this.generateFloorForm(schema, i) }
+          m.redraw()
         }
       }, 'Добавить несколько этажей'),
     ])
   }
 
-  generateFloorForm(schema) {
-    schema.properties = schema.items
-    return m('div', m('.access-point__header', [
-      m('h5.access-point__header-name', 'Этажи'),
-    ]))
+  generateFloorForm(schema, floorNum = 0) {
+    const floorUuid = genUuid()
+    schema.properties.floors.properties[floorUuid] = { type: 'object', title: '', properties: schema.properties.floor_params_list.items }
+    const floorProps = { access_point_uuid: this.point.uuid }
+    for (const key in schema.properties.floor_params_list.items) {
+      floorProps[key] = schema.properties.floor_params_list.items[key].default || ''
+    }
+    floorProps.floor = floorNum
+    this.point.floors[floorUuid] = floorProps
   }
 
-  generateForm(schema) {
+  generateForm(schema, point) {
     const formElements = []
-
-    for (const key in schema.properties) {
-      const property = schema.properties[key]
-      const div = []
-      const label = m(
-        'label',
-        { for: key, class: 'access-point__field-name' },
-        property.title
-      )
-
-      if (property.enum && !property['x-block']) {
-        let options = []
-        if (property['x-device-type']) {
-          switch (property['x-device-type']) {
-            case 'controller':
-              for (const controll in this.devices) {
-                options.push(m(
-                  'option',
-                  { value: controll, selected: controll === this.point[key] },
-                  controll
-                ))
-              }
-              break
-            case 'input':
-              if (this.devices[this.point.controller]) {
-                options = this.devices[this.point.controller].input.map((item) => m(
-                  'option',
-                  { value: item.redis_value, selected: item.redis_value === this.point[key] },
-                  item.html_name
-                ))
-              }
-              break
-            case 'reader':
-              if (this.devices[this.point.controller]) {
-                options = this.devices[this.point.controller].reader.map((item) => m(
-                  'option',
-                  { value: item.redis_value, selected: item.redis_value === this.point[key] },
-                  item.html_name
-                ))
-              }
-              break
-            case 'output':
-              if (this.devices[this.point.controller]) {
-                options = this.devices[this.point.controller].lock.map((item) => m(
-                  'option',
-                  { value: item.redis_value, selected: item.redis_value === this.point[key] },
-                  item.html_name
-                ))
-              }
-              break
-            default:
-          }
-          options.unshift(m('option', { value: '' }, ''))
-        } else {
-          options = property.enum.map((enumValue, index) => m(
-            'option',
-            { value: enumValue, selected: enumValue === this.point[key] },
-            property.enumName[index]
-          ))
-        }
-        const select = m(
-          'select',
-          {
-            name: key,
-            id: key,
-            class: `access-point__field-select ${key === 'controller' && this.point[key] === '' ? 'form-control is-invalid' : ''}`,
-            disabled: property.disabled,
-            onchange: m.withAttr('value', value => {
-              this.point[key] = value
-            })
-          },
-          options
+    if (point) {
+      for (const key in schema.properties) {
+        const property = schema.properties[key]
+        const div = []
+        const label = m(
+          'label',
+          { for: key, class: 'access-point__field-name' },
+          property.title
         )
-        div.push(m('div.access-point__field', label, select))
-      }
 
-      if (property['x-widget']) {
-        switch (property['x-widget']) {
-          case 'terra': {
-            const labels = property.title.split(':')
-            const values = this.point[key].split(':')
-            const selects = labels.map((lbl, index) => {
-              const optns = m(
-                'option',
-                { value: values[index] },
-                values[index]
-              )
-              return m('.access-point__grid-field', [
-                m(
-                  'label',
-                  { for: key, class: 'access-point__field-name' },
-                  lbl
-                ),
-                m(
-                  'select',
-                  {
-                    class: 'access-point__field-select',
-                  },
-                  optns
-                )])
-            })
-            div.push(m('div.access-point__grid', selects))
-            break
+        if (property.enum && !property['x-block']) {
+          let options = []
+          if (property['x-device-type']) {
+            switch (property['x-device-type']) {
+              case 'controller':
+                for (const controll in this.devices) {
+                  options.push(m(
+                    'option',
+                    { value: controll, selected: controll === point[key] },
+                    controll
+                  ))
+                }
+                break
+              case 'input':
+                if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
+                  options = this.devices[point.controller].input.map((item) => m(
+                    'option',
+                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    item.html_name
+                  ))
+                }
+                break
+              case 'reader':
+                if (point.controller && this.devices[point.controller] && this.devices[point.controller].reader) {
+                  options = this.devices[point.controller].reader.map((item) => m(
+                    'option',
+                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    item.html_name
+                  ))
+                }
+                break
+              case 'output':
+                if (point.controller && this.devices[point.controller] && this.devices[point.controller].lock) {
+                  options = this.devices[point.controller].lock.map((item) => m(
+                    'option',
+                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    item.html_name
+                  ))
+                }
+                break
+              default:
+            }
+            options.unshift(m('option', { value: '' }, ''))
+          } else {
+            options = property.enum.map((enumValue, index) => m(
+              'option',
+              { value: enumValue, selected: enumValue === point[key] },
+              property.enumName[index]
+            ))
           }
-          default:
-            break
-        }
-      }
-
-      if (property.type === 'object' && Object.keys(property.properties).length !== 0) {
-        div.push([m('h6.access-point__sub-header', property.title), this.generateForm(property)])
-      }
-
-      if (property.type === 'array') {
-        continue
-      }
-      if (property['x-block']) {
-        if (property.type === 'boolean') {
-          div.push(m('div.access-point__field', label, this.generateBooleanSelect(key, property),
-            this.generateDelAddParamsBtn(key, schema)))
-        } else if (property.enum) {
-          const optns = property.enum.map((enumValue, index) => m(
-            'option',
-            { value: enumValue, selected: enumValue === this.point[key] },
-            property.enumName[index]
-          ))
-          const slct = m(
+          const select = m(
             'select',
             {
               name: key,
               id: key,
-              class: 'access-point__field-select',
+              class: `access-point__field-select ${key === 'controller' && point[key] === '' ? 'form-control is-invalid' : ''}`,
               disabled: property.disabled,
               onchange: m.withAttr('value', value => {
-                this.point[key] = value
+                point[key] = value
               })
             },
-            optns
+            options
           )
-          div.push(m('div.access-point__field', label, slct, this.generateDelAddParamsBtn(key, schema)))
-        } else {
-          const input = m(
-            'input',
-            {
-              type: property.type,
-              name: key,
-              id: key,
-              value: this.point[key] || property.default,
-              class: 'access-point__field-input',
-              disabled: property.disabled,
-              oninput: (event => {
-                this.point[key] = event.target.value
-              })
-            }
-          )
-          div.push(m('div.access-point__field', label, input, this.generateDelAddParamsBtn(key, schema)))
+          div.push(m('div.access-point__field', label, select))
         }
-      }
 
-      if (property.type !== 'object' && !property.enum && !property['x-widget'] && !property['x-block']) {
-        if (property.type === 'boolean') {
-          div.push(m('div.access-point__field', label, this.generateBooleanSelect(key, property)))
-        } else {
-          const input = m(
-            'input',
-            {
-              type: property.type,
-              name: key,
-              id: key,
-              value: this.point[key],
-              class: 'access-point__field-input',
-              disabled: property.disabled,
-              oninput: (event => {
-                this.point[key] = event.target.value
+        if (property['x-widget']) {
+          switch (property['x-widget']) {
+            case 'terra': {
+              const labels = property.title.split(':')
+              const values = point[key].split(':')
+              const selects = labels.map((lbl, index) => {
+                const optns = m(
+                  'option',
+                  { value: values[index] },
+                  values[index]
+                )
+                return m('.access-point__grid-field', [
+                  m(
+                    'label',
+                    { for: key, class: 'access-point__field-name' },
+                    lbl
+                  ),
+                  m(
+                    'select',
+                    {
+                      class: 'access-point__field-select',
+                    },
+                    optns
+                  )])
               })
+              div.push(m('div.access-point__grid', selects))
+              break
             }
-          )
-          div.push(m('div.access-point__field', label, input))
+            default:
+              break
+          }
         }
-      }
-      formElements.push(div)
-    }
 
+        if (property.type === 'object' && Object.keys(property.properties).length !== 0) {
+          if (property['x-floor-id']) {
+            div.push([m('h6.access-point__sub-header', {
+              style: 'display: flex; justify-content: space-between; line-height: 2;',
+              'data-floor-uuid': property['x-floor-id']
+            }, property.title, m('button.btn.btn-outline-danger', {
+              title: 'Удалить этаж',
+              onclick: (event) => {
+                const el = event.target.closest('[data-floor-uuid]')
+                if (el) {
+                  const uuid = el.getAttribute('data-floor-uuid')
+                  delete this.point.floors[uuid]
+                  delete property[uuid]
+                  el.remove()
+                }
+              },
+            }, m('i.fas.fa-trash-alt'))), this.generateForm(property, point.floors[property['x-floor-id']])])
+          } else { div.push([m('h5.access-point__sub-header', property.title), this.generateForm(property, point)]) }
+        }
+
+        if (property.type === 'array') {
+          continue
+        }
+        if (property['x-block']) {
+          if (property.type === 'boolean') {
+            div.push(m('div.access-point__field', label, this.generateBooleanSelect(key, property),
+              this.generateDelAddParamsBtn(key, schema)))
+          } else if (property.enum) {
+            const optns = property.enum.map((enumValue, index) => m(
+              'option',
+              { value: enumValue, selected: enumValue === point[key] },
+              property.enumName[index]
+            ))
+            const slct = m(
+              'select',
+              {
+                name: key,
+                id: key,
+                class: 'access-point__field-select',
+                disabled: property.disabled,
+                onchange: m.withAttr('value', value => {
+                  point[key] = value
+                })
+              },
+              optns
+            )
+            div.push(m('div.access-point__field', label, slct, this.generateDelAddParamsBtn(key, schema)))
+          } else {
+            const input = m(
+              'input',
+              {
+                type: property.type,
+                name: key,
+                id: key,
+                value: point[key] || property.default,
+                class: 'access-point__field-input',
+                disabled: property.disabled,
+                oninput: (event => {
+                  point[key] = event.target.value
+                })
+              }
+            )
+            div.push(m('div.access-point__field', label, input, this.generateDelAddParamsBtn(key, schema)))
+          }
+        }
+
+        if (property.type !== 'object' && !property.enum && !property['x-widget'] && !property['x-block']) {
+          if (property.type === 'boolean') {
+            div.push(m('div.access-point__field', label, this.generateBooleanSelect(key, property)))
+          } else {
+            const input = m(
+              'input',
+              {
+                type: property.type,
+                name: key,
+                id: key,
+                value: property.type === 'number' ? Number(point[key]) : point[key],
+                class: 'access-point__field-input',
+                disabled: property.disabled,
+                oninput: (event => {
+                  point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
+                })
+              }
+            )
+            div.push(m('div.access-point__field', label, input))
+          }
+        }
+        formElements.push(div)
+      }
+    } else return null
     return formElements
   }
 
@@ -441,13 +477,13 @@ export default class FormGenerator {
     if (point.type === 'lift') {
       this.addFloorsToScheme(defaultSchema, point)
     }
-    this.addAdditionalParamsToScheme(defaultSchema, point)
+    this.addAdditionalParamsToScheme(defaultSchema, this.point)
     this.generateAdditionalParamsList(defaultSchema)
     return m('div', { class: 'access-point', style: 'display: flex;' },
       [
         this.generateHeader(),
-        m('div.access-point__body', this.generateForm(defaultSchema)),
-        point.type === 'lift' ? this.generateFloorBtn(defaultSchema.properties.floor_params_list) : null,
+        m('div.access-point__body', this.generateForm(defaultSchema, point)),
+        point.type === 'lift' ? this.generateFloorBtn(defaultSchema) : null,
         this.generateAdditionalParamsBtn()])
   }
 }
