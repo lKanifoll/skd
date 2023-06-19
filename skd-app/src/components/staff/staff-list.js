@@ -136,7 +136,7 @@ class StaffList {
       if (page === 1 || this.staffCount_ === 0) { await this.loadStaffCount() }
 
       this.pages_[page] = this.directionId_
-        ? await StaffModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], this.maxShowItems_)
+        ? await StaffModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], 'surname', this.maxShowItems_)
         : await StaffModel.loadPage(page, this.maxShowItems_)
 
       this.loading_ = false
@@ -150,28 +150,6 @@ class StaffList {
     }
 
     this.updatePages()
-  }
-
-  async initSorting(page) {
-    if (this.searchMode_) {
-      await this.onStartSearch()
-    } else {
-      this.pages_ = []
-      this.prev_ = []
-      this.next_ = []
-      await this.loadStaff(page)
-      this.staff_ = this.pages_[page].slice(0)
-
-      if (this.page_ > 1) {
-        await this.loadStaff(this.page_ - 1)
-        this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      }
-
-      if (this.page_ < this.pagesCount_) {
-        await this.loadStaff(this.page_ + 1)
-        this.next_ = this.pages_[this.page_ + 1].slice(0)
-      }
-    }
   }
 
   updatePages() {
@@ -651,7 +629,7 @@ class StaffList {
             localStorage.setItem('sortId', ++this.directionId_)
           }
 
-          await this.initSorting(this.page_)
+          await this.onStartSearch()
         }
       },
       { name: 'access_profile', display_name: 'Профиль доступа' }
