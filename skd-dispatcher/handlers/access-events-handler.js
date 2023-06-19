@@ -419,19 +419,23 @@ class AccessEventsHandler extends EventsHandlerImpl {
       switch (factor.type) {
         case 'CARD READ': {
           let card = factor.data
-          const [expire, disposableCard] = await new Promise((resolve, reject) => {
-            this.mainDb_.hmget(`card:${card}`, 'expire', 'disposable', (err, res) => {
+          const [expire, disposableCard, format, active_from, active_to] = await new Promise((resolve, reject) => {
+            this.mainDb_.hmget(`card:${card}`, 'expire', 'disposable', 'format', 'active_from', 'active_to', (err, res) => {
               if (err) {
-                reject(new Error(`Error getting card ${card} expiration time: ${err}`))
+                reject(new Error(`Error getting card ${event.card_code} expiration time: ${err}`))
               } else {
-                resolve([parseInt(res[0] || 0, 10), res[1] == '1'])
+                resolve([parseInt(res[0] || 0, 10), res[1] == '1', res[2],parseInt(res[3] || 0, 10), parseInt(res[4] || 0, 10)])
               }
             })
           })
-          // Expired
-          if (expire < Date.now()) {
+          // Expired for old card without format
+          if (!format && expire < Date.now() || format && Date.now() > active_to) {
             return { access: false, reason: 'CARD EXPIRED' }
           }
+          if (format && Date.now() < active_from) {
+            return { access: false, reason: 'NOT IN SCHEDULE' }
+          }
+
           // Disposable not allowed
           const noA = accessPoint.disposable_forbidden_on_side_a === '1',
             noB = accessPoint.disposable_forbidden_on_side_b === '1'
@@ -461,7 +465,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         }
       }
-      if (privileges >= event.access_point_privilege) {
+      if (privileges >= event.access_point_privilege && !this.isCardConfirm(accessPoint, event.card_privilege)) {
         return { access: true, reason: 'ACCESS PROFILE' }
       }
     }
@@ -940,23 +944,67 @@ class AccessEventsHandler extends EventsHandlerImpl {
     })
   }
 
+  isCardConfirm(accessPoint, cardPrivilege){
+    return accessPoint.access_with_card_confirmation !== 'NEVER' &&
+    (accessPoint.access_with_card_confirmation === 'ALWAYS'
+    || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
+    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+  }
+
+  createCardConfirmRequest(accessPoint, event, reply){
+    const handleCardConfirm =
+      reply.reason !== 'ACCESS POINT UNBLOCKED' &&
+      this.isCardConfirm(accessPoint, event.card_privilege)
+
+    if (handleCardConfirm) {
+      let timeout = Number.parseInt(accessPoint.access_with_card_confirmation_timeout, 10)
+      if (!timeout || Number.isNaN(timeout)) {
+        timeout = 3000
+      } else {
+        timeout *= 1000
+      }
+
+      this.hookCtx_[accessPoint.uuid] = {
+        request: event,
+        response: reply,
+        timestamp: Date.now(),
+        timer: setTimeout(() => this.handleCardConfirmHookTimeout(accessPoint.uuid), timeout),
+      }
+
+      this.mqttClient_.publish(extHookReqTopic, JSON.stringify({
+        request: event,
+        response: reply
+      }), { qos: 2 }, err => {
+        if (err) {
+          this.log_.error(`Error sending card confirm hook request: ${err.message}`)
+        }
+      })
+    } // Handle card confirm hook
+
+    return handleCardConfirm
+  }
+
   /**
    * Подтверждаем проход картой если у карты есть флаг подтверждения и был создан запрос на подтверждение картой.
    * @param  {string}  cardCode        - UUID
    * @param  {string}  accessPoint - UUID
    * @return {Promise<boolean>}  yes or no
    */
-  async confirmByCard(cardCode, accessPoint){
+  async confirmByCard(cardCode, accessPoint, userUuid, userPrivilege){
     const extPrivileges = await this.readCardExtPrivileges(cardCode).catch(err => {
       this.log_.error(`Error reading extPrivileges card ${cardCode}: ${err.message}`)
       return true
     })
 
     if (extPrivileges.includes('CONFIRM_ACCESS')
+      && this.hookCtx_[accessPoint.uuid]
+      && this.hookCtx_[accessPoint.uuid].request.user_uuid !== userUuid
+      && this.hookCtx_[accessPoint.uuid].request.card_privilege <= userPrivilege
       && accessPoint.access_with_card_confirmation
       && accessPoint.access_with_card_confirmation !== 'NEVER'
-      && this.hookCtx_[accessPoint.uuid]) {
+      ) {
         this.handleCardConfirmHook(accessPoint.uuid)
+        delete this.pointsMultiFactorStorage_[accessPoint.uuid]
         return true
     }
 
@@ -974,15 +1022,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return
     })
 
-    if(event.identification_method === 'multi_factor') {
-      for (const factor of event.auth_factors) {
-        if (factor.type === 'CARD READ') {
-          if (await this.confirmByCard(factor.data, accessPoint)) return
-        }
-      }
-    }
-
-    if (await this.confirmByCard(event.card_code, accessPoint)) return
+    if (await this.confirmByCard(event.card_code, accessPoint, event.user_uuid, event.card_privilege)) return
 
     const { user_notify, from_card_box, request_flag } = event
     // TODO: Перенести в правильное место
@@ -1040,15 +1080,28 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.pin = this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus
       }
 
+      if (event.identification_method === 'multi_factor') {
+        // В случае карта + пин в auth_factors хранится # как фактор пина
+        const codes = event.auth_factors
+          .filter(({ data }) => data !== '#')
+          .reduce((acc ,{ data, type }, index) => {
+            if(type === 'CARD READ') {
+              acc += index ? ' ' + data : data
+            }
+            return acc
+          }, '')
+        reply.card_code = codes
+      }
+
       if (ret.skip) {
         reply.type = 'REQUEST'
         reply.detach_card = event.detach_card
 
         const handleExtRequest = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
-        accessPoint.external_access_confirmation !== 'NEVER' &&
-        (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
-        || accessPoint.external_access_confirmation === 'ALWAYS'
-        || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
+          accessPoint.external_access_confirmation !== 'NEVER' &&
+          (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
+          || accessPoint.external_access_confirmation === 'ALWAYS'
+          || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
 
         if (handleExtRequest) {
           let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
@@ -1061,33 +1114,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
             request: event,
             response: reply,
             timestamp: Date.now(),
+            user_uuid: event.user_uuid,
             timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
             allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
           }
-        }
-
-        const handleCardConfirm = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
-        accessPoint.access_with_card_confirmation !== 'NEVER' &&
-        (accessPoint.access_with_card_confirmation === 'ALWAYS'
-        || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege
-        || event.card_privilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
-
-        if (handleCardConfirm) {
-          let timeout = Number.parseInt(accessPoint.access_with_card_confirmation_timeout, 10)
-          if (!timeout || Number.isNaN(timeout)) {
-            timeout = 3000
-          } else {
-            timeout *= 1000
-          }
-          this.hookCtx_[accessPoint.uuid] = {
-            request: event,
-            response: reply,
-            timestamp: Date.now(),
-            timer: setTimeout(() => this.handleCardConfirmHookTimeout(accessPoint.uuid), timeout),
-          }
-        } // Handle card confirm hook
-
-        if(handleCardConfirm || handleExtRequest){
           this.mqttClient_.publish(extHookReqTopic, JSON.stringify({
             request: event,
             response: reply
@@ -1096,7 +1126,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
               this.log_.error(`Error sending external hook request: ${err.message}`)
             }
           })
+          return
         }
+
+        if (this.createCardConfirmRequest(accessPoint, event, reply)) return
       } else {
         // Cleanup multi factor data
         delete this.pointsMultiFactorStorage_[accessPoint.uuid]
@@ -1160,30 +1193,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
                 timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
                 allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
               }
-            } // Handle outer access validation hook
 
-            const handleCardConfirm = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
-            accessPoint.access_with_card_confirmation !== 'NEVER' &&
-            (accessPoint.access_with_card_confirmation === 'ALWAYS'
-            || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege
-            || event.card_privilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
-
-            if (handleCardConfirm) {
-              let timeout = Number.parseInt(accessPoint.access_with_card_confirmation_timeout, 10)
-              if (!timeout || Number.isNaN(timeout)) {
-                timeout = 3000
-              } else {
-                timeout *= 1000
-              }
-              this.hookCtx_[accessPoint.uuid] = {
-                request: event,
-                response: reply,
-                timestamp: Date.now(),
-                timer: setTimeout(() => this.handleCardConfirmHookTimeout(accessPoint.uuid), timeout),
-              }
-            } // Handle card confirm hook
-
-            if(handleExtRequest || handleCardConfirm){
               this.mqttClient_.publish(extHookReqTopic, JSON.stringify({
                 request: event,
                 response: reply
@@ -1193,7 +1203,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
                 }
               })
               return
-            }
+            } // Handle outer access validation hook
+
+            if (this.createCardConfirmRequest(accessPoint, event, reply)) return
           }
         } else {
           reply.type = 'FORBIDDEN'
