@@ -53,6 +53,7 @@ const installerRights = [
   '/api/v1/r3',
   '/api/v1/share_vpn',
   '/api/v1/vpn',
+  '/api/v1/backup',
   '/api/v1/license_plate_recognition'
 ]
 
