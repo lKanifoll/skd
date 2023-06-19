@@ -97,7 +97,6 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
       redis.call('zrem', 'indexes:identifier:user', employeeParamets.surname..':'..v)
       redis.call('zadd', 'indexes:identifier:user', 0, '0:'..v)
       redis.call('hset', id, 'user_uuid', '')
-      redis.call('zrem', 'indexes:identifier:user', surname..':'..v)
     end
   end
   redis.call('hdel', tokenKey, id)
