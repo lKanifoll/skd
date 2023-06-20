@@ -89,7 +89,7 @@ class MantrapAccessPointSchema {
               }
             },
             side_inner: {
-              type: 'obejct',
+              type: 'object',
               title: 'Внутри кабинки',
               properties: {
                 side_inner_reader: {
@@ -484,7 +484,7 @@ class MantrapAccessPointSchema {
               }
             },
             side_inner: {
-              type: 'obejct',
+              type: 'object',
               title: 'Внутри кабинки',
               properties: {
                 side_inner_reader: {
@@ -512,7 +512,7 @@ class MantrapAccessPointSchema {
                   type: 'string',
                   enum: [''],
                   enumName: [''],
-                  title: 'Кнопка удаленного открытия',
+                  title: 'Кнопка подтверждения',
                   'x-device-type': 'input'
                 },
                 busy_indication_relay: {
@@ -886,7 +886,7 @@ class MantrapAccessPointSchema {
               }
             },
             side_inner: {
-              type: 'obejct',
+              type: 'object',
               title: 'Внутри кабинки',
               properties: {
                 side_inner_reader: {
