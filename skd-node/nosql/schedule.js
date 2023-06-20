@@ -208,7 +208,7 @@ class ScheduleModel {
   }
 
   static async checkInSchedule(uuid) {
-    const multi = this.mainDb_.multi()
+    const multi = db.multi()
     const now = DateTime.local().setZone(FixedOffsetZone.instance(process.env.TZ_OFFSET))
     let dayType = '0'
     let numIntervals = 4
@@ -220,14 +220,14 @@ class ScheduleModel {
     }
     multi.hget(`schedule:calendar:${now.year}:${uuid}`, `${now.day}.${now.month}`, (err, res) => {
       if (err) {
-        this.log_.error(`Error getting schedule ${uuid} calendar: ${err}`)
+        log.error(`Error getting schedule ${uuid} calendar: ${err}`)
         return
       }
       dayType = res
     })
     multi.hget(`schedule:data:${uuid}`, 'num_intervals', (err, res) => {
       if (err) {
-        this.log_.error(`Error getting schedule intervals number: ${err}`)
+        log.error(`Error getting schedule intervals number: ${err}`)
         return
       }
       numIntervals = Number.parseInt(res || 4, 10)
@@ -235,7 +235,7 @@ class ScheduleModel {
     for (let i = 0; i < 4; ++i) {
       multi.lrange(`schedule:int:${i}:${uuid}`, 0, -1, (err, res) => {
         if (err) {
-          this.log_.error(`Error getting schedule ${uuid} intervals for daytype ${i}: ${err}`)
+          log.error(`Error getting schedule ${uuid} intervals for daytype ${i}: ${err}`)
           return
         }
         const type = i.toString()
@@ -269,7 +269,7 @@ class ScheduleModel {
     }
 
     await new Promise((resolve, reject) => {
-      this.mainDb_.lrange(`schedule:int:${dayType}:${uuid}`, 0, -1, (err, res) => {
+      db.lrange(`schedule:int:${dayType}:${uuid}`, 0, -1, (err, res) => {
         if (err) {
           reject(new Error(`Error reading schedule ${uuid} additional interval ${dayType}: ${err}`))
           return
@@ -309,7 +309,7 @@ class ScheduleModel {
    */
   static async checkScheduleAlert(userUuid) {
     const [profileUuid] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${userUuid}`, 'access_profile', (err, res) => {
+      db.hmget(`token:${userUuid}`, 'access_profile', (err, res) => {
         if (err) {
           reject(new Error(`Error getting user ${userUuid} profile: ${err}`))
         } else {
@@ -317,9 +317,8 @@ class ScheduleModel {
         }
       })
     })
-
     const profilePoints = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
+      db.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
         } else {
@@ -333,7 +332,7 @@ class ScheduleModel {
       const schedules = Object.values(profilePoints)
       for (let i = 0; i < schedules.length; i++) {
         const inSchedule = await this.checkInSchedule(schedules[i])
-        if (!inSchedule) {
+        if (!inSchedule && schedules[i]) {
           isAlert = true
         }
       }

@@ -103,7 +103,7 @@ const roleMenu = {
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: 'Сотрудники',
       submenu: [
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
@@ -181,7 +181,7 @@ const roleMenu = {
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'staff_properties', name: 'Поля сотрудников', component: SkdStaffProps },
         { path: 'visitor_properties', name: 'Поля посетителей', component: SkdVisitorsProps },
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
@@ -206,7 +206,7 @@ const roleMenu = {
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: 'Сотрудники',
       submenu: [
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
@@ -271,7 +271,7 @@ const roleMenu = {
       name: 'Настройки СКД',
       submenu: [
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'staff_properties', name: 'Поля сотрудников', component: SkdStaffProps },
         { path: 'visitor_properties', name: 'Поля посетителей', component: SkdVisitorsProps },
       ]
     },

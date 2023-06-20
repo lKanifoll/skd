@@ -114,7 +114,7 @@ export default class AccessPointListHeader {
   view() {
     return m('div', { class: 'access-points__headers' }, [
       this.componentHeaderForTable(),
-      this.componentHeaderForPoints(), // Возможно points не надо из-за совпадения с table и изменить на default
+      // this.componentHeaderForPoints(), // Возможно points не надо из-за совпадения с table и изменить на default
       this.componentHeaderForPoint(),
     ])
   }

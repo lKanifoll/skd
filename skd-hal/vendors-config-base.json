@@ -153,7 +153,7 @@
         {
           "model": 0,
           "version": 0,
-          "name": "STR-RMO-H01",
+          "name": "OSDP-считыватель STR-RMO-H01",
           "config": {
             "subdevices": []
           }
@@ -204,7 +204,7 @@
             1,
             2
           ],
-          "name": "STR20-IP",
+          "name": "Контроллер STR20-IP (свободно программируемые входы SENS1 и SENS2)",
           "config": {
             "subdevices": [
               {
@@ -233,7 +233,7 @@
             2,
             3
           ],
-          "name": "STR1-AP",
+          "name": "Модуль доступа STR-1AP",
           "config": {
             "subdevices": [
               {
@@ -302,7 +302,7 @@
             2,
             3
           ],
-          "name": "Замок электромагнитный серии Aleko-STR (OSDP)",
+          "name": "Адресный электромагнитный замок STR-АLМ-300P OSDP 12",
           "config": {
             "subdevices": [
               {
@@ -313,7 +313,7 @@
               {
                 "address": "/input/1",
                 "type": "input",
-                "name": "REED SW"
+                "name": "DOOR"
               },               
               {
                 "address": "/input/2",
@@ -335,7 +335,7 @@
             2,
             3
           ],
-          "name": "STR1-AP (bootloader)",
+          "name": "Модуль доступа STR-1AP (bootloader)",
           "config": {
             "subdevices": []
           }

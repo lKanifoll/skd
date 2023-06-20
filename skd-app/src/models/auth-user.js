@@ -57,6 +57,9 @@ class AuthUserModel {
   /** @type {integer} */
   get exp() { return this.data_.exp }
 
+  /** @type {string} */
+  get disable_visitor_alerts() { return this.data_.disable_visitor_alerts }
+
   // Setters
 
   /** @type {string} */
@@ -72,6 +75,9 @@ class AuthUserModel {
 
   /** @type {string} */
   set role(value) { this.data_.role = value }
+
+  /** @type {string} */
+  set disable_visitor_alerts(value) { this.data_.disable_visitor_alerts = value }
 
   /** @type {integer} */
   set exp(value) { this.data_.exp = value }

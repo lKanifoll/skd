@@ -182,7 +182,7 @@ export default class AccessProfilePointsEdit {
                 invalid_feedback: 'Установлено несуществующее расписание',
                 label: `${point.name}`
               })],
-            m('.input-group.mt-2',
+            point.type === 'lift' && m('.input-group.mt-2',
               m('button.btn.btn-outline-success', { type: 'button', onclick: () => this.addFloor(point) }, m('i.fa.fa-plus')),
               m('select.custom-select', {
                 id: 'profile_floors',
