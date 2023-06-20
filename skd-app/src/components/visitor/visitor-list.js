@@ -162,28 +162,6 @@ class VisitorsList {
     this.updatePages()
   }
 
-  async initSorting(page) {
-    if (this.searchMode_) {
-      await this.onStartSearch()
-    } else {
-      this.pages_ = []
-      this.prev_ = []
-      this.next_ = []
-      await this.loadVisitors(page)
-      this.visitors_ = this.pages_[page].slice(0)
-
-      if (this.page_ > 1) {
-        await this.loadVisitors(this.page_ - 1)
-        this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      }
-
-      if (this.page_ < this.pagesCount_) {
-        await this.loadVisitors(this.page_ + 1)
-        this.next_ = this.pages_[this.page_ + 1].slice(0)
-      }
-    }
-  }
-
   async loadDirectories(directories) {
     const dirs = []
     for (const dir of directories) {
@@ -657,7 +635,7 @@ class VisitorsList {
           this.sortData.name = name
           this.sortData.id = 1
           localStorage.setItem('sortId-visitor', this.sortData.id.toString())
-          await this.initSorting(this.page_)
+          await this.onStartSearch(this.page_)
           return
         }
 
@@ -670,7 +648,7 @@ class VisitorsList {
         }
         localStorage.setItem('sortId-visitor', this.sortData.id.toString())
 
-        await this.initSorting(this.page_)
+        await this.onStartSearch(this.page_)
       }
     }
   }
