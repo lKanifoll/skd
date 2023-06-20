@@ -8,7 +8,7 @@ class MantrapAccessPointSchema {
           title: 'ТП шлюз',
           type: 'object',
           properties: {
-            mode: {
+            point: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
               enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
@@ -396,14 +396,14 @@ class MantrapAccessPointSchema {
           required: []
         }
       },
-      tree_buttons: {
-        id: 'tree_buttons',
+      '3_buttons': {
+        id: '3_buttons',
         name: 'Три кнопки',
         schema: {
           title: 'ТП шлюз',
           type: 'object',
           properties: {
-            mode: {
+            point: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
               enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
@@ -798,14 +798,14 @@ class MantrapAccessPointSchema {
           required: []
         }
       },
-      oldest: {
-        id: 'oldest',
+      legacy: {
+        id: 'legacy',
         name: 'Устаревший',
         schema: {
           title: 'ТП шлюз',
           type: 'object',
           properties: {
-            mode: {
+            state: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
               enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
