@@ -1057,13 +1057,14 @@ class AccessControlPlan extends BasicComponent {
       style: { maxHeight: '75vh' }
     }, [
       m('.card-body', [
-        [...mFloors].map(([floorName]) => {
-          const list = []
-          if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
-          if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
-          if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
-          return this.createFloorAccordion(floorName, list)
-        })
+        [...mFloors].sort(([floorNameA], [floorNameB]) => floorNameB.split(' ')[1] - floorNameA.split(' ')[1])
+          .map(([floorName]) => {
+            const list = []
+            if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
+            if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
+            if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
+            return this.createFloorAccordion(floorName, list)
+          })
       ])
     ])
   }

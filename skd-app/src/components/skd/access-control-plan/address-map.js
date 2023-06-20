@@ -325,7 +325,7 @@ class AddressMap extends BasicComponent {
         oncontextmenu: this.onContextMenu.bind(this, 'building', { pointUuids: [...building.accessPoints] }),
       }, buildingName),
       m('.card-body', [
-        m('ul.list-group.list-group-flush', [...building.mFloors].sort(([floorNameA], [floorNameB]) => floorNameA.split(' ')[1] - floorNameB.split(' ')[1]).map(floorArr => this.createFloor(floorArr)))
+        m('ul.list-group.list-group-flush', [...building.mFloors].sort(([floorNameA], [floorNameB]) => floorNameB.split(' ')[1] - floorNameA.split(' ')[1]).map(floorArr => this.createFloor(floorArr)))
       ])
     ]))
   }
