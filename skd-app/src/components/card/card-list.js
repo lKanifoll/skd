@@ -466,7 +466,7 @@ class CardList {
       { name: 'format', display_name: 'Тип' },
       { name: 'privilege', display_name: 'Уровень' },
       { name: 'disposable', display_name: 'Категория' },
-      { name: 'active_from', display_name: 'Действет с' },
+      { name: 'active_from', display_name: 'Действует с' },
       { name: 'active_to', display_name: 'Действует до' },
       { name: 'user', display_name: 'Пользователь' },
       { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }
