@@ -12,9 +12,11 @@ export default class AccessPointPage {
     this.point = {}
     this.devices = {}
     this.controllers = []
+    this.apList = []
   }
 
   oninit() {
+    this.loadAllAP()
     const pointUuid = m.route.param('point')
     this.loadPointData(pointUuid)
     this.loadDevicesInfo()
@@ -37,6 +39,46 @@ export default class AccessPointPage {
     await AccessPointModel.loadApScheme(type).then(data => {
       this.scheme = data.message
     })
+  }
+
+  async loadAllAP() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/access_points',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(data => {
+        this.apList = data
+        this.getTerras()
+      })
+  }
+
+  getTerras() {
+    const zones = []
+    const floors = []
+    const buildings = []
+    this.apList.forEach((item) => {
+      if (item.terra) {
+        const values = item.terra.split(':')
+        zones.push(values[0])
+        floors.push(values[1])
+        buildings.push(values[2])
+      }
+      if (item.side_a_terra) {
+        const values = item.side_a_terra.split(':')
+        zones.push(values[0])
+        floors.push(values[1])
+        buildings.push(values[2])
+      }
+      if (item.side_b_terra) {
+        const values = item.side_b_terra.split(':')
+        zones.push(values[0])
+        floors.push(values[1])
+        buildings.push(values[2])
+      }
+    })
+    this.terras = { zones: [...new Set(zones)].filter(item => item), floors: [...new Set(floors)].filter(item => item), buildings: [...new Set(buildings)].filter(item => item) }
   }
 
   sortDevicesByController(devices, controllers) {
@@ -273,7 +315,6 @@ export default class AccessPointPage {
   }
 
   renderAdditionalParamsPopup() {
-    // const sortedExtParams = this.sortExtParamsBySectionID(freeExtParams)
     return m('.access-point__ext-params-free', {
       id: 'additional-params-modal'
     }, m('.access-point__ext-params-free-body', [
@@ -292,7 +333,7 @@ export default class AccessPointPage {
       this.renderCopyConfirmPopup(),
       this.rendeSuccessCreationMessage(),
       this.rendeErrorCreationMessage(),
-      render.renderForm(this.scheme, this.point, this.sorted_devices_by_controller),
+      render.renderForm(this.scheme, this.point, this.sorted_devices_by_controller, this.terras),
       this.renderAdditionalParamsPopup()
     ])
   }
