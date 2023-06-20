@@ -303,7 +303,7 @@ export default class AccessPoint extends AccessPointModel {
 
         this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
         this.scrollToTop()
-        // m.route.set('/skd/access_points', { point: this.point.uuid })
+        m.route.set('/skd/access_points', { point: this.point.uuid })
       }
     }, [
       m('th', index + 1),

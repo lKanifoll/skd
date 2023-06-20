@@ -339,12 +339,44 @@ export default class FormGenerator {
             case 'terra': {
               const labels = property.title.split(':')
               const values = point[key].split(':')
+              // eslint-disable-next-line no-loop-func
+              let optns = ''
               const selects = labels.map((lbl, index) => {
-                const optns = m(
-                  'option',
-                  { value: values[index] },
-                  values[index]
-                )
+                switch (lbl) {
+                  case labels[0]:
+                    optns = this.terras.zones.map(item => m(
+                      'option',
+                      { value: item, selected: item === values[index] },
+                      item
+                    ))
+                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
+                    break
+                  case labels[1]:
+                    optns = this.terras.floors.map(item => m(
+                      'option',
+                      { value: item, selected: item === values[index] },
+                      item
+                    ))
+                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
+                    break
+                  case labels[2]:
+                    optns = this.terras.buildings.map(item => m(
+                      'option',
+                      { value: item, selected: item === values[index] },
+                      item
+                    ))
+                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
+                    break
+                  case labels[3]:
+                    optns = [
+                      m('option', { value: 'inner', selected: values[index] === 'inner' || values[index] === undefined },
+                        'Нет'),
+                      m('option', { value: 'outer', selected: values[index] === 'outer' },
+                        'Да')
+                    ]
+                    break
+                  default:
+                }
                 return m('.access-point__grid-field', [
                   m(
                     'label',
@@ -355,6 +387,14 @@ export default class FormGenerator {
                     'select',
                     {
                       class: 'access-point__field-select',
+                      'data-terra-part-index': index,
+                      onchange: (event => {
+                        const el = event.target
+                        const i = el.getAttribute('data-terra-part-index')
+                        const newTerra = point[key].split(':')
+                        newTerra[i] = el.value
+                        point[key] = newTerra.join(':')
+                      })
                     },
                     optns
                   )])
@@ -468,12 +508,13 @@ export default class FormGenerator {
     )
   }
 
-  renderForm(schema, point, devices) {
+  renderForm(schema, point, devices, terras) {
     if (!schema) { return null }
     if (!devices) { return null }
     const defaultSchema = schema.default.schema
     this.point = point
     this.devices = devices
+    this.terras = terras
     if (point.type === 'lift') {
       this.addFloorsToScheme(defaultSchema, point)
     }
