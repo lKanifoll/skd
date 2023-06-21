@@ -62,7 +62,8 @@ export default class AccessPointPage {
             m('th', 'Территория В')
           ])
         ]),
-        m('tbody', { style: 'cursor: pointer' }, this.apList ? this.apList.map((point, index) => this.generateAccessPointRow(point, index)) : null)
+        // eslint-disable-next-line no-nested-ternary
+        m('tbody', { style: 'cursor: pointer' }, this.filtredApList ? this.filtredApList.map((point, index) => this.generateAccessPointRow(point, index)) : this.apList ? this.apList.map((point, index) => this.generateAccessPointRow(point, index)) : null)
       ]))
   }
 
@@ -181,24 +182,47 @@ export default class AccessPointPage {
         'side_inner_open_sensor',
         'access_confirmed_relay',
         'terra',
-        'identification_method']
+        'identification_method', 'floors']
     }
   }
 
-  getStates() {
-    return {
-      NORMAL: 'Дежурный',
-      BLOCKED: 'Заблокирована',
-      BLOCKED_SIDE_A: 'Считыватель заблокирован',
-      BLOCKED_SIDE_B: 'Кнопка заблокирована',
-      UNBLOCKED: 'Разблокирована',
-      GUARDED: 'На охране'
+  getStates(type) {
+    let states = ''
+    switch (type) {
+      case 'lift':
+        states = {
+          NORMAL: 'Дежурный',
+          BLOCKED_SIDE_A: 'Считыватель заблокирован',
+          UNBLOCKED: 'Разблокирована',
+          GUARDED: 'На охране',
+        }
+        break
+      case 'single':
+        states = {
+          NORMAL: 'Дежурный',
+          BLOCKED: 'Заблокирована',
+          BLOCKED_SIDE_A: 'Считыватель заблокирован',
+          BLOCKED_SIDE_B: 'Кнопка заблокирована',
+          UNBLOCKED: 'Разблокирована',
+          GUARDED: 'На охране'
+        }
+        break
+      default:
+        states = {
+          NORMAL: 'Дежурный',
+          BLOCKED: 'Заблокирована',
+          BLOCKED_SIDE_A: 'Заблокирована со стороны А',
+          BLOCKED_SIDE_B: 'Заблокирована со стороны B',
+          UNBLOCKED: 'Разблокирована',
+          GUARDED: 'На охране'
+        }
     }
+    return states
   }
 
   getPointValuesForTable(point) {
     const name = point.name
-    const type = this.getTypes[point.type]
+    const type = this.getTypes()[point.type]
     const privilege = point.privilege
     const terra = ((point.terra || point.side_a_terra) || '').split(':')
     const building = terra[2] || ''
@@ -225,12 +249,30 @@ export default class AccessPointPage {
   }
 
   generateHeader() {
-    return m('div', this.generateBtnNewPoint())
+    return m('div.access-points__headers', [this.generateSearchInput(), this.generateBtnNewPoint()])
+  }
+
+  generateSearchInput() {
+    return m('input', {
+      class: 'access-point__field-input',
+      style: 'border-radius: 4px',
+      oninput: m.withAttr('value', value => {
+        this.searchAccessPointByName(value)
+      }),
+      placeholder: 'Поиск по имени точки прохода'
+    })
+  }
+
+  searchAccessPointByName(value) {
+    const filtredApList = this.apList.filter((item) => item.name.toLowerCase().includes(value.toLowerCase()))
+    this.filtredApList = filtredApList
+    this.generateAccessPointsTable()
   }
 
   generateBtnNewPoint() {
     return m('button', {
       class: 'button btn btn-outline-success',
+      title: 'Добавить точку прохода',
       onclick: () => {
         const element = document.querySelector('.access-points-new-point')
         if (element) element.style.display = 'flex'
@@ -245,8 +287,8 @@ export default class AccessPointPage {
         typesOption.push(m('option', { value: key, selected: key === this.newAccessPoint.type }, this.getTypes()[key]))
       }
       const statesOption = []
-      for (const key in this.getStates()) {
-        statesOption.push(m('option', { value: key, selected: key === this.newAccessPoint.state }, this.getStates()[key]))
+      for (const key in this.getStates(this.newAccessPoint.type)) {
+        statesOption.push(m('option', { value: key, selected: key === this.newAccessPoint.state }, this.getStates(this.newAccessPoint.type)[key]))
       }
       return m('.access-points-new-point',
         m('.access-points-new-point__block', [
@@ -324,6 +366,6 @@ export default class AccessPointPage {
   }
 
   view() {
-    return m('access_points', [this.generateHeader(), this.generateCreateNewApModal(), this.generateAccessPointsTable()])
+    return m('access_points', [this.generateHeader(), this.generateCreateNewApModal(), this.generateAccessPointsTable(this.apList)])
   }
 }
