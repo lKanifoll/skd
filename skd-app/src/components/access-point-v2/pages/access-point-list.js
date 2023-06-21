@@ -18,6 +18,11 @@ export default class AccessPointPage {
     }
   }
 
+  onbeforeupdate() {
+    const position = sessionStorage.getItem('positionInAPList') ? sessionStorage.getItem('positionInAPList') : 0
+    window.scrollTo(0, position)
+  }
+
   async loadAllAP() {
     m.request({
       method: 'GET',
@@ -349,6 +354,7 @@ export default class AccessPointPage {
       class: this.setPointColorInTable(point.state),
       id: point.uuid,
       onclick: () => {
+        sessionStorage.setItem('positionInAPList', window.scrollY)
         m.route.set('/skd/access_points', { point: point.uuid })
       }
     }, [
