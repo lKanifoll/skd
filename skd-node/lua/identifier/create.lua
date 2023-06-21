@@ -18,7 +18,7 @@ if redis.call('exists', deletedCardKey) == 1 then
   local ttlHours = math.floor(ttl / 3600)
   local ttlMinutes = math.floor(ttl / 60 % 60)
   local ttlSec = ttl / 1 % 60
-  return { 'error', 'Идентификатор был добавлен ранее, время до возможности повторного добавления '..ttlHours..' часов '..ttlMinutes..' минут '..ttlSec..' секунд' }
+  return { 'error', 425, 'Идентификатор '..code..' был добавлен ранее, время до возможности повторного добавления '..ttlHours..' часов '..ttlMinutes..' минут '..ttlSec..' секунд' }
 end
 
 if redis.call('exists', cardKey) == 1 then return nil end

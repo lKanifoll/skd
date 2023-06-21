@@ -618,9 +618,9 @@ class IdentifierModel {
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
-            // Сообщение об ошибке передается вторым элементом массива
-            if (res && res[0] === 'error' && res[1]) {
-              reject(new RequestError(400, res[1]))
+            // Сообщение об ошибке передается третим элементом массива
+            if (res && res[0] === 'error' && res[2]) {
+              reject(new RequestError(res[1], res[2]))
             } else {
               reject(new RequestError(409, `Такой идентификатор уже существует ${this.code}`))
             }
