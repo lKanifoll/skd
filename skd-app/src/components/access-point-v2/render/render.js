@@ -277,6 +277,7 @@ export default class FormGenerator {
       floorProps[key] = schema.properties.floor_params_list.items[key].default || ''
     }
     floorProps.floor = floorNum
+    floorProps.name = `Этаж ${floorNum}`
     this.point.floors[floorUuid] = floorProps
   }
 
