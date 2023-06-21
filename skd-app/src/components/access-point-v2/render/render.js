@@ -4,6 +4,13 @@ import Util from '../../../utils/util'
 import AuthService from '../../../services/auth'
 
 export default class FormGenerator {
+  constructor(schema, point, devices, terras) {
+    this.point = point
+    this.devices = devices
+    this.terras = terras
+    this.schema = schema
+  }
+
   async save() {
     try {
       await m.request({
@@ -31,8 +38,25 @@ export default class FormGenerator {
   generateHeader() {
     return m('.access-point__header', [
       m('h4.access-point__header-name', this.point.name),
+      this.generateAlgorithmSelect(),
       this.generateHeaderBtns()
     ])
+  }
+
+  generateAlgorithmSelect() {
+    const options = []
+    for (const key in this.schema) {
+      options.push(m('option', { value: key, selected: key === this.point.mode }, this.schema[key].name))
+    }
+    if (options.length > 1) {
+      return m('select.access-point__field-select', {
+        onchange: m.withAttr('value', value => {
+          this.point.mode = value
+          this.renderForm(value)
+        }),
+        style: 'border-radius: 4px; background-color: white;'
+      }, options)
+    } return null
   }
 
   addAdditionalParamsToScheme(schema, point) {
@@ -500,32 +524,21 @@ export default class FormGenerator {
     return formElements
   }
 
-  view() {
-    return m(
-      [
-        this.generateHeader(),
-        m('div.access-point__body', this.generateForm())]
-    )
-  }
-
-  renderForm(schema, point, devices, terras) {
-    if (!schema) { return null }
-    if (!devices) { return null }
-    const defaultSchema = schema.default.schema
-    this.point = point
-    this.devices = devices
-    this.terras = terras
-    if (point.type === 'lift') {
-      this.addFloorsToScheme(defaultSchema, point)
-    }
-    this.addAdditionalParamsToScheme(defaultSchema, this.point)
-    this.generateAdditionalParamsList(defaultSchema)
-    return m('div', { class: 'access-point', style: 'display: flex;' },
-      [
-        this.generateHeader(),
-        m('div.access-point__body', this.generateForm(defaultSchema, point)),
-        point.type === 'lift' ? this.generateFloorBtn(defaultSchema) : null,
-        this.generateAdditionalParamsBtn()])
+  renderForm(mode = 'default') {
+    if (this.schema) {
+      const activeSchema = this.schema[mode].schema
+      if (this.point.type === 'lift') {
+        this.addFloorsToScheme(activeSchema, this.point)
+      }
+      this.addAdditionalParamsToScheme(activeSchema, this.point)
+      this.generateAdditionalParamsList(activeSchema)
+      return m('div', { class: 'access-point', style: 'display: flex;' },
+        [
+          this.generateHeader(),
+          m('div.access-point__body', this.generateForm(activeSchema, this.point)),
+          this.point.type === 'lift' ? this.generateFloorBtn(activeSchema) : null,
+          this.generateAdditionalParamsBtn()])
+    } return null
   }
 }
 

@@ -8,7 +8,7 @@ class DoubleAccessPointSchema {
           title: 'ТП двусторонняя',
           type: 'object',
           properties: {
-            mode: {
+            state: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
               enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
