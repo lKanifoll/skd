@@ -343,7 +343,7 @@ export default class VisitorsIdentifierSelect {
                 autocomplete: 'off',
                 required: true,
                 oninput: async event => {
-                  this.code_ = event.target.value
+                  this.code_ = event.target.value.replace(/^0+/, '')
                   const identifier = await this.getIdentifier(this.code_)
                   if (!this.code_ || identifier) {
                     this.showCardSettingsButton()
