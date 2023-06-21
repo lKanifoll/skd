@@ -26,18 +26,21 @@ export default class AccessPointPage {
     this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
     await this.getDevices()
     this.sortDevicesByController(this.devices, this.controllers)
+    m.redraw()
   }
 
   async loadPointData(uuid) {
     await AccessPointModel.loadByUuid(uuid).then(data => {
       this.point = data
       this.loadScheme(this.point.type)
+      m.redraw()
     })
   }
 
   async loadScheme(type) {
     await AccessPointModel.loadApScheme(type).then(data => {
       this.scheme = data.message
+      m.redraw()
     })
   }
 
@@ -327,13 +330,13 @@ export default class AccessPointPage {
   }
 
   view() {
-    const render = new FormGenerator()
+    const render = new FormGenerator(this.scheme, this.point, this.sorted_devices_by_controller, this.terras)
     return m('access_point_page', [this.renderBackBtn(),
       this.renderDeleteWarningPopup(),
       this.renderCopyConfirmPopup(),
       this.rendeSuccessCreationMessage(),
       this.rendeErrorCreationMessage(),
-      render.renderForm(this.scheme, this.point, this.sorted_devices_by_controller, this.terras),
+      render.renderForm(this.point.mode),
       this.renderAdditionalParamsPopup()
     ])
   }
