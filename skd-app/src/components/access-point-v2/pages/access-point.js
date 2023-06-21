@@ -33,12 +33,14 @@ export default class AccessPointPage {
     await AccessPointModel.loadByUuid(uuid).then(data => {
       this.point = data
       this.loadScheme(this.point.type)
+      m.redraw()
     })
   }
 
   async loadScheme(type) {
     await AccessPointModel.loadApScheme(type).then(data => {
       this.scheme = data.message
+      m.redraw()
     })
   }
 
