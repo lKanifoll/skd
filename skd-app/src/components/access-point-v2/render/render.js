@@ -310,7 +310,11 @@ export default class FormGenerator {
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
                   options = this.devices[point.controller].input.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                      disabled: item.access_point
+                    },
                     item.html_name
                   ))
                 }
@@ -319,7 +323,11 @@ export default class FormGenerator {
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].reader) {
                   options = this.devices[point.controller].reader.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                      disabled: item.access_point
+                    },
                     item.html_name
                   ))
                 }
@@ -328,7 +336,11 @@ export default class FormGenerator {
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].lock) {
                   options = this.devices[point.controller].lock.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                      disabled: item.access_point
+                    },
                     item.html_name
                   ))
                 }
