@@ -10,8 +10,8 @@ class LiftAccessPointSchema {
           properties: {
             state: {
               type: 'string',
-              enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
-              enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
+              enum: ['NORMAL', 'BLOCKED_SIDE_A', 'UNBLOCKED', 'GUARDED'],
+              enumName: ['Дежурный', 'Считыватель заблокирован', 'Разблокирована', 'На охране'],
               title: 'Режим работы'
             },
             type: {
@@ -65,18 +65,18 @@ class LiftAccessPointSchema {
               type: 'array',
               'x-widget': 'floor_params_list',
               items: {
+                name: {
+                  type: 'string',
+                  title: 'Название этажа',
+                },
                 floor: {
                   type: 'number',
                   title: 'Номер этажа',
                 },
                 privilege: {
                   type: 'number',
-                  default: 0,
+                  default: 1,
                   title: 'Уровень привилегий'
-                },
-                name: {
-                  type: 'string',
-                  title: 'Название этажа',
                 },
                 control: {
                   type: 'boolean',
