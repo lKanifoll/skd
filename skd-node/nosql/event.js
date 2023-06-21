@@ -130,6 +130,10 @@ class EventModel {
     return Util.zscore(db, this.TYPE, from, to, limit, this.TYPE)
   }
 
+  static async userCount(from, to, userType) {
+    return Util.zcount(db, `${userType}_${this.TYPE}`, from, to, this.TYPE)
+  }
+
   /**
    * Count events UUIDs happened in specified time interval
    * @param  {number|string} from - UTC unix timestamp in milliseconds to search from (inclusive) or '+/-inf'
@@ -224,6 +228,22 @@ class EventModel {
 
   /** @type {string} */
   get uuid() { return this.data_.uuid }
+
+    /** @type {string} */
+  get error_code() { return this.data_.error_code }
+
+  /** @type {string} */
+  get source() { return this.data_.source }
+
+  /** @type {string} */
+  get type() { return this.data_.type }
+
+  /**
+  *
+  *  Type of access user
+  *  @type {'visitor' | 'staff'}
+  */
+  get user_type() { return this.data_.user_type }
 
   /**
    * Delete event from db

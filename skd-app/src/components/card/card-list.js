@@ -463,10 +463,10 @@ class CardList {
       },
       { name: '_idx', display_name: '#' },
       { name: 'code', display_name: 'Код' },
-      { name: 'format', display_name: 'Формат' },
+      { name: 'format', display_name: 'Тип' },
       { name: 'privilege', display_name: 'Уровень' },
-      { name: 'disposable', display_name: 'Тип' },
-      { name: 'active_from', display_name: 'Действет с' },
+      { name: 'disposable', display_name: 'Категория' },
+      { name: 'active_from', display_name: 'Действует с' },
       { name: 'active_to', display_name: 'Действует до' },
       { name: 'user', display_name: 'Пользователь' },
       { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }

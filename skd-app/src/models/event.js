@@ -55,12 +55,14 @@ class EventModel {
    * Get events count occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
+   * @param  {'staff' | 'visitor'| undefined} userType - type of user: staff or visitor
    * @return {Promise<number>}      promise with events count
    */
-  static count(from, to) {
+  static count(from, to, userType) {
     return new Promise((resolve, reject) => {
       const req = { from: from.getTime() }
       if (to) { req.to = to.getTime() }
+      if (userType) { req.user_type = userType }
       m.request({
         method: 'GET',
         url: `/api/v1/${this.TYPE}_events/count`,

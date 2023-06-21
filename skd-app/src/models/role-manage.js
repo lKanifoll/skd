@@ -23,7 +23,9 @@ import SkdControllerSearch from '../components/skd/skd-controller-search'
 import SkdVpn from '../components/skd/skd-vpn'
 import SkdDirectories from '../components/skd/skd-directories'
 import SkdStaffProps from '../components/skd/skd-staff-props'
-import AccessPointList from '../components/access-point-v2/access-point-list'
+import SkdVisitorsProps from '../components/skd/skd-visitors-props'
+// import AccessPointList from '../components/access-point-v2/access-point-list'
+import AccessPointList from '../components/access-point-v2/pages/access-point-list'
 import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
@@ -47,6 +49,7 @@ import ControllerBackup from '../components/controller/controller-backup'
 import AddressMap from '../components/skd/access-control-plan/address-map'
 import VisitorExport from '../components/visitor/visitor-export'
 import VisitorImport from '../components/visitor/visitor-import'
+import VisitorStatistic from '../components/visitor/visitor-statistic'
 import SkdModules from '../components/skd-modules'
 
 const controller_settings = {
@@ -92,7 +95,7 @@ const roleMenu = {
       hidden: true,
       submenu: [
         { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
-        { path: '/visitors/add', name: 'Добавить посетителя', icon: 'i.fas.fa-user.mr-2' },
+        { path: '/visitor/add', name: 'Добавить посетителя', icon: 'i.fas.fa-user.mr-2' },
         { path: '/cards/add', name: 'Добавить идентификатор', icon: 'i.far.fa-id-card.mr-2' },
         { path: '/skd/access_points', name: 'Точки прохода', icon: 'i.fas.fa-door-open.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
@@ -101,7 +104,7 @@ const roleMenu = {
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: 'Сотрудники',
       submenu: [
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
@@ -125,7 +128,10 @@ const roleMenu = {
           path: 'import', name: 'Импорт', component: VisitorImport
         },
         {
-          path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor
+          path: 'editor', name: 'Редактор', hidden: true, component: VisitorMassEditor
+        },
+        {
+          path: 'statistic', name: 'Статистка', component: VisitorStatistic
         },
       ]
     },
@@ -177,7 +183,8 @@ const roleMenu = {
         { path: 'skd_modules', name: 'Алгоритмы СКУД', component: SkdModules },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'staff_properties', name: 'Поля сотрудников', component: SkdStaffProps },
+        { path: 'visitor_properties', name: 'Поля посетителей', component: SkdVisitorsProps },
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
         { path: 'license_plate_recognition', name: 'Распознавание номеров', component: LicensePlateRecognition },
@@ -194,14 +201,14 @@ const roleMenu = {
       hidden: true,
       submenu: [
         { path: '/employee/add', name: 'Добавить сотрудника', icon: 'i.fas.fa-user.mr-2' },
-        { path: '/visitors/add', name: 'Добавить посетителя', icon: 'i.fas.fa-user.mr-2' },
+        { path: '/visitor/add', name: 'Добавить посетителя', icon: 'i.fas.fa-user.mr-2' },
         { path: '/cards/add', name: 'Добавить идентификатор', icon: 'i.far.fa-id-card.mr-2' },
         { path: '/skd/directories', name: 'Справочники', icon: 'i.fas.fa-book.mr-2' },
       ]
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: 'Сотрудники',
       submenu: [
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
@@ -214,17 +221,17 @@ const roleMenu = {
       name: 'Посетители',
       submenu: [
         {
-          path: 'search', name: 'Поиск', hidden: true, component: VisitorsList
+          path: 'search', name: 'Поиск', component: VisitorsList
         },
         {
-          path: 'export', name: 'Экспорт', hidden: true, component: StaffExport
+          path: 'export', name: 'Экспорт', component: VisitorExport
         },
         {
-          path: 'import', name: 'Импорт', hidden: true, component: StaffImport
+          path: 'import', name: 'Импорт', component: VisitorImport
         },
         {
-          path: 'editor', name: 'Редактор', hidden: true, component: StaffMassEditor
-        }
+          path: 'editor', name: 'Редактор', component: VisitorMassEditor
+        },
       ]
     },
     {
@@ -266,7 +273,8 @@ const roleMenu = {
       name: 'Настройки СКД',
       submenu: [
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'staff_properties', name: 'Поля сотрудников', component: SkdStaffProps },
+        { path: 'visitor_properties', name: 'Поля посетителей', component: SkdVisitorsProps },
       ]
     },
   ],

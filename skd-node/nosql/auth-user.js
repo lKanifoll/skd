@@ -184,6 +184,24 @@ class AuthUserModel extends BasicModelImpl {
     return user
   }
 
+  static async writeCurrentUserLogin (login) {
+    return await new Promise(resolve => {
+      db.set('current_user_login', login, err => {
+        if (err) { log.error(`Error writing current user: ${err}`) }
+        resolve()
+      })
+    })
+  }
+
+  static async readCurrentUser () {
+    const login = await new Promise (resolve => db.get('current_user_login',(err, res) => {
+      if (err) { log.error(`Error reading current user ${err}`) }
+      resolve(res)
+    }))
+
+    return await Util.readModel(db, `auth_user:${login}`, AuthUserModel, 'authorization user')
+  }
+
   /**
    * Update existing authorization user with new parameters
    * @param  {AuthUserModel.AuthParameters} data - update
@@ -261,6 +279,8 @@ class AuthUserModel extends BasicModelImpl {
   get exp() { return this.data_.exp }
   /** @type {string} */
   get user() { return this.data_.user }
+  /** @type {string} */
+  get disable_visitor_alerts() { return this.data_.disable_visitor_alerts }
   /** @type {number|string|undefined} */
   get rev_id() { return this.data_.rev_id }
   /** @type {object} */

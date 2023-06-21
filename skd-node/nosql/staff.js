@@ -1,19 +1,19 @@
 const UserModel = require('./user')
 
 /**
- * Visitor model module
+ * Staff model module
  * @module nosql/staff
  * @see module:nosql/staff
- * @see module:nosql/card
+ * @see module:nosql/identifier
  */
 
 /**
- * Class VisitorModel represents visitor
- * @alias VisitorModel
+ * Class StaffModel represents employee
+ * @alias StaffModel
  */
 class StaffModel extends UserModel {
   /**
-   * Visitor class type
+   * Staff class type
    * @type {String}
    * @readonly
    */

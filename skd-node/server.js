@@ -13,7 +13,7 @@ const http = require('http')
 const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
-const CronJob = require('cron').CronJob;
+const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -90,16 +90,19 @@ const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
-const IdentifierModel = require('./nosql/identifier')
+const VisitorPropertyModel = require('./nosql/visitor-property')
+const StaffPropertyModel = require('./nosql/staff-property')
+const AccessPointModel = require("./nosql/access-point");
 
 // Utility
 const [
   AuthCheck, Notifier, CertBuilder, CaptchaChecker, PassportBuilder, LuaLoader,
-  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger
+  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder, ErrorLogger,
+  CronScheduler
 ] = [
   'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
   'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
-  'onvif/onvif-handler', 'swagger-builder', 'error-logger'
+  'onvif/onvif-handler', 'swagger-builder', 'error-logger', 'cron-scheduler'
 ].map(utilPath => require('./util/' + utilPath))
 
 // Routes
@@ -180,8 +183,12 @@ async function startServer() {
   let mainPassportMiddleware = mainPassport.initialize()
 
   // Generate swagger staff api specification
-  if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged()) || process.env.NODE_ENV === 'test') {
-    await SwaggerGenerator.generateStaff()
+  if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged('staff')) || process.env.NODE_ENV === 'test') {
+    await SwaggerGenerator.generateDefinition('staff')
+  }
+
+  if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged('visitor')) || process.env.NODE_ENV === 'test') {
+    await SwaggerGenerator.generateDefinition('visitor')
   }
 
   // Schedule events cleanup
@@ -250,7 +257,8 @@ async function startServer() {
   app.use('/api/v1/schedules', AuthCheck.checkFunc, schedules)
   app.use('/api/v1/info', AuthCheck.checkFunc, info)
   app.use('/api/v1/directories', AuthCheck.checkFunc, directories)
-  app.use('/api/v1/staff_properties', AuthCheck.checkFunc, staff_properties)
+  app.use('/api/v1/staff_properties', AuthCheck.checkFunc,(req, _res, next) => { req.Model = StaffPropertyModel; next() }, staff_properties)
+  app.use('/api/v1/visitors_properties', AuthCheck.checkFunc,(req, _res, next) => { req.Model = VisitorPropertyModel; next() }, staff_properties)
   app.use('/api/v1/commands', AuthCheck.checkFunc, commands)
   app.use('/api/v1/images', AuthCheck.checkFunc, images)
   app.use('/api/v1/network', AuthCheck.checkFunc, network)
@@ -319,17 +327,18 @@ async function startServer() {
     log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
   }
 
+  AlertsJournalCleaner.clearEvents().catch(err => {
+    log.error(`Error clearing alerts events: ${err}`)
+  })
+
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
+  AccessPointModel.createDefault().catch(err => log.error(`Error creating default access points schema: ${err.message}`))
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
 
-  const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
-    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
-  })
-
-  deleteExpiredIdentifiersJob.start();
+  CronScheduler.run()
 
   // Boot preconfig
   if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {
@@ -440,7 +449,8 @@ async function startServer() {
   process.on('StaffPropsChanged', async () => {
     try {
       log.info(`Starting swagger middleware reinitialization`)
-      await SwaggerGenerator.generateStaff()
+      await SwaggerGenerator.generateDefinition('staff')
+      await SwaggerGenerator.generateDefinition('visitor')
       swaggerCtx = await SwaggerBuilder.build(app, swaggerPath)
       setupSwaggerUi()
       log.info('Swagger reinitialization completed')

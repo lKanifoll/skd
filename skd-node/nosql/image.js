@@ -61,8 +61,11 @@ class ImageModel {
     * Get all images UUIDs
     * @return {Promise<string[]>} - images UUIDs list
     */
-   static readAllIds() {
-     return Util.readModelList(db, 'staff_all')
+   static async readAllIds() {
+     const staffUuids = await Util.readModelList(db, 'staff_all')
+     const visitorsUuids = await Util.readModelList(db, 'visitors_all')
+
+     return [...staffUuids, ...visitorsUuids]
    }
 
    /**

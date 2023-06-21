@@ -12,7 +12,8 @@ import Checkbox from '../common/controls/checkbox'
 import ChecklistInput from '../common/controls/checklist-input'
 import DateInput from '../common/controls/date-input'
 import QrBarCode from '../qr-bar-code'
-import DownloadCanvasButton from '../download-canvas-button'
+import DownloadCanvasButton from '../download-button'
+import PrintCanvasButton from '../print-button'
 
 export default class CardEdit extends BasicComponent {
   constructor() {
@@ -26,7 +27,7 @@ export default class CardEdit extends BasicComponent {
       {
         class: BooleanSelect,
         attrs: {
-          model_prop: 'disposable', name: 'Тип', true_name: 'Разовая', false_name: 'Многоразовая'
+          model_prop: 'disposable', name: 'Категория', true_name: 'Разовый', false_name: 'Многоразовый'
         }
       },
       {
@@ -80,6 +81,13 @@ export default class CardEdit extends BasicComponent {
             attrs: {
               format: this.identifier.format,
               code: this.identifier.code
+            }
+          },
+          {
+            class: PrintCanvasButton,
+            attrs: {
+              id: 'qr_bar_code',
+              format: this.identifier.format
             }
           },
           {

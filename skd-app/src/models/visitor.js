@@ -3,7 +3,10 @@
  * @module models/visitors
  */
 import { DateTime } from 'luxon'
+import m from 'mithril'
 import UserModel from './user'
+import AuthService from '../services/auth'
+import Util from '../utils/util'
 
 /**
  * @class VisitorsModel represents visitors
@@ -18,9 +21,24 @@ class VisitorModel extends UserModel {
     delete this.data_.biometry
     delete this.data_.access_point
     delete this.data_.pin
+  }
 
-    this.data_.identifier_format = data ? data.identifier_format || 'qr' : 'qr'
-    this.data_.status = data ? data.status || 'WAITING' : 'WAITING'
+  /**
+   * Count visitor count
+   * @return {Promise<number>} promise with staff count
+   */
+  static count(options) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/visitors/count',
+        data: options,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(res => resolve(res.count))
+        .catch(err => reject(err))
+    })
   }
 
   // Getters
@@ -51,6 +69,12 @@ class VisitorModel extends UserModel {
   /** @type {string} */
   get first_access_date_string() { return this.first_access && DateTime.fromMillis(+this.first_access).toFormat('dd.MM.yyyy HH:mm') }
 
+  /** @type {string} */
+  get phone() { return this.data_.phone }
+
+  /** @type {string} */
+  get email() { return this.data_.email }
+
   // Setters
   /** @type {string} */
   set code(value) { this.data_.code = value }
@@ -66,6 +90,12 @@ class VisitorModel extends UserModel {
 
   /** @type {string} */
   set status(value) { this.data_.status = value }
+
+  /** @type {string} */
+  set phone(value) { this.data_.phone = value }
+
+  /** @type {string} */
+  set email(value) { this.data_.email = value }
 }
 
 export default VisitorModel

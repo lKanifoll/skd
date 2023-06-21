@@ -53,8 +53,8 @@ class UserModel {
   static get TYPE() { return 'staff' }
 
   /**
-   * Count staff count
-   * @return {Promise<number>} promise with staff count
+   * Count user count
+   * @return {Promise<number>} promise with user count
    */
   static count(filter) {
     return new Promise((resolve, reject) => {

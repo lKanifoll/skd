@@ -49,6 +49,10 @@
   $ref: './visitors/visitors-sort.yaml'
 /visitors/multisearch:
   $ref: './visitors/visitors-multisearch.yaml'
+/visitors_properties:
+  $ref: './visitors/visitors_properties.yaml'
+/visitors_properties/{name}:
+  $ref: './visitors/visitors_properties-name.yaml'
 
 # Cards
 /cards:
@@ -141,6 +145,8 @@
   $ref: './access_points/access_points-uuid-state.yaml'
 /access_points/{uuid}:
   $ref: './access_points/access_points-uuid.yaml'
+/access_points/schema/{type}:
+  $ref: './access_points/access_points_schema-type.yaml'
 /access_points_automations:
   $ref: './access_points/access_points_automations.yaml'
 /access_points_automations/{uuid}:
@@ -201,20 +207,18 @@
   $ref: './events/notification_events-user_events.yaml'
 
 # Alerts
-/alerts:
-  $ref: './alerts/alerts.yaml'
 /alerts/{uuid}:
   $ref: './alerts/alerts-uuid.yaml'
 /alerts/sortByAccessPoint:
   $ref: './alerts/alerts-sortByAccessPoint.yaml'
-/alerts/count:
-  $ref: './alerts/alerts-count.yaml'
 /alerts/access_points/list:
   $ref: './alerts/alerts-access_points-list.yaml'
 /alerts/access_points/{uuid}:
   $ref: './alerts/alerts-access_points-uuid.yaml'
 /alerts/access_points/{uuid}/count:
   $ref: './alerts/alerts-access_points-uuid-count.yaml'
+/alerts/violations:
+  $ref: './alerts/alerts-violations.yaml'
 
 # Time tracking
 /tt_export/configs/{uuid}:

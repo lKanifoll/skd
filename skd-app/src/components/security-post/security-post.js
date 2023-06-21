@@ -120,12 +120,12 @@ export default class SecurityPost extends BasicComponent {
 
   onupdate() {
     if (this.accessPointFilterCount_ !== this.accessPointFilter_.length) {
-      const uniqPoints = this.accessPointsList_.filter(point => !!point.data_.external_access_confirmation)
+      const uniqPoints = this.accessPointsList_.filter(point => !!point.point.external_access_confirmation)
       const selectUniqPoint = uniqPoints.filter(point => this.accessPointFilter_.filter(selected_point => selected_point.val === point.uuid).length)
       if (selectUniqPoint.length) {
-        this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = true })
+        this.accessPointsList_.forEach(point => { if (point.point.external_access_confirmation) point.disable = true })
       } else {
-        this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = false })
+        this.accessPointsList_.forEach(point => { if (point.point.external_access_confirmation) point.disable = false })
       }
       this.accessPointFilterCount_ = this.accessPointFilter_.length
     }

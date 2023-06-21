@@ -1,6 +1,5 @@
 const router = require('express').Router()
 const intel = require('intel')
-const StaffPropertyModel = require('../../nosql/staff-property')
 const RequestError = require('../../util/request-error')
 const ApiUtil = require('./api-util')
 const EventSender = require('../../util/event-sender')
@@ -22,16 +21,18 @@ function sendAuditEvent(reason, object, author) {
   })
 }
 
-router.get('/', ApiUtil.defaultModelsGet(StaffPropertyModel))
-router.get('/:id', ApiUtil.defaultModelGet(StaffPropertyModel))
+// Model in req.Model field.
+router.get('/', ApiUtil.defaultModelsGet())
+router.get('/:id', ApiUtil.defaultModelGet())
 
 /**
  * Create new
  */
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF_PROPERTIES.POST')
+  const Model = req.Model
 
-  if (StaffPropertyModel.isDefault(req.body)) {
+  if (Model.isDefault(req.body)) {
     const message = 'One or few of supplied properties already exist'
     log.error(`Error adding new staff properties: ${message}`)
     res.status(409).json({ success: false, message: message })
@@ -48,13 +49,13 @@ router.post('/', (req, res) => {
   }
 
   log.debug(`Adding new staff properties: ${JSON.stringify(req.body)}`)
-  StaffPropertyModel.createProperties(req.body)
+  Model.createProperties(req.body)
     .then(() => {
       process.emit('StaffPropsChanged')
       res.status(201).json({ success: true, message: `Successfully created ${req.body.length} new staff properties` })
       req.body.forEach(data => {
-        const model = new StaffPropertyModel(data)
-        sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
+        const model = new model(data)
+        sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: model.TYPE, id: model.name, name: model[Model.AUDIT_NAME_PROP] }, req.user)
       })
     })
     .catch(err => {
@@ -69,9 +70,10 @@ router.post('/', (req, res) => {
  */
 router.put('/:name', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.PUT`)
+  const Model = req.Model
 
   // Check if default parameter name not changed
-  if (StaffPropertyModel.isDefault([{ name: req.params.name }])) {
+  if (Model.isDefault([{ name: req.params.name }])) {
     if (req.params.name !== req.body.name) {
       const message = `Default property "${req.params.name}" name can't be changed!`
       log.error(`Error updating staff property "${req.params.name}": ${message}`)
@@ -80,8 +82,8 @@ router.put('/:name', (req, res) => {
     }
   }
 
-  const model = new StaffPropertyModel(req.body)
-  StaffPropertyModel.findById(req.params.name)
+  const model = new Model(req.body)
+  Model.findById(req.params.name)
     .then(prop => {
       if (prop) {
         log.info(`Updating staff property "${req.params.name}" with ${JSON.stringify(req.body)}`)
@@ -94,7 +96,7 @@ router.put('/:name', (req, res) => {
       log.info(`Successfully update staff property "${req.params.name}"`)
       process.emit('StaffPropsChanged')
       res.status(200).json({ success: true, message: 'OK' })
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
+      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, { type: Model.TYPE, id: model.name, name: model[Model.AUDIT_NAME_PROP] }, req.user)
     })
     .catch(err => {
       const status = err.status || 500
@@ -109,7 +111,8 @@ router.put('/:name', (req, res) => {
 router.delete('/:name', (req, res) => {
   const log = intel.getLogger(`REST.API.STAFF_PROPERTIES.DELETE.${req.params.name}`)
 
-  if (StaffPropertyModel.isDefault([{ name: req.params.name }])) {
+  const Model = req.Model
+  if (Model.isDefault([{ name: req.params.name }])) {
     const message = `"${req.params.name}" property is default and therefore can't be deleted!`
     log.error(`Error deleting property: ${message}`)
     res.status(400).json({ success: false, message: message })
@@ -118,8 +121,8 @@ router.delete('/:name', (req, res) => {
 
   log.debug(`Deleting staff property "${req.params.name}"`)
 
-  const model = new StaffPropertyModel(req.params)
-  StaffPropertyModel.findById(req.params.name)
+  const model = new Model(req.params)
+  Model.findById(req.params.name)
     .then(prop => {
       if (prop) {
         return prop.delete()
@@ -131,7 +134,7 @@ router.delete('/:name', (req, res) => {
       log.info(`Staff property "${req.params.name}" successfully deleted`)
       process.emit('StaffPropsChanged')
       res.status(200).json({ success: true, message: 'OK' })
-      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: StaffPropertyModel.TYPE, id: model.name, name: model[StaffPropertyModel.AUDIT_NAME_PROP] }, req.user)
+      sendAuditEvent(EventSender.EVENT_TYPE_DELETE, { type: Model.TYPE, id: model.name, name: model[Model.AUDIT_NAME_PROP] }, req.user)
     })
     .catch(err => {
       const status = err.status || 500

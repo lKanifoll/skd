@@ -341,7 +341,16 @@ class CardImport extends BasicComponent {
       }
     } catch (err) {
       this.loginRedirect(err)
-      this.log_.addError(err.message || err, 'Ошибка импорта')
+      let errorNormalText = err.message || err
+      if (err.message.indexOf('body parameter is invalid') >= 0) {
+        const invlidParam = err.message.match(/"\/[a-z_]*"/)[0].replace('"', '').replace('/', '').replace('"', '')
+        errorNormalText = `Параметр ${this.params_[invlidParam].display_name} имеет недопустимый тип данных`
+      }
+      if (err.message === 'Cannot convert code to a BigInt') {
+        errorNormalText = 'Значение параметра Код не число'
+      }
+      this.log_.addError(errorNormalText, 'Ошибка импорта')
+      // this.log_.addError(err.message || err, 'Ошибка импорта')
       throw err
     }
 
@@ -355,6 +364,11 @@ class CardImport extends BasicComponent {
       isImported = true
       if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новый идентификатор ${card.code}`, 'Импортировано')
     } catch (err) {
+      if (err.status === 425) {
+        this.log_.addError(err, 'Ошибка импорта')
+        return isImported
+      }
+
       if (err.status === 409) {
         if (this.replacePresent_) {
           const old = await IdentifierModel.load(card.code)

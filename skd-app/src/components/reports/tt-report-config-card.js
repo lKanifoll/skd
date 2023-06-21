@@ -65,7 +65,7 @@ export default class TtReportConfigCard {
 
   onSave() {
     this.proccess_ = 'onSave'
-    if (this.config_.inner_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+    if (this.config_.use_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
       if (this.config_.inner_zones.length === 0) {
         document.getElementById(`inner_select${this.config_.uuid}`).focus()
       } if (this.config_.outer_zones.length === 0) {
@@ -102,7 +102,7 @@ export default class TtReportConfigCard {
   }
 
   onCreate() {
-    if (this.config_.inner_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+    if (this.config_.use_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
       if (this.config_.inner_zones.length === 0) {
         document.getElementById(`inner_select${this.config_.uuid}`).focus()
       } if (this.config_.outer_zones.length === 0) {
@@ -174,7 +174,7 @@ export default class TtReportConfigCard {
           m(DateTimeInput, {
             mode: 'time',
             date_time: DateTime.fromFormat(this.config_.work_start_time, 'HH:mm'),
-            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm'); this.calcutateWorkEnd().bind(this) }
+            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm'); this.calcutateWorkEnd() }
           })
         ]),
         // Work day length
@@ -182,7 +182,7 @@ export default class TtReportConfigCard {
           m('.input-group-prepend', m('.input-group-text', 'Длительность рабочего дня')),
           m(DurationInput, {
             duration: Duration.fromObject({ minutes: this.config_.work_day_length_min }),
-            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes'); this.calcutateWorkEnd().bind(this) }
+            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes'); this.calcutateWorkEnd() }
           })
         ]),
         m('.input-group.mb-1', [
