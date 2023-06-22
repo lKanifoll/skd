@@ -308,7 +308,7 @@ export default class FormGenerator {
                 break
               case 'input':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
-                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || (item.access_point === point.uuid && this.usedDevices.filter(i => i !== item.redis_value)))
+                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || (item.access_point === point.uuid))
                   options = freeInputs.map((item) => m(
                     'option',
                     {
