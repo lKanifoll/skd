@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- CREATE STAFF LUA REDIS EXTENSION                                           --
+-- CREATE VISITOR LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
 -- Checks employee for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
@@ -69,13 +69,16 @@ end
 -- Attach code
 if tokenParams.code ~= nil and tokenParams.code ~= '' then
   local cardKey = 'card:'..tokenParams.code
-  local surname = redis.call('hget', staffKey, 'surname')
-  if type(surname) == 'string' then
-    redis.call('zrem', 'indexes:identifier:user', surname..':'..tokenParams.code)
-    redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..tokenParams.code)
-  end
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
+
+  local user = redis.call('hget', cardKey, 'user_uuid')
+  local oldSurname = redis.call('hget', user, 'surname')
+  if oldSurname ~= false and oldSurname ~= nil then
+    redis.call('zrem', 'indexes:identifier:user', oldSurname..':'..tokenParams.code)
+  end
+  redis.call('zrem', 'indexes:identifier:user', '0:'..tokenParams.code)
+  redis.call('zadd', 'indexes:identifier:user', 0, visitorData.surname..':'..tokenParams.code)
 end
 
 -- Attach cards
@@ -105,7 +108,7 @@ for k, v in pairs(tokenParams) do
 end
 
 if tokenParams.car_number ~= nil then
-  redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
+  redis.call('rpush', 'visitor_by_car_number:'..tokenParams.car_number, uuid)
 end
 
 redis.call('rpush', userList, uuid)
