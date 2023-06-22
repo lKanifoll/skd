@@ -216,6 +216,19 @@ export default class AccessPointPage {
           GUARDED: 'На охране'
         }
         break
+      case 'turnstile':
+      case 'turnstile_with_card_box':
+        states = {
+          NORMAL: 'Дежурный',
+          BLOCKED: 'Заблокирована',
+          BLOCKED_SIDE_A: 'Заблокирована со стороны А',
+          BLOCKED_SIDE_B: 'Заблокирована со стороны B',
+          UNBLOCKED: 'Разблокирована',
+          UNBLOCKED_SIDE_A: 'Разблокирована со стороны А',
+          UNBLOCKED_SIDE_B: 'Разблокирована со стороны В',
+          GUARDED: 'На охране'
+        }
+        break
       default:
         states = {
           NORMAL: 'Дежурный',
