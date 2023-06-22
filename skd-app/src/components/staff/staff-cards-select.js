@@ -283,7 +283,7 @@ export default class StaffCardsSelect {
                 autocomplete: 'off',
                 required: true,
                 oninput: async event => {
-                  this.cardCode_ = event.target.value
+                  this.cardCode_ = event.target.value.replace(/^0+/, '')
                   const isCardExists = await this.isCardExists(this.cardCode_)
                   if (!this.cardCode_ || isCardExists) {
                     this.showCardSettingsButton()
