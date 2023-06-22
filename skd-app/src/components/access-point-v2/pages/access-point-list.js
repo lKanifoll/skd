@@ -7,6 +7,10 @@ import defaultValues from '../../../models/access-point-v2/default-values'
 import sse from '../../../services/sse-listener'
 
 export default class AccessPointPage {
+  constructor() {
+    this.sseAlertsJurnal = {}
+  }
+
   oninit() {
     this.loadAllAP()
     const newuuid = genUuid()
@@ -398,6 +402,10 @@ export default class AccessPointPage {
 
   sseUnsubscribe() {
     sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  addToJurnalAlertEvent(uuid) {
+    this.sseAlertsJurnal[uuid] = true
   }
 
   generateAccessPointRow(point, index) {
