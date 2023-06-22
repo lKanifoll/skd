@@ -4,6 +4,7 @@ import AuthService from '../../../services/auth'
 import Util from '../../../utils/util'
 
 import defaultValues from '../../../models/access-point-v2/default-values'
+import sse from '../../../services/sse-listener'
 
 export default class AccessPointPage {
   oninit() {
@@ -16,6 +17,14 @@ export default class AccessPointPage {
       privilege: 1,
       uuid: newuuid
     }
+  }
+
+  oncreate() {
+    this.sseSubscribe()
+  }
+
+  onremove() {
+    this.sseUnsubscribe()
   }
 
   async loadAllAP() {
@@ -343,17 +352,53 @@ export default class AccessPointPage {
     } return null
   }
 
+  setAlertState(access_point_uuid) {
+    this.points_state[access_point_uuid] = true
+    const element = document.querySelector(`[data-access-point-uuid-icon="${access_point_uuid}"]`)
+    if (element) element.classList.add('access-point-list__add-warning')
+  }
+
+  removeAlertState(access_point_uuid) {
+    this.points_state[access_point_uuid] = false
+    const element = document.querySelector(`[data-access-point-uuid-icon="${access_point_uuid}"]`)
+    if (element) element.classList.remove('access-point-list__add-warning')
+  }
+
+  sseAlertsHandler(event) {
+    event = JSON.parse(event)
+    if (this.sseAlertsJurnal[event.uuid]) return
+    this.addToJurnalAlertEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    if (event.type === 'ALERT') this.setAlertState(event.access_point_uuid)
+    if (event.type === 'INFO') this.removeAlertState(event.access_point_uuid)
+  }
+
+  checkAccessPointsByAlertState() {
+    this.points_.forEach(access_point => {
+      access_point = access_point?.data_
+      if (access_point?.alert_state) this.setAlertState(access_point.uuid)
+    })
+  }
+
+  sseSubscribe() {
+    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  sseUnsubscribe() {
+    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
   generateAccessPointRow(point, index) {
     point = this.getPointValuesForTable(point)
     return m('tr', {
       class: this.setPointColorInTable(point.state),
       id: point.uuid,
       onclick: () => {
+        sessionStorage.setItem('positionInAPList', window.scrollY)
         m.route.set('/skd/access_points', { point: point.uuid })
       }
     }, [
       m('th', index + 1),
-      m('td', point.name),
+      m('td', { 'data-access-point-uuid-icon': point.uuid, class: 'access-point-list__point-name' }, [m('i.access-point-list__fa-exclamation-triangle.fas.fa-exclamation-triangle.text-danger'), point.name]),
       m('td', point.type),
       m('td', point.privilege),
       m('td', point.building),

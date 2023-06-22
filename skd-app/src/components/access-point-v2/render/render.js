@@ -11,7 +11,40 @@ export default class FormGenerator {
     this.schema = schema
   }
 
+  clearPointDevices() {
+    if (this.point.type === 'lift') this.clearAllFloorsDevices()
+    for (const key in this.point) {
+      if (typeof this.point[key] === 'string') {
+        if (this.point[key].includes('reader')
+        || this.point[key].includes('input')
+        || this.point[key].includes('output')) {
+          this.point[key] = ''
+        }
+      }
+    }
+  }
+
+  clearAllFloorsDevices() {
+    for (const floor_uuid in this.point.floors) {
+      for (const key in this.point.floors[floor_uuid]) {
+        if (typeof this.point.floors[floor_uuid][key] === 'string') {
+          if (this.point.floors[floor_uuid][key].includes('reader')
+              || this.point.floors[floor_uuid][key].includes('input')
+              || this.point.floors[floor_uuid][key].includes('output')) {
+            this.point.floors[floor_uuid][key] = ''
+          }
+        }
+      }
+    }
+  }
+
   async save() {
+    if (this.point.controller === '') {
+      this.clearPointDevices()
+      if (this.point.type === 'lift') {
+        this.clearAllFloorsDevices()
+      }
+    }
     try {
       await m.request({
         method: 'PUT',
@@ -308,27 +341,39 @@ export default class FormGenerator {
                 break
               case 'input':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
-                  options = this.devices[point.controller].input.map((item) => m(
+                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || (item.access_point === point.uuid))
+                  options = freeInputs.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                    },
                     item.html_name
                   ))
                 }
                 break
               case 'reader':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].reader) {
-                  options = this.devices[point.controller].reader.map((item) => m(
+                  const freeReader = this.devices[point.controller].reader.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeReader.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                    },
                     item.html_name
                   ))
                 }
                 break
               case 'output':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].lock) {
-                  options = this.devices[point.controller].lock.map((item) => m(
+                  const freeLock = this.devices[point.controller].lock.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeLock.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                    },
                     item.html_name
                   ))
                 }
@@ -348,7 +393,7 @@ export default class FormGenerator {
             {
               name: key,
               id: key,
-              class: `access-point__field-select ${key === 'controller' && point[key] === '' ? 'form-control is-invalid' : ''}`,
+              class: `access-point__field-select ${key === 'controller' && (!point[key] || point[key] === '') ? 'form-control is-invalid' : ''}`,
               disabled: property.disabled,
               onchange: m.withAttr('value', value => {
                 point[key] = value
