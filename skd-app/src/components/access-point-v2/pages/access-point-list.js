@@ -88,6 +88,8 @@ export default class AccessPointPage {
       BLOCKED_SIDE_B: 'table-danger',
       GUARDED: 'table-primary',
       UNBLOCKED: 'table-success',
+      UNBLOCKED_SIDE_A: 'table-success',
+      UNBLOCKED_SIDE_B: 'table-success',
     }
     return states[state] || ''
   }

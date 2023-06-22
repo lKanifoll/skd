@@ -411,31 +411,56 @@ export default class FormGenerator {
               const values = point[key].split(':')
               // eslint-disable-next-line no-loop-func
               let optns = ''
+              // eslint-disable-next-line no-loop-func
               const selects = labels.map((lbl, index) => {
                 switch (lbl) {
                   case labels[0]:
                     optns = this.terras.zones.map(item => m(
                       'option',
-                      { value: item, selected: item === values[index] },
+                      {
+                        value: item,
+                        onclick: () => {
+                          document.getElementById(`${key}-${index}-input`).value = item
+                          const newTerra = point[key].split(':')
+                          newTerra[index] = item
+                          point[key] = newTerra.join(':')
+                          document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                        }
+                      },
                       item
                     ))
-                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
                     break
                   case labels[1]:
                     optns = this.terras.floors.map(item => m(
                       'option',
-                      { value: item, selected: item === values[index] },
+                      {
+                        value: item,
+                        onclick: () => {
+                          document.getElementById(`${key}-${index}-input`).value = item
+                          const newTerra = point[key].split(':')
+                          newTerra[index] = item
+                          point[key] = newTerra.join(':')
+                          document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                        }
+                      },
                       item
                     ))
-                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
                     break
                   case labels[2]:
                     optns = this.terras.buildings.map(item => m(
                       'option',
-                      { value: item, selected: item === values[index] },
+                      {
+                        value: item,
+                        onclick: () => {
+                          document.getElementById(`${key}-${index}-input`).value = item
+                          const newTerra = point[key].split(':')
+                          newTerra[index] = item
+                          point[key] = newTerra.join(':')
+                          document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                        }
+                      },
                       item
                     ))
-                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
                     break
                   case labels[3]:
                     optns = [
@@ -453,18 +478,45 @@ export default class FormGenerator {
                     { for: key, class: 'access-point__field-name' },
                     lbl
                   ),
+                  index !== 3 ? m('input.access-point__field-input', {
+                    list: '',
+                    autocomplete: 'off',
+                    oninput: m.withAttr('value', value => {
+                      const newTerra = point[key].split(':')
+                      newTerra[index] = value
+                      point[key] = newTerra.join(':')
+                    }),
+                    onchange: m.withAttr('value', value => {
+                      const newTerra = point[key].split(':')
+                      newTerra[index] = value
+                      point[key] = newTerra.join(':')
+                    }),
+                    id: `${key}-${index}-input`,
+                    value: values[index],
+                    onfocus: () => {
+                      document.getElementById(`${key}-${index}-datalist`).style.display = 'block'
+                      document.getElementById(`${key}-${index}-input`).style.borderRadius = '4px 4px 0 0'
+                    },
+                    onkeyup: (event) => {
+                      if (event.key === 'Enter' || event.keyCode === 13) {
+                        document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                      }
+                    }
+                  }) : null,
                   m(
-                    'select',
+                    index === 3 ? 'select' : 'datalist',
                     {
-                      class: 'access-point__field-select',
+                      class: index === 3 ? 'access-point__field-select' : '',
                       'data-terra-part-index': index,
+                      id: `${key}-${index}-datalist`,
                       onchange: (event => {
                         const el = event.target
                         const i = el.getAttribute('data-terra-part-index')
                         const newTerra = point[key].split(':')
                         newTerra[i] = el.value
                         point[key] = newTerra.join(':')
-                      })
+                      }),
+                      onclick: (event) => event.stopPropagation()
                     },
                     optns
                   )])
