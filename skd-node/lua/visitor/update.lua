@@ -94,10 +94,9 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   local id = 'card:'..v
   if redis.call('exists', id) == 1 then
     local user = redis.call('hget', id, 'user_uuid')
-    local surname = redis.call('hget', user, 'surname')
     if user == '' or user == false or user == uuid then
       redis.call('hset', id, 'user_uuid', '')
-      redis.call('zrem', 'indexes:identifier:user', surname..':'..uuid)
+      redis.call('zrem', 'indexes:identifier:user', surname..':'..v)
     end
   end
   redis.call('hdel', tokenKey, id)
@@ -134,8 +133,11 @@ for _, column in ipairs(SORTABLE_COLUMNS) do
 end
 
 if tokenParams.code ~= nil and tokenParams.code ~= '' then
-  local surname = redis.call('hget', staffKey, 'surname')
-  redis.call('zrem', 'indexes:identifier:user', surname..':'..tokenParams.code)
+  local user = redis.call('hget', 'card:'..tokenParams.code, 'user_uuid')
+  local oldSurname = redis.call('hget', user, 'surname')
+  if oldSurname ~= false and oldSurname ~= nil then
+    redis.call('zrem', 'indexes:identifier:user', oldSurname..':'..tokenParams.code)
+  end
   redis.call('zrem', 'indexes:identifier:user', '0:'..tokenParams.code)
   redis.call('zadd', 'indexes:identifier:user', 0, employeeParamets.surname..':'..tokenParams.code)
 end
@@ -146,8 +148,6 @@ redis.call('hmset', staffKey, unpack(args))
 -- Attach cards to token
 for i, v in ipairs(newCards) do
   redis.call('hset', v, 'user_uuid', uuid)
-  local surname = redis.call('hget', staffKey, 'surname')
-  redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..uuid)
 end
 
 -- Attach code

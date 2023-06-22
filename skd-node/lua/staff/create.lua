@@ -42,6 +42,14 @@ for i, v in ipairs(tokenParams.cards) do
     return { 'error', 'Одна или несколько из предоставленных карт уже подключены к другому пользователю' }
   end
 
+  local user = redis.call('hget', id, 'user_uuid')
+  local oldSurname = redis.call('hget', user, 'surname')
+  if oldSurname ~= nil and oldSurname ~= false then
+    redis.call('zrem', 'indexes:identifier:user', 0, oldSurname..':'..v)
+  end
+  redis.call('zrem', 'indexes:identifier:user', '0:'..v)
+  redis.call('zadd', 'indexes:identifier:user', 0, employeeData.surname..':'..v)
+
   table.insert(cards, id)
   tokenParams[id] = v
 end
