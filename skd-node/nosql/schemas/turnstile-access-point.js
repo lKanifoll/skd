@@ -10,8 +10,8 @@ class TurnstileAccessPointSchema {
           properties: {
             state: {
               type: 'string',
-              enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
-              enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
+              enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'UNBLOCKED_SIDE_A', 'UNBLOCKED_SIDE_B', 'GUARDED'],
+              enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'Разблокирована со стороны А', 'Разблокирована со стороны В', 'На охране'],
               title: 'Режим работы'
             },
             type: {

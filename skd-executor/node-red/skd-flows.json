@@ -3633,6 +3633,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1470,
         "y": 40,
         "wires": [
@@ -3730,6 +3731,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2230,
         "y": 500,
         "wires": [
@@ -4204,6 +4206,46 @@
         "x": 1095,
         "y": 820,
         "wires": []
+    },
+    {
+        "id": "e73cefe2.20565",
+        "type": "debug",
+        "z": "f11618ac.d851d8",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 2200,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "c9886a36.853dc8",
+        "type": "switch",
+        "z": "f11618ac.d851d8",
+        "name": "Дверь закрыта?",
+        "property": "payload.access_point.ctx.state = 'CLOSE'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1770,
+        "y": 140,
+        "wires": [
+            [
+                "811dbfad.e9326"
+            ]
+        ]
     },
     {
         "id": "42c9ece0.ef51f4",
@@ -4919,6 +4961,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1550,
         "y": 40,
         "wires": [
@@ -5105,6 +5148,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2300,
         "y": 320,
         "wires": [
@@ -5555,6 +5599,29 @@
         ]
     },
     {
+        "id": "9c649234.59067",
+        "type": "switch",
+        "z": "b7034795.c820f8",
+        "name": "Дверь закрыта?",
+        "property": "payload.access_point.ctx.state = 'CLOSE'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1750,
+        "y": 120,
+        "wires": [
+            [
+                "69365f39.53ec5"
+            ]
+        ]
+    },
+    {
         "id": "726cf378.0ac2ac",
         "type": "link in",
         "z": "21f5c6d9.a912aa",
@@ -5886,7 +5953,9 @@
                 "193fe175.304c6f",
                 "5541a445.ddd00c",
                 "ec2cb84.a609348",
-                "b6b66fc0.cb195"
+                "b6b66fc0.cb195",
+                "ee8a67dca1e17c70",
+                "c69a24ea4157dc8e"
             ]
         ]
     },
@@ -5957,7 +6026,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 1415,
-        "y": 1080,
+        "y": 1360,
         "wires": []
     },
     {
@@ -5978,7 +6047,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1050,
-        "y": 760,
+        "y": 980,
         "wires": [
             [
                 "5e8a3490.95253c",
@@ -6029,7 +6098,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1000,
-        "y": 700,
+        "y": 920,
         "wires": [
             [
                 "805656e8.bf4058"
@@ -6054,7 +6123,7 @@
         "repair": false,
         "outputs": 1,
         "x": 990,
-        "y": 940,
+        "y": 1160,
         "wires": [
             [
                 "a147d172.aafaa"
@@ -6079,7 +6148,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1050,
-        "y": 840,
+        "y": 1060,
         "wires": [
             [
                 "aac3d337.cdd2a",
@@ -6133,7 +6202,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1000,
-        "y": 900,
+        "y": 1120,
         "wires": [
             [
                 "76865bb9.046244"
@@ -6149,7 +6218,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1470,
-        "y": 900,
+        "y": 1120,
         "wires": [
             [
                 "6ff5b42f.f23a9c"
@@ -6161,11 +6230,12 @@
         "type": "link out",
         "z": "21f5c6d9.a912aa",
         "name": "Заблокировано",
+        "mode": "link",
         "links": [
             "be2c431c.a557"
         ],
         "x": 1795,
-        "y": 800,
+        "y": 1020,
         "wires": []
     },
     {
@@ -6177,7 +6247,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1460,
-        "y": 740,
+        "y": 960,
         "wires": [
             [
                 "6ff5b42f.f23a9c"
@@ -6193,7 +6263,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1460,
-        "y": 860,
+        "y": 1080,
         "wires": [
             [
                 "6ff5b42f.f23a9c"
@@ -6209,7 +6279,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1410,
-        "y": 700,
+        "y": 920,
         "wires": [
             [
                 "9d24776f.c6ab38"
@@ -6225,7 +6295,7 @@
             "a7261e9d.c6ba7"
         ],
         "x": 1795,
-        "y": 700,
+        "y": 920,
         "wires": []
     },
     {
@@ -6242,17 +6312,33 @@
                 "vt": "str"
             },
             {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_A",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_B",
+                "vt": "str"
+            },
+            {
                 "t": "else"
             }
         ],
         "checkall": "true",
         "repair": false,
-        "outputs": 2,
+        "outputs": 4,
         "x": 1010,
-        "y": 1080,
+        "y": 1360,
         "wires": [
             [
                 "a83984b7.46c2c8",
+                "4539f789.436078"
+            ],
+            [
+                "a83984b7.46c2c8"
+            ],
+            [
                 "4539f789.436078"
             ],
             [
@@ -6270,7 +6356,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1410,
-        "y": 940,
+        "y": 1160,
         "wires": [
             [
                 "e696ad85.43352"
@@ -6286,7 +6372,7 @@
             "189f48.4eea70b9"
         ],
         "x": 1795,
-        "y": 940,
+        "y": 1160,
         "wires": []
     },
     {
@@ -6298,7 +6384,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1440,
-        "y": 820,
+        "y": 1040,
         "wires": [
             [
                 "9d24776f.c6ab38"
@@ -6314,7 +6400,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1440,
-        "y": 780,
+        "y": 1000,
         "wires": [
             [
                 "9d24776f.c6ab38"
@@ -6330,7 +6416,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1020,
+        "y": 1300,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6346,7 +6432,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1060,
+        "y": 1340,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6362,7 +6448,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1100,
+        "y": 1380,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6378,7 +6464,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1140,
+        "y": 1420,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6648,8 +6734,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 610,
-        "y": 1220,
+        "x": 590,
+        "y": 1520,
         "wires": [
             [
                 "b7e98f74.4b0ad"
@@ -6664,8 +6750,8 @@
         "links": [
             "539ad793.e72058"
         ],
-        "x": 1035,
-        "y": 1220,
+        "x": 1015,
+        "y": 1520,
         "wires": []
     },
     {
@@ -6676,8 +6762,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 870,
-        "y": 1220,
+        "x": 850,
+        "y": 1520,
         "wires": [
             [
                 "c67b24a8.d3c968"
@@ -6699,6 +6785,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2000,
         "y": 160,
         "wires": [
@@ -6722,6 +6809,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2000,
         "y": 280,
         "wires": [
@@ -6936,6 +7024,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1680,
         "y": 520,
         "wires": [
@@ -6960,6 +7049,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1680,
         "y": 560,
         "wires": [
@@ -7126,6 +7216,160 @@
                 "cde6b2e3.97446"
             ]
         ]
+    },
+    {
+        "id": "ee8a67dca1e17c70",
+        "type": "switch",
+        "z": "21f5c6d9.a912aa",
+        "name": "Разблокирована со стороны A",
+        "property": "payload.access_point.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1050,
+        "y": 740,
+        "wires": [
+            [
+                "38402e4cfdfba02e",
+                "489abb4ac96c5908"
+            ]
+        ]
+    },
+    {
+        "id": "c69a24ea4157dc8e",
+        "type": "switch",
+        "z": "21f5c6d9.a912aa",
+        "name": "Разблокирована со стороны B",
+        "property": "payload.access_point.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1050,
+        "y": 820,
+        "wires": [
+            [
+                "67fc9c37bc26de24",
+                "a82fe756d6d0f164"
+            ]
+        ]
+    },
+    {
+        "id": "38402e4cfdfba02e",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить считыватель для разблокировки",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1470,
+        "y": 720,
+        "wires": [
+            [
+                "dd56e7566867f2d1"
+            ]
+        ]
+    },
+    {
+        "id": "489abb4ac96c5908",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить рабочий считыватель",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1440,
+        "y": 760,
+        "wires": [
+            [
+                "a76c47c786ce4cc0"
+            ]
+        ]
+    },
+    {
+        "id": "a82fe756d6d0f164",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить рабочий считыватель",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1440,
+        "y": 800,
+        "wires": [
+            [
+                "a76c47c786ce4cc0"
+            ]
+        ]
+    },
+    {
+        "id": "67fc9c37bc26de24",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить считыватель для разблокировки",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1470,
+        "y": 840,
+        "wires": [
+            [
+                "dd56e7566867f2d1"
+            ]
+        ]
+    },
+    {
+        "id": "dd56e7566867f2d1",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "link out 1",
+        "mode": "link",
+        "links": [
+            "79b6a029.e95aa"
+        ],
+        "x": 1795,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "a76c47c786ce4cc0",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "link out 2",
+        "mode": "link",
+        "links": [
+            "a7261e9d.c6ba7"
+        ],
+        "x": 1795,
+        "y": 780,
+        "wires": []
     },
     {
         "id": "858de1dd.a84d5",
@@ -8170,6 +8414,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2620,
         "y": 420,
         "wires": [
@@ -8417,6 +8662,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2620,
         "y": 180,
         "wires": [
@@ -8484,6 +8730,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2620,
         "y": 260,
         "wires": [
@@ -8661,6 +8908,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1920,
         "y": 580,
         "wires": [
@@ -8685,6 +8933,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1920,
         "y": 620,
         "wires": [
@@ -9600,6 +9849,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1900,
         "y": 260,
         "wires": [
@@ -9640,6 +9890,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 3260,
         "y": 780,
         "wires": [
@@ -10044,6 +10295,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2720,
         "y": 780,
         "wires": [
@@ -13468,6 +13720,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1420,
         "y": 120,
         "wires": [
@@ -13570,6 +13823,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1470,
         "y": 380,
         "wires": [
@@ -14304,6 +14558,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 160,
         "y": 1700,
         "wires": [
@@ -14402,6 +14657,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2010,
         "y": 1220,
         "wires": [
@@ -14456,6 +14712,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1970,
         "y": 1560,
         "wires": [
@@ -14798,6 +15055,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 4370,
         "y": 2040,
         "wires": [
@@ -17820,6 +18078,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1420,
         "y": 240,
         "wires": [
@@ -17925,6 +18184,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1470,
         "y": 500,
         "wires": [
@@ -18631,6 +18891,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 160,
         "y": 1820,
         "wires": [
@@ -18729,6 +18990,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2010,
         "y": 1340,
         "wires": [
@@ -18783,6 +19045,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1970,
         "y": 1680,
         "wires": [
@@ -19134,6 +19397,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 4370,
         "y": 2160,
         "wires": [
@@ -20741,6 +21005,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2680,
         "y": 200,
         "wires": [
@@ -20881,6 +21146,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2680,
         "y": 440,
         "wires": [
@@ -21149,6 +21415,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 3560,
         "y": 700,
         "wires": [
@@ -21585,6 +21852,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 250,
         "y": 760,
         "wires": [
@@ -21608,6 +21876,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 400,
         "y": 820,
         "wires": [
@@ -21631,6 +21900,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2490,
         "y": 140,
         "wires": [
@@ -21670,6 +21940,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2510,
         "y": 500,
         "wires": [
@@ -21709,6 +21980,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 3330,
         "y": 660,
         "wires": [
@@ -22546,6 +22818,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 1470,
         "y": 60,
         "wires": [
@@ -22643,6 +22916,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "outputs": 1,
         "x": 2130,
         "y": 520,
         "wires": [
@@ -23323,7 +23597,8 @@
             "e4258f3e.a2a41",
             "ed1dd60d.876558",
             "a759440c.dbda68",
-            "9c89a527.e314d8"
+            "9c89a527.e314d8",
+            "dd56e7566867f2d1"
         ],
         "x": 215,
         "y": 520,
@@ -23422,7 +23697,8 @@
             "e2b0d96b.1fba78",
             "f7d6f5d9.ffccc8",
             "11dfc7c.f6a0038",
-            "e810f0ec.958f2"
+            "e810f0ec.958f2",
+            "a76c47c786ce4cc0"
         ],
         "x": 215,
         "y": 460,
@@ -23776,68 +24052,5 @@
         "x": 505,
         "y": 120,
         "wires": []
-    },
-    {
-        "id": "e73cefe2.20565",
-        "type": "debug",
-        "z": "f11618ac.d851d8",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": true,
-        "tostatus": true,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "payload",
-        "statusType": "auto",
-        "x": 2200,
-        "y": 700,
-        "wires": []
-    },
-    {
-        "id": "c9886a36.853dc8",
-        "type": "switch",
-        "z": "f11618ac.d851d8",
-        "name": "Дверь закрыта?",
-        "property": "payload.access_point.ctx.state = 'CLOSE'",
-        "propertyType": "jsonata",
-        "rules": [
-            {
-                "t": "true"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 1,
-        "x": 1770,
-        "y": 140,
-        "wires": [
-            [
-                "811dbfad.e9326"
-            ]
-        ]
-    },
-    {
-        "id": "9c649234.59067",
-        "type": "switch",
-        "z": "b7034795.c820f8",
-        "name": "Дверь закрыта?",
-        "property": "payload.access_point.ctx.state = 'CLOSE'",
-        "propertyType": "jsonata",
-        "rules": [
-            {
-                "t": "true"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 1,
-        "x": 1750,
-        "y": 120,
-        "wires": [
-            [
-                "69365f39.53ec5"
-            ]
-        ]
     }
 ]
