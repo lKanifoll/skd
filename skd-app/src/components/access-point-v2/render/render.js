@@ -11,7 +11,40 @@ export default class FormGenerator {
     this.schema = schema
   }
 
+  clearPointDevices() {
+    if (this.point.type === 'lift') this.clearAllFloorsDevices()
+    for (const key in this.point) {
+      if (typeof this.point[key] === 'string') {
+        if (this.point[key].includes('reader')
+        || this.point[key].includes('input')
+        || this.point[key].includes('output')) {
+          this.point[key] = ''
+        }
+      }
+    }
+  }
+
+  clearAllFloorsDevices() {
+    for (const floor_uuid in this.point.floors) {
+      for (const key in this.point.floors[floor_uuid]) {
+        if (typeof this.point.floors[floor_uuid][key] === 'string') {
+          if (this.point.floors[floor_uuid][key].includes('reader')
+              || this.point.floors[floor_uuid][key].includes('input')
+              || this.point.floors[floor_uuid][key].includes('output')) {
+            this.point.floors[floor_uuid][key] = ''
+          }
+        }
+      }
+    }
+  }
+
   async save() {
+    if (this.point.controller === '') {
+      this.clearPointDevices()
+      if (this.point.type === 'lift') {
+        this.clearAllFloorsDevices()
+      }
+    }
     try {
       await m.request({
         method: 'PUT',
