@@ -308,12 +308,12 @@ export default class FormGenerator {
                 break
               case 'input':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
-                  options = this.devices[point.controller].input.map((item) => m(
+                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || (item.access_point === point.uuid && this.usedDevices.filter(i => i !== item.redis_value)))
+                  options = freeInputs.map((item) => m(
                     'option',
                     {
                       value: item.redis_value,
                       selected: item.redis_value === point[key],
-                      disabled: item.access_point
                     },
                     item.html_name
                   ))
@@ -321,12 +321,12 @@ export default class FormGenerator {
                 break
               case 'reader':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].reader) {
-                  options = this.devices[point.controller].reader.map((item) => m(
+                  const freeReader = this.devices[point.controller].reader.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeReader.map((item) => m(
                     'option',
                     {
                       value: item.redis_value,
                       selected: item.redis_value === point[key],
-                      disabled: item.access_point
                     },
                     item.html_name
                   ))
@@ -334,12 +334,12 @@ export default class FormGenerator {
                 break
               case 'output':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].lock) {
-                  options = this.devices[point.controller].lock.map((item) => m(
+                  const freeLock = this.devices[point.controller].lock.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeLock.map((item) => m(
                     'option',
                     {
                       value: item.redis_value,
                       selected: item.redis_value === point[key],
-                      disabled: item.access_point
                     },
                     item.html_name
                   ))
@@ -360,7 +360,7 @@ export default class FormGenerator {
             {
               name: key,
               id: key,
-              class: `access-point__field-select ${key === 'controller' && point[key] === '' ? 'form-control is-invalid' : ''}`,
+              class: `access-point__field-select ${key === 'controller' && (!point[key] || point[key] === '') ? 'form-control is-invalid' : ''}`,
               disabled: property.disabled,
               onchange: m.withAttr('value', value => {
                 point[key] = value

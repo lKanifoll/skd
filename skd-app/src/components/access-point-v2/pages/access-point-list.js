@@ -18,11 +18,6 @@ export default class AccessPointPage {
     }
   }
 
-  onbeforeupdate() {
-    const position = sessionStorage.getItem('positionInAPList') ? sessionStorage.getItem('positionInAPList') : 0
-    window.scrollTo(0, position)
-  }
-
   async loadAllAP() {
     m.request({
       method: 'GET',
@@ -359,7 +354,7 @@ export default class AccessPointPage {
       }
     }, [
       m('th', index + 1),
-      m('td', point.name),
+      m('td', { 'data-access-point-uuid-icon': point.uuid }, [m('i.access-point-list__fa-exclamation-triangle.fas.fa-exclamation-triangle.text-danger'), point.name]),
       m('td', point.type),
       m('td', point.privilege),
       m('td', point.building),
