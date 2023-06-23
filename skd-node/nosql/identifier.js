@@ -473,7 +473,7 @@ class IdentifierModel {
   }
 
   static async deleteExpiredIdentifiers(){
-    let id = 0
+    let id = 1
     for (;;) {
       const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
 
