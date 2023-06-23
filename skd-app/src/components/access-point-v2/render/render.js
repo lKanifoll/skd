@@ -396,7 +396,9 @@ export default class FormGenerator {
               class: `access-point__field-select ${key === 'controller' && (!point[key] || point[key] === '') ? 'form-control is-invalid' : ''}`,
               disabled: property.disabled,
               onchange: m.withAttr('value', value => {
-                point[key] = value
+                if (property.type === 'boolean') {
+                  point[key] = Boolean(value)
+                } else { point[key] = value }
               })
             },
             options

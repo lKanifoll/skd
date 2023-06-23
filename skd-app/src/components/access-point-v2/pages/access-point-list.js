@@ -277,7 +277,7 @@ export default class AccessPointPage {
   }
 
   generateHeader() {
-    return m('div.access-points__headers', [this.generateSearchInput(), this.generateBtnNewPoint()])
+    return m('div.access-points__headers', { style: 'margin-bottom:20px;' }, [this.generateSearchInput(), this.generateBtnNewPoint()])
   }
 
   generateSearchInput() {
