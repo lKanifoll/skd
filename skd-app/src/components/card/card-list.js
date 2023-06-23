@@ -453,32 +453,11 @@ class CardList {
     m.route.set('/cards/editor', { card_codes: codes })
   }
 
-  // async initSorting(page) {
-  //   if (this.searchMode_) {
-  //     await this.onCardSearch()
-  //   } else {
-  //     this.pages_ = []
-  //     this.prev_ = []
-  //     this.next_ = []
-  //     await this.loadCards(page)
-  //     this.cards_ = this.pages_[page].slice(0)
-
-  //     if (this.page_ > 1) {
-  //       await this.loadCards(this.page_ - 1)
-  //       this.prev_ = this.pages_[this.page_ - 1].slice(0)
-  //     }
-
-  //     if (this.page_ < this.pagesCount_) {
-  //       await this.loadCards(this.page_ + 1)
-  //       this.next_ = this.pages_[this.page_ + 1].slice(0)
-  //     }
-  //   }
-  // }
-
-  setColumnSorting({ name, display_name }) {
+  setColumnSorting({ name, display_name, setAttr }) {
     return {
       name,
       display_name,
+      setAttr,
       class: `sort-by ${this.sortData.name === name && this.sortData.id
         ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
         : 'sort-by-desc sort-by-asc'}`,
@@ -531,9 +510,9 @@ class CardList {
       { name: 'format', display_name: 'Тип' },
       { name: 'privilege', display_name: 'Уровень' },
       { name: 'disposable', display_name: 'Тип' },
-      this.setColumnSorting({ name: 'active_from', display_name: 'Действет с' }),
-      this.setColumnSorting({ name: 'active_to', display_name: 'Действует до' }),
-      this.setColumnSorting({ name: 'user', display_name: 'Пользователь' }),
+      this.setColumnSorting({ name: 'active_from', display_name: 'Действует с', setAttr: { style: 'min-width: 120px' } }),
+      this.setColumnSorting({ name: 'active_to', display_name: 'Действует до', setAttr: { style: 'min-width: 130px' } }),
+      this.setColumnSorting({ name: 'user', display_name: 'Пользователь', setAttr: { style: 'min-width: 140px' } }),
       { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }
     ]
   }

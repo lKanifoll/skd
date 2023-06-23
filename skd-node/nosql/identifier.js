@@ -421,6 +421,57 @@ class IdentifierModel {
     return sortedStaff
   }
 
+   /**
+   * Get UUIDs from database in range(from start to end value)
+   * @param  {number} start - start value
+   * @param  {number} end - end value
+   * @return {Promise<string[]>}     UUIDs list
+   */
+   static async readInRange(start, end) {
+    return new Promise((resolve, reject) => {
+      db.lrange(this.LIST_KEY, start, end, (err, res) => {
+        if (err) {
+          return reject(new Error(`Error read staff in range: ${err}`))
+        }
+
+        resolve(res)
+      })
+    })
+  }
+
+  static async initIndexes() {
+    const sha = LuaLoader.getScriptSha('identifier/init-indexes.lua')
+    if (!sha) { throw new Error(`'identifier/init-indexes.lua' script is not present in db`) }
+
+    let start = 0
+    const now = Date.now()
+    for (;;) {
+      const uuids = await IdentifierModel.readInRange(
+        start,
+        start + IdentifierModel.SEARCH_CHUNK_SIZE
+      ).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      const uuidsStr = JSON.stringify(uuids)
+      await new Promise((resolve, reject) => {
+        db.evalsha(sha, 2, uuidsStr, now, (err, res) => {
+          if (err) { return reject(new Error(`Error executing init-indexes script: ${err}`)) }
+          resolve(res)
+        })
+      }).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      start += uuids.length
+      if (!start || !uuids.length) {
+        break
+      }
+    }
+  }
+
   static async deleteExpiredIdentifiers(){
     let id = 0
     for (;;) {
