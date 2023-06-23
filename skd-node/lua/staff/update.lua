@@ -86,12 +86,16 @@ if tokenParams.car_number ~= nil then
   redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
 end
 
+local employeeParamets = cjson.decode(ARGV[2])
+
 -- Detach old cards from token
 for i, v in ipairs(cjson.decode(ARGV[1])) do
   local id = 'card:'..v
   if redis.call('exists', id) == 1 then
     local user = redis.call('hget', id, 'user_uuid')
     if user == '' or user == false or user == uuid then
+      redis.call('zrem', 'indexes:identifier:user', employeeParamets.surname..':'..v)
+      redis.call('zadd', 'indexes:identifier:user', 0, '0:'..v)
       redis.call('hset', id, 'user_uuid', '')
     end
   end
@@ -100,7 +104,6 @@ end
 
 -- Record staff data
 local args = {}
-local employeeParamets = cjson.decode(ARGV[2])
 for k, v in pairs(employeeParamets) do
   table.insert(args, k)
   table.insert(args, v)
@@ -115,8 +118,13 @@ redis.call('del', staffKey)
 redis.call('hmset', staffKey, unpack(args))
 
 -- Attach cards to token
-for i, v in ipairs(newCards) do
-  redis.call('hset', v, 'user_uuid', uuid)
+for i, v in ipairs(tokenParams.cards) do
+  local id = 'card:'..v
+  redis.call('hset', id, 'user_uuid', uuid)
+
+  local surname = redis.call('hget', staffKey, 'surname')
+  redis.call('zrem', 'indexes:identifier:user', '0:'..v)
+  redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..v)
 end
 
 -- Attach code

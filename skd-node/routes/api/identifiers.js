@@ -65,6 +65,22 @@ router.get('/search', (req, res) => {
 })
 
 /**
+ * Get sorted by column name pages
+ */
+router.get('/sort', (req, res) => {
+  const log = intel.getLogger('REST.API.IDENTIFIER.GET.SORT')
+
+  IdentifierModel.readSortedPage(req.query.page, req.query.page_size, req.query.direction, req.query.column_name)
+    .then(identifiers => {
+      res.status(200).json(identifiers.map(identifier => identifier.json()))
+    })
+    .catch(err => {
+      log.error(err.message)
+      res.status(err.status || 500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Get identifiers overall count
  */
 router.get('/count', (_req, res) => {

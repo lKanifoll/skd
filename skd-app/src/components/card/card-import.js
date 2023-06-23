@@ -365,7 +365,7 @@ class CardImport extends BasicComponent {
       if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новый идентификатор ${card.code}`, 'Импортировано')
     } catch (err) {
       if (err.status === 425) {
-        this.log_.addError(err, 'Ошибка импорта')
+        if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(err, 'Идентификатор не добавлен:')
         return isImported
       }
 

@@ -12,6 +12,9 @@
 local code = KEYS[1]
 local cardKey = 'card:'..code
 
+-- Indexes to create
+local SORTABLE_COLUMNS = { 'active_from', 'active_to' }
+
 redis.call('select', 0)
 local replica = ARGV[2] == 'r'
 local exists = redis.call('exists', cardKey) == 1
@@ -38,6 +41,23 @@ for k,v in pairs(params) do
 end
 
 params.user_uuid = redis.call('hget', cardKey, 'user_uuid')
+
+for _, column in ipairs(SORTABLE_COLUMNS) do
+  local value = params[column]
+  local oldValue = redis.call('hget', cardKey, column)
+
+  if type(value) == 'string' then
+    redis.call('zrem', 'indexes:identifier:'..column, oldValue..':'..code)
+  else
+    redis.call('zrem', 'indexes:identifier:'..column, '0:'..code)
+  end
+
+  if type(value) == 'string' then
+    redis.call('zadd', 'indexes:identifier:'..column, 0, value..':'..code)
+  else
+    redis.call('zadd', 'indexes:identifier:'..column, value, '0:'..code)
+  end
+end
 
 if replica and not exists then
   redis.call('rpush', 'cards_all', uuid)

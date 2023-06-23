@@ -8,6 +8,17 @@
 -- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
+local split = function (inputstr, sep)
+  if sep == nil then
+          sep = "%s"
+  end
+  local t={}
+  for str in string.gmatch(inputstr, "([^"..sep.."]+)") do
+          table.insert(t, str)
+  end
+  return t
+end
+
 local hgetall = function (key)
   local bulk = redis.call('HGETALL', key)
 	local result = {}
@@ -37,6 +48,12 @@ local params = redis.call('hgetall', tokenKey)
 local cards = {}
 for i, v in ipairs(params) do
   if string.find(v, 'card:', 1, true) ~= nil then
+    local surname = redis.call('hget', staffKey, 'surname')
+    local code = split(v, ':')[2]
+    if surname ~= nil and surname ~= false then
+      redis.call('zrem', 'indexes:identifier:user', surname..':'..code)
+    end
+    redis.call('zadd', 'indexes:identifier:user', 0, '0:'..code)
     table.insert(cards, v)
   end
 end
