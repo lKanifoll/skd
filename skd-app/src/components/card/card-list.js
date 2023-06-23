@@ -468,6 +468,7 @@ class CardList {
           this.sortData.name = name
           this.sortData.id = 1
           localStorage.setItem('sortId-identifier', this.sortData.id.toString())
+          await this.onCardSearch()
           return
         }
 
