@@ -9,6 +9,7 @@ import sse from '../../../services/sse-listener'
 export default class AccessPointPage {
   constructor() {
     this.sseAlertsJurnal = {}
+    this.points_state = {}
   }
 
   oninit() {
@@ -421,7 +422,10 @@ export default class AccessPointPage {
       }
     }, [
       m('th', index + 1),
-      m('td', { 'data-access-point-uuid-icon': point.uuid, class: 'access-point-list__point-name' }, [m('i.access-point-list__fa-exclamation-triangle.fas.fa-exclamation-triangle.text-danger'), point.name]),
+      m('td.access-point-list__point-name', {
+        class: this.points_state[point.uuid] ? 'access-point-list__add-warning' : '',
+        'data-access-point-uuid-icon': point.uuid,
+      }, [m('i.access-point-list__fa-exclamation-triangle.fas.fa-exclamation-triangle.text-danger'), point.name]),
       m('td', point.type),
       m('td', point.privilege),
       m('td', point.building),
