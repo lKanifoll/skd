@@ -122,11 +122,6 @@ for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
   redis.call('hset', id, 'user_uuid', uuid)
 
-  local user = redis.call('hget', id, 'user_uuid')
-  local oldSurname = redis.call('hget', user, 'surname')
-  if oldSurname ~= nil and oldSurname ~= false then
-    redis.call('zrem', 'indexes:identifier:user', 0, oldSurname..':'..v)
-  end
   local surname = redis.call('hget', staffKey, 'surname')
   redis.call('zrem', 'indexes:identifier:user', '0:'..v)
   redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..v)
@@ -137,8 +132,6 @@ if tokenParams.code ~= nil and tokenParams.code ~= '' then
   local cardKey = 'card:'..tokenParams.code
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
-
-  local surname = redis.call('hget', staffKey, 'surname')
 end
 
 -- Create pin link
