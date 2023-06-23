@@ -32,7 +32,7 @@ for _, column in ipairs(SORTABLE_COLUMNS) do
   local value = redis.call('hget', cardKey, column)
   if column == 'user' then
     value = redis.call('hget', 'visitor:'..uuid, 'surname')
-    if value == nil then
+    if value == nil or value == false then
       value = redis.call('hget', 'staff:'..uuid, 'surname')
     end
   end
