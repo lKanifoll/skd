@@ -7,6 +7,10 @@ import defaultValues from '../../../models/access-point-v2/default-values'
 import sse from '../../../services/sse-listener'
 
 export default class AccessPointPage {
+  constructor() {
+    this.sseAlertsJurnal = {}
+  }
+
   oninit() {
     this.loadAllAP()
     const newuuid = genUuid()
@@ -84,6 +88,8 @@ export default class AccessPointPage {
       BLOCKED_SIDE_B: 'table-danger',
       GUARDED: 'table-primary',
       UNBLOCKED: 'table-success',
+      UNBLOCKED_SIDE_A: 'table-success',
+      UNBLOCKED_SIDE_B: 'table-success',
     }
     return states[state] || ''
   }
@@ -216,6 +222,19 @@ export default class AccessPointPage {
           GUARDED: 'На охране'
         }
         break
+      case 'turnstile':
+      case 'turnstile_with_card_box':
+        states = {
+          NORMAL: 'Дежурный',
+          BLOCKED: 'Заблокирована',
+          BLOCKED_SIDE_A: 'Заблокирована со стороны А',
+          BLOCKED_SIDE_B: 'Заблокирована со стороны B',
+          UNBLOCKED: 'Разблокирована',
+          UNBLOCKED_SIDE_A: 'Разблокирована со стороны А',
+          UNBLOCKED_SIDE_B: 'Разблокирована со стороны В',
+          GUARDED: 'На охране'
+        }
+        break
       default:
         states = {
           NORMAL: 'Дежурный',
@@ -258,7 +277,7 @@ export default class AccessPointPage {
   }
 
   generateHeader() {
-    return m('div.access-points__headers', [this.generateSearchInput(), this.generateBtnNewPoint()])
+    return m('div.access-points__headers', { style: 'margin-bottom:20px;' }, [this.generateSearchInput(), this.generateBtnNewPoint()])
   }
 
   generateSearchInput() {
@@ -385,6 +404,10 @@ export default class AccessPointPage {
 
   sseUnsubscribe() {
     sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+  }
+
+  addToJurnalAlertEvent(uuid) {
+    this.sseAlertsJurnal[uuid] = true
   }
 
   generateAccessPointRow(point, index) {
