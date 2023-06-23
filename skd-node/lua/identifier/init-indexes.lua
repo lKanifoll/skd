@@ -41,6 +41,8 @@ for _, v in ipairs(cjson.decode(uuids)) do
   setIndex('active_from', activeFrom, '0:'..code)
   if surname ~= false then
     setIndex('user', 0, surname..':'..code)
+  else
+    setIndex('user', 0, '0:'..code)
   end
 end
 
