@@ -1,0 +1,27 @@
+post:
+  tags:
+    - events
+  description: Add new user defined access
+  parameters:
+    - in: body
+      name: user_access
+      schema:
+        $ref: '../../definitions/event/user-access.yaml'
+      required: true
+  responses:
+    201:
+      description: Successfully created new user defined access
+      schema:
+        $ref: '../../definitions/user-event-status.yaml'
+    400:
+      description: Bad parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    409:
+      description: Access with specified UUID already exists
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Server error
+      schema:
+        $ref: '../../definitions/status.yaml'
