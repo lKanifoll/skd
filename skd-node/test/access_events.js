@@ -8,6 +8,8 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
+const configurator = require(path.join(__dirname, '../util/configurator'))
+const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_journal)
@@ -50,6 +52,52 @@ const testEvent3 = {
   "uuid": "a825f996-fe73-48b9-accb-9c2f4c835340"
 }
 
+const testEvent4 = {
+  reason: "ACCESS REQUEST",
+  type: 'REQUEST',
+  "user_type": "staff",
+  "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
+  "user_name": "Сидоров Иван Петрович",
+  "access_point_uuid": "24164b6b-8ace-4d61-be8c-26372009e75f",
+  "access_point_name": "admin",
+  "timestamp": 154756777000,
+  "uuid": "c825f996-fe73-48b9-accb-9c2f4c835340",
+  "user_terra": "user_terra",
+  "card_code": "card_code",
+  "from": "from",
+  "to": "to",
+  "tz_offset": 1,
+  "from_side": "a",
+  "car_number": "car_number",
+  "pin": "ACCEPTED",
+  "request_ts": 154756777000,
+  "response_ts": 154756777000,
+  "access_point_privilege": 1,
+}
+
+const testEvent5 = {
+  reason: "ACCESS REQUEST",
+  type: 'REQUEST',
+  "user_type": "staff",
+  "user_uuid": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
+  "user_name": "Сидоров Иван Петрович",
+  "access_point_uuid": "24164b6b-8ace-4d61-be8c-26372009e75f",
+  "access_point_name": "admin",
+  "timestamp": 154756777000,
+  "uuid": "c825f996-fe73-48b9-accb-9c2f4c835340",
+  "user_terra": "user_terra",
+  "card_code": "card_code",
+  "from": "from",
+  "to": "to",
+  "tz_offset": 1,
+  "from_side": "a",
+  "car_number": "car_number",
+  "pin": "ACCEPTED",
+  "request_ts": 154756777000,
+  "response_ts": 154756777000,
+  "access_point_privilege": 1,
+}
+
 const events = [testEvent, testEvent1, testEvent3]
 
 const writeEvent = event => {
@@ -75,6 +123,7 @@ const writeEvent = event => {
   })
 }
 
+let token
 describe('access_events', () => {
   before(async () => {
     await new Promise((resolve, reject) => {
@@ -83,6 +132,15 @@ describe('access_events', () => {
         else { resolve() }
       })
     })
+
+    await AuthUserModel.createDefault()
+
+    // Needed to avoid captcha checker
+    configurator.is_basic_licence = false
+
+    // Store admin token
+    const res = await chai.request(server).post('/api/v1/login').send({ login: 'admin', password: 'abc12345' })
+    token = res.body.token
 
     return Promise.all(events.map(event => writeEvent(event)))
   })
@@ -125,6 +183,73 @@ describe('access_events', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(testEvent)
+      done()
+    })
+  })
+
+  it('should create user access events', done => {
+    chai.request(server)
+    .post('/api/v1/access_events/user_defined')
+    .set({ "Authorization": `Bearer ${token}` })
+    .send(testEvent4).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+it('should modify event', done => {
+    chai.request(server)
+    .put(`/api/v1/access_events/user_defined/${testEvent4.uuid}`)
+    .set({ "Authorization": `Bearer ${token}` })
+    .send(testEvent5)
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+
+})
+
+it('should delete event', done => {
+    chai.request(server)
+    .delete(`/api/v1/access_events/user_defined/${testEvent5.uuid}`)
+    .set({ "Authorization": `Bearer ${token}` })
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should create user access events without uuid', done => {
+    delete testEvent4.uuid
+    chai.request(server)
+    .post('/api/v1/access_events/user_defined')
+    .set({ "Authorization": `Bearer ${token}` })
+    .send(testEvent4).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
       done()
     })
   })

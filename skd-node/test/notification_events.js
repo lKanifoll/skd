@@ -10,6 +10,8 @@ const config = require('config')
 const intel = require('intel')
 const { v1: genUuid } = require('uuid')
 const { rejects } = require('assert')
+const configurator = require(path.join(__dirname, '../util/configurator'))
+const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_journal)
@@ -40,6 +42,26 @@ const testEvent2 = {
   reason: 'REST API сервер запущен'
 }
 
+const testEvent3 = {
+  uuid: genUuid(),
+  timestamp: 1575362556678,
+  type: 'INFO',
+  controller: config.serial,
+  reason: 'REST API сервер запущен',
+  source_type: 'HARDWARE',
+  source: genUuid(),
+}
+
+const testEvent4 = {
+  uuid: genUuid(),
+  timestamp: 1575362556678,
+  type: 'INFO',
+  controller: config.serial,
+  reason: 'REST API сервер запущен',
+  source_type: 'HARDWARE',
+  source: genUuid(),
+}
+
 const events = [testEvent, testEvent1, testEvent2]
 
 const writeEvent = event => {
@@ -65,6 +87,7 @@ const writeEvent = event => {
   })
 }
 
+let token
 describe('notification_events', () => {
   before(async () => {
     await new Promise(resolve => {
@@ -73,6 +96,15 @@ describe('notification_events', () => {
         else { resolve() }
       })
     })
+
+    await AuthUserModel.createDefault()
+
+    // Needed to avoid captcha checker
+    configurator.is_basic_licence = false
+
+    // Store admin token
+    const res = await chai.request(server).post('/api/v1/login').send({ login: 'admin', password: 'abc12345' })
+    token = res.body.token
 
     return Promise.all(events.map(event => writeEvent(event)))
   })
@@ -115,6 +147,73 @@ describe('notification_events', () => {
       res.should.json
       res.body.should.be.a('object')
       res.body.should.deep.equal(testEvent)
+      done()
+    })
+  })
+
+  it('should create user notification events', done => {
+    chai.request(server)
+    .post('/api/v1/notification_events/user_defined')
+    .set({ "Authorization": `Bearer ${token}` })
+    .send(testEvent3).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+it('should modify event', done => {
+    chai.request(server)
+    .put(`/api/v1/notification_events/user_defined/${testEvent3.uuid}`)
+    .set({ "Authorization": `Bearer ${token}` })
+    .send(testEvent4)
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+
+})
+
+it('should delete event', done => {
+    chai.request(server)
+    .delete(`/api/v1/notification_events/user_defined/${testEvent4.uuid}`)
+    .set({ "Authorization": `Bearer ${token}` })
+    .end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should create user notification events without uuid', done => {
+    delete testEvent3.uuid
+    chai.request(server)
+    .post('/api/v1/notification_events/user_defined')
+    .set({ "Authorization": `Bearer ${token}` })
+    .send(testEvent3).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
       done()
     })
   })

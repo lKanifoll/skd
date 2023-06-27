@@ -8,6 +8,8 @@ const should = chai.should()
 const redis = require('redis')
 const config = require('config')
 const intel = require('intel')
+const configurator = require(path.join(__dirname, '../util/configurator'))
+const AuthUserModel = require(path.join(__dirname, '../nosql/auth-user'))
 chai.use(chaiHttp)
 
 const db = redis.createClient(config.redis_journal)
@@ -47,6 +49,30 @@ const testEvent2 = {
   "uuid": "a825f996-fe73-48b9-accb-9c2f4c835340"
 }
 
+const testEvent3 = {
+  "reason": "string",
+  "type": "MODIFY",
+  "object_type": "staff",
+  "object_id": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
+  "object_name": "Сидоров Иван Петрович",
+  "author_id": "admin",
+  "author_name": "admin",
+  timestamp: 1547561623000,
+  "uuid": "c4281990-18cf-11c9-829d-ad24a6ffd97e"
+}
+
+const testEvent4 = {
+  "reason": "string",
+  "type": "MODIFY",
+  "object_type": "staff",
+  "object_id": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
+  "object_name": "Сидоров Иван Петрович",
+  "author_id": "admin",
+  "author_name": "admin",
+  "uuid": "a4281990-18cf-11c9-829d-ad24a6ffd97e",
+  timestamp: 1547561623000,
+}
+
 const events = [testEvent, testEvent1, testEvent2]
 
 const writeEvent = event => {
@@ -72,6 +98,7 @@ const writeEvent = event => {
   })
 }
 
+let token
 describe('audit_events', () => {
   before(async () => {
     await new Promise((resolve, reject) => {
@@ -80,6 +107,13 @@ describe('audit_events', () => {
         else { resolve() }
       })
     })
+
+    await AuthUserModel.createDefault()
+
+    // Needed to avoid captcha checker
+    configurator.is_basic_licence = false
+    const res = await chai.request(server).post('/api/v1/login').send({ login: 'admin', password: 'abc12345' })
+    token = res.body.token
 
     return Promise.all(events.map(event => writeEvent(event)))
   })
@@ -127,6 +161,73 @@ describe('audit_events', () => {
       done()
     })
   })
+
+  it('should create user audit events', done => {
+      chai.request(server)
+      .post('/api/v1/audit_events/user_defined')
+      .set({ "Authorization": `Bearer ${token}` })
+      .send(testEvent3).end((err, res) => {
+        should.not.exist(err)
+        should.exist(res)
+        res.should.have.status(201)
+        res.should.json
+        res.body.should.be.a('object')
+        res.body.should.have.property('success')
+        res.body.success.should.equal(true)
+        done()
+      })
+    })
+
+  it('should modify event', done => {
+      chai.request(server)
+      .put(`/api/v1/audit_events/user_defined/${testEvent3.uuid}`)
+      .set({ "Authorization": `Bearer ${token}` })
+      .send(testEvent4)
+      .end((err, res) => {
+        should.not.exist(err)
+        should.exist(res)
+        res.should.have.status(200)
+        res.should.json
+        res.body.should.be.a('object')
+        res.body.should.have.property('success')
+        res.body.success.should.equal(true)
+        done()
+      })
+
+  })
+
+  it('should delete event', done => {
+      chai.request(server)
+      .delete(`/api/v1/audit_events/user_defined/${testEvent4.uuid}`)
+      .set({ "Authorization": `Bearer ${token}` })
+      .end((err, res) => {
+        should.not.exist(err)
+        should.exist(res)
+        res.should.have.status(200)
+        res.should.json
+        res.body.should.be.a('object')
+        res.body.should.have.property('success')
+        res.body.success.should.equal(true)
+        done()
+      })
+    })
+
+    it('should create user audit events without uuid', done => {
+      delete testEvent3.uuid
+      chai.request(server)
+      .post('/api/v1/audit_events/user_defined')
+      .set({ "Authorization": `Bearer ${token}` })
+      .send(testEvent3).end((err, res) => {
+        should.not.exist(err)
+        should.exist(res)
+        res.should.have.status(201)
+        res.should.json
+        res.body.should.be.a('object')
+        res.body.should.have.property('success')
+        res.body.success.should.equal(true)
+        done()
+      })
+    })
 
   after(done => {
     db.flushdb(err => {

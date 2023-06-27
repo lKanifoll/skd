@@ -1,20 +1,9 @@
 type: object
 required:
-  - timestamp
   - type
   - reason
-  - user_type
-  - user_uuid
-  - user_name
-  - user_terra
-  - card_code
   - access_point_uuid
   - access_point_name
-  - access_point_privilege
-  - from
-  - to
-  - from_side
-  - tz_offset
 properties:
   uuid:
     type: string
@@ -32,6 +21,7 @@ properties:
       Тип события (полный список типов и причин доступен по get запросу /access_events/types):
         *`REQUEST` - Запрос на проход или доступ
         *`ALLOWED` - Разрешен проход
+        *`EXECUTED` - совершен проход
         *`PARTIALLY EXECUTED` - Частично совершен проход
         *`UNEXECUTED` - Запрос на доступ через точку прохода
         *`FORBIDDEN` - Доступ запрещен (причина в поле reason)
