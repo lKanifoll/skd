@@ -24,12 +24,13 @@ local count = 0
 local cursor = 0
 local filtered = {}
 local userType = ARGV[1]
+local userList = ARGV[2]
 
-local staff = redis.call('lrange', userType..'_all', start, start + chunkSize)
+local staff = redis.call('lrange', userList, start, start + chunkSize)
 if #staff == 0 then return { 0 } end
 
 for i, v in ipairs(staff) do
-  if filter == redis.call('hget',  userType..':'..v, prop) then
+  if filter == redis.call('hget', userType .. ':' .. v, prop) then
     count = count + 1
     if count < maxSize then
       table.insert(filtered, v)
