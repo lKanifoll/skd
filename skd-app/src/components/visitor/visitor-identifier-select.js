@@ -357,9 +357,7 @@ export default class VisitorsIdentifierSelect {
                   } else {
                     this.status_.clear()
                   }
-                  if ((!this.identifiersCount_ && !validator.isNumeric(this.code_, { no_symbols: true }))
-                  ) {
-                    this.status_.clear()
+                  if ((!this.identifiersCount_ && !validator.isNumeric(this.code_, { no_symbols: true }))) {
                     event.target.classList.add('is-invalid')
                   } else {
                     event.target.classList.remove('is-invalid')
