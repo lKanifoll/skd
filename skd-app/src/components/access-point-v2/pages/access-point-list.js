@@ -2,14 +2,17 @@ import m from 'mithril'
 import genUuid from 'uuid/v1'
 import AuthService from '../../../services/auth'
 import Util from '../../../utils/util'
-
+import VpnMember from '../../../models/vpn-members'
 import defaultValues from '../../../models/access-point-v2/default-values'
 import sse from '../../../services/sse-listener'
+import DeviceModel from '../../../models/device'
+import DropdownInputSearch from '../../dropdown-input-search'
 
 export default class AccessPointPage {
   constructor() {
     this.sseAlertsJurnal = {}
     this.points_state = {}
+    this.isVisibleFilterPanel = false
   }
 
   oninit() {
@@ -22,6 +25,20 @@ export default class AccessPointPage {
       privilege: 1,
       uuid: newuuid
     }
+    this.loadDevicesInfo()
+    this.terras = {
+      zones: [],
+      floors: [],
+      buildings: []
+    }
+    this.search_controller_value = ''
+    this.selectedController = []
+    this.search_device_value = ''
+    this.selectedDevice = []
+    this.search_building_value = ''
+    this.selectedBuilding = []
+    this.search_floor_value = ''
+    this.selectedFloor = []
   }
 
   oncreate() {
@@ -40,6 +57,7 @@ export default class AccessPointPage {
       extract: Util.extractor
     }).then(data => {
       this.apList = data
+      this.getTerras()
       m.redraw()
     })
   }
@@ -60,6 +78,92 @@ export default class AccessPointPage {
     })
   }
 
+  async loadDevicesInfo() {
+    this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
+    this.controllersObject = this.controllers.map(item => ({ value: item }))
+    await this.getDevices()
+    this.sortDevicesByController(this.devices, this.controllers)
+    m.redraw()
+  }
+
+  sortDevicesByController(devices, controllers) {
+    const result = {}
+
+    const devicePattern = device => {
+      const data = device.data_
+      const dev = device.device_.data_
+
+      return {
+        access_point: data.access_point,
+        type: data.type,
+        controller: dev.controller,
+
+        html_name: `${dev.name} -> ${data.name} (адрес ${data.address})`,
+        redis_value: `${dev.uuid}:${data.address}`
+      }
+    }
+
+    const setDevicesByController = () => {
+      devices.forEach(device => {
+        const controller = device.device_.controller
+        if (!result[controller]) return
+        if (result[controller]) result[controller].push(devicePattern(device))
+        else result[controller] = [devicePattern(device)]
+      })
+    }
+
+    controllers.forEach(controller => { result[controller] = [] })
+    setDevicesByController()
+
+    this.sorted_devices_by_controller = result
+    m.redraw()
+  }
+
+  async getDevices() {
+    const result = []
+    const devices = await DeviceModel.loadAll()
+
+    devices.forEach(device => {
+      device.subdevices.forEach(subdev => {
+        result.push(subdev)
+      })
+    })
+
+    this.devices = result
+  }
+
+  getTerras() {
+    const zones = []
+    const floors = []
+    const buildings = []
+    this.apList.forEach((item) => {
+      if (item.terra) {
+        const values = item.terra.split(':')
+        zones.push(values[0])
+        floors.push(values[1])
+        buildings.push(values[2])
+      }
+      if (item.side_a_terra) {
+        const values = item.side_a_terra.split(':')
+        zones.push(values[0])
+        floors.push(values[1])
+        buildings.push(values[2])
+      }
+      if (item.side_b_terra) {
+        const values = item.side_b_terra.split(':')
+        zones.push(values[0])
+        floors.push(values[1])
+        buildings.push(values[2])
+      }
+    })
+    this.terras = { zones: [...new Set(zones)].filter(item => item), floors: [...new Set(floors)].filter(item => item), buildings: [...new Set(buildings)].filter(item => item) }
+    this.terras = {
+      zones: this.terras.zones.map(item => ({ value: item })),
+      floors: this.terras.floors.map(item => ({ value: item })),
+      buildings: this.terras.buildings.map(item => ({ value: item }))
+    }
+  }
+
   generateAccessPointsTable() {
     return m('div', { class: 'access-points-table', style: 'display:flex;' },
       m('table.table.table-bordered.shadow', [
@@ -77,7 +181,9 @@ export default class AccessPointPage {
           ])
         ]),
         // eslint-disable-next-line no-nested-ternary
-        m('tbody', { style: 'cursor: pointer' }, this.filtredApList ? this.filtredApList.map((point, index) => this.generateAccessPointRow(point, index)) : this.apList ? this.apList.map((point, index) => this.generateAccessPointRow(point, index)) : null)
+        m('tbody', { style: 'cursor: pointer' }, this.filtredApList
+          ? this.filtredApList.map((point, index) => this.generateAccessPointRow(point, index))
+          : this.apList ? this.apList.map((point, index) => this.generateAccessPointRow(point, index)) : 'Нет точек прохода для отображения')
       ]))
   }
 
@@ -278,7 +384,11 @@ export default class AccessPointPage {
   }
 
   generateHeader() {
-    return m('div.access-points__headers', { style: 'margin-bottom:20px;' }, [this.generateSearchInput(), this.generateBtnNewPoint()])
+    return m('div.access-points__headers', { style: 'margin-bottom:20px; flex-direction: column;' }, [m('div', { style: 'display: flex;gap:10px;margin-bottom:10px;' }, [this.generateSearchInput(),
+      this.generateBtnFilter(),
+      this.generateBtnNewPoint()]),
+    m('div', { style: `display:${this.isVisibleFilterPanel ? 'block' : 'none'};` }, [this.generateFilterPanel()])
+    ])
   }
 
   generateSearchInput() {
@@ -292,10 +402,168 @@ export default class AccessPointPage {
     })
   }
 
+  createNewDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+      val_cell: prop.val_cell || '',
+      title_cell: prop.title_cell || '',
+      optionsList: prop.optionsList,
+      current_value: this[prop.filterName],
+      search_value: this[prop.search_value],
+      func_mode_: prop.func_mode,
+      input_label_: prop.label,
+      list_name: prop.filterName,
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if (prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+      },
+      accept_new_values: false,
+    })
+  }
+
+  generateFilterPanel() {
+    return m('div', [m('div', { style: 'display: flex;gap: 10px;margin-bottom:10px;' }, [this.createNewDropdownFilter({
+      label: 'Контроллер',
+      func_mode: 'searchInput, multiselect',
+      optionsList: this.controllersObject,
+      val_cell: 'value',
+      title_cell: 'value',
+      filterName: 'selectedController',
+      search_value: 'search_controller_value',
+    }),
+    this.selectedController.length === 1 ? this.createNewDropdownFilter({
+      label: 'Устройства',
+      func_mode: 'searchInput, multiselect',
+      optionsList: this.selectedController[0] ? this.sorted_devices_by_controller[this.selectedController[0].val] : null,
+      val_cell: 'redis_value',
+      title_cell: 'html_name',
+      filterName: 'selectedDevice',
+      search_value: 'search_device_value',
+      disabled: this.selectedController.length === 1
+    }) : null]), m('div', { style: 'display: flex;gap: 10px;margin-bottom:10px;' }, [this.createNewDropdownFilter({
+      label: 'Задание',
+      func_mode: 'searchInput, multiselect',
+      optionsList: this.terras.buildings,
+      val_cell: 'value',
+      title_cell: 'value',
+      filterName: 'selectedBuilding',
+      search_value: 'search_building_value',
+    }),
+    this.createNewDropdownFilter({
+      label: 'Этаж',
+      func_mode: 'searchInput, multiselect',
+      optionsList: this.terras.floors,
+      val_cell: 'value',
+      title_cell: 'value',
+      filterName: 'selectedFloor',
+      search_value: 'search_floor_value',
+    })]), m('div', { style: 'display: flex;gap: 10px;' }, [m('button', {
+      class: 'button btn btn-outline-success',
+      title: 'Применить фильтры',
+      style: 'width:300px;',
+      onclick: () => {
+        this.filterAccessPoins()
+      }
+    }, 'Применить фильтры'),
+    m('button', {
+      class: 'button btn btn-outline-secondary',
+      title: 'Очистить все фильтры',
+      style: 'width:300px;',
+      onclick: () => {
+        this.clearFilter()
+      }
+    }, 'Очистить все фильтры')])])
+  }
+
   searchAccessPointByName(value) {
-    const filtredApList = this.apList.filter((item) => item.name.toLowerCase().includes(value.toLowerCase()))
-    this.filtredApList = filtredApList
+    this.filtredApList = this.isFiltred ? this.filtredApList : [...this.apList]
+    this.filtredApList = this.filtredApList.filter((item) => item.name.toLowerCase().includes(value.toLowerCase()))
+    this.isSearched = true
     this.generateAccessPointsTable()
+  }
+
+  filterAccessPoins() {
+    let filtred = []
+    this.filtredApList = this.isSearched ? this.filtredApList : [...this.apList]
+    if (this.selectedController.length > 0) {
+      for (let index = 0; index < this.selectedController.length; index++) {
+        filtred.push(...this.filtredApList.filter(item => item.controller === this.selectedController[index].val))
+      }
+      this.filtredApList = filtred
+      filtred = []
+    }
+    if (this.selectedController.length === 1 && this.selectedDevice.length > 0) {
+      for (let index = 0; index < this.selectedDevice.length; index++) {
+        filtred.push(...this.filtredApList.filter(item => {
+          let result = false
+          for (const key in item) {
+            result = item[key] === this.selectedDevice[index].val
+            if (result) break
+          }
+          return result
+        }))
+      }
+      this.filtredApList = filtred
+      filtred = []
+    }
+    if (this.selectedBuilding.length > 0) {
+      for (let index = 0; index < this.selectedBuilding.length; index++) {
+        filtred.push(...this.filtredApList.filter(item => {
+          if (item.terra) {
+            return item.terra.split(':')[2] === this.selectedBuilding[index].val
+          }
+          if (item.side_a_terra) {
+            return item.side_a_terra.split(':')[2] === this.selectedBuilding[index].val
+          }
+          if (item.side_b_terra) {
+            return item.side_b_terra.split(':')[2] === this.selectedBuilding[index].val
+          }
+          return false
+        }))
+      }
+      this.filtredApList = filtred
+      filtred = []
+    }
+    if (this.selectedFloor.length > 0) {
+      for (let index = 0; index < this.selectedFloor.length; index++) {
+        filtred.push(...this.filtredApList.filter(item => {
+          if (item.terra) {
+            return item.terra.split(':')[1] === this.selectedFloor[index].val
+          }
+          if (item.side_a_terra) {
+            return item.side_a_terra.split(':')[1] === this.selectedFloor[index].val
+          }
+          if (item.side_b_terra) {
+            return item.side_b_terra.split(':')[1] === this.selectedFloor[index].val
+          }
+          return false
+        }))
+      }
+      this.filtredApList = filtred
+      filtred = []
+    }
+    this.isFiltred = true
+    this.generateAccessPointsTable()
+  }
+
+  clearFilter() {
+    this.search_controller_value = ''
+    this.selectedController = []
+    this.search_device_value = ''
+    this.selectedDevice = []
+    this.search_building_value = ''
+    this.selectedBuilding = []
+    this.search_floor_value = ''
+    this.selectedFloor = []
+    this.filtredApList = null
+    this.isFiltred = false
+    this.isSearched = false
+    this.generateAccessPointsTable()
+    m.redraw()
   }
 
   generateBtnNewPoint() {
@@ -307,6 +575,17 @@ export default class AccessPointPage {
         if (element) element.style.display = 'flex'
       }
     }, m('i.fas.fa-plus'))
+  }
+
+  generateBtnFilter() {
+    return m('button', {
+      class: 'button btn btn-outline-secondary',
+      title: 'Показать панель фильтров',
+      style: 'width:200px;',
+      onclick: () => {
+        this.isVisibleFilterPanel = !this.isVisibleFilterPanel
+      }
+    }, this.isVisibleFilterPanel ? 'Скрыть фильтры' : 'Показать фильтры')
   }
 
   generateCreateNewApModal() {
