@@ -146,7 +146,7 @@ export default class StaffExport {
   genHeader() {
     const header = ['uuid']
     this.props_.forEach(prop => header.push(prop.name))
-    header.push('access_profile', 'cards', 'access_point')
+    header.push('access_profile', 'pin', 'cards', 'car_number', 'access_point')
     // Если экспорт с фото добавляем дополнительное поле
     if (this.areImagesOnExport_) header.push('image_file')
     return header

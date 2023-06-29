@@ -202,6 +202,18 @@ export default class StaffImport {
     this.accessPointMapping_ = -1
 
     /**
+     * Car number field mapping
+     * @type {number}
+     */
+    this.carNumberMapping_ = -1
+
+    /**
+     * Pincode field mapping
+     * @type {number}
+     */
+    this.pinMapping_ = -1
+
+    /**
      * On component removing stop flag
      * @type {boolean}
      */
@@ -399,11 +411,15 @@ export default class StaffImport {
         let left = this.importCols_.length - this.props_.length
         this.profileMapping_ = left > 0 ? this.props_.length + 1 : -1
         --left
-        this.cardsMapping_ = left > 0 ? this.props_.length + 2 : -1
+        this.pinMapping_ = left > 0 ? this.props_.length + 2 : -1
         --left
-        this.accessPointMapping_ = left > 0 ? this.props_.length + 3 : -1
+        this.cardsMapping_ = left > 0 ? this.props_.length + 3 : -1
         --left
-        this.imageMapping_ = left > 0 ? this.props_.length + 4 : -1
+        this.carNumberMapping_ = left > 0 ? this.props_.length + 4 : -1
+        --left
+        this.accessPointMapping_ = left > 0 ? this.props_.length + 5 : -1
+        --left
+        this.imageMapping_ = left > 0 ? this.props_.length + 6 : -1
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
