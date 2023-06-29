@@ -394,7 +394,9 @@ class AccessRequestCreator {
       case 'lpr':
         return accessRequest
       case 'multi_factor': {
-        accessRequest.card_code = event.data
+        if (event.type === 'CARD READ') {
+          accessRequest.card_code = event.data
+        }
         accessRequest.auth_factors = event.access_point.auth_factors
         accessRequest.card_privilege = event.card_privilege || 0
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false

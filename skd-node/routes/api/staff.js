@@ -46,7 +46,6 @@ router.get('/', (req, res) => {
     .then(staff => {
       res.status(200).json(staff.map(employee => {
         const data = employee.json()
-        data.pin = data.pin ? '********' : ''
         return data
       }))
     })
@@ -66,7 +65,6 @@ router.get('/banned/', (req, res) => {
     .then(staff => {
       res.status(200).json(staff.map(employee => {
         const data = employee.json()
-        data.pin = data.pin ? '********' : ''
         return data
       }))
     })
@@ -96,7 +94,6 @@ router.get('/search', (req, res) => {
       log.debug(`Found ${search.staff.length} employees`)
       search.staff = search.staff.map(employee => {
         const data = employee.json()
-        data.pin = data.pin ? '********' : ''
         return data
       })
       res.status(200).json(search)
@@ -126,7 +123,6 @@ router.get('/multisearch', (req, res) => {
       log.debug(`Found ${search.staff.length} employees`)
       search.staff = search.staff.map(employee => {
         const data = employee.json()
-        data.pin = data.pin ? '********' : ''
         return data
       })
       res.status(200).json(search)
@@ -163,7 +159,6 @@ router.get('/count', (req, res) => {
     .then(staff => {
       res.status(200).json(staff.map(employee => {
         const data = employee.json()
-        data.pin = data.pin ? '********' : ''
         return data
       }))
     })
@@ -191,7 +186,6 @@ router.get('/:uuid', (req, res) => {
     .then(employee => {
       if (employee) {
         const data = employee.json()
-        data.pin = data.pin ? '********' : ''
         res.status(200).json(data)
       } else {
         throw new RequestError(404, `Employee with UUID ${req.params.uuid} was not found`)

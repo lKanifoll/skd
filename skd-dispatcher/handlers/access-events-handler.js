@@ -148,6 +148,23 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
   /**
+   * Check card existence
+   * @param  {string} cardCode - card code
+   * @return {Promise<boolean>}      yes or no
+   */
+  async isCardExists(cardCode) {
+    return new Promise((resolve, reject) => {
+      this.mainDb_.exists(`card:${cardCode}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error checking card ${cardCode} for existence: ${err}`))
+        } else {
+          resolve(res === 1)
+        }
+      })
+    })
+  }
+
+  /**
    * Check that access is in schedule
    * @param  {string} uuid - schedule UUID
    * @return {Promise<boolean>}      yes or no
@@ -321,6 +338,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
     // TODO: нужно распилить на отдельные утилитки и убрать копипасту
     let privileges = 0
+
+    if (!event.user_uuid && event.card_code) {
+      const exists = await this.isCardExists(event.card_code)
+      if (exists) {
+        return { access: false, reason: 'NO CARD USER' }
+      } else {
+        return { access: false, reason: 'UNKNOWN CARD' }
+      }
+    }
 
     const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
       this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
@@ -572,15 +598,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (!event.user_uuid) {
       if (checkCard) {
         // Check if card exists
-        const exists = await new Promise((resolve, reject) => {
-          this.mainDb_.exists(`card:${event.card_code}`, (err, res) => {
-            if (err) {
-              reject(new Error(`Error checking card ${event.card_code} for existence: ${err}`))
-            } else {
-              resolve(res === 1)
-            }
-          })
-        })
+        const exists = await this.isCardExists(event.card_code)
         if (exists) {
           return { access: false, reason: 'NO CARD USER' }
         } else {
