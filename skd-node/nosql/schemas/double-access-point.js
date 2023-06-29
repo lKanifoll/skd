@@ -102,7 +102,7 @@ class DoubleAccessPointSchema {
                   enum: [''],
                   enumName: [''],
                   title: 'Считыватель',
-                  'x-device-type': 'input'
+                  'x-device-type': 'reader'
                 },
                 side_b_apb: {
                   type: 'boolean',

@@ -54,11 +54,17 @@ export default class FormGenerator {
         extract: Util.extractor
       }).then(() => {
         const element = document.getElementById('success_save_message')
-        if (element) element.style.display = 'block'
+        if (element) {
+          element.style.display = 'block'
+          setTimeout(() => { element.style.display = 'none' }, 1500)
+        }
       })
     } catch (err) {
       const element = document.getElementById('error_save_message')
-      if (element) element.style.display = 'block'
+      if (element) {
+        element.style.display = 'block'
+        setTimeout(() => { element.style.display = 'none' }, 1500)
+      }
       if (err.status === 401) { m.route.set('/login') }
     }
   }
@@ -589,7 +595,7 @@ export default class FormGenerator {
                 class: 'access-point__field-input',
                 disabled: property.disabled,
                 oninput: (event => {
-                  point[key] = event.target.value
+                  point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
               }
             )
