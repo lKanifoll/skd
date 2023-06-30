@@ -56,14 +56,14 @@ export default class FormGenerator {
         const element = document.getElementById('success_save_message')
         if (element) {
           element.style.display = 'block'
-          setTimeout(() => { element.style.display = 'none' }, 1500)
+          setTimeout(() => { element.style.display = 'none' }, 5000)
         }
       })
     } catch (err) {
       const element = document.getElementById('error_save_message')
       if (element) {
         element.style.display = 'block'
-        setTimeout(() => { element.style.display = 'none' }, 1500)
+        setTimeout(() => { element.style.display = 'none' }, 5000)
       }
       if (err.status === 401) { m.route.set('/login') }
     }
@@ -347,7 +347,7 @@ export default class FormGenerator {
                 break
               case 'input':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
-                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || (item.access_point === point.uuid))
+                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || item.access_point === point.uuid)
                   options = freeInputs.map((item) => m(
                     'option',
                     {
@@ -403,7 +403,7 @@ export default class FormGenerator {
               disabled: property.disabled,
               onchange: m.withAttr('value', value => {
                 if (property.type === 'boolean') {
-                  point[key] = Boolean(value)
+                  point[key] = value === 'true'
                 } else { point[key] = value }
               })
             },
@@ -509,6 +509,9 @@ export default class FormGenerator {
                       if (event.key === 'Enter' || event.keyCode === 13) {
                         document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
                       }
+                    },
+                    onblur: () => {
+                      setTimeout(() => { document.getElementById(`${key}-${index}-datalist`).style.display = 'none' }, 200)
                     }
                   }) : null,
                   m(
@@ -524,7 +527,6 @@ export default class FormGenerator {
                         newTerra[i] = el.value
                         point[key] = newTerra.join(':')
                       }),
-                      onclick: (event) => event.stopPropagation()
                     },
                     optns
                   )])

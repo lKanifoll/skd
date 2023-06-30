@@ -116,7 +116,6 @@ export default class AccessPointPage {
     setDevicesByController()
 
     this.sorted_devices_by_controller = result
-    m.redraw()
   }
 
   async getDevices() {
@@ -420,6 +419,7 @@ export default class AccessPointPage {
       },
       on_input_cb_2: value => {
         this[prop.filterName] = value
+        m.redraw()
       },
       accept_new_values: false,
     })
