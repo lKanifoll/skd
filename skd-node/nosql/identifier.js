@@ -493,12 +493,14 @@ class IdentifierModel {
 
              VisitorModel.sendAlertNotification(visitor, 'Посетитель на территории! Идентификатор не активен')
             } else {
-              const isVisitorWalked = !!visitor.first_access
-              await visitor.update({
-                ...visitor.json(),
-                status: isVisitorWalked ? 'ARCHIVE' : 'NOT-COME',
-                identifier_format: ''
-              })
+              if (visitor.status !== 'VIOLATION') {
+                const isVisitorWalked = !!visitor.first_access
+                await visitor.update({
+                  ...visitor.json(),
+                  status: isVisitorWalked ? 'ARCHIVE' : 'NOT-COME',
+                  identifier_format: ''
+                })
+              }
             }
           }
           if (!model.no_expire_delete && model.format !== 'card') {
