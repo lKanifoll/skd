@@ -879,7 +879,7 @@ class VisitorsList {
               this.filterDirectory2_.values.map(dirValue => m('option', {
                 value: dirValue,
                 selected: this.filterValue2_ === dirValue
-              }, dirValue))
+              }, this.filterDirectory2_.name === 'status' ? getVisitorStatusMap()[dirValue] : dirValue))
             ])
             : null,
 
