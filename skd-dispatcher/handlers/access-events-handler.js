@@ -1021,7 +1021,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       && accessPoint.access_with_card_confirmation
       && accessPoint.access_with_card_confirmation !== 'NEVER'
       ) {
-        this.handleCardConfirmHook(accessPoint.uuid)
+        this.handleCardConfirmHook(accessPoint.uuid, cardCode)
         delete this.pointsMultiFactorStorage_[accessPoint.uuid]
         return true
     }
@@ -1471,7 +1471,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     clearTimeout(ctx.timer)
   }
 
-  handleCardConfirmHook(uuid) {
+  handleCardConfirmHook(uuid, cardCode) {
     const ctx = this.hookCtx_[uuid]
     if (!ctx) {
       return this.log_.warn(`Got card confirm hook ${uuid} too late, skipping`)
@@ -1480,6 +1480,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     ctx.response.type = 'ALLOWED'
     ctx.response.reason = 'CARD CONFIRM'
+    ctx.response.confirming_card_code = cardCode
 
     this.sendReply(ctx.response)
 
