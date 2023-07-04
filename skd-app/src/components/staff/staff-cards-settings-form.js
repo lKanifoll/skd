@@ -201,7 +201,7 @@ export default class StaffCardsSettingsForm {
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
       this.componentSelect({ label: 'Тип карты', attr: 'disposable' }),
       this.componentDate({ label: 'Действует с', attr: 'active_from' }),
-      this.componentDate({ label: 'До', attr: 'active_to' }),
+      this.componentDate({ label: 'По', attr: 'active_to' }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
       this.componentCheckBoxesBody(),
       this.componentCheckBoxSaveSettings()

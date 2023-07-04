@@ -512,7 +512,7 @@ class CardList {
       { name: 'privilege', display_name: 'Уровень' },
       { name: 'disposable', display_name: 'Тип' },
       this.setColumnSorting({ name: 'active_from', display_name: 'Действует с', setAttr: { style: 'min-width: 120px' } }),
-      this.setColumnSorting({ name: 'active_to', display_name: 'Действует до', setAttr: { style: 'min-width: 130px' } }),
+      this.setColumnSorting({ name: 'active_to', display_name: 'Действует по', setAttr: { style: 'min-width: 130px' } }),
       this.setColumnSorting({ name: 'user', display_name: 'Пользователь', setAttr: { style: 'min-width: 140px' } }),
       { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }
     ]
