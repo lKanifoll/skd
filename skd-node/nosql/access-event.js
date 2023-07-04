@@ -20,6 +20,7 @@ class AccessEventModel extends EventModel
       { reason: 'ACCESS REQUEST', type: 'REQUEST', description: 'Запрос на доступ через точку прохода' },
       { reason: 'BUTTON PRESSED', type: 'REQUEST', description: 'Запрос прохода через точку прохода по нажатию кнопки' },
       { reason: 'REMOTE BUTTON PRESSED', type: 'REQUEST', description: 'Запрос прохода через точку прохода по нажатию кнопки удалённого открытия' },
+      { reason: 'CARD CONFIRM', type: 'REQUEST', description: 'Запрос прохода через точку прохода по подтверждению картой' },
 
       { reason: 'ACCESS POINT', type: 'ALLOWED', description: 'Разрешён проход через личную точку прохода' },
       { reason: 'ACCESS PROFILE', type: 'ALLOWED', description: 'Разрешён проход по профилю доступа' },
