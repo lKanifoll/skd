@@ -116,7 +116,7 @@ class UserModel {
     for (;;) {
       const res = await new Promise((resolve, reject) => {
         db.evalsha(sha, 5, filter.staff_property_name, filter.staff_property_value,
-            cursor, UserModel.SEARCH_CHUNK_SIZE, 0, (err, res) => {
+            cursor, UserModel.SEARCH_CHUNK_SIZE, 0, this.TYPE, this.LIST_KEY, (err, res) => {
           if (err) { return reject(new Error(`Error executing filter-count script: ${err}`)) }
           resolve(res)
         })

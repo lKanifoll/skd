@@ -38,7 +38,7 @@ properties:
     minimum: 0
   state:
     type: string
-    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
+    enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED_SIDE_A, UNBLOCKED_SIDE_B, UNBLOCKED, GUARDED]
   remote_button:
     $ref: './subdevice.yaml'
   side_a_reader:

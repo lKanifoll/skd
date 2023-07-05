@@ -76,6 +76,9 @@ if tokenParams.code ~= nil and tokenParams.code ~= '' then
   local cardKey = 'card:'..tokenParams.code
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
+
+  redis.call('zrem', 'indexes:identifier:user', '0:'..tokenParams.code)
+  redis.call('zadd', 'indexes:identifier:user', 0, visitorData.surname..':'..tokenParams.code)
 end
 
 -- Attach cards

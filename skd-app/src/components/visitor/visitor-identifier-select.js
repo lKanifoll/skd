@@ -63,14 +63,16 @@ export default class VisitorsIdentifierSelect {
 
   oncreate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
-    this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
+    this.onSuccess_ = vnode.attrs.on_success_cb || this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_code_add_cb || this.onCodeAdd_
     this.format = vnode.attrs.format || this.format
     this.identifierCode = vnode.attrs.code || this.identifierCode
     this.onDetachCode = vnode.attrs.on_detach_code || (() => {})
     this.getIdentifierSettings = vnode.attrs.get_settings || (() => {})
 
-    m.mount(document.getElementById('identifier_select_status_container'), this.status_)
+    setTimeout(() => {
+      m.mount(document.getElementById('identifier_select_status_container'), this.status_)
+    })
 
     const dd = jquery('#cards_select_dropdown')
     dd.on('shown.bs.dropdown', () => m.redraw())
@@ -83,8 +85,11 @@ export default class VisitorsIdentifierSelect {
         m.redraw()
       })
       .catch(err => this.onError_(err))
-    document.getElementById('cards_select_input').addEventListener('focusout', () => {
-      setTimeout(this.hideDropDownMenu, 250)
+
+    setTimeout(() => {
+      document.getElementById('cards_select_input').addEventListener('focusout', () => {
+        setTimeout(this.hideDropDownMenu, 250)
+      })
     })
   }
 
@@ -94,7 +99,7 @@ export default class VisitorsIdentifierSelect {
 
   onupdate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
-    this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
+    this.onSuccess_ = vnode.attrs.on_success_cb || this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_card_add_cb || this.onCodeAdd_
     if (!this.changingFormat) {
       this.format = vnode.attrs.format || this.format
@@ -343,7 +348,7 @@ export default class VisitorsIdentifierSelect {
                 autocomplete: 'off',
                 required: true,
                 oninput: async event => {
-                  this.code_ = event.target.value
+                  this.code_ = event.target.value.replace(/^0+/, '')
                   const identifier = await this.getIdentifier(this.code_)
                   if (!this.code_ || identifier) {
                     this.showCardSettingsButton()
@@ -357,9 +362,7 @@ export default class VisitorsIdentifierSelect {
                   } else {
                     this.status_.clear()
                   }
-                  if ((!this.identifiersCount_ && !validator.isNumeric(this.code_, { no_symbols: true }))
-                  ) {
-                    this.status_.clear()
+                  if ((!this.identifiersCount_ && !validator.isNumeric(this.code_, { no_symbols: true }))) {
                     event.target.classList.add('is-invalid')
                   } else {
                     event.target.classList.remove('is-invalid')

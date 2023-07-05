@@ -93,6 +93,7 @@ const StaffModel = require('./nosql/staff')
 const VisitorPropertyModel = require('./nosql/visitor-property')
 const StaffPropertyModel = require('./nosql/staff-property')
 const AccessPointModel = require("./nosql/access-point");
+const IdentifierModel = require('./nosql/identifier')
 
 // Utility
 const [
@@ -337,6 +338,7 @@ async function startServer() {
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
+  IdentifierModel.initIndexes().catch(err => log.error(`Error init indexes: ${err.message}`))
 
   CronScheduler.run()
 

@@ -11,7 +11,40 @@ export default class FormGenerator {
     this.schema = schema
   }
 
+  clearPointDevices() {
+    if (this.point.type === 'lift') this.clearAllFloorsDevices()
+    for (const key in this.point) {
+      if (typeof this.point[key] === 'string') {
+        if (this.point[key].includes('reader')
+        || this.point[key].includes('input')
+        || this.point[key].includes('output')) {
+          this.point[key] = ''
+        }
+      }
+    }
+  }
+
+  clearAllFloorsDevices() {
+    for (const floor_uuid in this.point.floors) {
+      for (const key in this.point.floors[floor_uuid]) {
+        if (typeof this.point.floors[floor_uuid][key] === 'string') {
+          if (this.point.floors[floor_uuid][key].includes('reader')
+              || this.point.floors[floor_uuid][key].includes('input')
+              || this.point.floors[floor_uuid][key].includes('output')) {
+            this.point.floors[floor_uuid][key] = ''
+          }
+        }
+      }
+    }
+  }
+
   async save() {
+    if (this.point.controller === '') {
+      this.clearPointDevices()
+      if (this.point.type === 'lift') {
+        this.clearAllFloorsDevices()
+      }
+    }
     try {
       await m.request({
         method: 'PUT',
@@ -21,11 +54,17 @@ export default class FormGenerator {
         extract: Util.extractor
       }).then(() => {
         const element = document.getElementById('success_save_message')
-        if (element) element.style.display = 'block'
+        if (element) {
+          element.style.display = 'block'
+          setTimeout(() => { element.style.display = 'none' }, 5000)
+        }
       })
     } catch (err) {
       const element = document.getElementById('error_save_message')
-      if (element) element.style.display = 'block'
+      if (element) {
+        element.style.display = 'block'
+        setTimeout(() => { element.style.display = 'none' }, 5000)
+      }
       if (err.status === 401) { m.route.set('/login') }
     }
   }
@@ -277,6 +316,7 @@ export default class FormGenerator {
       floorProps[key] = schema.properties.floor_params_list.items[key].default || ''
     }
     floorProps.floor = floorNum
+    floorProps.name = `Этаж ${floorNum}`
     this.point.floors[floorUuid] = floorProps
   }
 
@@ -307,27 +347,39 @@ export default class FormGenerator {
                 break
               case 'input':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
-                  options = this.devices[point.controller].input.map((item) => m(
+                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeInputs.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                    },
                     item.html_name
                   ))
                 }
                 break
               case 'reader':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].reader) {
-                  options = this.devices[point.controller].reader.map((item) => m(
+                  const freeReader = this.devices[point.controller].reader.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeReader.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                    },
                     item.html_name
                   ))
                 }
                 break
               case 'output':
                 if (point.controller && this.devices[point.controller] && this.devices[point.controller].lock) {
-                  options = this.devices[point.controller].lock.map((item) => m(
+                  const freeLock = this.devices[point.controller].lock.filter(item => !item.access_point || item.access_point === point.uuid)
+                  options = freeLock.map((item) => m(
                     'option',
-                    { value: item.redis_value, selected: item.redis_value === point[key] },
+                    {
+                      value: item.redis_value,
+                      selected: item.redis_value === point[key],
+                    },
                     item.html_name
                   ))
                 }
@@ -347,10 +399,12 @@ export default class FormGenerator {
             {
               name: key,
               id: key,
-              class: `access-point__field-select ${key === 'controller' && point[key] === '' ? 'form-control is-invalid' : ''}`,
+              class: `access-point__field-select ${key === 'controller' && (!point[key] || point[key] === '') ? 'form-control is-invalid' : ''}`,
               disabled: property.disabled,
               onchange: m.withAttr('value', value => {
-                point[key] = value
+                if (property.type === 'boolean') {
+                  point[key] = value === 'true'
+                } else { point[key] = value }
               })
             },
             options
@@ -365,31 +419,56 @@ export default class FormGenerator {
               const values = point[key].split(':')
               // eslint-disable-next-line no-loop-func
               let optns = ''
+              // eslint-disable-next-line no-loop-func
               const selects = labels.map((lbl, index) => {
                 switch (lbl) {
                   case labels[0]:
                     optns = this.terras.zones.map(item => m(
                       'option',
-                      { value: item, selected: item === values[index] },
+                      {
+                        value: item,
+                        onclick: () => {
+                          document.getElementById(`${key}-${index}-input`).value = item
+                          const newTerra = point[key].split(':')
+                          newTerra[index] = item
+                          point[key] = newTerra.join(':')
+                          document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                        }
+                      },
                       item
                     ))
-                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
                     break
                   case labels[1]:
                     optns = this.terras.floors.map(item => m(
                       'option',
-                      { value: item, selected: item === values[index] },
+                      {
+                        value: item,
+                        onclick: () => {
+                          document.getElementById(`${key}-${index}-input`).value = item
+                          const newTerra = point[key].split(':')
+                          newTerra[index] = item
+                          point[key] = newTerra.join(':')
+                          document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                        }
+                      },
                       item
                     ))
-                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
                     break
                   case labels[2]:
                     optns = this.terras.buildings.map(item => m(
                       'option',
-                      { value: item, selected: item === values[index] },
+                      {
+                        value: item,
+                        onclick: () => {
+                          document.getElementById(`${key}-${index}-input`).value = item
+                          const newTerra = point[key].split(':')
+                          newTerra[index] = item
+                          point[key] = newTerra.join(':')
+                          document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                        }
+                      },
                       item
                     ))
-                    optns.unshift(m('option', { value: '', selected: values[index] === undefined }, ''),)
                     break
                   case labels[3]:
                     optns = [
@@ -407,18 +486,47 @@ export default class FormGenerator {
                     { for: key, class: 'access-point__field-name' },
                     lbl
                   ),
+                  index !== 3 ? m('input.access-point__field-input', {
+                    list: '',
+                    autocomplete: 'off',
+                    oninput: m.withAttr('value', value => {
+                      const newTerra = point[key].split(':')
+                      newTerra[index] = value
+                      point[key] = newTerra.join(':')
+                    }),
+                    onchange: m.withAttr('value', value => {
+                      const newTerra = point[key].split(':')
+                      newTerra[index] = value
+                      point[key] = newTerra.join(':')
+                    }),
+                    id: `${key}-${index}-input`,
+                    value: values[index],
+                    onfocus: () => {
+                      document.getElementById(`${key}-${index}-datalist`).style.display = 'block'
+                      document.getElementById(`${key}-${index}-input`).style.borderRadius = '4px 4px 0 0'
+                    },
+                    onkeyup: (event) => {
+                      if (event.key === 'Enter' || event.keyCode === 13) {
+                        document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
+                      }
+                    },
+                    onblur: () => {
+                      setTimeout(() => { document.getElementById(`${key}-${index}-datalist`).style.display = 'none' }, 200)
+                    }
+                  }) : null,
                   m(
-                    'select',
+                    index === 3 ? 'select' : 'datalist',
                     {
-                      class: 'access-point__field-select',
+                      class: index === 3 ? 'access-point__field-select' : '',
                       'data-terra-part-index': index,
+                      id: `${key}-${index}-datalist`,
                       onchange: (event => {
                         const el = event.target
                         const i = el.getAttribute('data-terra-part-index')
                         const newTerra = point[key].split(':')
                         newTerra[i] = el.value
                         point[key] = newTerra.join(':')
-                      })
+                      }),
                     },
                     optns
                   )])
@@ -489,7 +597,7 @@ export default class FormGenerator {
                 class: 'access-point__field-input',
                 disabled: property.disabled,
                 oninput: (event => {
-                  point[key] = event.target.value
+                  point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
               }
             )

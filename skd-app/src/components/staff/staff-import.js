@@ -7,7 +7,7 @@ import StaffModel from '../../models/staff'
 import DirectoryModel from '../../models/directory'
 import AccessProfileModel from '../../models/access-profile'
 import ImageModel from '../../models/image'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import Status from '../status'
 import DropdownInput from '../dropdown-input'
 import Log from '../common/log/log'
@@ -200,6 +200,18 @@ export default class StaffImport {
      * @type {number}
      */
     this.accessPointMapping_ = -1
+
+    /**
+     * Car number field mapping
+     * @type {number}
+     */
+    this.carNumberMapping_ = -1
+
+    /**
+     * Pincode field mapping
+     * @type {number}
+     */
+    this.pinMapping_ = -1
 
     /**
      * On component removing stop flag
@@ -399,11 +411,15 @@ export default class StaffImport {
         let left = this.importCols_.length - this.props_.length
         this.profileMapping_ = left > 0 ? this.props_.length + 1 : -1
         --left
-        this.cardsMapping_ = left > 0 ? this.props_.length + 2 : -1
+        this.pinMapping_ = left > 0 ? this.props_.length + 2 : -1
         --left
-        this.accessPointMapping_ = left > 0 ? this.props_.length + 3 : -1
+        this.cardsMapping_ = left > 0 ? this.props_.length + 3 : -1
         --left
-        this.imageMapping_ = left > 0 ? this.props_.length + 4 : -1
+        this.carNumberMapping_ = left > 0 ? this.props_.length + 4 : -1
+        --left
+        this.accessPointMapping_ = left > 0 ? this.props_.length + 5 : -1
+        --left
+        this.imageMapping_ = left > 0 ? this.props_.length + 6 : -1
       }
     } catch (err) {
       this.status_.error = `Ошибка при загрузке файла импорта: ${err.message}`
@@ -860,18 +876,20 @@ export default class StaffImport {
     const cards = employee.cards
 
     await Promise.all(cards.map(async cardCode => {
-      const formattedCode = CardModel.get10Code(cardCode, this.cardCodeFormat_)
+      const formattedCode = IdentifierModel.get10Code(cardCode, this.cardCodeFormat_)
 
-      await CardModel.load(formattedCode)
+      await IdentifierModel.load(formattedCode)
         .catch(async err => {
           if (err.status === 404) {
             if (this.createCards_) {
-              const card = new CardModel({
+              const card = new IdentifierModel({
                 code: formattedCode,
                 privilege: 1,
                 disposable: false,
+                format: 'card',
                 comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
-                expire: DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
+                active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
+                active_to: DateTime.local().plus({ year: 5 }).toFormat('yyyy-LL-dd'),
               })
               await card.create()
             } else {

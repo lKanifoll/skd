@@ -96,6 +96,7 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
     local user = redis.call('hget', id, 'user_uuid')
     if user == '' or user == false or user == uuid then
       redis.call('hset', id, 'user_uuid', '')
+      redis.call('zrem', 'indexes:identifier:user', surname..':'..v)
     end
   end
   redis.call('hdel', tokenKey, id)
@@ -129,6 +130,16 @@ for _, column in ipairs(SORTABLE_COLUMNS) do
   else
     redis.call('zadd', 'indexes:'..userType..':'..column, value, '0'..':'..uuid)
   end
+end
+
+if tokenParams.code ~= nil and tokenParams.code ~= '' then
+  local user = redis.call('hget', 'card:'..tokenParams.code, 'user_uuid')
+  local oldSurname = redis.call('hget', user, 'surname')
+  if oldSurname ~= false and oldSurname ~= nil then
+    redis.call('zrem', 'indexes:identifier:user', oldSurname..':'..tokenParams.code)
+  end
+  redis.call('zrem', 'indexes:identifier:user', '0:'..tokenParams.code)
+  redis.call('zadd', 'indexes:identifier:user', 0, employeeParamets.surname..':'..tokenParams.code)
 end
 
 redis.call('del', staffKey)

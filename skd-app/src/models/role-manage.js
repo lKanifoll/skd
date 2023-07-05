@@ -132,7 +132,7 @@ const roleMenu = {
           path: 'editor', name: 'Редактор', hidden: true, component: VisitorMassEditor
         },
         {
-          path: 'statistic', name: 'Статистка', component: VisitorStatistic
+          path: 'statistic', name: 'Статистика', component: VisitorStatistic
         },
       ]
     },

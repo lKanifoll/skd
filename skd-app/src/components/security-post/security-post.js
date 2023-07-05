@@ -599,8 +599,8 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.trend-access', [
         m('.row.align-items-center', m('.col', [
           m('.row', employee_event.event
-            ? this.titleTrend(employee_event.event.access_point_uuid, employee_event.event.from
-              || employee_event.event.terra, employee_event.event.to
+            ? this.titleTrend(employee_event.event.access_point_uuid, this.inputFromA_ || employee_event.event.from
+              || employee_event.event.terra, this.inputFromB_ || employee_event.event.to
               || null)
             : m('.col', m.trust('&nbsp;'))),
         ])),

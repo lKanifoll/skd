@@ -191,7 +191,7 @@ class AlertsModel {
 
     static create(params){
       const multi = db.multi()
-      const events = params.events
+      const events = params.events || [ params ]
       // У каждого типа тревоги есть access_point_uuid
       const [ {access_point_uuid } ] = events
       multi.rpush(this.LIST_KEY, access_point_uuid)

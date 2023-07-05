@@ -11,7 +11,7 @@ class BarrierAccessPointSchema {
             state: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
-              enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
+              enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
               title: 'Режим работы'
             },
             type: {
@@ -110,8 +110,26 @@ class BarrierAccessPointSchema {
                 },
                 side_a_identification_method: {
                   type: 'string',
-                  enum: ['card', 'card_and_pin', 'card_or_pin', 'bio', 'multi_factor'],
-                  enumName: ['по идентификатору', 'по идентификатору и пин коду', 'по идентификатору или пин коду', 'по биометрии', 'многофакторная авторизация'],
+                  enum: [
+                    'card',
+                    'card_and_pin',
+                    'card_or_pin',
+                    'lpr',
+                    'lpr_and_card',
+                    'lpr_or_card',
+                    'bio',
+                    'multi_factor'
+                  ],
+                  enumName: [
+                    'по идентификатору',
+                    'по идентификатору и пин коду',
+                    'по идентификатору или пин коду',
+                    'по номеру',
+                    'по номеру и идентификатору',
+                    'по номеру или идентификатору',
+                    'по биометрии',
+                    'многофакторная авторизация'
+                  ],
                   title: 'Метод идентификации'
                 },
               }
@@ -273,7 +291,7 @@ class BarrierAccessPointSchema {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
-                  default: false,
+                  default: true,
                   'x-block': 'Доступ'
                 },
                 {

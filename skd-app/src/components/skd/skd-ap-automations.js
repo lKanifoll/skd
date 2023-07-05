@@ -249,6 +249,8 @@ export default class SkdApAutomation {
               { value: 'BLOCKED_SIDE_A', name: 'Заблокирована сторона А' },
               { value: 'BLOCKED_SIDE_B', name: 'Заблокирована сторона В' },
               { value: 'UNBLOCKED', name: 'Разблокирована' },
+              { value: 'UNBLOCKED_SIDE_A', name: 'Разблокирована сторона А' },
+              { value: 'UNBLOCKED_SIDE_B', name: 'Разблокирована сторона В' },
               { value: 'GUARDED', name: 'На охране' },
             ]
           }),

@@ -11,7 +11,7 @@ class MantrapAccessPointSchema {
             point: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
-              enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
+              enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
               title: 'Режим работы'
             },
             type: {
@@ -315,7 +315,7 @@ class MantrapAccessPointSchema {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
-                  default: false,
+                  default: true,
                   'x-block': 'Доступ'
                 },
                 {
@@ -406,7 +406,7 @@ class MantrapAccessPointSchema {
             point: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
-              enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
+              enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
               title: 'Режим работы'
             },
             type: {
@@ -717,7 +717,7 @@ class MantrapAccessPointSchema {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
-                  default: false,
+                  default: true,
                   'x-block': 'Доступ'
                 },
                 {
@@ -808,7 +808,7 @@ class MantrapAccessPointSchema {
             state: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
-              enumName: ['Дежурный', 'Заблокирована', 'Считыватель заблокирован', 'Кнопка заблокирована', 'Разблокирована', 'На охране'],
+              enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
               title: 'Режим работы'
             },
             type: {
@@ -1112,7 +1112,7 @@ class MantrapAccessPointSchema {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
-                  default: false,
+                  default: true,
                   'x-block': 'Доступ'
                 },
                 {

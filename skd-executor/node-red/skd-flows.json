@@ -385,6 +385,8 @@
         "tostatus": false,
         "complete": "true",
         "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
         "x": 320,
         "y": 1520,
         "wires": []
@@ -2949,7 +2951,7 @@
         "type": "function",
         "z": "f11618ac.d851d8",
         "name": "Открыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -3040,7 +3042,7 @@
         "finalize": "",
         "libs": [],
         "x": 1580,
-        "y": 380,
+        "y": 620,
         "wires": [
             [
                 "5ada0893.a1d798",
@@ -3056,8 +3058,8 @@
         "links": [
             "b3ba6a6c.729e28"
         ],
-        "x": 1565,
-        "y": 500,
+        "x": 1495,
+        "y": 660,
         "wires": []
     },
     {
@@ -3089,8 +3091,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 710,
-        "y": 600,
+        "x": 680,
+        "y": 660,
         "wires": [
             [
                 "6db8824f.a6864c",
@@ -3109,8 +3111,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1300,
-        "y": 500,
+        "x": 1360,
+        "y": 700,
         "wires": [
             [
                 "1694bc10.f2ba24"
@@ -3128,8 +3130,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1300,
-        "y": 560,
+        "x": 1340,
+        "y": 760,
         "wires": [
             [
                 "1694bc10.f2ba24"
@@ -3153,7 +3155,7 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 910,
+        "x": 930,
         "y": 40,
         "wires": [
             [
@@ -3180,7 +3182,7 @@
         "repair": false,
         "outputs": 1,
         "x": 930,
-        "y": 320,
+        "y": 580,
         "wires": [
             [
                 "7ed0f9ec.7d00d8"
@@ -3195,8 +3197,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1475,
-        "y": 520,
+        "x": 1575,
+        "y": 760,
         "wires": []
     },
     {
@@ -3216,8 +3218,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1380,
-        "y": 720,
+        "x": 1250,
+        "y": 500,
         "wires": [
             [
                 "a090af59.6f15f"
@@ -3241,8 +3243,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1310,
-        "y": 640,
+        "x": 1270,
+        "y": 420,
         "wires": [
             [
                 "be9cd09b.0bc9d"
@@ -3266,8 +3268,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1300,
-        "y": 680,
+        "x": 1260,
+        "y": 460,
         "wires": [
             [
                 "5274ff0.3cfb5"
@@ -3291,8 +3293,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1290,
-        "y": 800,
+        "x": 1250,
+        "y": 580,
         "wires": [
             [
                 "4e7865f8.1ac9ac"
@@ -3308,7 +3310,7 @@
             "79b6a029.e95aa"
         ],
         "x": 1875,
-        "y": 640,
+        "y": 420,
         "wires": []
     },
     {
@@ -3319,8 +3321,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 1590,
-        "y": 640,
+        "x": 1670,
+        "y": 420,
         "wires": [
             [
                 "8ccdcdf8.094da"
@@ -3344,8 +3346,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1300,
-        "y": 760,
+        "x": 1260,
+        "y": 540,
         "wires": [
             [
                 "a71fe45d.26f508"
@@ -3360,8 +3362,11 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\n\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 1590,
-        "y": 760,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1670,
+        "y": 540,
         "wires": [
             [
                 "ab089e78.3b884"
@@ -3377,7 +3382,7 @@
             "be2c431c.a557"
         ],
         "x": 1875,
-        "y": 720,
+        "y": 520,
         "wires": []
     },
     {
@@ -3388,8 +3393,11 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1670,
-        "y": 720,
+        "y": 500,
         "wires": [
             [
                 "ab089e78.3b884"
@@ -3404,8 +3412,11 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\n\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 1590,
-        "y": 680,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1670,
+        "y": 460,
         "wires": [
             [
                 "e2b0d96b.1fba78"
@@ -3421,7 +3432,7 @@
             "a7261e9d.c6ba7"
         ],
         "x": 1875,
-        "y": 680,
+        "y": 460,
         "wires": []
     },
     {
@@ -3444,8 +3455,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1070,
-        "y": 520,
+        "x": 1130,
+        "y": 720,
         "wires": [
             [
                 "d286e53a.a91f08"
@@ -3463,8 +3474,11 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 1590,
-        "y": 800,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1670,
+        "y": 580,
         "wires": [
             [
                 "2f6ee06d.a62df"
@@ -3480,7 +3494,7 @@
             "189f48.4eea70b9"
         ],
         "x": 1875,
-        "y": 800,
+        "y": 580,
         "wires": []
     },
     {
@@ -3500,8 +3514,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 650,
-        "y": 180,
+        "x": 630,
+        "y": 280,
         "wires": [
             [
                 "42df29fe.bd8108"
@@ -3517,7 +3531,7 @@
             "9651c46d.0d5408"
         ],
         "x": 1175,
-        "y": 180,
+        "y": 280,
         "wires": []
     },
     {
@@ -3529,7 +3543,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 950,
-        "y": 180,
+        "y": 280,
         "wires": [
             [
                 "8df9931.c67607"
@@ -3577,8 +3591,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1350,
-        "y": 320,
+        "x": 1330,
+        "y": 640,
         "wires": [
             [
                 "5c19545c.c07e7c"
@@ -3609,8 +3623,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 2,
-        "x": 1950,
-        "y": 280,
+        "x": 2110,
+        "y": 760,
         "wires": [
             [
                 "c0b7559a.6d9fd8"
@@ -3632,7 +3646,7 @@
         "finalize": "",
         "libs": [],
         "x": 2250,
-        "y": 280,
+        "y": 460,
         "wires": [
             [
                 "9987d5e3.c9c418"
@@ -3647,8 +3661,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1715,
-        "y": 340,
+        "x": 1735,
+        "y": 640,
         "wires": []
     },
     {
@@ -3703,7 +3717,7 @@
             "e889d154.085c1"
         ],
         "x": 2415,
-        "y": 280,
+        "y": 460,
         "wires": []
     },
     {
@@ -3721,8 +3735,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1150,
-        "y": 320,
+        "x": 1130,
+        "y": 640,
         "wires": [
             [
                 "3becc25b.95596e"
@@ -3740,8 +3754,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1630,
-        "y": 280,
+        "x": 1750,
+        "y": 680,
         "wires": [
             [
                 "87b09ee4.4a3d9",
@@ -3782,7 +3796,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2470,
-        "y": 320,
+        "y": 500,
         "wires": [
             [
                 "8e9a5ebf.6965b"
@@ -3805,7 +3819,7 @@
         "repair": false,
         "outputs": 1,
         "x": 2690,
-        "y": 320,
+        "y": 500,
         "wires": [
             [
                 "85f154f2.b84aa8",
@@ -3825,7 +3839,7 @@
         "finalize": "",
         "libs": [],
         "x": 2900,
-        "y": 280,
+        "y": 460,
         "wires": [
             [
                 "aea0ad9d.dd847"
@@ -3841,7 +3855,7 @@
             "e889d154.085c1"
         ],
         "x": 3015,
-        "y": 280,
+        "y": 460,
         "wires": []
     },
     {
@@ -3853,7 +3867,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 2930,
-        "y": 320,
+        "y": 500,
         "wires": [
             [
                 "4b92eed5.b1c5e"
@@ -3869,7 +3883,7 @@
             "f4b98fd5.d6507"
         ],
         "x": 3075,
-        "y": 320,
+        "y": 500,
         "wires": []
     },
     {
@@ -3888,7 +3902,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1890,
-        "y": 440,
+        "y": 600,
         "wires": [
             [
                 "1792862d.3f01da",
@@ -3906,7 +3920,7 @@
             "2f285243.3c6d9e"
         ],
         "x": 2115,
-        "y": 500,
+        "y": 660,
         "wires": []
     },
     {
@@ -3918,8 +3932,8 @@
             "1792862d.3f01da",
             "6646507f.9dcbd"
         ],
-        "x": 825,
-        "y": 720,
+        "x": 815,
+        "y": 500,
         "wires": [
             [
                 "6db8824f.a6864c"
@@ -3934,8 +3948,8 @@
         "func": "\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 1030,
-        "y": 720,
+        "x": 990,
+        "y": 500,
         "wires": [
             [
                 "973ecc29.dfcef",
@@ -3958,7 +3972,7 @@
         "finalize": "",
         "libs": [],
         "x": 2180,
-        "y": 440,
+        "y": 600,
         "wires": [
             [
                 "e1b3d043.2fa83"
@@ -3974,7 +3988,7 @@
             "e889d154.085c1"
         ],
         "x": 2315,
-        "y": 440,
+        "y": 600,
         "wires": []
     },
     {
@@ -4011,37 +4025,6 @@
         ],
         "x": 1915,
         "y": 100,
-        "wires": []
-    },
-    {
-        "id": "811dbfad.e9326",
-        "type": "function",
-        "z": "f11618ac.d851d8",
-        "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    is_alert: 'access-point'\n}\n\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1980,
-        "y": 140,
-        "wires": [
-            [
-                "6a41a042.65cb1"
-            ]
-        ]
-    },
-    {
-        "id": "6a41a042.65cb1",
-        "type": "link out",
-        "z": "f11618ac.d851d8",
-        "name": "Оповещение об удержании двери",
-        "links": [
-            "e889d154.085c1"
-        ],
-        "x": 2175,
-        "y": 140,
         "wires": []
     },
     {
@@ -4137,8 +4120,8 @@
         "func": "const ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\n\nconst messages = []\nctx.access_responses.forEach(response => {\n    messages.push({ payload: {\n        access_execution: {\n            type: 'EXECUTED',\n            access_point_uuid: msg.payload.access_point.uuid,\n            timestamp: Date.now(),\n        },\n        access_response: response\n    }})\n})\nctx.access_responses.length = 0\n\nflow.set('ap_ctx:' + msg.payload.access_point.uuid, ctx)\n\nif (messages.length) {\n    return [messages]\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 1960,
-        "y": 380,
+        "x": 1940,
+        "y": 540,
         "wires": [
             [
                 "c9eca36.6ead46"
@@ -4153,8 +4136,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2135,
-        "y": 380,
+        "x": 2115,
+        "y": 540,
         "wires": []
     },
     {
@@ -4202,7 +4185,7 @@
         "repair": false,
         "outputs": 1,
         "x": 670,
-        "y": 460,
+        "y": 820,
         "wires": [
             [
                 "a60cb1c9.e48c5"
@@ -4221,7 +4204,7 @@
         "finalize": "",
         "libs": [],
         "x": 930,
-        "y": 460,
+        "y": 820,
         "wires": [
             [
                 "d02b980a.c1bca8"
@@ -4237,8 +4220,48 @@
             "539ad793.e72058"
         ],
         "x": 1095,
-        "y": 460,
+        "y": 820,
         "wires": []
+    },
+    {
+        "id": "e73cefe2.20565",
+        "type": "debug",
+        "z": "f11618ac.d851d8",
+        "name": "",
+        "active": true,
+        "tosidebar": true,
+        "console": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "payload",
+        "statusType": "auto",
+        "x": 2200,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "c9886a36.853dc8",
+        "type": "switch",
+        "z": "f11618ac.d851d8",
+        "name": "Дверь закрыта?",
+        "property": "payload.access_point.ctx.state = 'CLOSE'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1770,
+        "y": 140,
+        "wires": [
+            [
+                "811dbfad.e9326"
+            ]
+        ]
     },
     {
         "id": "42c9ece0.ef51f4",
@@ -4273,9 +4296,12 @@
         "type": "function",
         "z": "b7034795.c820f8",
         "name": "Открыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (!point.lock) { msg.payload.commands = []; return msg }\n\ncommands.push({\n    req_id,\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: true,\n        time: point.close_timeout*1000,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1300,
         "y": 40,
         "wires": [
@@ -5115,6 +5141,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.sensor = '+'\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nmsg.delay = msg.payload.access_point.door_hold_timeout*1000 + 1000\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1730,
         "y": 300,
         "wires": [
@@ -5156,6 +5185,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.date_now = Date.now()\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2490,
         "y": 320,
         "wires": [
@@ -5365,37 +5397,6 @@
         "wires": []
     },
     {
-        "id": "5c48fecb.39003",
-        "type": "link out",
-        "z": "b7034795.c820f8",
-        "name": "Оповещение об удержании двери",
-        "links": [
-            "e889d154.085c1"
-        ],
-        "x": 2095,
-        "y": 120,
-        "wires": []
-    },
-    {
-        "id": "69365f39.53ec5",
-        "type": "function",
-        "z": "b7034795.c820f8",
-        "name": "Оповещение",
-        "func": "const point = msg.payload.access_point\n\nmsg.payload = {\n    type: 'INFO',\n    reason: `Дверь на точке прохода \"${point.name}\" закрыта`,\n    source: point.uuid,\n    source_type: 'SECURITY',\n    \n    error_code: 5001,\n    \n    access_point_uuid: point.uuid,\n    access_point_name: point.name,\n    event_system_type: 'SECURITY',\n    event_type: 'INFO',\n    event_reason: 'Дверь на точке прохода закрыта',\n    is_alert: 'access-point'\n}\n\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1940,
-        "y": 120,
-        "wires": [
-            [
-                "5c48fecb.39003"
-            ]
-        ]
-    },
-    {
         "id": "a32b477a.7ca7f8",
         "type": "switch",
         "z": "b7034795.c820f8",
@@ -5586,6 +5587,29 @@
             [
                 "8eed5133.99e43",
                 "584221d9.089f6"
+            ]
+        ]
+    },
+    {
+        "id": "9c649234.59067",
+        "type": "switch",
+        "z": "b7034795.c820f8",
+        "name": "Дверь закрыта?",
+        "property": "payload.access_point.ctx.state = 'CLOSE'",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1750,
+        "y": 120,
+        "wires": [
+            [
+                "69365f39.53ec5"
             ]
         ]
     },
@@ -5919,7 +5943,9 @@
                 "193fe175.304c6f",
                 "5541a445.ddd00c",
                 "ec2cb84.a609348",
-                "b6b66fc0.cb195"
+                "b6b66fc0.cb195",
+                "ee8a67dca1e17c70",
+                "c69a24ea4157dc8e"
             ]
         ]
     },
@@ -6194,6 +6220,7 @@
         "type": "link out",
         "z": "21f5c6d9.a912aa",
         "name": "Заблокировано",
+        "mode": "link",
         "links": [
             "be2c431c.a557"
         ],
@@ -6258,7 +6285,7 @@
             "a7261e9d.c6ba7"
         ],
         "x": 1795,
-        "y": 700,
+        "y": 920,
         "wires": []
     },
     {
@@ -6275,17 +6302,33 @@
                 "vt": "str"
             },
             {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_A",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_B",
+                "vt": "str"
+            },
+            {
                 "t": "else"
             }
         ],
         "checkall": "true",
         "repair": false,
-        "outputs": 2,
+        "outputs": 4,
         "x": 1010,
-        "y": 1080,
+        "y": 1360,
         "wires": [
             [
                 "a83984b7.46c2c8",
+                "4539f789.436078"
+            ],
+            [
+                "a83984b7.46c2c8"
+            ],
+            [
                 "4539f789.436078"
             ],
             [
@@ -7163,6 +7206,160 @@
                 "cde6b2e3.97446"
             ]
         ]
+    },
+    {
+        "id": "ee8a67dca1e17c70",
+        "type": "switch",
+        "z": "21f5c6d9.a912aa",
+        "name": "Разблокирована со стороны A",
+        "property": "payload.access_point.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_A",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1050,
+        "y": 740,
+        "wires": [
+            [
+                "38402e4cfdfba02e",
+                "489abb4ac96c5908"
+            ]
+        ]
+    },
+    {
+        "id": "c69a24ea4157dc8e",
+        "type": "switch",
+        "z": "21f5c6d9.a912aa",
+        "name": "Разблокирована со стороны B",
+        "property": "payload.access_point.state",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "UNBLOCKED_SIDE_B",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 1050,
+        "y": 820,
+        "wires": [
+            [
+                "67fc9c37bc26de24",
+                "a82fe756d6d0f164"
+            ]
+        ]
+    },
+    {
+        "id": "38402e4cfdfba02e",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить считыватель для разблокировки",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1470,
+        "y": 720,
+        "wires": [
+            [
+                "dd56e7566867f2d1"
+            ]
+        ]
+    },
+    {
+        "id": "489abb4ac96c5908",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить рабочий считыватель",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1440,
+        "y": 760,
+        "wires": [
+            [
+                "a76c47c786ce4cc0"
+            ]
+        ]
+    },
+    {
+        "id": "a82fe756d6d0f164",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить рабочий считыватель",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1440,
+        "y": 800,
+        "wires": [
+            [
+                "a76c47c786ce4cc0"
+            ]
+        ]
+    },
+    {
+        "id": "67fc9c37bc26de24",
+        "type": "function",
+        "z": "21f5c6d9.a912aa",
+        "name": "Получить считыватель для разблокировки",
+        "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1470,
+        "y": 840,
+        "wires": [
+            [
+                "dd56e7566867f2d1"
+            ]
+        ]
+    },
+    {
+        "id": "dd56e7566867f2d1",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "link out 1",
+        "mode": "link",
+        "links": [
+            "79b6a029.e95aa"
+        ],
+        "x": 1795,
+        "y": 720,
+        "wires": []
+    },
+    {
+        "id": "a76c47c786ce4cc0",
+        "type": "link out",
+        "z": "21f5c6d9.a912aa",
+        "name": "link out 2",
+        "mode": "link",
+        "links": [
+            "a7261e9d.c6ba7"
+        ],
+        "x": 1795,
+        "y": 780,
+        "wires": []
     },
     {
         "id": "858de1dd.a84d5",
@@ -24281,68 +24478,5 @@
         "x": 505,
         "y": 120,
         "wires": []
-    },
-    {
-        "id": "e73cefe2.20565",
-        "type": "debug",
-        "z": "f11618ac.d851d8",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": true,
-        "tostatus": true,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "payload",
-        "statusType": "auto",
-        "x": 2200,
-        "y": 700,
-        "wires": []
-    },
-    {
-        "id": "c9886a36.853dc8",
-        "type": "switch",
-        "z": "f11618ac.d851d8",
-        "name": "Дверь закрыта?",
-        "property": "payload.access_point.ctx.state = 'CLOSE'",
-        "propertyType": "jsonata",
-        "rules": [
-            {
-                "t": "true"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 1,
-        "x": 1770,
-        "y": 140,
-        "wires": [
-            [
-                "811dbfad.e9326"
-            ]
-        ]
-    },
-    {
-        "id": "9c649234.59067",
-        "type": "switch",
-        "z": "b7034795.c820f8",
-        "name": "Дверь закрыта?",
-        "property": "payload.access_point.ctx.state = 'CLOSE'",
-        "propertyType": "jsonata",
-        "rules": [
-            {
-                "t": "true"
-            }
-        ],
-        "checkall": "true",
-        "repair": false,
-        "outputs": 1,
-        "x": 1750,
-        "y": 120,
-        "wires": [
-            [
-                "69365f39.53ec5"
-            ]
-        ]
     }
 ]

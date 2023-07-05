@@ -195,7 +195,7 @@ class SingleAccessPointSchema {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
-                  default: false,
+                  default: true,
                   'x-block': 'Доступ'
                 },
                 {
