@@ -133,7 +133,9 @@ export default class PeriodTtReport {
   oncreate() {
     this.documentSize_ = document.documentElement.clientWidth
     window.addEventListener('resize', this.onResize_)
-    m.mount(document.getElementById('period_tt_report_status'), this.status_)
+    setTimeout(() => {
+      m.mount(document.getElementById('period_tt_report_status'), this.status_)
+    })
   }
 
   onupdate() {
