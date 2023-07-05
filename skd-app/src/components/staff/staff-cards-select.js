@@ -53,11 +53,11 @@ export default class StaffCardsSelect {
         m.redraw()
       })
       .catch(err => this.onError_(err))
-    if (document.getElementById('cards_select_input')) {
+    setTimeout(() => {
       document.getElementById('cards_select_input').addEventListener('focusout', () => {
         setTimeout(this.hideDropDownMenu, 250)
       })
-    }
+    })
   }
 
   onremove() {
