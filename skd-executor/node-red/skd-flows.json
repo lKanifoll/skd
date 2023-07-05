@@ -1673,13 +1673,14 @@
         "z": "29c6be2a.8703a2",
         "name": "Проверить на ввод спец. команды",
         "func": "const event = msg.payload\nconst point = event.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\nif (ctx.spec_code_timeout <= Date.now()) {\n    ctx.spec_code = ''\n    ctx.spec_code_ready = false\n}\n\nlet gotCode = false\nconst chars = event.data.split('')\nfor (const char of chars) {\n    switch (char) {\n        case '*': if (ctx.spec_code.length) { ctx.spec_code.length = ctx.spec_code.length - 1 } break;\n        case '#': gotCode = true; break;\n        default: ctx.spec_code += char\n    }\n    \n    ctx.spec_code_timeout = Date.now() + 3000\n    \n    if (gotCode) { break }\n}\n\nif (gotCode) {\n    // Too long for spec code\n    if (ctx.spec_code.length > 3) {\n        ctx.spec_code = ''\n        ctx.spec_code_ready = false\n        flow.set('ap_ctx_' + point.uuid, ctx)\n        return\n    }\n    ctx.spec_code_ready = true\n    ctx.spec_code_timeout = Date.now() + 3000\n}\n\nflow.set('ap_ctx_' + point.uuid, ctx)",
-        "outputs": 1,
+        "outputs": 0,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1040,
         "y": 360,
-        "wires": [
-            []
-        ]
+        "wires": []
     },
     {
         "id": "b1a5cc6e.7813d",
@@ -3022,8 +3023,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 680,
-        "y": 320,
+        "x": 660,
+        "y": 420,
         "wires": [
             [
                 "3169c84c.dd1fa8"
@@ -3041,8 +3042,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1580,
-        "y": 620,
+        "x": 1920,
+        "y": 420,
         "wires": [
             [
                 "5ada0893.a1d798",
@@ -3058,8 +3059,8 @@
         "links": [
             "b3ba6a6c.729e28"
         ],
-        "x": 1495,
-        "y": 660,
+        "x": 1855,
+        "y": 460,
         "wires": []
     },
     {
@@ -3091,8 +3092,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 680,
-        "y": 660,
+        "x": 690,
+        "y": 740,
         "wires": [
             [
                 "6db8824f.a6864c",
@@ -3111,8 +3112,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1360,
-        "y": 700,
+        "x": 1320,
+        "y": 800,
         "wires": [
             [
                 "1694bc10.f2ba24"
@@ -3130,8 +3131,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1340,
-        "y": 760,
+        "x": 1320,
+        "y": 840,
         "wires": [
             [
                 "1694bc10.f2ba24"
@@ -3181,8 +3182,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 930,
-        "y": 580,
+        "x": 950,
+        "y": 420,
         "wires": [
             [
                 "7ed0f9ec.7d00d8"
@@ -3197,8 +3198,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1575,
-        "y": 760,
+        "x": 1525,
+        "y": 820,
         "wires": []
     },
     {
@@ -3218,8 +3219,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1250,
-        "y": 500,
+        "x": 1400,
+        "y": 660,
         "wires": [
             [
                 "a090af59.6f15f"
@@ -3243,8 +3244,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1270,
-        "y": 420,
+        "x": 1330,
+        "y": 580,
         "wires": [
             [
                 "be9cd09b.0bc9d"
@@ -3268,8 +3269,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1260,
-        "y": 460,
+        "x": 1320,
+        "y": 620,
         "wires": [
             [
                 "5274ff0.3cfb5"
@@ -3293,8 +3294,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1250,
-        "y": 580,
+        "x": 1310,
+        "y": 740,
         "wires": [
             [
                 "4e7865f8.1ac9ac"
@@ -3309,8 +3310,8 @@
         "links": [
             "79b6a029.e95aa"
         ],
-        "x": 1875,
-        "y": 420,
+        "x": 1925,
+        "y": 580,
         "wires": []
     },
     {
@@ -3321,8 +3322,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 1670,
-        "y": 420,
+        "x": 1720,
+        "y": 580,
         "wires": [
             [
                 "8ccdcdf8.094da"
@@ -3346,8 +3347,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1260,
-        "y": 540,
+        "x": 1320,
+        "y": 700,
         "wires": [
             [
                 "a71fe45d.26f508"
@@ -3365,8 +3366,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 540,
+        "x": 1720,
+        "y": 700,
         "wires": [
             [
                 "ab089e78.3b884"
@@ -3381,8 +3382,8 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 1875,
-        "y": 520,
+        "x": 1925,
+        "y": 680,
         "wires": []
     },
     {
@@ -3396,8 +3397,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 500,
+        "x": 1720,
+        "y": 660,
         "wires": [
             [
                 "ab089e78.3b884"
@@ -3415,8 +3416,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 460,
+        "x": 1720,
+        "y": 620,
         "wires": [
             [
                 "e2b0d96b.1fba78"
@@ -3431,8 +3432,8 @@
         "links": [
             "a7261e9d.c6ba7"
         ],
-        "x": 1875,
-        "y": 460,
+        "x": 1925,
+        "y": 620,
         "wires": []
     },
     {
@@ -3455,8 +3456,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1130,
-        "y": 720,
+        "x": 1030,
+        "y": 820,
         "wires": [
             [
                 "d286e53a.a91f08"
@@ -3477,8 +3478,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 580,
+        "x": 1720,
+        "y": 740,
         "wires": [
             [
                 "2f6ee06d.a62df"
@@ -3493,8 +3494,8 @@
         "links": [
             "189f48.4eea70b9"
         ],
-        "x": 1875,
-        "y": 580,
+        "x": 1925,
+        "y": 740,
         "wires": []
     },
     {
@@ -3591,8 +3592,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1330,
-        "y": 640,
+        "x": 1590,
+        "y": 420,
         "wires": [
             [
                 "5c19545c.c07e7c"
@@ -3623,8 +3624,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 2,
-        "x": 2110,
-        "y": 760,
+        "x": 2590,
+        "y": 520,
         "wires": [
             [
                 "c0b7559a.6d9fd8"
@@ -3645,8 +3646,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2250,
-        "y": 460,
+        "x": 2890,
+        "y": 480,
         "wires": [
             [
                 "9987d5e3.c9c418"
@@ -3661,8 +3662,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1735,
-        "y": 640,
+        "x": 2065,
+        "y": 420,
         "wires": []
     },
     {
@@ -3716,8 +3717,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2415,
-        "y": 460,
+        "x": 3095,
+        "y": 480,
         "wires": []
     },
     {
@@ -3735,8 +3736,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1130,
-        "y": 640,
+        "x": 1290,
+        "y": 420,
         "wires": [
             [
                 "3becc25b.95596e"
@@ -3754,8 +3755,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1750,
-        "y": 680,
+        "x": 1970,
+        "y": 380,
         "wires": [
             [
                 "87b09ee4.4a3d9",
@@ -3779,8 +3780,8 @@
         "randomUnits": "seconds",
         "drop": false,
         "outputs": 1,
-        "x": 2230,
-        "y": 320,
+        "x": 2870,
+        "y": 560,
         "wires": [
             [
                 "553568f5.eb5be8"
@@ -3795,8 +3796,8 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.date_now = Date.now()\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
-        "x": 2470,
-        "y": 500,
+        "x": 3090,
+        "y": 560,
         "wires": [
             [
                 "8e9a5ebf.6965b"
@@ -3818,8 +3819,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 2690,
-        "y": 500,
+        "x": 3310,
+        "y": 560,
         "wires": [
             [
                 "85f154f2.b84aa8",
@@ -3838,8 +3839,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2900,
-        "y": 460,
+        "x": 3520,
+        "y": 520,
         "wires": [
             [
                 "aea0ad9d.dd847"
@@ -3854,8 +3855,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 3015,
-        "y": 460,
+        "x": 3655,
+        "y": 520,
         "wires": []
     },
     {
@@ -3866,8 +3867,8 @@
         "func": "const point = msg.payload.access_point\nif (point.reader) {\n    msg.payload.readers = [point.reader]\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2930,
-        "y": 500,
+        "x": 3550,
+        "y": 600,
         "wires": [
             [
                 "4b92eed5.b1c5e"
@@ -3882,8 +3883,8 @@
         "links": [
             "f4b98fd5.d6507"
         ],
-        "x": 3075,
-        "y": 500,
+        "x": 3715,
+        "y": 600,
         "wires": []
     },
     {
@@ -3901,13 +3902,12 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1890,
-        "y": 600,
+        "x": 2450,
+        "y": 420,
         "wires": [
             [
                 "1792862d.3f01da",
-                "dc0e6f58.5efbd",
-                "e73cefe2.20565"
+                "dc0e6f58.5efbd"
             ]
         ]
     },
@@ -3919,8 +3919,8 @@
         "links": [
             "2f285243.3c6d9e"
         ],
-        "x": 2115,
-        "y": 660,
+        "x": 2725,
+        "y": 420,
         "wires": []
     },
     {
@@ -3932,8 +3932,8 @@
             "1792862d.3f01da",
             "6646507f.9dcbd"
         ],
-        "x": 815,
-        "y": 500,
+        "x": 865,
+        "y": 640,
         "wires": [
             [
                 "6db8824f.a6864c"
@@ -3948,8 +3948,8 @@
         "func": "\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 990,
-        "y": 500,
+        "x": 1010,
+        "y": 680,
         "wires": [
             [
                 "973ecc29.dfcef",
@@ -3971,8 +3971,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2180,
-        "y": 600,
+        "x": 2760,
+        "y": 360,
         "wires": [
             [
                 "e1b3d043.2fa83"
@@ -3987,8 +3987,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2315,
-        "y": 600,
+        "x": 2925,
+        "y": 360,
         "wires": []
     },
     {
@@ -4120,8 +4120,8 @@
         "func": "const ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\n\nconst messages = []\nctx.access_responses.forEach(response => {\n    messages.push({ payload: {\n        access_execution: {\n            type: 'EXECUTED',\n            access_point_uuid: msg.payload.access_point.uuid,\n            timestamp: Date.now(),\n        },\n        access_response: response\n    }})\n})\nctx.access_responses.length = 0\n\nflow.set('ap_ctx:' + msg.payload.access_point.uuid, ctx)\n\nif (messages.length) {\n    return [messages]\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 1940,
-        "y": 540,
+        "x": 2420,
+        "y": 380,
         "wires": [
             [
                 "c9eca36.6ead46"
@@ -4136,8 +4136,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2115,
-        "y": 540,
+        "x": 2625,
+        "y": 380,
         "wires": []
     },
     {
@@ -4184,8 +4184,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 670,
-        "y": 820,
+        "x": 630,
+        "y": 1020,
         "wires": [
             [
                 "a60cb1c9.e48c5"
@@ -4203,8 +4203,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 930,
-        "y": 820,
+        "x": 890,
+        "y": 1020,
         "wires": [
             [
                 "d02b980a.c1bca8"
@@ -4219,25 +4219,8 @@
         "links": [
             "539ad793.e72058"
         ],
-        "x": 1095,
-        "y": 820,
-        "wires": []
-    },
-    {
-        "id": "e73cefe2.20565",
-        "type": "debug",
-        "z": "f11618ac.d851d8",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": true,
-        "tostatus": true,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "payload",
-        "statusType": "auto",
-        "x": 2200,
-        "y": 700,
+        "x": 1055,
+        "y": 1020,
         "wires": []
     },
     {
@@ -4258,9 +4241,7 @@
         "x": 1770,
         "y": 140,
         "wires": [
-            [
-                "811dbfad.e9326"
-            ]
+            []
         ]
     },
     {
@@ -5608,9 +5589,7 @@
         "x": 1750,
         "y": 120,
         "wires": [
-            [
-                "69365f39.53ec5"
-            ]
+            []
         ]
     },
     {
