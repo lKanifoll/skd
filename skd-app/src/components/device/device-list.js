@@ -461,7 +461,6 @@ export default class DeviceList {
             event.stopPropagation()
             this.showDeleteDialog(device)
           },
-          onmousedown: event => event.stopPropagation()
         }, m('i.fas.fa-trash-alt'))
       ]),
     ])
