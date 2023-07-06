@@ -387,3 +387,5 @@
 # SKD Modules
 /skd_modules:
   $ref: './skd_modules.yaml'
+/skd_modules/{id}:
+  $ref: './skd_module.yaml'
