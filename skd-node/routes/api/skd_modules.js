@@ -1,6 +1,7 @@
 const express = require('express')
 const intel = require('intel')
 const router = express.Router()
+const FlowManager = require('../../util/node-red-flow-manager')
 
 const fish = [
   {
@@ -55,9 +56,12 @@ router.get('/', (req, res) => {
   res.status(200).json(fish)
 })
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const log = intel.getLogger('REST.API.SKD_MODULES.POST')
   log.info('Write new SKD Modules')
+  const { name, access_point_type, id, version, access_point, flow } = req.body.module
+  const customAlgorithm = new FlowManager(name, access_point_type, id, flow)
+  await customAlgorithm.createAndLinkFlow()
   res.status(200).json({ success: true, message: 'OK' })
 })
 
