@@ -3,7 +3,7 @@ const https = require('https')
 const intel = require('intel')
 const NODE_RED_ADMIN_API = 'https://localhost:8000'
 const ROUTER_FLOW_ID = '5f6e06d5.c6dd48'
-const agent = new https.Agent({ rejectUnauthorized: false })
+const agent = new https.Agent({rejectUnauthorized: false})
 
 module.exports = class FlowManager {
   constructor(name, accessPointType, id, flow) {
@@ -34,7 +34,7 @@ module.exports = class FlowManager {
         scope: '*',
         username: this.username,
         password: this.password
-      }, { httpsAgent: agent })
+      }, {httpsAgent: agent})
       this.token = response.data.access_token
     } catch (err) {
       this.log.error('Authentication error:', err)
@@ -51,12 +51,12 @@ module.exports = class FlowManager {
 
       const config = {
         httpsAgent: agent,
-        headers: { 'Authorization': `Bearer ${this.token}` }
+        headers: {'Authorization': `Bearer ${this.token}`}
       }
 
       // Создаем новую входную ноду для нового потока
       const linkInNode = this.flow.find(node => node.type === 'link in')
-      const newLinkOutId = 'some-generated-id'
+      const newLinkOutId = this.id
 
       // Связываем входную ноду с новой выходной нодой в потоке роутера
       linkInNode.links = [newLinkOutId]
@@ -71,7 +71,9 @@ module.exports = class FlowManager {
       // Создаем новый поток
       let response = await axios.post(`${NODE_RED_ADMIN_API}/flow`, newFlow, config)
       this.log.debug('Flow created:', response.data)
-      const newFlowId = response.data.id
+
+      // Сохраняем id узла 'link in' нового потока
+      const newLinkId = linkInNode.id
 
       // Получаем текущий поток роутера
       response = await axios.get(`${NODE_RED_ADMIN_API}/flow/${ROUTER_FLOW_ID}`, config)
@@ -85,8 +87,6 @@ module.exports = class FlowManager {
         t: "eq",
         v: this.id,
         vt: "str"
-
-
       }) - 1 // индекс нового правила
 
       // Увеличиваем количество выходов у узла 'switch'
@@ -107,7 +107,7 @@ module.exports = class FlowManager {
         type: 'link out',
         z: ROUTER_FLOW_ID,
         name: '',
-        links: [newFlowId],
+        links: [newLinkId], // Используем id узла 'link in' вместо id потока
         x: newX,
         y: newY,
         wires: []
