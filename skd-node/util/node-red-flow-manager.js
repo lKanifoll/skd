@@ -5,7 +5,7 @@ const NODE_RED_ADMIN_API = 'https://localhost:8000';
 const ROUTER_FLOW_ID = '5f6e06d5.c6dd48';
 const agent = new https.Agent({ rejectUnauthorized: false });
 
-class FlowManager {
+class NodeRedFlowManager {
   static switchIdMap = {
     'single': 'cb969ef71a78f84c',
     'double': 'beb090328191b36c',
@@ -189,4 +189,4 @@ class FlowManager {
 
 }
 
-module.exports = FlowManager;
+module.exports = NodeRedFlowManager;
