@@ -191,9 +191,13 @@ class AlertsModel {
 
     static create(params){
       const multi = db.multi()
-      const events = params.events || [ params ]
+      const events = params.events
+
+      // Старые трегвоги приходили объектом в params. Старые тревоги не поддерживаются.
+      if (!events) return
+
       // У каждого типа тревоги есть access_point_uuid
-      const [ {access_point_uuid } ] = events
+      const [ { access_point_uuid } ] = events
       multi.rpush(this.LIST_KEY, access_point_uuid)
       events.forEach(event => {
         const { type } = event
