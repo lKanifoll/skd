@@ -105,6 +105,68 @@ class SKDModule extends BasicModelImpl {
       })
     })
   }
+
+  /**
+   * Метод для проверки и обновления потоков в Node-RED.
+   * @returns {Promise} - Промис, который разрешается при завершении операции.
+   */
+  /**
+   * Метод для проверки и обновления потоков в Node-RED.
+   * @returns {Promise} - Промис, который разрешается при завершении операции.
+   */
+  static checkAndUpdateFlows() {
+    return new Promise((resolve, reject) => {
+      // Получаем все ID модулей из Redis
+      db.lrange('skd_modules_list_all', 0, -1, async (err, redisIds) => {
+        if (err) {
+          reject(err)
+          return
+        }
+
+        try {
+          // Для каждого ID в Redis
+          for (const id of redisIds) {
+            // Проверяем, существует ли поток в Node-RED
+            const flowExists = await FlowManager.exists(id)
+            if (!flowExists) {
+              const key = `skd_modules:${id}`
+              db.hgetall(key, async (err, result) => {
+                if (err) {
+                  throw err
+                } else {
+                  if (result.access_point) {
+                    result.access_point = JSON.parse(result.access_point)
+                  }
+                  if (result.flow) {
+                    result.flow = JSON.parse(result.flow)
+                  }
+                  // Создаем новый поток в Node-RED
+                  await FlowManager.createAndLinkFlow(result.name, result.access_point_type, result.id, result.flow)
+                }
+              })
+            }
+          }
+
+          // Получаем все потоки из Node-RED
+          const nodeRedIds = await FlowManager.getAllFlows()
+          // Для каждого потока в Node-RED
+          for (const id of nodeRedIds) {
+            // Если поток отсутствует в Redis, удаляем его
+            if (!redisIds.includes(id)) {
+              await FlowManager.deleteFlow(id)
+            }
+          }
+
+          resolve()
+        } catch (error) {
+          reject(error)
+        }
+      })
+    })
+  }
+
+
+
   /**
    * Конструктор для создания нового экземпляра класса SKDModule.
    * @param {Object} data - Данные для инициализации модуля SKD.
@@ -135,10 +197,11 @@ class SKDModule extends BasicModelImpl {
             })
             .then(() => {
               // Данные для репликации
-              const dataStr = JSON.stringify(this.data_);
-
+              const copiedData = { ...this.data_ }
+              copiedData.access_point = JSON.stringify(copiedData.access_point)
+              copiedData.flow = JSON.stringify(copiedData.flow)
               // Вызываем репликацию
-              return replicator.replicate(this.constructor.CREATE_SCRIPT, [this.id], [dataStr])
+              return replicator.replicate(this.constructor.CREATE_SCRIPT, [this.access_point_type, this.id], [JSON.stringify(copiedData)])
                 .catch(err => this.constructor.log.error(`Ошибка репликации ${this.id} с помощью '${this.constructor.CREATE_SCRIPT}': ${err.message}`));
             })
             .then(resolve)
@@ -168,7 +231,7 @@ class SKDModule extends BasicModelImpl {
         })
         .then(() => {
           // Вызываем репликацию
-          return replicator.replicate(this.constructor.DELETE_SCRIPT, [this.id], [])
+          return replicator.replicate(this.constructor.DELETE_SCRIPT, [this.access_point_type, this.id], [])
             .catch(err => this.constructor.log.error(`Ошибка репликации удаления ${this.id} с помощью '${this.constructor.DELETE_SCRIPT}': ${err.message}`));
         })
         .then(resolve)

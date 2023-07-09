@@ -55,21 +55,44 @@ class NodeRedFlowManager {
   }
 
   /**
+   * Проверяет, существует ли поток с заданным идентификатором.
+   * @param {String} id - Идентификатор потока.
+   * @returns {Promise<Boolean>} Возвращает true, если поток существует, иначе false.
+   * @throws {Error} Ошибка при получении списка потоков.
+   * @static
+   */
+  static async exists(id) {
+    try {
+      const token = await this.authenticate();
+
+      const config = {
+        httpsAgent: agent,
+        headers: { 'Authorization': `Bearer ${token}` }
+      };
+
+      // Получаем список всех потоков
+      const response = await axios.get(`${NODE_RED_ADMIN_API}/flows`, config);
+
+      // Проверяем, есть ли поток с заданным идентификатором
+      return response.data.some(flow => flow.id === id);
+    } catch (err) {
+      this.log.error('Error checking flow existence:', err);
+      throw err;
+    }
+  }
+
+  /**
    * Создает новый поток и связывает его с существующим потоком маршрутизатора.
    * @param {String} name - Имя нового потока.
    * @param {String} accessPointType - Тип точки доступа.
    * @param {String} id - Идентификатор нового потока.
    * @param {Array} flow - Набор нод для нового потока.
-   * @param {String} token - Токен доступа (необязательный).
    * @throws {Error} Ошибка при создании и связывании потока.
    * @static
    */
-  static async createAndLinkFlow(name, accessPointType, id, flow, token) {
+  static async createAndLinkFlow(name, accessPointType, id, flow) {
     try {
-      // Если токен отсутствует, производим аутентификацию
-      if (!token) {
-        token = await this.authenticate();
-      }
+      const token = await this.authenticate();
 
       const config = {
         httpsAgent: agent,
@@ -219,7 +242,32 @@ class NodeRedFlowManager {
     }
   }
 
+  /**
+   * Получает все потоки из Node-RED.
+   * @throws {Error} Ошибка при получении потоков.
+   * @returns {Promise<Array>} Промис, который разрешается в массиве объектов, представляющих потоки.
+   * @static
+   */
+  static async getAllFlows() {
+    try {
+      // Производим аутентификацию
+      const token = await this.authenticate();
 
+      const config = {
+        httpsAgent: agent,
+        headers: { 'Authorization': `Bearer ${token}` }
+      };
+
+      // Получаем список всех потоков
+      const response = await axios.get(`${NODE_RED_ADMIN_API}/flows`, config);
+
+      // Возвращаем потоки
+      return response.data;
+    } catch (err) {
+      this.log.error('Error getting all flows:', err);
+      throw err;
+    }
+  }
 
 }
 
