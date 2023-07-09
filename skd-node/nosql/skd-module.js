@@ -8,43 +8,48 @@ const db = redis.createClient(config.redis_main)
 const FlowManager = require('../util/node-red-flow-manager')
 const BasicModelImpl = require("./basic-model-impl")
 const replicator = require('../util/replicator')
-db.on('error', err => { log.error(`Ошибка Redis: ${err}`) })
+db.on('error', err => {
+  log.error(`Redis error: ${err}`)
+})
 
-// Корректное закрытие соединений с Redis
 process.on('SkdClose', () => {
   db.quit()
 })
-/**
- * Класс SKDModule расширяет BasicModelImpl и предоставляет методы для взаимодействия с модулем SKDModule в базе данных.
- * @extends BasicModelImpl
- */
+
 class SKDModule extends BasicModelImpl {
-  /**
-   * Геттер для клиента Redis.
-   * @returns {Object} - Экземпляр клиента Redis.
-   */
-  static get DB() { return db }
-  /**
-   * Геттер для типа модели.
-   * @returns {string} - Тип модели.
-   */
-  static get TYPE() { return 'skd_module' }
 
-  static get LIST_KEY() { return 'skd_modules_list_all' }
+  static get DB() {
+    return db
+  }
 
-  static get LOGGER_NAME() { return 'SKD_MODULES' }
+  static get TYPE() {
+    return 'skd_module'
+  }
 
-  static get MODEL_DESCRIPTION() { return 'skd_module' }
+  static get LIST_KEY() {
+    return 'skd_modules_list_all'
+  }
 
-  static get DB_NAMESPACE() { return 'skd_module:' }
+  static get LOGGER_NAME() {
+    return 'SKD_MODULES'
+  }
 
-  static get CREATE_SCRIPT() { return 'skd_modules/create.lua' }
+  static get MODEL_DESCRIPTION() {
+    return 'skd_module'
+  }
 
-  static get DELETE_SCRIPT() { return 'skd_modules/delete.lua' }
-  /**
-   * Метод для чтения всех модулей SKD из базы данных Redis.
-   * @returns {Promise<Array>} - Промис, который разрешается в массив модулей SKD.
-   */
+  static get DB_NAMESPACE() {
+    return 'skd_module:'
+  }
+
+  static get CREATE_SCRIPT() {
+    return 'skd_modules/create.lua'
+  }
+
+  static get DELETE_SCRIPT() {
+    return 'skd_modules/delete.lua'
+  }
+
   static readAll() {
     return new Promise((resolve, reject) => {
       db.lrange(SKDModule.LIST_KEY, 0, -1, (err, ids) => {
@@ -59,10 +64,10 @@ class SKDModule extends BasicModelImpl {
               if (err) {
                 reject(err)
               } else {
-                if(result.access_point) {
+                if (result.access_point) {
                   result.access_point = JSON.parse(result.access_point)
                 }
-                if(result.flow) {
+                if (result.flow) {
                   result.flow = JSON.parse(result.flow)
                 }
                 resolve(new SKDModule(result).json())
@@ -75,26 +80,20 @@ class SKDModule extends BasicModelImpl {
       })
     })
   }
-  /**
-   * Метод для получения модулей по типу точки доступа.
-   * @param {string} type - Тип точки доступа для фильтрации модулей.
-   * @returns {Promise<Array>} - Промис, который разрешается в массив модулей SKD.
-   */
+
   static getModulesByAccessPointType(type) {
     return new Promise((resolve, reject) => {
-      db.lrange(`sdk_modules_list:${type}`, 0, -1, (err, keys) => {
+      db.lrange(`skd_modules_list:${type}`, 0, -1, (err, keys) => {
         if (err) {
           reject(err)
           return
         }
-        // использование hgetall для каждого ключа вместо findById
         Promise.all(keys.map(key => {
           return new Promise((resolve, reject) => {
-            db.hgetall(`sdk_modules:${key.split(':')[2]}`, (err, result) => {
+            db.hgetall(`skd_modules:${key.split(':')[2]}`, (err, result) => {
               if (err) {
                 reject(err)
               } else {
-                // преобразование результата в объект SKDModule и разрешение промиса
                 resolve(new SKDModule(result))
               }
             })
@@ -106,17 +105,8 @@ class SKDModule extends BasicModelImpl {
     })
   }
 
-  /**
-   * Метод для проверки и обновления потоков в Node-RED.
-   * @returns {Promise} - Промис, который разрешается при завершении операции.
-   */
-  /**
-   * Метод для проверки и обновления потоков в Node-RED.
-   * @returns {Promise} - Промис, который разрешается при завершении операции.
-   */
   static checkAndUpdateFlows() {
     return new Promise((resolve, reject) => {
-      // Получаем все ID модулей из Redis
       db.lrange('skd_modules_list_all', 0, -1, async (err, redisIds) => {
         if (err) {
           reject(err)
@@ -124,9 +114,7 @@ class SKDModule extends BasicModelImpl {
         }
 
         try {
-          // Для каждого ID в Redis
           for (const id of redisIds) {
-            // Проверяем, существует ли поток в Node-RED
             const flowExists = await FlowManager.exists(id)
             if (!flowExists) {
               const key = `skd_modules:${id}`
@@ -140,18 +128,17 @@ class SKDModule extends BasicModelImpl {
                   if (result.flow) {
                     result.flow = JSON.parse(result.flow)
                   }
-                  // Создаем новый поток в Node-RED
+
                   await FlowManager.createAndLinkFlow(result.name, result.access_point_type, result.id, result.flow)
                 }
               })
             }
           }
 
-          // Получаем все потоки из Node-RED
           const nodeRedIds = await FlowManager.getAllFlows()
-          // Для каждого потока в Node-RED
+
           for (const id of nodeRedIds) {
-            // Если поток отсутствует в Redis, удаляем его
+
             if (!redisIds.includes(id)) {
               await FlowManager.deleteFlow(id)
             }
@@ -165,12 +152,6 @@ class SKDModule extends BasicModelImpl {
     })
   }
 
-
-
-  /**
-   * Конструктор для создания нового экземпляра класса SKDModule.
-   * @param {Object} data - Данные для инициализации модуля SKD.
-   */
   constructor(data) {
     super(data)
     this.id = data.id
@@ -181,72 +162,62 @@ class SKDModule extends BasicModelImpl {
     this.flow = data.flow
     this.data_ = data
   }
-  /**
-   * Метод для создания нового модуля SKD в базе данных Redis.
-   * @returns {Promise} - Промис, который разрешается при создании модуля.
-   */
+
   create() {
     return new Promise((resolve, reject) => {
       this.exists().then(exists => {
         if (exists) {
-          reject(new Error(`Модуль SDK ${this.id} уже существует`))
+          reject(new Error(`SKD module ${this.id} already exists`))
         } else {
           this.createRedisRecord()
             .then(() => {
-              return FlowManager.createAndLinkFlow(this.name, this.access_point_type, this.id, this.flow);
+              return FlowManager.createAndLinkFlow(this.name, this.access_point_type, this.id, this.flow)
             })
             .then(() => {
-              // Данные для репликации
+
               const copiedData = { ...this.data_ }
               copiedData.access_point = JSON.stringify(copiedData.access_point)
               copiedData.flow = JSON.stringify(copiedData.flow)
-              // Вызываем репликацию
+
               return replicator.replicate(this.constructor.CREATE_SCRIPT, [this.access_point_type, this.id], [JSON.stringify(copiedData)])
-                .catch(err => this.constructor.log.error(`Ошибка репликации ${this.id} с помощью '${this.constructor.CREATE_SCRIPT}': ${err.message}`));
+                .catch(err => this.constructor.log.error(`Replication error for ${this.id} using '${this.constructor.CREATE_SCRIPT}': ${err.message}`))
             })
             .then(resolve)
             .catch(error => {
               this.deleteRedisRecord().then(() => {
-                reject(new Error(`Ошибка создания потока для модуля SDK ${this.id}: ${error}. Модуль SDK был удален.`))
+                reject(new Error(`Error creating flow for SKD module ${this.id}: ${error}. SKD module has been deleted.`))
               }).catch(delErr => {
-                reject(new Error(`Ошибка создания потока для модуля SDK ${this.id}: ${error}. Также не удалось удалить модуль SDK: ${delErr}`))
+                reject(new Error(`Error creating flow for SKD module ${this.id}: ${error}. Failed to delete SKD module as well: ${delErr}`))
               })
             })
         }
       }).catch(err => {
-        reject(new Error(`Ошибка проверки существования модуля SDK ${this.id}: ${err}`))
+        reject(new Error(`Error checking existence of SKD module ${this.id}: ${err}`))
       })
     })
   }
 
-  /**
-   * Метод для удаления модуля SKD из базы данных Redis.
-   * @returns {Promise} - Промис, который разрешается при удалении модуля.
-   */
   delete() {
     return new Promise((resolve, reject) => {
       this.deleteRedisRecord()
         .then(() => {
-          return FlowManager.deleteFlow(this.id);
+          return FlowManager.deleteFlow(this.id)
         })
         .then(() => {
-          // Вызываем репликацию
+
           return replicator.replicate(this.constructor.DELETE_SCRIPT, [this.access_point_type, this.id], [])
-            .catch(err => this.constructor.log.error(`Ошибка репликации удаления ${this.id} с помощью '${this.constructor.DELETE_SCRIPT}': ${err.message}`));
+            .catch(err => this.constructor.log.error(`Replication error for deleting ${this.id} using '${this.constructor.DELETE_SCRIPT}': ${err.message}`))
         })
         .then(resolve)
-        .catch(error => reject(new Error(`Ошибка удаления потока для модуля SDK ${this.id}: ${error}`)))
+        .catch(error => reject(new Error(`Error deleting flow for SKD module ${this.id}: ${error}`)))
     })
   }
-  /**
-   * Метод для создания новой записи в базе данных Redis.
-   * @returns {Promise} - Промис, который разрешается при создании записи.
-   */
+
   createRedisRecord() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha(SKDModule.CREATE_SCRIPT)
       if (!sha) {
-        reject(new Error(`SHA-1-хэш '${SKDModule.CREATE_SCRIPT}' не найден`))
+        reject(new Error(`SHA-1 hash '${SKDModule.CREATE_SCRIPT}' not found`))
         return
       }
       const copiedData = { ...this.data_ }
@@ -254,47 +225,41 @@ class SKDModule extends BasicModelImpl {
       copiedData.flow = JSON.stringify(copiedData.flow)
       db.evalsha(sha, 2, this.access_point_type, this.id, JSON.stringify(copiedData), (err, res) => {
         if (err) {
-          reject(new Error(`Ошибка создания модуля SDK ${this.id}: ${err}`))
+          reject(new Error(`Error creating SKD module ${this.id}: ${err}`))
           return
         }
         if (res === 'ok') {
-          log.info(`Модуль SDK ${this.id} успешно создан`)
+          log.info(`SKD module ${this.id} created successfully`)
           resolve()
         } else {
-          reject(new Error(`Модуль SDK ${this.id} уже существует`))
+          reject(new Error(`SKD module ${this.id} already exists`))
         }
       })
     })
   }
-  /**
-   * Метод для удаления записи из базы данных Redis.
-   * @returns {Promise} - Промис, который разрешается при удалении записи.
-   */
+
   deleteRedisRecord() {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('skd_modules/delete.lua')
       if (sha) {
         db.evalsha(sha, 2, this.access_point_type, this.id, (err, res) => {
           if (err) {
-            reject(new Error(`Ошибка удаления модуля SDK ${this.id}: ${err}`))
+            reject(new Error(`Error deleting SKD module ${this.id}: ${err}`))
             return
           }
           if (res === 'ok') {
-            log.info(`Модуль SDK ${this.id} успешно удален`)
+            log.info(`SKD module ${this.id} deleted successfully`)
             resolve()
           } else {
-            reject(new Error(`Модуль SDK ${this.id} не существует`))
+            reject(new Error(`SKD module ${this.id} does not exist`))
           }
         })
       } else {
-        reject(new Error(`SHA-1-хэш 'skd_modules/delete.lua' не найден`))
+        reject(new Error(`SHA-1 hash 'skd_modules/delete.lua' not found`))
       }
     })
   }
-  /**
-   * Метод для проверки существования модуля SKD в базе данных Redis.
-   * @returns {Promise<boolean>} - Промис, который разрешается в булево значение, указывающее, существует ли модуль.
-   */
+
   exists() {
     return new Promise((resolve, reject) => {
       db.exists(`${SKDModule.DB_NAMESPACE}${this.id}`, (err, reply) => {
@@ -308,4 +273,4 @@ class SKDModule extends BasicModelImpl {
   }
 }
 
-module.exports = SKDModule;
+module.exports = SKDModule
