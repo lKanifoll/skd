@@ -9,7 +9,7 @@
 
 local access_point_type = KEYS[1]
 local id = KEYS[2]
-local moduleKey = 'sdk_modules:'..access_point_type..':'..id
+local moduleKey = 'skd_module:'..id
 
 redis.call('select', 0)
 
@@ -27,8 +27,8 @@ for k,v in pairs(params) do
   table.insert(args, v)
 end
 
-redis.call('rpush', 'sdk_modules_list_all', moduleKey)
-redis.call('rpush', 'sdk_modules_list:'..access_point_type, moduleKey)
+redis.call('rpush', 'skd_modules_list_all', id)
+redis.call('rpush', 'skd_modules_list:'..access_point_type, id)
 redis.call('hmset', moduleKey, unpack(args))
 
 return 'ok'

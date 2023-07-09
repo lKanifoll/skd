@@ -8,14 +8,14 @@
 
 local access_point_type = KEYS[1]
 local id = KEYS[2]
-local moduleKey = 'sdk_modules:'..access_point_type..':'..id
+local moduleKey = 'skd_module:'..id
 
 redis.call('select', 0)
 
 if redis.call('exists', moduleKey) == 0 then return nil end
 
-redis.call('lrem', 'sdk_modules_list_all', 0, moduleKey)
-redis.call('lrem', 'sdk_modules_list:'..access_point_type, 0, moduleKey)
+redis.call('lrem', 'skd_modules_list_all', 0, id)
+redis.call('lrem', 'skd_modules_list:'..access_point_type, 0, id)
 redis.call('del', moduleKey)
 
 return 'ok'

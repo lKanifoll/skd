@@ -1,7 +1,7 @@
 const express = require('express')
 const intel = require('intel')
 const router = express.Router()
-const FlowManager = require('../../util/node-red-flow-manager')
+const SKDModule = require("../../nosql/skd-module")
 
 const fish = [
   {
@@ -50,36 +50,47 @@ const fish = [
   }
 ]
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const log = intel.getLogger('REST.API.SKD_MODULES_LIST.GET')
   log.info('Getting SKD Modules')
-  res.status(200).json(fish)
+  try {
+    const modules = await SKDModule.readAll()
+    res.status(200).json(modules)
+  } catch (err) {
+    log.error('Error getting SKD Modules:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
 })
 
 router.post('/', async (req, res) => {
   const log = intel.getLogger('REST.API.SKD_MODULES.POST')
-  log.info('Write new SKD Modules')
-  const { name, access_point_type, id, flow } = req.body.module
+  log.info('Creating new SKD Module')
+  const { name, access_point_type, id, version, access_point, flow } = req.body.module;
+  const module = new SKDModule({ id, name, access_point_type, version, access_point, flow });
+
   try {
-    await FlowManager.createAndLinkFlow(name, access_point_type, id, flow);
-    res.status(200).json({ success: true, message: 'OK' });
+    await module.create();
+    res.status(200).json({ success: true, message: 'Module created successfully' });
   } catch (err) {
-    log.error('Error writing new SKD Modules:', err);
+    log.error('Error creating new SKD Module:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 })
 
 router.delete('/:module_id', async (req, res) => {
   const log = intel.getLogger('REST.API.SKD_MODULES.DELETE')
-  log.info('Delete SKD Module')
+  log.info('Deleting SKD Module')
   const { module_id } = req.params
+  const module = await SKDModule.findById(module_id);
+
   try {
-    await FlowManager.deleteFlow(module_id);
+    await module.delete();
     res.status(200).json({ success: true, message: 'Module deleted successfully' });
   } catch (err) {
     log.error('Error deleting SKD Module:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 })
+
 
 module.exports = router
