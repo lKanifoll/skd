@@ -7,6 +7,7 @@ const log = intel.getLogger('REST.MODEL.SKD_MODULE')
 const db = redis.createClient(config.redis_main)
 const FlowManager = require('../util/node-red-flow-manager')
 const BasicModelImpl = require("./basic-model-impl")
+const replicator = require('../util/replicator')
 db.on('error', err => { log.error(`Ошибка Redis: ${err}`) })
 
 // Корректное закрытие соединений с Redis
@@ -129,7 +130,17 @@ class SKDModule extends BasicModelImpl {
           reject(new Error(`Модуль SDK ${this.id} уже существует`))
         } else {
           this.createRedisRecord()
-            .then(() => FlowManager.createAndLinkFlow(this.name, this.access_point_type, this.id, this.flow))
+            .then(() => {
+              return FlowManager.createAndLinkFlow(this.name, this.access_point_type, this.id, this.flow);
+            })
+            .then(() => {
+              // Данные для репликации
+              const dataStr = JSON.stringify(this.data_);
+
+              // Вызываем репликацию
+              return replicator.replicate(this.constructor.CREATE_SCRIPT, [this.id], [dataStr])
+                .catch(err => this.constructor.log.error(`Ошибка репликации ${this.id} с помощью '${this.constructor.CREATE_SCRIPT}': ${err.message}`));
+            })
             .then(resolve)
             .catch(error => {
               this.deleteRedisRecord().then(() => {
@@ -144,6 +155,7 @@ class SKDModule extends BasicModelImpl {
       })
     })
   }
+
   /**
    * Метод для удаления модуля SKD из базы данных Redis.
    * @returns {Promise} - Промис, который разрешается при удалении модуля.
@@ -151,7 +163,14 @@ class SKDModule extends BasicModelImpl {
   delete() {
     return new Promise((resolve, reject) => {
       this.deleteRedisRecord()
-        .then(() => FlowManager.deleteFlow(this.id))
+        .then(() => {
+          return FlowManager.deleteFlow(this.id);
+        })
+        .then(() => {
+          // Вызываем репликацию
+          return replicator.replicate(this.constructor.DELETE_SCRIPT, [this.id], [])
+            .catch(err => this.constructor.log.error(`Ошибка репликации удаления ${this.id} с помощью '${this.constructor.DELETE_SCRIPT}': ${err.message}`));
+        })
         .then(resolve)
         .catch(error => reject(new Error(`Ошибка удаления потока для модуля SDK ${this.id}: ${error}`)))
     })
