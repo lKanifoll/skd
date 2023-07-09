@@ -4,8 +4,15 @@ const intel = require('intel');
 const NODE_RED_ADMIN_API = 'https://localhost:8000';
 const ROUTER_FLOW_ID = '5f6e06d5.c6dd48';
 const agent = new https.Agent({ rejectUnauthorized: false });
-
+/**
+ * Класс NodeRedFlowManager предоставляет методы для управления потоками Node-RED.
+ * @class
+ */
 class NodeRedFlowManager {
+  /**
+   * Объект, содержащий карту соответствий id и типов точек доступа.
+   * @static
+   */
   static switchIdMap = {
     'single': 'cb969ef71a78f84c',
     'double': 'beb090328191b36c',
@@ -16,10 +23,21 @@ class NodeRedFlowManager {
     'mantrap': '74ae2b14.ab8354'
   }
 
+  /**
+   * Логгер
+   * @static
+   */
   static log = intel.getLogger('UTILS.NODE_RED_FLOW_MANAGER')
+
   static #username = 'admin'
   static #password = 'abc12345'
 
+  /**
+   * Статический метод для аутентификации пользователя.
+   * @returns {Promise<String>} Токен доступа.
+   * @throws {Error} Ошибка при аутентификации.
+   * @static
+   */
   static async authenticate() {
     try {
       const response = await axios.post(`${NODE_RED_ADMIN_API}/auth/token`, {
@@ -36,6 +54,16 @@ class NodeRedFlowManager {
     }
   }
 
+  /**
+   * Создает новый поток и связывает его с существующим потоком маршрутизатора.
+   * @param {String} name - Имя нового потока.
+   * @param {String} accessPointType - Тип точки доступа.
+   * @param {String} id - Идентификатор нового потока.
+   * @param {Array} flow - Набор нод для нового потока.
+   * @param {String} token - Токен доступа (необязательный).
+   * @throws {Error} Ошибка при создании и связывании потока.
+   * @static
+   */
   static async createAndLinkFlow(name, accessPointType, id, flow, token) {
     try {
       // Если токен отсутствует, производим аутентификацию
@@ -120,6 +148,12 @@ class NodeRedFlowManager {
     }
   }
 
+  /**
+   * Удаляет существующий поток.
+   * @param {String} id - Идентификатор потока для удаления.
+   * @throws {Error} Ошибка при удалении потока.
+   * @static
+   */
   static async deleteFlow(id) {
     try {
       // Производим аутентификацию
