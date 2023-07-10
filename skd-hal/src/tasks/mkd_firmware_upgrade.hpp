@@ -295,6 +295,7 @@ private:
       std::string line;
       while (std::getline(infile, line))
       {
+        if(line[0] != ':') continue;
         auto index = [](int value) { return 1 + value * 2; };
         auto len = [](int value) { return value * 2; };
 
@@ -320,6 +321,7 @@ private:
       if (std::string::npos != res)
       {
         sscanf(BinaryFileTail.c_str() + res, "MODEL_VERSION=%d;", &FirmwareModelVersion);
+        Message(ml::debug, "FirmwareModelVersion: %hhu\n", FirmwareModelVersion);
         if (DeviceModelVersion == FirmwareModelVersion && DeviceModelVersion > 0)
         {
           return true;
