@@ -339,21 +339,47 @@ class AccessPointModel {
    * @returns {Promise<Object>} Промис, который разрешается объектом JSON схемы для данного типа точки доступа.
    * @throws {Error} Если происходит ошибка при чтении из Redis.
    */
-  static getSchemaByType(type) {
-    return new Promise((resolve, reject) => {
+  static async getSchemaByType(type) {
+    const mainSchema = await new Promise((resolve, reject) => {
       db.get(`access_points_schema:${type}`, function(err, reply) {
         if (err) {
-          reject(err);
+          reject(err)
         } else {
-          // Переводим результат обратно в объект JSON.
-          const schema = JSON.parse(reply);
-          resolve(schema);
+          const schema = JSON.parse(reply)
+          resolve(schema)
         }
-      });
-    });
+      })
+    })
+
+    // Получить список модулей
+    const moduleIds = await new Promise((resolve, reject) => {
+      db.lrange(`skd_modules_list:${type}`, 0, -1, (err, reply) => {
+        if (err) {
+          reject(err)
+        } else {
+          resolve(reply)
+        }
+      })
+    })
+
+    // Проверить каждый модуль и добавить его схему в основную схему
+    for (const id of moduleIds) {
+      const moduleData = await new Promise((resolve, reject) => {
+        db.hget(`skd_module:${id}`, 'access_point', (err, reply) => {
+          if (err) {
+            reject(err)
+          } else {
+            const module = JSON.parse(reply)
+            resolve(module)
+          }
+        })
+      })
+
+      mainSchema[moduleData.id] = moduleData
+    }
+
+    return mainSchema
   }
-
-
 
   /**
    * Constructs new access point from AccessPointParameters. Parameters can have
