@@ -49,8 +49,8 @@ class SkdModuleModel extends BasicModel {
   get module_description() { return this.data_.module_description }
 
   /**
-   * Получить данные таблицы с сервера
-   * @return {Promise<SkdModuleModel[]>} - массив с данными SKD модулей
+   * Get table data
+   * @return {Promise<SkdModuleModel[]>} - array of skd modules
    */
   static async fetchAll() {
     return new Promise((resolve, reject) => {
@@ -73,6 +73,17 @@ class SkdModuleModel extends BasicModel {
         method: 'POST',
         url: this.API_PATH,
         data: { module },
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      }).then(resolve).catch(reject)
+    })
+  }
+
+  static deleteModule(id) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'DELETE',
+        url: `${this.API_PATH}/${id}`,
         headers: { Authorization: `Bearer ${AuthService.token}` },
         extract: Util.extractor
       }).then(resolve).catch(reject)

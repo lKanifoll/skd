@@ -9,7 +9,8 @@ export default class SkdModules {
       { name: 'Доп. параметры', link: 'additional_parameters' },
       { name: 'Точки прохода', link: 'access_points_in_use' },
       { name: 'Версия', link: 'version' },
-      { name: 'Описание', link: 'module_description' }
+      { name: 'Описание', link: 'module_description' },
+      { name: 'Удалить', link: 'delete' }
     ]
     this._data = []
     this._selectedRow = null
@@ -19,8 +20,10 @@ export default class SkdModules {
   async loadData() {
     try {
       this._data = await SkdModuleModel.fetchAll()
-      return m.redraw()
-    } catch (err) { return err }
+      m.redraw()
+    } catch (err) {
+      this._errorMessage = err.message || 'Неизвестная ошибка'
+    }
   }
 
   componentSkdModulesTable() {
@@ -39,6 +42,14 @@ export default class SkdModules {
                 }
               }, this._tableHead.map(column => {
                 const key = column.link
+                if (key === 'delete') {
+                  return m('td', m('button.btn.btn-outline-danger', {
+                    onclick: (e) => {
+                      e.stopPropagation()
+                      this.deleteModule(rowData)
+                    }
+                  }, m('i.fas.fa-trash-alt')))
+                }
                 let value = rowData[key] || 'Нет'
                 if (Array.isArray(value)) {
                   value = value.length
@@ -47,12 +58,12 @@ export default class SkdModules {
               }))
               : this.getRowDetails(rowData)))
             : m('tr', { class: 'text-center' }, [
-              m('td', { colspan: 6 }, 'Загрузка данных...')
+              m('td', { colspan: 7 }, 'Загрузка данных...')
             ]),
           m('tr', {
             onclick: event => { event.stopPropagation() }
           }, [
-            m('th.text-center', { colspan: 6 }, [
+            m('th.text-center', { colspan: 7 }, [
               m('span', {
                 style: 'cursor: pointer;',
                 onclick: event => {
@@ -61,8 +72,8 @@ export default class SkdModules {
                 }
               }, 'Установить новый алгоритм'),
               m('input[type=file]', {
-                accept: 'application/json', // Принимать только JSON файлы
-                style: 'display: none;', // Скрыть стандартный вид input
+                accept: 'application/json',
+                style: 'display: none;',
                 onchange: event => this.handleFileUpload(event)
               })
             ])
@@ -88,7 +99,7 @@ export default class SkdModules {
               ]),
               m('div.col.text-right', [
                 m('div', [
-                  m('button.btn.btn-outline-danger', { type: 'button', onclick: (e) => { e.stopPropagation() /* Удалить алгоритм */ } }, [
+                  m('button.btn.btn-outline-danger', { type: 'button', onclick: (e) => { e.stopPropagation() } }, [
                     m('i.fas.fa-trash-alt')
                   ])
                 ])
@@ -128,8 +139,23 @@ export default class SkdModules {
   async handleFileUpload(event) {
     const file = event.target.files[0]
     if (file) {
-      const jsonData = await this.readFileAsJSON(file)
-      await SkdModuleModel.uploadModule(jsonData)
+      try {
+        const jsonData = await this.readFileAsJSON(file)
+        await SkdModuleModel.uploadModule(jsonData)
+        await this.loadData()
+      } catch (err) {
+        this._errorMessage = err.message || 'Неизвестная ошибка'
+      }
+    }
+    event.target.value = ''
+  }
+
+  async deleteModule(rowData) {
+    try {
+      await SkdModuleModel.deleteModule(rowData.uuid)
+      await this.loadData()
+    } catch (err) {
+      this._errorMessage = err.message || 'Неизвестная ошибка'
     }
   }
 
@@ -151,6 +177,21 @@ export default class SkdModules {
 
   view() {
     return m('div', { class: 'skd-modules' }, [
+      this._errorMessage && m('.alert.alert-danger.alert-dismissible.fade.show', { role: 'alert' }, [
+        m('strong', 'Ошибка! '),
+        this._errorMessage,
+        m('button.close.error-close', {
+          type: 'button',
+          'data-dismiss': 'alert',
+          'aria-label': 'Close',
+          onclick: () => {
+            this._errorMessage = null
+            m.redraw()
+          }
+        }, [
+          m('span', { 'aria-hidden': 'true' }, '×')
+        ])
+      ]),
       this.componentSkdModulesTable()
     ])
   }
