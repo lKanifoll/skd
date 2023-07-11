@@ -117,7 +117,7 @@ class SKDModule extends BasicModelImpl {
           for (const id of redisIds) {
             const flowExists = await FlowManager.exists(id)
             if (!flowExists) {
-              const key = `skd_modules:${id}`
+              const key = `skd_module:${id}`
               db.hgetall(key, async (err, result) => {
                 if (err) {
                   throw err
