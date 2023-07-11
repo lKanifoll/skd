@@ -155,7 +155,7 @@ class MantrapAccessPointSchema {
                   enum: [''],
                   enumName: [''],
                   title: 'Реле замка',
-                  'x-device-type': 'reader'
+                  'x-device-type': 'output'
                 },
                 side_b_open_sensor: {
                   type: 'string',
@@ -557,7 +557,7 @@ class MantrapAccessPointSchema {
                   enum: [''],
                   enumName: [''],
                   title: 'Реле замка',
-                  'x-device-type': 'reader'
+                  'x-device-type': 'output'
                 },
                 side_b_open_sensor: {
                   type: 'string',
@@ -952,7 +952,7 @@ class MantrapAccessPointSchema {
                   enum: [''],
                   enumName: [''],
                   title: 'Реле замка',
-                  'x-device-type': 'reader'
+                  'x-device-type': 'output'
                 },
                 side_b_open_sensor: {
                   type: 'string',

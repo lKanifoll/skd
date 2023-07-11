@@ -79,7 +79,9 @@ export default class Navigation {
         path: point.path,
         name: point.name,
         hidden: !!point.hidden,
-        realClass: point.path === current_path ? 'nav-item active' : 'nav-item'
+        // realClass: point.path === current_path ? 'nav-item active' : 'nav-item'
+        // eslint-disable-next-line no-nested-ternary
+        realClass: current_path ? (current_path.includes(point.path) ? 'nav-item active' : 'nav-item') : 'nav-item'
       }))
     }
   }

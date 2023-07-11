@@ -445,7 +445,7 @@ export default class AccessPointPage {
       search_value: 'search_device_value',
       disabled: this.selectedController.length === 1
     }) : null]), m('div', { style: 'display: flex;gap: 10px;margin-bottom:10px;' }, [this.createNewDropdownFilter({
-      label: 'Задание',
+      label: 'Здание',
       func_mode: 'searchInput, multiselect',
       optionsList: this.terras.buildings,
       val_cell: 'value',
@@ -579,13 +579,12 @@ export default class AccessPointPage {
 
   generateBtnFilter() {
     return m('button', {
-      class: 'button btn btn-outline-secondary',
-      title: 'Показать панель фильтров',
-      style: 'width:200px;',
+      class: `button btn ${this.isVisibleFilterPanel ? 'btn-outline-secondary' : 'btn-secondary'}`,
+      title: this.isVisibleFilterPanel ? 'Скрыть панель фильтров' : 'Показать панель фильтров',
       onclick: () => {
         this.isVisibleFilterPanel = !this.isVisibleFilterPanel
       }
-    }, this.isVisibleFilterPanel ? 'Скрыть фильтры' : 'Показать фильтры')
+    }, m('i.fas.fa-filter'))
   }
 
   generateCreateNewApModal() {

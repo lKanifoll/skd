@@ -346,8 +346,8 @@ export default class FormGenerator {
                 }
                 break
               case 'input':
-                if (point.controller && this.devices[point.controller] && this.devices[point.controller].input) {
-                  const freeInputs = this.devices[point.controller].input.filter(item => !item.access_point || item.access_point === point.uuid)
+                if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].input) {
+                  const freeInputs = this.devices[this.point.controller].input.filter(item => !item.access_point || item.access_point === this.point.uuid)
                   options = freeInputs.map((item) => m(
                     'option',
                     {
@@ -359,8 +359,8 @@ export default class FormGenerator {
                 }
                 break
               case 'reader':
-                if (point.controller && this.devices[point.controller] && this.devices[point.controller].reader) {
-                  const freeReader = this.devices[point.controller].reader.filter(item => !item.access_point || item.access_point === point.uuid)
+                if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].reader) {
+                  const freeReader = this.devices[this.point.controller].reader.filter(item => !item.access_point || item.access_point === this.point.uuid)
                   options = freeReader.map((item) => m(
                     'option',
                     {
@@ -372,8 +372,8 @@ export default class FormGenerator {
                 }
                 break
               case 'output':
-                if (point.controller && this.devices[point.controller] && this.devices[point.controller].lock) {
-                  const freeLock = this.devices[point.controller].lock.filter(item => !item.access_point || item.access_point === point.uuid)
+                if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].lock) {
+                  const freeLock = this.devices[this.point.controller].lock.filter(item => !item.access_point || item.access_point === this.point.uuid)
                   options = freeLock.map((item) => m(
                     'option',
                     {

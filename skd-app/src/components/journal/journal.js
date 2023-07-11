@@ -779,16 +779,16 @@ export default class Journal {
             // 2-nd col
             // Control buttons
             m('.col-sm-auto', { style: this.autoUpdate_ ? 'display: none' : '' }, [
-              m('button#subfilter_btn.btn.btn-outline-secondary.mr-3', {
+              m(`button#subfilter_btn.btn.${this.showSubFilter_ ? 'btn-outline-secondary' : 'btn-secondary'}.mr-3`, {
                 type: 'button',
-                title: 'Фильтры результатов поиска',
+                title: this.showSubFilter_ ? 'Скрыть фильтры' : 'Фильтры результатов поиска',
                 'data-toggle': 'collapse',
                 'data-target': '#subFilterRow',
                 'aria-expanded': 'false',
                 'aria-controls': 'subFilterRow',
 
                 onclick: () => { this.showSubFilter_ = !this.showSubFilter_ }
-              }, this.showSubFilter_ ? m('i.fa.fa-caret-up') : m('i.fa.fa-caret-down')),
+              }, m('i.fas.fa-filter')),
               m('button#search_btn.btn.btn-outline-success.mr-1', {
                 type: 'submit',
                 title: 'Начать поиск',
