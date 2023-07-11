@@ -94,6 +94,7 @@ const VisitorPropertyModel = require('./nosql/visitor-property')
 const StaffPropertyModel = require('./nosql/staff-property')
 const AccessPointModel = require("./nosql/access-point");
 const IdentifierModel = require('./nosql/identifier')
+const SKDModule = require("./nosql/skd-module");
 
 // Utility
 const [
@@ -335,6 +336,7 @@ async function startServer() {
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
   AccessPointModel.createDefault().catch(err => log.error(`Error creating default access points schema: ${err.message}`))
+  SKDModule.checkAndUpdateFlows().catch(err => log.error(`Error check node-red flow: ${err.message}`))
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))

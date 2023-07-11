@@ -135,15 +135,6 @@ class SKDModule extends BasicModelImpl {
             }
           }
 
-          const nodeRedIds = await FlowManager.getAllFlows()
-
-          for (const id of nodeRedIds) {
-
-            if (!redisIds.includes(id)) {
-              await FlowManager.deleteFlow(id)
-            }
-          }
-
           resolve()
         } catch (error) {
           reject(error)
