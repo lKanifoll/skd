@@ -4,6 +4,12 @@ const intel = require('intel');
 const NODE_RED_ADMIN_API = 'https://localhost:8000';
 const ROUTER_FLOW_ID = '5f6e06d5.c6dd48';
 const agent = new https.Agent({ rejectUnauthorized: false });
+const redis = require('redis')
+const config = require("config");
+const db = redis.createClient(config.redis_main)
+process.on('SkdClose', () => {
+  db.quit()
+})
 /**
  * The NodeRedFlowManager class provides methods for managing Node-RED flows.
  * @class
@@ -267,6 +273,44 @@ class NodeRedFlowManager {
       this.log.error('Error getting all flows:', err);
       throw err;
     }
+  }
+
+  static checkAndUpdateFlows() {
+    return new Promise((resolve, reject) => {
+      db.lrange('skd_modules_list_all', 0, -1, async (err, redisIds) => {
+        if (err) {
+          reject(err)
+          return
+        }
+
+        try {
+          for (const id of redisIds) {
+            const flowExists = await this.exists(id)
+            if (!flowExists) {
+              const key = `skd_module:${id}`
+              db.hgetall(key, async (err, result) => {
+                if (err) {
+                  throw err
+                } else {
+                  if (result.access_point) {
+                    result.access_point = JSON.parse(result.access_point)
+                  }
+                  if (result.flow) {
+                    result.flow = JSON.parse(result.flow)
+                  }
+
+                  await this.createAndLinkFlow(result.name, result.access_point_type, result.id, result.flow)
+                }
+              })
+            }
+          }
+
+          resolve()
+        } catch (error) {
+          reject(error)
+        }
+      })
+    })
   }
 
 }
