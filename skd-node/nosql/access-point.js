@@ -320,7 +320,7 @@ class AccessPointModel {
     for (const key in schemas) {
       const element = schemas[key]
       const promise = new Promise((resolve, reject) => {
-        db.setnx(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
+        db.set(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
           if (err) {
             reject(err)
           } else {
