@@ -300,10 +300,10 @@
         "id": "7f03014c.eba97",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер односторонних точек",
+        "mode": "link",
         "links": [
-            "8b1becc0.62006",
-            "8404d8fe.19d238"
+            "746d85f9f69c77da"
         ],
         "x": 3015,
         "y": 80,
@@ -313,9 +313,10 @@
         "id": "35ed4acf.8e46d6",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер двусторонних точек",
+        "mode": "link",
         "links": [
-            "42c9ece0.ef51f4"
+            "2ac728a5d8831785"
         ],
         "x": 3015,
         "y": 120,
@@ -325,9 +326,10 @@
         "id": "9377f5b3.9fbe98",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер турникетов",
+        "mode": "link",
         "links": [
-            "726cf378.0ac2ac"
+            "6511c92b50934280"
         ],
         "x": 3015,
         "y": 160,
@@ -393,10 +395,10 @@
         "id": "79c25967.febd38",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Односторонняя",
+        "name": "Выход на роутер односторонних точек",
+        "mode": "link",
         "links": [
-            "8b1becc0.62006",
-            "8404d8fe.19d238"
+            "746d85f9f69c77da"
         ],
         "x": 2335,
         "y": 500,
@@ -406,9 +408,10 @@
         "id": "3a63a994.c2b556",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер двусторонних точек",
+        "mode": "link",
         "links": [
-            "42c9ece0.ef51f4"
+            "2ac728a5d8831785"
         ],
         "x": 2335,
         "y": 540,
@@ -418,9 +421,10 @@
         "id": "b5e7ddec.d631a",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер турникетов",
+        "mode": "link",
         "links": [
-            "726cf378.0ac2ac"
+            "6511c92b50934280"
         ],
         "x": 2335,
         "y": 580,
@@ -430,9 +434,10 @@
         "id": "78c758dc.8e33e8",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер турникетов с картоприемником",
+        "mode": "link",
         "links": [
-            "858de1dd.a84d5"
+            "e28b8a76d6c3828b"
         ],
         "x": 3015,
         "y": 200,
@@ -442,9 +447,10 @@
         "id": "15287fb9.ac6fa",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер турникетов с картоприемников",
+        "mode": "link",
         "links": [
-            "858de1dd.a84d5"
+            "e28b8a76d6c3828b"
         ],
         "x": 2335,
         "y": 620,
@@ -777,7 +783,10 @@
             "46875a20.2c9484",
             "ed69c168.3553d",
             "59078daa.b55874",
-            "d4de1eb1.5a478"
+            "d4de1eb1.5a478",
+            "28ef09db84dc5317",
+            "894ac57f4e50886d",
+            "7a1b9f6a2eb22bbc"
         ],
         "x": 3395,
         "y": 180,
@@ -1277,9 +1286,10 @@
         "id": "c4f654db.3e2cc8",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Односторонняя",
+        "name": "Выход на роутер односторонних точек",
+        "mode": "link",
         "links": [
-            "8b1becc0.62006"
+            "746d85f9f69c77da"
         ],
         "x": 1395,
         "y": 1240,
@@ -1289,11 +1299,10 @@
         "id": "c6196eb4.d57cc",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер двусторонних точек",
+        "mode": "link",
         "links": [
-            "42c9ece0.ef51f4",
-            "45e639ac.676bc8",
-            "d76a09cf.e94158"
+            "2ac728a5d8831785"
         ],
         "x": 1395,
         "y": 1280,
@@ -1303,9 +1312,10 @@
         "id": "9af0617.76cb6a",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер турникетов",
+        "mode": "link",
         "links": [
-            "726cf378.0ac2ac"
+            "6511c92b50934280"
         ],
         "x": 1395,
         "y": 1320,
@@ -1315,9 +1325,10 @@
         "id": "6e928742.da7de8",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер турникетов с картоприемником",
+        "mode": "link",
         "links": [
-            "858de1dd.a84d5"
+            "e28b8a76d6c3828b"
         ],
         "x": 1395,
         "y": 1360,
@@ -1358,13 +1369,18 @@
             },
             {
                 "t": "eq",
+                "v": "lift",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
                 "v": "mantrap",
                 "vt": "str"
             }
         ],
         "checkall": "true",
         "repair": false,
-        "outputs": 6,
+        "outputs": 7,
         "x": 1180,
         "y": 1340,
         "wires": [
@@ -1382,6 +1398,9 @@
             ],
             [
                 "2337e7f1.12ade8"
+            ],
+            [
+                "34452b70.9656a4"
             ],
             [
                 "b26ad78d.58fad8"
@@ -1434,9 +1453,10 @@
         "id": "3dc56d56.7b64a2",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Шлагбаум",
+        "name": "Выход на роутер шлагбаумов",
+        "mode": "link",
         "links": [
-            "d76a09cf.e94158"
+            "2961955e5e7a715a"
         ],
         "x": 3015,
         "y": 240,
@@ -1446,9 +1466,10 @@
         "id": "9be22db4.04368",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Шлагбаум",
+        "name": "Выход на роутер шлагбаумов",
+        "mode": "link",
         "links": [
-            "d76a09cf.e94158"
+            "2961955e5e7a715a"
         ],
         "x": 2335,
         "y": 660,
@@ -1458,9 +1479,10 @@
         "id": "2337e7f1.12ade8",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Шлагбаум",
+        "name": "Выход на роутер шлагбаумов",
+        "mode": "link",
         "links": [
-            "d76a09cf.e94158"
+            "2961955e5e7a715a"
         ],
         "x": 1395,
         "y": 1400,
@@ -1550,7 +1572,11 @@
             "10891e6e.0442a2",
             "31187b98.a2fb34",
             "2c72b66f.f606fa",
-            "a9be0634.b40d48"
+            "a9be0634.b40d48",
+            "f1d1a04972e4a911",
+            "c9bb92d8f579b9a5",
+            "faea12fc59e317bd",
+            "8df0ee2ed352c2d0"
         ],
         "x": 1855,
         "y": 1080,
@@ -1647,13 +1673,14 @@
         "z": "29c6be2a.8703a2",
         "name": "Проверить на ввод спец. команды",
         "func": "const event = msg.payload\nconst point = event.access_point\nconst ctx = flow.get('ap_ctx_' + point.uuid)\n\nif (ctx.spec_code_timeout <= Date.now()) {\n    ctx.spec_code = ''\n    ctx.spec_code_ready = false\n}\n\nlet gotCode = false\nconst chars = event.data.split('')\nfor (const char of chars) {\n    switch (char) {\n        case '*': if (ctx.spec_code.length) { ctx.spec_code.length = ctx.spec_code.length - 1 } break;\n        case '#': gotCode = true; break;\n        default: ctx.spec_code += char\n    }\n    \n    ctx.spec_code_timeout = Date.now() + 3000\n    \n    if (gotCode) { break }\n}\n\nif (gotCode) {\n    // Too long for spec code\n    if (ctx.spec_code.length > 3) {\n        ctx.spec_code = ''\n        ctx.spec_code_ready = false\n        flow.set('ap_ctx_' + point.uuid, ctx)\n        return\n    }\n    ctx.spec_code_ready = true\n    ctx.spec_code_timeout = Date.now() + 3000\n}\n\nflow.set('ap_ctx_' + point.uuid, ctx)",
-        "outputs": 1,
+        "outputs": 0,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1040,
         "y": 360,
-        "wires": [
-            []
-        ]
+        "wires": []
     },
     {
         "id": "b1a5cc6e.7813d",
@@ -2008,19 +2035,21 @@
         "id": "fe20a0b8.55dd7",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер шлюзов",
+        "mode": "link",
         "links": [
             "571f330a.26b01c"
         ],
         "x": 3015,
-        "y": 280,
+        "y": 320,
         "wires": []
     },
     {
         "id": "2c94694b.216046",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер шлюзов",
+        "mode": "link",
         "links": [
             "571f330a.26b01c"
         ],
@@ -2032,12 +2061,13 @@
         "id": "b26ad78d.58fad8",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "",
+        "name": "Выход на роутер шлюзов",
+        "mode": "link",
         "links": [
             "571f330a.26b01c"
         ],
         "x": 1395,
-        "y": 1440,
+        "y": 1480,
         "wires": []
     },
     {
@@ -2264,9 +2294,10 @@
         "id": "bd746d16.3df52",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Lift",
+        "name": "Выход на роутер лифтов",
+        "mode": "link",
         "links": [
-            "ec9a8a97.bfb7e8"
+            "eb886102b56b12e7"
         ],
         "x": 2335,
         "y": 700,
@@ -2276,9 +2307,10 @@
         "id": "f4fd42b.1d20ac",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Lift",
+        "name": "Выход на роутер лифтов",
+        "mode": "link",
         "links": [
-            "ec9a8a97.bfb7e8"
+            "eb886102b56b12e7"
         ],
         "x": 3015,
         "y": 280,
@@ -2288,9 +2320,10 @@
         "id": "34452b70.9656a4",
         "type": "link out",
         "z": "29c6be2a.8703a2",
-        "name": "Lift",
+        "name": "Выход на роутер лифтов",
+        "mode": "link",
         "links": [
-            "ec9a8a97.bfb7e8"
+            "eb886102b56b12e7"
         ],
         "x": 1395,
         "y": 1440,
@@ -2452,7 +2485,10 @@
             "e0304cf5.4a65d",
             "6203e2b4.ef59cc",
             "c4154fdf.ee09f",
-            "2c1189cc.acea46"
+            "2c1189cc.acea46",
+            "1b160478d82882a9",
+            "e1f182266d9badcc",
+            "e6cee9f25af18534"
         ],
         "x": 1515,
         "y": 600,
@@ -2901,9 +2937,7 @@
         "z": "f11618ac.d851d8",
         "name": "Обработать событие",
         "links": [
-            "79c25967.febd38",
-            "7f03014c.eba97",
-            "c4f654db.3e2cc8"
+            "4794daaf01a6093b"
         ],
         "x": 155,
         "y": 80,
@@ -2989,8 +3023,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 1,
-        "x": 680,
-        "y": 540,
+        "x": 660,
+        "y": 420,
         "wires": [
             [
                 "3169c84c.dd1fa8"
@@ -3008,8 +3042,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1580,
-        "y": 620,
+        "x": 1920,
+        "y": 420,
         "wires": [
             [
                 "5ada0893.a1d798",
@@ -3025,8 +3059,8 @@
         "links": [
             "b3ba6a6c.729e28"
         ],
-        "x": 1495,
-        "y": 660,
+        "x": 1855,
+        "y": 460,
         "wires": []
     },
     {
@@ -3058,8 +3092,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 680,
-        "y": 660,
+        "x": 690,
+        "y": 740,
         "wires": [
             [
                 "6db8824f.a6864c",
@@ -3078,8 +3112,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1360,
-        "y": 700,
+        "x": 1320,
+        "y": 800,
         "wires": [
             [
                 "1694bc10.f2ba24"
@@ -3097,8 +3131,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1340,
-        "y": 760,
+        "x": 1320,
+        "y": 840,
         "wires": [
             [
                 "1694bc10.f2ba24"
@@ -3148,8 +3182,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 930,
-        "y": 580,
+        "x": 950,
+        "y": 420,
         "wires": [
             [
                 "7ed0f9ec.7d00d8"
@@ -3164,8 +3198,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1575,
-        "y": 760,
+        "x": 1525,
+        "y": 820,
         "wires": []
     },
     {
@@ -3185,8 +3219,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1250,
-        "y": 500,
+        "x": 1400,
+        "y": 660,
         "wires": [
             [
                 "a090af59.6f15f"
@@ -3210,8 +3244,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1270,
-        "y": 420,
+        "x": 1330,
+        "y": 580,
         "wires": [
             [
                 "be9cd09b.0bc9d"
@@ -3235,8 +3269,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1260,
-        "y": 460,
+        "x": 1320,
+        "y": 620,
         "wires": [
             [
                 "5274ff0.3cfb5"
@@ -3260,8 +3294,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1250,
-        "y": 580,
+        "x": 1310,
+        "y": 740,
         "wires": [
             [
                 "4e7865f8.1ac9ac"
@@ -3276,8 +3310,8 @@
         "links": [
             "79b6a029.e95aa"
         ],
-        "x": 1875,
-        "y": 420,
+        "x": 1925,
+        "y": 580,
         "wires": []
     },
     {
@@ -3288,8 +3322,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.reader) {\n    msg.payload.readers.push(point.reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 1670,
-        "y": 420,
+        "x": 1720,
+        "y": 580,
         "wires": [
             [
                 "8ccdcdf8.094da"
@@ -3313,8 +3347,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1260,
-        "y": 540,
+        "x": 1320,
+        "y": 700,
         "wires": [
             [
                 "a71fe45d.26f508"
@@ -3332,8 +3366,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 540,
+        "x": 1720,
+        "y": 700,
         "wires": [
             [
                 "ab089e78.3b884"
@@ -3348,8 +3382,8 @@
         "links": [
             "be2c431c.a557"
         ],
-        "x": 1875,
-        "y": 520,
+        "x": 1925,
+        "y": 680,
         "wires": []
     },
     {
@@ -3363,8 +3397,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 500,
+        "x": 1720,
+        "y": 660,
         "wires": [
             [
                 "ab089e78.3b884"
@@ -3382,8 +3416,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 460,
+        "x": 1720,
+        "y": 620,
         "wires": [
             [
                 "e2b0d96b.1fba78"
@@ -3398,8 +3432,8 @@
         "links": [
             "a7261e9d.c6ba7"
         ],
-        "x": 1875,
-        "y": 460,
+        "x": 1925,
+        "y": 620,
         "wires": []
     },
     {
@@ -3422,8 +3456,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1130,
-        "y": 720,
+        "x": 1030,
+        "y": 820,
         "wires": [
             [
                 "d286e53a.a91f08"
@@ -3444,8 +3478,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1670,
-        "y": 580,
+        "x": 1720,
+        "y": 740,
         "wires": [
             [
                 "2f6ee06d.a62df"
@@ -3460,8 +3494,8 @@
         "links": [
             "189f48.4eea70b9"
         ],
-        "x": 1875,
-        "y": 580,
+        "x": 1925,
+        "y": 740,
         "wires": []
     },
     {
@@ -3558,8 +3592,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 2,
-        "x": 1330,
-        "y": 640,
+        "x": 1590,
+        "y": 420,
         "wires": [
             [
                 "5c19545c.c07e7c"
@@ -3590,8 +3624,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 2,
-        "x": 2110,
-        "y": 760,
+        "x": 2590,
+        "y": 520,
         "wires": [
             [
                 "c0b7559a.6d9fd8"
@@ -3612,8 +3646,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2250,
-        "y": 460,
+        "x": 2890,
+        "y": 480,
         "wires": [
             [
                 "9987d5e3.c9c418"
@@ -3628,8 +3662,8 @@
         "links": [
             "29f7d7f3.65b8b8"
         ],
-        "x": 1735,
-        "y": 640,
+        "x": 2065,
+        "y": 420,
         "wires": []
     },
     {
@@ -3683,8 +3717,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2415,
-        "y": 460,
+        "x": 3095,
+        "y": 480,
         "wires": []
     },
     {
@@ -3702,8 +3736,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1130,
-        "y": 640,
+        "x": 1290,
+        "y": 420,
         "wires": [
             [
                 "3becc25b.95596e"
@@ -3721,8 +3755,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1750,
-        "y": 680,
+        "x": 1970,
+        "y": 380,
         "wires": [
             [
                 "87b09ee4.4a3d9",
@@ -3746,8 +3780,8 @@
         "randomUnits": "seconds",
         "drop": false,
         "outputs": 1,
-        "x": 2230,
-        "y": 500,
+        "x": 2870,
+        "y": 560,
         "wires": [
             [
                 "553568f5.eb5be8"
@@ -3762,8 +3796,8 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nmsg.payload.date_now = Date.now()\nreturn msg\n\n",
         "outputs": 1,
         "noerr": 0,
-        "x": 2470,
-        "y": 500,
+        "x": 3090,
+        "y": 560,
         "wires": [
             [
                 "8e9a5ebf.6965b"
@@ -3785,8 +3819,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 2690,
-        "y": 500,
+        "x": 3310,
+        "y": 560,
         "wires": [
             [
                 "85f154f2.b84aa8",
@@ -3805,8 +3839,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2900,
-        "y": 460,
+        "x": 3520,
+        "y": 520,
         "wires": [
             [
                 "aea0ad9d.dd847"
@@ -3821,8 +3855,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 3015,
-        "y": 460,
+        "x": 3655,
+        "y": 520,
         "wires": []
     },
     {
@@ -3833,8 +3867,8 @@
         "func": "const point = msg.payload.access_point\nif (point.reader) {\n    msg.payload.readers = [point.reader]\n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 2930,
-        "y": 500,
+        "x": 3550,
+        "y": 600,
         "wires": [
             [
                 "4b92eed5.b1c5e"
@@ -3849,8 +3883,8 @@
         "links": [
             "f4b98fd5.d6507"
         ],
-        "x": 3075,
-        "y": 500,
+        "x": 3715,
+        "y": 600,
         "wires": []
     },
     {
@@ -3868,8 +3902,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 1890,
-        "y": 600,
+        "x": 2450,
+        "y": 420,
         "wires": [
             [
                 "1792862d.3f01da",
@@ -3885,8 +3919,8 @@
         "links": [
             "2f285243.3c6d9e"
         ],
-        "x": 2115,
-        "y": 660,
+        "x": 2725,
+        "y": 420,
         "wires": []
     },
     {
@@ -3898,8 +3932,8 @@
             "1792862d.3f01da",
             "6646507f.9dcbd"
         ],
-        "x": 815,
-        "y": 500,
+        "x": 865,
+        "y": 640,
         "wires": [
             [
                 "6db8824f.a6864c"
@@ -3914,8 +3948,8 @@
         "func": "\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
-        "x": 990,
-        "y": 500,
+        "x": 1010,
+        "y": 680,
         "wires": [
             [
                 "973ecc29.dfcef",
@@ -3937,8 +3971,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 2180,
-        "y": 600,
+        "x": 2760,
+        "y": 360,
         "wires": [
             [
                 "e1b3d043.2fa83"
@@ -3953,8 +3987,8 @@
         "links": [
             "e889d154.085c1"
         ],
-        "x": 2315,
-        "y": 600,
+        "x": 2925,
+        "y": 360,
         "wires": []
     },
     {
@@ -3976,7 +4010,8 @@
         "y": 140,
         "wires": [
             [
-                "7663a66a.ddf8c8"
+                "7663a66a.ddf8c8",
+                "c9886a36.853dc8"
             ]
         ]
     },
@@ -4085,8 +4120,8 @@
         "func": "const ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\n\nconst messages = []\nctx.access_responses.forEach(response => {\n    messages.push({ payload: {\n        access_execution: {\n            type: 'EXECUTED',\n            access_point_uuid: msg.payload.access_point.uuid,\n            timestamp: Date.now(),\n        },\n        access_response: response\n    }})\n})\nctx.access_responses.length = 0\n\nflow.set('ap_ctx:' + msg.payload.access_point.uuid, ctx)\n\nif (messages.length) {\n    return [messages]\n}",
         "outputs": 1,
         "noerr": 0,
-        "x": 1820,
-        "y": 820,
+        "x": 2420,
+        "y": 380,
         "wires": [
             [
                 "c9eca36.6ead46"
@@ -4101,8 +4136,8 @@
         "links": [
             "1a5ffd18.0e5323"
         ],
-        "x": 2115,
-        "y": 540,
+        "x": 2625,
+        "y": 380,
         "wires": []
     },
     {
@@ -4149,8 +4184,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 670,
-        "y": 820,
+        "x": 630,
+        "y": 1020,
         "wires": [
             [
                 "a60cb1c9.e48c5"
@@ -4168,8 +4203,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 930,
-        "y": 820,
+        "x": 890,
+        "y": 1020,
         "wires": [
             [
                 "d02b980a.c1bca8"
@@ -4184,25 +4219,8 @@
         "links": [
             "539ad793.e72058"
         ],
-        "x": 1095,
-        "y": 820,
-        "wires": []
-    },
-    {
-        "id": "e73cefe2.20565",
-        "type": "debug",
-        "z": "f11618ac.d851d8",
-        "name": "",
-        "active": true,
-        "tosidebar": true,
-        "console": true,
-        "tostatus": true,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "payload",
-        "statusType": "auto",
-        "x": 2200,
-        "y": 700,
+        "x": 1055,
+        "y": 1020,
         "wires": []
     },
     {
@@ -4223,9 +4241,7 @@
         "x": 1770,
         "y": 140,
         "wires": [
-            [
-                "811dbfad.e9326"
-            ]
+            []
         ]
     },
     {
@@ -4234,9 +4250,7 @@
         "z": "b7034795.c820f8",
         "name": "Обработать событие",
         "links": [
-            "35ed4acf.8e46d6",
-            "3a63a994.c2b556",
-            "c6196eb4.d57cc"
+            "40f0b4274c9be59f"
         ],
         "x": 155,
         "y": 80,
@@ -5346,7 +5360,8 @@
         "y": 120,
         "wires": [
             [
-                "503419f3.26a078"
+                "503419f3.26a078",
+                "9c649234.59067"
             ]
         ]
     },
@@ -5574,9 +5589,7 @@
         "x": 1750,
         "y": 120,
         "wires": [
-            [
-                "69365f39.53ec5"
-            ]
+            []
         ]
     },
     {
@@ -5585,9 +5598,7 @@
         "z": "21f5c6d9.a912aa",
         "name": "Обработать событие",
         "links": [
-            "9377f5b3.9fbe98",
-            "b5e7ddec.d631a",
-            "9af0617.76cb6a"
+            "66e1f5ac0688f40c"
         ],
         "x": 175,
         "y": 260,
@@ -5984,7 +5995,7 @@
             "29f7d7f3.65b8b8"
         ],
         "x": 1415,
-        "y": 1360,
+        "y": 1080,
         "wires": []
     },
     {
@@ -6005,7 +6016,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1050,
-        "y": 980,
+        "y": 760,
         "wires": [
             [
                 "5e8a3490.95253c",
@@ -6056,7 +6067,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1000,
-        "y": 920,
+        "y": 700,
         "wires": [
             [
                 "805656e8.bf4058"
@@ -6081,7 +6092,7 @@
         "repair": false,
         "outputs": 1,
         "x": 990,
-        "y": 1160,
+        "y": 940,
         "wires": [
             [
                 "a147d172.aafaa"
@@ -6106,7 +6117,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1050,
-        "y": 1060,
+        "y": 840,
         "wires": [
             [
                 "aac3d337.cdd2a",
@@ -6160,7 +6171,7 @@
         "repair": false,
         "outputs": 1,
         "x": 1000,
-        "y": 1120,
+        "y": 900,
         "wires": [
             [
                 "76865bb9.046244"
@@ -6176,7 +6187,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1470,
-        "y": 1120,
+        "y": 900,
         "wires": [
             [
                 "6ff5b42f.f23a9c"
@@ -6193,7 +6204,7 @@
             "be2c431c.a557"
         ],
         "x": 1795,
-        "y": 1020,
+        "y": 800,
         "wires": []
     },
     {
@@ -6205,7 +6216,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1460,
-        "y": 960,
+        "y": 740,
         "wires": [
             [
                 "6ff5b42f.f23a9c"
@@ -6221,7 +6232,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1460,
-        "y": 1080,
+        "y": 860,
         "wires": [
             [
                 "6ff5b42f.f23a9c"
@@ -6237,7 +6248,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1410,
-        "y": 920,
+        "y": 700,
         "wires": [
             [
                 "9d24776f.c6ab38"
@@ -6314,7 +6325,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1410,
-        "y": 1160,
+        "y": 940,
         "wires": [
             [
                 "e696ad85.43352"
@@ -6330,7 +6341,7 @@
             "189f48.4eea70b9"
         ],
         "x": 1795,
-        "y": 1160,
+        "y": 940,
         "wires": []
     },
     {
@@ -6342,7 +6353,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1440,
-        "y": 1040,
+        "y": 820,
         "wires": [
             [
                 "9d24776f.c6ab38"
@@ -6358,7 +6369,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1440,
-        "y": 1000,
+        "y": 780,
         "wires": [
             [
                 "9d24776f.c6ab38"
@@ -6374,7 +6385,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1300,
+        "y": 1020,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6390,7 +6401,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1340,
+        "y": 1060,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6406,7 +6417,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1380,
+        "y": 1100,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6422,7 +6433,7 @@
         "outputs": 1,
         "noerr": 0,
         "x": 1250,
-        "y": 1420,
+        "y": 1140,
         "wires": [
             [
                 "77c6e9f6.3cfa98"
@@ -6692,8 +6703,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 1,
-        "x": 590,
-        "y": 1520,
+        "x": 610,
+        "y": 1220,
         "wires": [
             [
                 "b7e98f74.4b0ad"
@@ -6708,8 +6719,8 @@
         "links": [
             "539ad793.e72058"
         ],
-        "x": 1015,
-        "y": 1520,
+        "x": 1035,
+        "y": 1220,
         "wires": []
     },
     {
@@ -6720,8 +6731,8 @@
         "func": "const point = msg.payload.access_point\nmsg.payload.readers = []\nif (point.side_a_reader) {\n    msg.payload.readers.push(point.side_a_reader)\n}\nif (point.side_b_reader) {\n    msg.payload.readers.push(point.side_b_reader)\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
-        "x": 850,
-        "y": 1520,
+        "x": 870,
+        "y": 1220,
         "wires": [
             [
                 "c67b24a8.d3c968"
@@ -7335,9 +7346,7 @@
         "z": "2f801acb.8a52d6",
         "name": "Обработать событие",
         "links": [
-            "15287fb9.ac6fa",
-            "78c758dc.8e33e8",
-            "6e928742.da7de8"
+            "38ebf21ceb628c9e"
         ],
         "x": 155,
         "y": 260,
@@ -9114,10 +9123,7 @@
         "z": "41c8a596.2cc53c",
         "name": "Обработать событие",
         "links": [
-            "3dc56d56.7b64a2",
-            "c6196eb4.d57cc",
-            "9be22db4.04368",
-            "2337e7f1.12ade8"
+            "a791f71951000bb6"
         ],
         "x": 155,
         "y": 200,
@@ -10845,7 +10851,8 @@
         "z": "cd5095ee.7f39d8",
         "name": "Нео шлюз",
         "links": [
-            "88cd8379.553cd"
+            "88cd8379.553cd",
+            "81b8b9b83f35653f"
         ],
         "x": 35,
         "y": 360,
@@ -19767,7 +19774,9 @@
         "z": "30fce729.311b58",
         "name": "Шлюз устаревший",
         "links": [
-            "999694f5.b42758"
+            "999694f5.b42758",
+            "0d6f99c88f57c160",
+            "6c78822520e5dd26"
         ],
         "x": 255,
         "y": 300,
@@ -23340,9 +23349,7 @@
         "z": "98ce7fe1.ae944",
         "name": "Лифт вход",
         "links": [
-            "bd746d16.3df52",
-            "f4fd42b.1d20ac",
-            "34452b70.9656a4"
+            "5dd4604ea9793f48"
         ],
         "x": 55,
         "y": 100,
@@ -23383,7 +23390,8 @@
             "23ddec84.2766a4",
             "6a8119f6.be0ee8",
             "f7cc2db9.2b52c",
-            "46fee427.f59d0c"
+            "46fee427.f59d0c",
+            "f46614cdf3bf5167"
         ],
         "x": 215,
         "y": 40,
@@ -23433,7 +23441,8 @@
             "3d39667b.16c66a",
             "878ac508.1d4978",
             "12ef169.4eef1e9",
-            "e4ac1502.31a398"
+            "e4ac1502.31a398",
+            "057e6a64c53a2792"
         ],
         "x": 215,
         "y": 140,
@@ -23487,7 +23496,8 @@
             "70e96f72.65c4c",
             "7077eaea.b444e4",
             "aab6510a.3517",
-            "73a50c2d.5185a4"
+            "73a50c2d.5185a4",
+            "463e15cba8b7211f"
         ],
         "x": 215,
         "y": 240,
@@ -23556,7 +23566,7 @@
             "ed1dd60d.876558",
             "a759440c.dbda68",
             "9c89a527.e314d8",
-            "dd56e7566867f2d1"
+            "23bba6dc46424143"
         ],
         "x": 215,
         "y": 520,
@@ -23600,7 +23610,8 @@
             "d2f8a8d5.dc8798",
             "ee04e270.ccd4a",
             "71fa5b4a.f3fe44",
-            "2b43b193.f7129e"
+            "2b43b193.f7129e",
+            "b2a67e7e716969b6"
         ],
         "x": 215,
         "y": 580,
@@ -23656,7 +23667,7 @@
             "f7d6f5d9.ffccc8",
             "11dfc7c.f6a0038",
             "e810f0ec.958f2",
-            "a76c47c786ce4cc0"
+            "2a57ed574d9cbcd0"
         ],
         "x": 215,
         "y": 460,
@@ -23696,7 +23707,8 @@
             "e696ad85.43352",
             "e9bbffba.7f23e",
             "9592a41.37c6558",
-            "7fb16205.2bad2c"
+            "7fb16205.2bad2c",
+            "259baa635e300df0"
         ],
         "x": 215,
         "y": 640,
@@ -23729,7 +23741,8 @@
         "name": "Режим Удержания",
         "links": [
             "4b92eed5.b1c5e",
-            "f05585bd.9d8208"
+            "f05585bd.9d8208",
+            "b5bbd6548114557e"
         ],
         "x": 215,
         "y": 700,
@@ -23780,7 +23793,8 @@
             "8ca94fef.760b3",
             "c16a072f.2f1e38",
             "c67b24a8.d3c968",
-            "d02b980a.c1bca8"
+            "d02b980a.c1bca8",
+            "72a5b3997894b728"
         ],
         "x": 215,
         "y": 760,
@@ -23859,12 +23873,12 @@
         "z": "5f6e06d5.c6dd48",
         "name": "Роутер шлюзов",
         "links": [
-            "b26ad78d.58fad8",
             "2c94694b.216046",
+            "b26ad78d.58fad8",
             "fe20a0b8.55dd7"
         ],
-        "x": 115,
-        "y": 280,
+        "x": 185,
+        "y": 940,
         "wires": [
             [
                 "74ae2b14.ab8354"
@@ -23877,8 +23891,8 @@
         "z": "5f6e06d5.c6dd48",
         "name": "Роутер шлюзов",
         "info": "",
-        "x": 240,
-        "y": 180,
+        "x": 360,
+        "y": 880,
         "wires": []
     },
     {
@@ -23911,8 +23925,8 @@
         "checkall": "false",
         "repair": false,
         "outputs": 4,
-        "x": 300,
-        "y": 280,
+        "x": 370,
+        "y": 940,
         "wires": [
             [
                 "88cd8379.553cd"
@@ -23936,8 +23950,8 @@
         "links": [
             "223aeee.b2ffa12"
         ],
-        "x": 495,
-        "y": 220,
+        "x": 565,
+        "y": 880,
         "wires": []
     },
     {
@@ -23945,11 +23959,12 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
+        "mode": "link",
         "links": [
             "4235d3fc.65f25c"
         ],
-        "x": 495,
-        "y": 260,
+        "x": 565,
+        "y": 920,
         "wires": []
     },
     {
@@ -23960,8 +23975,440 @@
         "links": [
             "d7d84c94.3f2f8"
         ],
-        "x": 495,
+        "x": 565,
+        "y": 960,
+        "wires": []
+    },
+    {
+        "id": "746d85f9f69c77da",
+        "type": "link in",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер односторонних",
+        "links": [
+            "79c25967.febd38",
+            "7f03014c.eba97",
+            "c4f654db.3e2cc8"
+        ],
+        "x": 175,
+        "y": 100,
+        "wires": [
+            [
+                "cb969ef71a78f84c"
+            ]
+        ]
+    },
+    {
+        "id": "7f35e7f50414b2dd",
+        "type": "comment",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер односторонних точек",
+        "info": "",
+        "x": 380,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "cb969ef71a78f84c",
+        "type": "switch",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Режим работы односторонней точки",
+        "property": "payload.access_point.mode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "null"
+            },
+            {
+                "t": "eq",
+                "v": "default",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 410,
+        "y": 100,
+        "wires": [
+            [
+                "4794daaf01a6093b"
+            ],
+            [
+                "4794daaf01a6093b"
+            ]
+        ]
+    },
+    {
+        "id": "4794daaf01a6093b",
+        "type": "link out",
+        "z": "5f6e06d5.c6dd48",
+        "name": "",
+        "mode": "link",
+        "links": [
+            "8b1becc0.62006"
+        ],
+        "x": 705,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "2ac728a5d8831785",
+        "type": "link in",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер двусторонних",
+        "links": [
+            "35ed4acf.8e46d6",
+            "3a63a994.c2b556",
+            "c6196eb4.d57cc"
+        ],
+        "x": 175,
+        "y": 220,
+        "wires": [
+            [
+                "beb090328191b36c"
+            ]
+        ]
+    },
+    {
+        "id": "beb090328191b36c",
+        "type": "switch",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Режим работы двусторонней точки",
+        "property": "payload.access_point.mode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "null"
+            },
+            {
+                "t": "eq",
+                "v": "default",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 410,
+        "y": 220,
+        "wires": [
+            [
+                "40f0b4274c9be59f"
+            ],
+            [
+                "40f0b4274c9be59f"
+            ]
+        ]
+    },
+    {
+        "id": "40f0b4274c9be59f",
+        "type": "link out",
+        "z": "5f6e06d5.c6dd48",
+        "name": "",
+        "mode": "link",
+        "links": [
+            "42c9ece0.ef51f4"
+        ],
+        "x": 705,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "6511c92b50934280",
+        "type": "link in",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер турникетов",
+        "links": [
+            "9377f5b3.9fbe98",
+            "9af0617.76cb6a",
+            "b5e7ddec.d631a"
+        ],
+        "x": 175,
+        "y": 340,
+        "wires": [
+            [
+                "b439f24a98226aaf"
+            ]
+        ]
+    },
+    {
+        "id": "b439f24a98226aaf",
+        "type": "switch",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Режим работы турникета ",
+        "property": "payload.access_point.mode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "null"
+            },
+            {
+                "t": "eq",
+                "v": "default",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 370,
+        "y": 340,
+        "wires": [
+            [
+                "66e1f5ac0688f40c"
+            ],
+            [
+                "66e1f5ac0688f40c"
+            ]
+        ]
+    },
+    {
+        "id": "66e1f5ac0688f40c",
+        "type": "link out",
+        "z": "5f6e06d5.c6dd48",
+        "name": "",
+        "mode": "link",
+        "links": [
+            "726cf378.0ac2ac"
+        ],
+        "x": 585,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "e28b8a76d6c3828b",
+        "type": "link in",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер турникетов с картоприемником",
+        "links": [
+            "15287fb9.ac6fa",
+            "6e928742.da7de8",
+            "78c758dc.8e33e8"
+        ],
+        "x": 175,
+        "y": 480,
+        "wires": [
+            [
+                "1756d39b1d4de8fc"
+            ]
+        ]
+    },
+    {
+        "id": "1756d39b1d4de8fc",
+        "type": "switch",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Режим работы турникета с картоприемником",
+        "property": "payload.access_point.mode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "null"
+            },
+            {
+                "t": "eq",
+                "v": "default",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 440,
+        "y": 480,
+        "wires": [
+            [
+                "38ebf21ceb628c9e"
+            ],
+            [
+                "38ebf21ceb628c9e"
+            ]
+        ]
+    },
+    {
+        "id": "38ebf21ceb628c9e",
+        "type": "link out",
+        "z": "5f6e06d5.c6dd48",
+        "name": "",
+        "mode": "link",
+        "links": [
+            "858de1dd.a84d5"
+        ],
+        "x": 705,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "2961955e5e7a715a",
+        "type": "link in",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер шлагбаумов",
+        "links": [
+            "2337e7f1.12ade8",
+            "3dc56d56.7b64a2",
+            "9be22db4.04368"
+        ],
+        "x": 175,
+        "y": 620,
+        "wires": [
+            [
+                "59ce937bebaa95b4"
+            ]
+        ]
+    },
+    {
+        "id": "59ce937bebaa95b4",
+        "type": "switch",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Режим работы шлагбаума",
+        "property": "payload.access_point.mode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "null"
+            },
+            {
+                "t": "eq",
+                "v": "default",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 380,
+        "y": 620,
+        "wires": [
+            [
+                "a791f71951000bb6"
+            ],
+            [
+                "a791f71951000bb6"
+            ]
+        ]
+    },
+    {
+        "id": "a791f71951000bb6",
+        "type": "link out",
+        "z": "5f6e06d5.c6dd48",
+        "name": "",
+        "mode": "link",
+        "links": [
+            "d76a09cf.e94158"
+        ],
+        "x": 705,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "34bb28fe4efbbe97",
+        "type": "comment",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер двусторонних точек",
+        "info": "",
+        "x": 380,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "e13817343102c3be",
+        "type": "comment",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер турникетов",
+        "info": "",
+        "x": 350,
         "y": 300,
+        "wires": []
+    },
+    {
+        "id": "2bf2def28b84213b",
+        "type": "comment",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер турникетов с картоприемниками",
+        "info": "",
+        "x": 420,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "1c736f6ea35b9ccd",
+        "type": "comment",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер шлагбаумов",
+        "info": "",
+        "x": 350,
+        "y": 580,
+        "wires": []
+    },
+    {
+        "id": "eb886102b56b12e7",
+        "type": "link in",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер лифтов",
+        "links": [
+            "34452b70.9656a4",
+            "bd746d16.3df52",
+            "f4fd42b.1d20ac"
+        ],
+        "x": 175,
+        "y": 760,
+        "wires": [
+            [
+                "1a54f028e02d5b24"
+            ]
+        ]
+    },
+    {
+        "id": "1a54f028e02d5b24",
+        "type": "switch",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Режим работы лифтов",
+        "property": "payload.access_point.mode",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "null"
+            },
+            {
+                "t": "eq",
+                "v": "default",
+                "vt": "str"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 370,
+        "y": 760,
+        "wires": [
+            [
+                "5dd4604ea9793f48"
+            ],
+            [
+                "5dd4604ea9793f48"
+            ]
+        ]
+    },
+    {
+        "id": "5dd4604ea9793f48",
+        "type": "link out",
+        "z": "5f6e06d5.c6dd48",
+        "name": "",
+        "mode": "link",
+        "links": [
+            "ec9a8a97.bfb7e8"
+        ],
+        "x": 705,
+        "y": 760,
+        "wires": []
+    },
+    {
+        "id": "0ae439f525062533",
+        "type": "comment",
+        "z": "5f6e06d5.c6dd48",
+        "name": "Роутер лифтов",
+        "info": "",
+        "x": 340,
+        "y": 720,
         "wires": []
     },
     {

@@ -1150,3 +1150,7 @@ datalist option {
 datalist option:hover, datalist option.active{
   background-color: #e9ecef;
 }
+
+button.close.error-close:hover {
+  background-color: #F8D7DA;
+}
