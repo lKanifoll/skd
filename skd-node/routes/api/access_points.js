@@ -31,9 +31,14 @@ const sendAuditEvent = (reason, point, user) => {
 router.get('/', (_req, res) => {
   const log = intel.getLogger('REST.API.ACCESS_POINT.GET')
   AccessPointModel.readAll()
-    .then(points => {
+    .then(async (points) => {
       if(_req.query.alert_state) points = AccessPointModel.filterPointsByAlertState(points)
-      if(_req.query.failure_state) points = AccessPointModel.filterPointsByFailureState(points)
+      try {
+        if(_req.query.failure_state) points = await AccessPointModel.filterPointsByFailureState(points)
+      } catch (err){
+        log.error(`Error reading access points data from db: ${err}`)
+        res.status(500).json({ success: false, message: err.message })
+      }
       res.status(200).json(points.map(point => {
         const data = point.json()
 

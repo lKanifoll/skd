@@ -62,8 +62,12 @@ export default class FormGenerator {
     } catch (err) {
       const element = document.getElementById('error_save_message')
       if (element) {
+        element.textContent = err
         element.style.display = 'block'
-        setTimeout(() => { element.style.display = 'none' }, 5000)
+        setTimeout(() => {
+          element.style.display = 'none'
+          element.textContent = 'При сохранении точки возникли ошибки'
+        }, 5000)
       }
       if (err.status === 401) { m.route.set('/login') }
     }

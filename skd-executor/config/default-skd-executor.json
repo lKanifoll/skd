@@ -8,6 +8,7 @@
   "access_commands_topic": "/commands/access",
   "notification_events_topic": "/events/notification",
   "alerts_events_topic": "/events/alerts",
+  "failure_events_topic": "/events/failure",
   "audit_events_topic": "/events/audit",
   "log_all_topic": "/log/all",
   "log_error_topic": "/log/error",
