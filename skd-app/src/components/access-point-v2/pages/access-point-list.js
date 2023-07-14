@@ -4,6 +4,7 @@ import AuthService from '../../../services/auth'
 import Util from '../../../utils/util'
 import VpnMember from '../../../models/vpn-members'
 import defaultValues from '../../../models/access-point-v2/default-values'
+import AccessPointModel from '../../../models/access-point-v2/access-point'
 import sse from '../../../services/sse-listener'
 import DeviceModel from '../../../models/device'
 import DropdownInputSearch from '../../dropdown-input-search'
@@ -12,11 +13,13 @@ export default class AccessPointPage {
   constructor() {
     this.sseAlertsJurnal = {}
     this.points_state = {}
+    this.failure_state = {}
     this.isVisibleFilterPanel = false
   }
 
   oninit() {
     this.loadAllAP()
+    this.loadFailurePoints()
     const newuuid = genUuid()
     this.newAccessPoint = {
       name: `Новая точка прохода ${newuuid}`,
@@ -59,6 +62,13 @@ export default class AccessPointPage {
       this.apList = data
       this.getTerras()
       m.redraw()
+    })
+  }
+
+  async loadFailurePoints() {
+    const failurePoints = await AccessPointModel.loadAllFailurePoints()
+    failurePoints.forEach(({ uuid }) => {
+      this.failure_state[uuid] = true
     })
   }
 
@@ -701,7 +711,7 @@ export default class AccessPointPage {
     }, [
       m('th', index + 1),
       m('td.access-point-list__point-name', {
-        class: this.points_state[point.uuid] ? 'access-point-list__add-warning' : '',
+        class: this.points_state[point.uuid] || this.failure_state[point.uuid] ? 'access-point-list__add-warning' : '',
         'data-access-point-uuid-icon': point.uuid,
       }, [m('i.access-point-list__fa-exclamation-triangle.fas.fa-exclamation-triangle.text-danger'), point.name]),
       m('td', point.type),
