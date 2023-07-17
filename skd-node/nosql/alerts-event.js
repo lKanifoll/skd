@@ -92,7 +92,7 @@ class AlertsModel {
 
     static deleteAlertPoint(uuid){
       return new Promise((resolve, reject) => {
-        db.lrem(this.LIST_KEY, 1, uuid, err =>{
+        db.lrem(this.LIST_KEY, 0, uuid, err =>{
           if (err){
             reject(err)
           }
@@ -189,24 +189,30 @@ class AlertsModel {
       })
     }
 
-    static create(params){
+    static async create(params){
       const multi = db.multi()
       const events = params.events
 
-      // Старые трегвоги приходили объектом в params. Старые тревоги не поддерживаются.
-      if (!events) return
+       // Старые тревоги приходили объектом в params. Старые тревоги не поддерживаются.
+       if (!events)  {
+        return Promise.reject(new Error('This alert type is deprecated'))
+      }
 
       // У каждого типа тревоги есть access_point_uuid
       const [ { access_point_uuid } ] = events
-      multi.rpush(this.LIST_KEY, access_point_uuid)
+      const key = `${this.ALERTS_HASH}:${access_point_uuid}`
+      if (!await Util.exists(db, key)) {
+        multi.rpush(this.LIST_KEY, access_point_uuid)
+      }
+
       events.forEach(event => {
         const { type } = event
-        multi.hset(`${this.ALERTS_HASH}:${access_point_uuid}`, type, JSON.stringify(event))
+        multi.hset(key, type, JSON.stringify(event))
       })
 
       return new Promise((resolve, reject) => {
         multi.exec(err => {
-          if(err){
+          if (err) {
             reject(err)
           }
           resolve()
@@ -236,7 +242,7 @@ class AlertsModel {
         const uuid = alertedPointsUuids[i]
         list[uuid] = []
         const pointsAlerts = await this.readPointAlerts(uuid)
-        pointsAlerts.forEach(alert => {
+        pointsAlerts?.forEach(alert => {
           list[uuid].push(alert)
         })
       }
