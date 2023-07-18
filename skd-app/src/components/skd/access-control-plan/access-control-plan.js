@@ -182,6 +182,7 @@ class AccessControlPlan extends BasicComponent {
       } else {
         el.classList.remove('access-control-plan-point_failure-state')
         el.classList.add('access-control-plan-point_reconnect-state')
+        delete this.failurePointID[id]
       }
     }
   }
