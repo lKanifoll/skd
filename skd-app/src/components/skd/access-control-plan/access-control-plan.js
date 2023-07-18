@@ -92,6 +92,7 @@ class AccessControlPlan extends BasicComponent {
 
     this.accessPointID = {}
     this.failurePointID = {}
+    this.reconnectPointID = {}
     this.points_free_way_state = {}
 
     this.handleResize_ = () => { this.onResize() }
@@ -169,6 +170,12 @@ class AccessControlPlan extends BasicComponent {
 
   sseFailureHandler(event) {
     event = JSON.parse(event)
+    if (this.failurePointID[event.access_point]) {
+      this.reconnectPointID[event.access_point] = false
+    } else {
+      this.reconnectPointID[event.access_point] = true
+    }
+
     this.failurePointID[event.access_point] = event.is_failure_point
   }
 
@@ -180,6 +187,8 @@ class AccessControlPlan extends BasicComponent {
         el.classList.add('access-control-plan-point_failure-state')
         el.classList.remove('access-control-plan-point_reconnect-state')
       } else {
+        if (this.reconnectPointID[id]) return
+
         el.classList.remove('access-control-plan-point_failure-state')
         el.classList.add('access-control-plan-point_reconnect-state')
         delete this.failurePointID[id]
