@@ -29,7 +29,7 @@ for i, v in ipairs(subdevs) do
 
     for i, access_point_param in ipairs(access_point_params) do
       if access_point_param == subdev_uuid then
-        redis.call('hdel', access_point_key, access_point_params[i - 1])
+        redis.call('hset', access_point_key, access_point_params[i - 1], '')
       end
     end
   end
