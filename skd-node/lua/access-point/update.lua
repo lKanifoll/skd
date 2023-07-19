@@ -32,7 +32,14 @@ end
 
 local function getDevicesList()
   if devicesList then
-    return devicesList
+      local devices = {}
+      for i, deviceKey in ipairs(devicesList) do
+        local device = redis.call('hget', key, deviceKey)
+        if device ~= nil then
+          table.insert(devices, device)
+        end
+      end
+      return devices
   end
   -- TODO: сделать универсальным (!!!)
   local type = redis.call('hget', key, 'type')
