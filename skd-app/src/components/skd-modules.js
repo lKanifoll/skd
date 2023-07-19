@@ -74,6 +74,8 @@ export default class SkdModules {
                 let value = rowData[key]
                 if (key === 'access_points_in_use') {
                   value = this._accessPoints.filter(ap => ap.mode === rowData.id).length || 'Нет'
+                } else if (key === 'access_point_type') {
+                  value = this._accessPointsTypesMap[value] || value || 'Нет'
                 } else {
                   value = value || 'Нет'
                 }
