@@ -9,6 +9,7 @@ export default class FormGenerator {
     this.devices = devices
     this.terras = terras
     this.schema = schema
+    this.usedDevives = []
   }
 
   clearPointDevices() {
@@ -351,7 +352,13 @@ export default class FormGenerator {
                 break
               case 'input':
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].input) {
-                  const freeInputs = this.devices[this.point.controller].input.filter(item => !item.access_point || item.access_point === this.point.uuid)
+                  this.devices[this.point.controller].input.forEach(item => {
+                    if (item.redis_value === point[key]) {
+                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                    }
+                  })
+                  const freeInputs = this.devices[this.point.controller].input.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
+                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
                   options = freeInputs.map((item) => m(
                     'option',
                     {
@@ -364,7 +371,13 @@ export default class FormGenerator {
                 break
               case 'reader':
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].reader) {
-                  const freeReader = this.devices[this.point.controller].reader.filter(item => !item.access_point || item.access_point === this.point.uuid)
+                  this.devices[this.point.controller].reader.forEach(item => {
+                    if (item.redis_value === point[key]) {
+                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                    }
+                  })
+                  const freeReader = this.devices[this.point.controller].reader.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
+                    || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
                   options = freeReader.map((item) => m(
                     'option',
                     {
@@ -377,7 +390,13 @@ export default class FormGenerator {
                 break
               case 'output':
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].lock) {
-                  const freeLock = this.devices[this.point.controller].lock.filter(item => !item.access_point || item.access_point === this.point.uuid)
+                  this.devices[this.point.controller].lock.forEach(item => {
+                    if (item.redis_value === point[key]) {
+                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                    }
+                  })
+                  const freeLock = this.devices[this.point.controller].lock.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
+                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
                   options = freeLock.map((item) => m(
                     'option',
                     {
@@ -408,7 +427,31 @@ export default class FormGenerator {
               onchange: m.withAttr('value', value => {
                 if (property.type === 'boolean') {
                   point[key] = value === 'true'
-                } else { point[key] = value }
+                } else {
+                  const oldValue = point[key]
+                  point[key] = value
+                  switch (property['x-device-type']) {
+                    case 'input':
+                    case 'reader':
+                    case 'output':
+                      if (value === '') {
+                        const equal = elem => elem === oldValue
+                        const index = this.usedDevives.findIndex(equal)
+                        if (index >= 0) { this.usedDevives.splice(index, 1) }
+                      } else {
+                        if (oldValue !== '') {
+                          const equal = elem => elem === oldValue
+                          const index = this.usedDevives.findIndex(equal)
+                          if (index >= 0) { this.usedDevives.splice(index, 1) }
+                        }
+                        this.usedDevives.push(value)
+                      }
+                      break
+                    default:
+                      break
+                  }
+                }
+                m.redraw()
               })
             },
             options
@@ -638,6 +681,13 @@ export default class FormGenerator {
 
   renderForm(mode = 'default') {
     if (this.schema) {
+      if (!this.schema[mode]) {
+        mode = 'default'
+        const element = document.getElementById('error_shema_message')
+        if (element) {
+          element.style.display = 'block'
+        }
+      }
       const activeSchema = this.schema[mode].schema
       if (this.point.type === 'lift') {
         this.addFloorsToScheme(activeSchema, this.point)
@@ -654,12 +704,12 @@ export default class FormGenerator {
   }
 }
 
-m.mount(document.body, {
-  oninit: vnode => {
-    vnode.state.form = new FormGenerator(vnode)
-  },
-  view: vnode => m(
-    'div',
-    vnode.state.form
-  ),
-})
+// m.mount(document.body, {
+//   oninit: vnode => {
+//     vnode.state.form = new FormGenerator(vnode)
+//   },
+//   view: vnode => m(
+//     'div',
+//     vnode.state.form
+//   ),
+// })

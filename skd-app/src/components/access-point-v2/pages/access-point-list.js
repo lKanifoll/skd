@@ -28,7 +28,6 @@ export default class AccessPointPage {
       privilege: 1,
       uuid: newuuid
     }
-    this.loadDevicesInfo()
     this.terras = {
       zones: [],
       floors: [],
@@ -38,10 +37,13 @@ export default class AccessPointPage {
     this.selectedController = []
     this.search_device_value = ''
     this.selectedDevice = []
+    this.search_modules_value = ''
+    this.selectedModules = []
     this.search_building_value = ''
     this.selectedBuilding = []
     this.search_floor_value = ''
     this.selectedFloor = []
+    this.loadDevicesInfo()
   }
 
   oncreate() {
@@ -88,12 +90,43 @@ export default class AccessPointPage {
     })
   }
 
+  getModules(controller) {
+    const result = this.devices.filter(item => item.controller === controller && item.data_.serial_num !== controller)
+    this.modules = result.map(item => ({
+      html_name: item.data_.name,
+      redis_value: item.data_.uuid
+    }))
+    this.modules.unshift({
+      html_name: '',
+      redis_value: ''
+    })
+  }
+
+  setControllerNames() {
+    this.controllersObject.forEach(item => {
+      const result = this.devices.filter(i => item.value === i.data_.serial_num)
+      item.title = `${result[0].data_.name} (${result[0].data_.serial_num})`
+    })
+  }
+
   async loadDevicesInfo() {
     this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
     this.controllersObject = this.controllers.map(item => ({ value: item }))
     await this.getDevices()
-    this.sortDevicesByController(this.devices, this.controllers)
-    m.redraw()
+    this.setControllerNames()
+    this.sortDevicesByController(this.allDevices, this.controllers)
+    if (sessionStorage.getItem('accessPointsFilters')) {
+      const storage = JSON.parse(sessionStorage.getItem('accessPointsFilters'))
+      this.selectedController = storage.selectedController
+      this.selectedModules = storage.selectedModules
+      this.selectedDevice = storage.selectedDevice
+      this.selectedBuilding = storage.selectedBuilding
+      this.selectedFloor = storage.selectedFloor
+      if (this.selectedController.length === 1) {
+        this.getModules(this.selectedController.val)
+      }
+      this.filterAccessPoins()
+    }
   }
 
   sortDevicesByController(devices, controllers) {
@@ -107,7 +140,7 @@ export default class AccessPointPage {
         access_point: data.access_point,
         type: data.type,
         controller: dev.controller,
-
+        module: dev.serial_num === '0' ? dev.uuid : null,
         html_name: `${dev.name} -> ${data.name} (адрес ${data.address})`,
         redis_value: `${dev.uuid}:${data.address}`
       }
@@ -130,15 +163,15 @@ export default class AccessPointPage {
 
   async getDevices() {
     const result = []
-    const devices = await DeviceModel.loadAll()
+    this.devices = await DeviceModel.loadAll()
 
-    devices.forEach(device => {
+    this.devices.forEach(device => {
       device.subdevices.forEach(subdev => {
-        result.push(subdev)
+        if (subdev.data_.type !== 'link' && subdev.data_.type !== 'tamper') { result.push(subdev) }
       })
     })
 
-    this.devices = result
+    this.allDevices = result
   }
 
   getTerras() {
@@ -396,7 +429,7 @@ export default class AccessPointPage {
     return m('div.access-points__headers', { style: 'margin-bottom:20px; flex-direction: column;' }, [m('div', { style: 'display: flex;gap:10px;margin-bottom:10px;' }, [this.generateSearchInput(),
       this.generateBtnFilter(),
       this.generateBtnNewPoint()]),
-    m('div', { style: `display:${this.isVisibleFilterPanel ? 'block' : 'none'};` }, [this.generateFilterPanel()])
+    m('div', { style: `display:${this.isVisibleFilterPanel || sessionStorage.getItem('accessPointsFilters') ? 'block' : 'none'};` }, [this.generateFilterPanel()])
     ])
   }
 
@@ -426,13 +459,30 @@ export default class AccessPointPage {
         if (prop.funcSearch && this[prop.search_value]) {
           this[prop.funcSearch]()
         }
+        m.redraw()
       },
       on_input_cb_2: value => {
         this[prop.filterName] = value
+        if (prop.label === 'Контроллер' && this.selectedController.length === 1) {
+          this.getModules(this.selectedController[0].val)
+        }
+        if (prop.label === 'Устройство' && this.selectedModules[0].val !== '') {
+          this.selectAllDevicesModule()
+        }
         m.redraw()
       },
       accept_new_values: false,
     })
+  }
+
+  getModuleDevices() {
+    const result = this.sorted_devices_by_controller[this.selectedController[0].val].filter(item => item.module === this.selectedModules[0].val)
+    return result
+  }
+
+  selectAllDevicesModule() {
+    // const alldev = this.getModuleDevices()
+    // alldev.forEach(item => this.selectedDevice.push({ val: item.value, title: item.title, seg: 0 }))
   }
 
   generateFilterPanel() {
@@ -441,23 +491,42 @@ export default class AccessPointPage {
       func_mode: 'searchInput, multiselect',
       optionsList: this.controllersObject,
       val_cell: 'value',
-      title_cell: 'value',
+      title_cell: 'title',
       filterName: 'selectedController',
       search_value: 'search_controller_value',
     }),
     this.selectedController.length === 1 ? this.createNewDropdownFilter({
-      label: 'Устройства',
+      label: 'Устройство',
+      func_mode: '',
+      optionsList: this.selectedController[0] ? this.modules : null,
+      val_cell: 'redis_value',
+      title_cell: 'html_name',
+      filterName: 'selectedModules',
+      search_value: 'search_modules_value',
+    }) : null,
+    this.selectedController.length === 1 ? this.createNewDropdownFilter({
+      label: 'Периферия',
       func_mode: 'searchInput, multiselect',
-      optionsList: this.selectedController[0] ? this.sorted_devices_by_controller[this.selectedController[0].val] : null,
+      // eslint-disable-next-line no-nested-ternary
+      optionsList: this.selectedController[0] ? (this.selectedModules.length === 1 && this.selectedModules[0].val !== ''
+        ? this.getModuleDevices()
+        : this.sorted_devices_by_controller[this.selectedController[0].val]) : null,
       val_cell: 'redis_value',
       title_cell: 'html_name',
       filterName: 'selectedDevice',
       search_value: 'search_device_value',
-      disabled: this.selectedController.length === 1
     }) : null]), m('div', { style: 'display: flex;gap: 10px;margin-bottom:10px;' }, [this.createNewDropdownFilter({
       label: 'Здание',
       func_mode: 'searchInput, multiselect',
-      optionsList: this.terras.buildings,
+      optionsList: this.terras.buildings.sort((a, b) => {
+        if (a.value > b.value) {
+          return 1
+        }
+        if (a.value < b.value) {
+          return -1
+        }
+        return 0
+      }),
       val_cell: 'value',
       title_cell: 'value',
       filterName: 'selectedBuilding',
@@ -466,7 +535,7 @@ export default class AccessPointPage {
     this.createNewDropdownFilter({
       label: 'Этаж',
       func_mode: 'searchInput, multiselect',
-      optionsList: this.terras.floors,
+      optionsList: this.terras.floors.sort((a, b) => a.value - b.value),
       val_cell: 'value',
       title_cell: 'value',
       filterName: 'selectedFloor',
@@ -477,6 +546,7 @@ export default class AccessPointPage {
       style: 'width:300px;',
       onclick: () => {
         this.filterAccessPoins()
+        this.saveFilterInStorage()
       }
     }, 'Применить фильтры'),
     m('button', {
@@ -485,6 +555,7 @@ export default class AccessPointPage {
       style: 'width:300px;',
       onclick: () => {
         this.clearFilter()
+        if (sessionStorage.getItem('accessPointsFilters')) { this.clearFilterInStogage() }
       }
     }, 'Очистить все фильтры')])])
   }
@@ -563,6 +634,8 @@ export default class AccessPointPage {
   clearFilter() {
     this.search_controller_value = ''
     this.selectedController = []
+    this.search_modules_value = ''
+    this.selectedModules = []
     this.search_device_value = ''
     this.selectedDevice = []
     this.search_building_value = ''
@@ -574,6 +647,22 @@ export default class AccessPointPage {
     this.isSearched = false
     this.generateAccessPointsTable()
     m.redraw()
+  }
+
+  saveFilterInStorage() {
+    sessionStorage.setItem('accessPointsFilters', JSON.stringify({
+      selectedController: this.selectedController,
+      selectedModules: this.selectedModules,
+      selectedDevice: this.selectedDevice,
+      selectedBuilding: this.selectedBuilding,
+      selectedFloor: this.selectedFloor,
+      isFiltred: this.isFiltred,
+      isSearched: this.isSearched
+    }))
+  }
+
+  clearFilterInStogage() {
+    sessionStorage.removeItem('accessPointsFilters')
   }
 
   generateBtnNewPoint() {
