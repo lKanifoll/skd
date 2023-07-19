@@ -65,8 +65,8 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const log = intel.getLogger('REST.API.SKD_MODULES.POST')
   log.info('Creating new SKD Module')
-  const { name, access_point_type, id, version, access_point, flow } = req.body.module
-  const module = new SKDModule({ id, name, access_point_type, version, access_point, flow })
+  const { name, description, access_point_type, id, version, access_point, flow } = req.body.module
+  const module = new SKDModule({ id, name, description, access_point_type, version, access_point, flow })
 
   try {
     await module.create()
