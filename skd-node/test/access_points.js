@@ -10,6 +10,7 @@ const config = require('config')
 const intel = require('intel')
 const { v1: genUuid } = require('uuid')
 const fs = require('fs')
+const AccessPointModel = require("../nosql/access-point");
 
 chai.use(chaiHttp)
 
@@ -469,7 +470,7 @@ describe('access_points', () => {
       })
     })
 
-    const promises = [writeDevice(testDevice1), writeDevice(testDevice2), writeDevice(testDevice3)]
+    const promises = [writeDevice(testDevice1), writeDevice(testDevice2), writeDevice(testDevice3), AccessPointModel.createDefault()]
     return Promise.all(promises)
   })
 
