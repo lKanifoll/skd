@@ -1,4 +1,3 @@
---------------------------------------------------------------------------------
 -- UPDATE ACCESS POINT LUA REDIS EXTENSION                                    --
 --------------------------------------------------------------------------------
 -- Update access point parameters
@@ -14,6 +13,7 @@
 
 local uuid = KEYS[1]
 local key = 'access_point:'..uuid
+local devicesList = (ARGV[5] ~= nil and ARGV[5] ~= '' and ARGV[5] ~= 'true' and ARGV[5] ~= 'false') and cjson.decode(ARGV[5]) or nil
 
 local function checkDevice(device)
   local subId = 'device_subdev:'..device
@@ -31,6 +31,9 @@ local function checkDevice(device)
 end
 
 local function getDevicesList()
+  if devicesList then
+    return devicesList
+  end
   -- TODO: сделать универсальным (!!!)
   local type = redis.call('hget', key, 'type')
   local devices = {}

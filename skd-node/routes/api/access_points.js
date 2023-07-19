@@ -154,9 +154,6 @@ router.post('/:uuid/state/:state', (req, res) => {
 router.post('/:type', (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
-  console.log('POST Lift is here')
-  // req.body.floors = JSON.stringify(req.body.floors)
-
   const uuid = req.body.uuid.toLowerCase()
   if (!validator.isUUID(uuid)) {
     log.error(`Error creating access point: ${req.body.uuid} is not a valid UUID`)
@@ -191,7 +188,7 @@ router.post('/:type', (req, res) => {
 /**
  * Modify access point
  */
-router.put('/:type/:uuid', (req, res) => {
+router.put('/:type/:uuid', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
   if (req.body.type === 'lift') {
     console.log('Lift is here')
@@ -226,6 +223,10 @@ router.put('/:type/:uuid', (req, res) => {
 
   let point = undefined
   let stateChanged = false
+  const schema = await AccessPointModel.getSchemaByType(req.params.type)
+  const mode = req.body.mode || 'default'
+  const jsonSchema = schema[mode].schema
+  const additionalParams = jsonSchema.properties.additional_params_list.items
   AccessPointModel.findById(uuid)
     .then(async (found) => {
       point = found
@@ -240,7 +241,7 @@ router.put('/:type/:uuid', (req, res) => {
             throw new RequestError(400, 'Команда не выполнена по причине отсутствия связи с точкой доступа')
           }
         }
-        return point.update(req.body)
+        return point.update(req.body, '', additionalParams, jsonSchema)
       } else {
         throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)
       }
