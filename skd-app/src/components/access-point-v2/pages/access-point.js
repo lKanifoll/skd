@@ -26,6 +26,7 @@ export default class AccessPointPage {
     this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
     await this.getDevices()
     this.sortDevicesByController(this.devices, this.controllers)
+    this.render = new FormGenerator(this.scheme, this.point, this.sorted_devices_by_controller, this.terras)
     m.redraw()
   }
 
@@ -301,20 +302,20 @@ export default class AccessPointPage {
     }, m('i.fa.fa-times'))])
   }
 
-  rendeErrorCreationMessage() {
+  rendeErrorMessage(message, html_id) {
     return m('div', {
       class: 'alert alert-danger alert-dismissible fade show mt-2',
       role: 'alert',
-      id: 'error_save_message',
+      id: html_id,
       style: 'display: none;'
-    }, ['При сохранении точки возникли ошибки', m('span', {
+    }, [message, html_id === 'error_shema_messag' ? m('span', {
       class: 'button close',
       style: 'cursor: pointer;',
       onclick: () => {
-        const element = document.getElementById('error_save_message')
+        const element = document.getElementById(html_id)
         if (element) element.style.display = 'none'
       }
-    }, m('i.fa.fa-times'))])
+    }, m('i.fa.fa-times')) : null])
   }
 
   renderAdditionalParamsPopup() {
@@ -330,13 +331,14 @@ export default class AccessPointPage {
   }
 
   view() {
-    const render = new FormGenerator(this.scheme, this.point, this.sorted_devices_by_controller, this.terras)
+    // const render = new FormGenerator(this.scheme, this.point, this.sorted_devices_by_controller, this.terras)
     return m('access_point_page', [this.renderBackBtn(),
       this.renderDeleteWarningPopup(),
       this.renderCopyConfirmPopup(),
       this.rendeSuccessCreationMessage(),
-      this.rendeErrorCreationMessage(),
-      render.renderForm(this.point.mode),
+      this.rendeErrorMessage('При сохранении точки возникли ошибки', 'error_save_message'),
+      this.rendeErrorMessage('Использованный ранее алгоритм СКУД удален, обратитесь к администратору', 'error_shema_message'),
+      this.render ? this.render.renderForm(this.point.mode) : null,
       this.renderAdditionalParamsPopup()
     ])
   }
