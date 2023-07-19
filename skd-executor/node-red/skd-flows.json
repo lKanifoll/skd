@@ -84,13 +84,6 @@
         "info": ""
     },
     {
-        "id": "5f6e06d5.c6dd48",
-        "type": "tab",
-        "label": "Роутер потоков",
-        "disabled": false,
-        "info": ""
-    },
-    {
         "id": "e773a2da.6b7bf",
         "type": "tab",
         "label": "Управление устройствами",
@@ -23868,6 +23861,60 @@
         "wires": []
     },
     {
+        "id": "916a3ff4.10be5",
+        "type": "link in",
+        "z": "e773a2da.6b7bf",
+        "name": "Управление устройствами",
+        "links": [
+            "15dbb72a.bac139"
+        ],
+        "x": 125,
+        "y": 120,
+        "wires": [
+            [
+                "57f4d351.861a2c"
+            ]
+        ]
+    },
+    {
+        "id": "57f4d351.861a2c",
+        "type": "function",
+        "z": "e773a2da.6b7bf",
+        "name": "Выполнить комманду",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n\nmsg.delay = event.command.data.time\n    || point && point.close_timeout\n    || 5000\n    \nevent.command.data.time = event.command.data.time ? event.command.data.time : (point && point.close_timeout*1000) || 5000\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 320,
+        "y": 120,
+        "wires": [
+            [
+                "33346664.0b56ea"
+            ]
+        ]
+    },
+    {
+        "id": "33346664.0b56ea",
+        "type": "link out",
+        "z": "e773a2da.6b7bf",
+        "name": "",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 505,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "type": "tab",
+        "label": "Роутер потоков",
+        "id": "5f6e06d5.c6dd48",
+        "info": "",
+        "disabled": false
+    },
+    {
         "id": "571f330a.26b01c",
         "type": "link in",
         "z": "5f6e06d5.c6dd48",
@@ -23951,8 +23998,7 @@
             "223aeee.b2ffa12"
         ],
         "x": 565,
-        "y": 880,
-        "wires": []
+        "y": 880
     },
     {
         "id": "eaff5da0.e05c8",
@@ -23964,8 +24010,7 @@
             "4235d3fc.65f25c"
         ],
         "x": 565,
-        "y": 920,
-        "wires": []
+        "y": 920
     },
     {
         "id": "999694f5.b42758",
@@ -23976,8 +24021,7 @@
             "d7d84c94.3f2f8"
         ],
         "x": 565,
-        "y": 960,
-        "wires": []
+        "y": 960
     },
     {
         "id": "746d85f9f69c77da",
@@ -24048,8 +24092,7 @@
             "8b1becc0.62006"
         ],
         "x": 705,
-        "y": 100,
-        "wires": []
+        "y": 100
     },
     {
         "id": "2ac728a5d8831785",
@@ -24110,8 +24153,7 @@
             "42c9ece0.ef51f4"
         ],
         "x": 705,
-        "y": 220,
-        "wires": []
+        "y": 220
     },
     {
         "id": "6511c92b50934280",
@@ -24172,8 +24214,7 @@
             "726cf378.0ac2ac"
         ],
         "x": 585,
-        "y": 340,
-        "wires": []
+        "y": 340
     },
     {
         "id": "e28b8a76d6c3828b",
@@ -24234,8 +24275,7 @@
             "858de1dd.a84d5"
         ],
         "x": 705,
-        "y": 480,
-        "wires": []
+        "y": 480
     },
     {
         "id": "2961955e5e7a715a",
@@ -24296,8 +24336,7 @@
             "d76a09cf.e94158"
         ],
         "x": 705,
-        "y": 620,
-        "wires": []
+        "y": 620
     },
     {
         "id": "34bb28fe4efbbe97",
@@ -24398,8 +24437,7 @@
             "ec9a8a97.bfb7e8"
         ],
         "x": 705,
-        "y": 760,
-        "wires": []
+        "y": 760
     },
     {
         "id": "0ae439f525062533",
@@ -24409,53 +24447,6 @@
         "info": "",
         "x": 340,
         "y": 720,
-        "wires": []
-    },
-    {
-        "id": "916a3ff4.10be5",
-        "type": "link in",
-        "z": "e773a2da.6b7bf",
-        "name": "Управление устройствами",
-        "links": [
-            "15dbb72a.bac139"
-        ],
-        "x": 125,
-        "y": 120,
-        "wires": [
-            [
-                "57f4d351.861a2c"
-            ]
-        ]
-    },
-    {
-        "id": "57f4d351.861a2c",
-        "type": "function",
-        "z": "e773a2da.6b7bf",
-        "name": "Выполнить комманду",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nreq_id = msg.payload.access_response\n    ? msg.payload.access_response.req_id\n    : undefined\n\nconst commands = []\n\nmsg.delay = event.command.data.time\n    || point && point.close_timeout\n    || 5000\n    \nevent.command.data.time = event.command.data.time ? event.command.data.time : (point && point.close_timeout*1000) || 5000\n\nif (point && !point.lock) { event.command = {}; return msg }\n\n\ncommands.push(event.command)\n\nevent.commands = commands\nreturn msg",
-        "outputs": 1,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 320,
-        "y": 120,
-        "wires": [
-            [
-                "33346664.0b56ea"
-            ]
-        ]
-    },
-    {
-        "id": "33346664.0b56ea",
-        "type": "link out",
-        "z": "e773a2da.6b7bf",
-        "name": "",
-        "links": [
-            "29f7d7f3.65b8b8"
-        ],
-        "x": 505,
-        "y": 120,
         "wires": []
     }
 ]
