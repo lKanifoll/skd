@@ -1154,3 +1154,8 @@ datalist option:hover, datalist option.active{
 button.close.error-close:hover {
   background-color: #F8D7DA;
 }
+
+table.loading {
+  opacity: 0.5;
+  pointer-events: none;
+}

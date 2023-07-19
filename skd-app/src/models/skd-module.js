@@ -40,13 +40,13 @@ class SkdModuleModel extends BasicModel {
   get version() { return this.data_.version }
 
   /** @type {object[]} */
-  get additional_parameters() { return this.data_.additional_parameters }
+  get access_point() { return this.data_.access_point }
 
   /** @type {object[]} */
-  get access_points_in_use() { return this.data_.access_points_in_use }
+  get additional_parameters() { return this.data_.access_point.schema.properties.additional_params_list.items }
 
   /** @type {string} */
-  get module_description() { return this.data_.module_description }
+  get module_description() { return this.data_.description || 'Нет описания' }
 
   /**
    * Get table data
