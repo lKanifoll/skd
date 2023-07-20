@@ -530,7 +530,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         return { access: false, reason: event.user_notify }
       }
 
-      if (event.user_notify === 'REMOTE BUTTON PRESSED') {
+      if (event.user_notify === 'REMOTE BUTTON PRESSED'|| event.user_notify === 'CONFIRM BUTTON PRESSED' ) {
         return { access: true, reason: event.user_notify }
       }
     }
@@ -585,7 +585,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     // Button pressed
-    if (event.reason === 'BUTTON PRESSED' || event.reason === 'REMOTE BUTTON PRESSED') {
+    if (event.reason === 'BUTTON PRESSED' || event.reason === 'REMOTE BUTTON PRESSED' || event.reason === 'CONFIRM BUTTON PRESSED') {
       return { access: true, reason: event.reason }
     }
 
@@ -647,7 +647,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         return { access: false, reason: 'DISPOSABLE CARDS FORBIDDEN' }
       }
 
-      const isOuterZone = event.to.split(':')[3] === 'outer'
+      const isOuterZone = event.to.split(':')[3] === 'Внешняя'
 
       // Take from user on card box or outer zone
       event.detach_card = disposableCard && (event.from_side === 'b' && (accessPoint.type === 'turnstile_with_card_box' || accessPoint.type === 'mantrap') || isOuterZone)
@@ -845,7 +845,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
    */
    setVisitorAccess(event, haveFirstAccess) {
     const { timestamp, user_uuid, to } = event
-    const isOuterZone = to.split(':')[3] === 'outer'
+    const isOuterZone = to.split(':')[3] === 'Внешняя'
     const activeStatus = isOuterZone ? 'ACTIVE:OUTER' : 'ACTIVE:INNER'
 
     const args = haveFirstAccess ?
@@ -1016,15 +1016,25 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (extPrivileges.includes('CONFIRM_ACCESS')
       && this.hookCtx_[accessPoint.uuid]
-      && this.hookCtx_[accessPoint.uuid].request.user_uuid !== userUuid
-      && this.hookCtx_[accessPoint.uuid].request.card_privilege <= userPrivilege
       && accessPoint.access_with_card_confirmation
       && accessPoint.access_with_card_confirmation !== 'NEVER'
-      ) {
-        this.handleCardConfirmHook(accessPoint.uuid, cardCode)
+    ) {
+        if (this.hookCtx_[accessPoint.uuid].request.user_uuid === userUuid) {
+          this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'SELF CARD CONFIRM')
+          return true
+        }
+
+        if (this.hookCtx_[accessPoint.uuid].request.card_privilege > userPrivilege
+          || accessPoint.privilege > userPrivilege
+        ) {
+          this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'LOW PRIVILEGE CARD CONFIRM')
+          return true
+        }
+
+        this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'ALLOWED', 'CARD CONFIRM')
         delete this.pointsMultiFactorStorage_[accessPoint.uuid]
         return true
-    }
+      }
 
     return false
   }
@@ -1116,10 +1126,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.detach_card = event.detach_card
 
         const handleExtRequest = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
+          reply.reason !== 'CONFIRM BUTTON PRESSED' &&
           accessPoint.external_access_confirmation !== 'NEVER' &&
           (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
           || accessPoint.external_access_confirmation === 'ALWAYS'
           || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
+
+        this.hookCtx_[event.uuid] && clearTimeout(this.hookCtx_[event.uuid].timer)
 
         if (handleExtRequest) {
           let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
@@ -1133,7 +1146,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
             response: reply,
             timestamp: Date.now(),
             user_uuid: event.user_uuid,
-            timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
+            timer: accessPoint.low_privilege_access_confirmation !== '1' && setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
             allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
           }
           this.mqttClient_.publish(extHookReqTopic, JSON.stringify({
@@ -1192,10 +1205,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
           } else { // access multiplicity end
             // Handle outer access validation hook
             const handleExtRequest = reply.reason !== 'ACCESS POINT UNBLOCKED' &&
-            accessPoint.external_access_confirmation !== 'NEVER' &&
-            (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
-            || accessPoint.external_access_confirmation === 'ALWAYS'
-            || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
+              reply.reason !== 'CONFIRM BUTTON PRESSED' &&
+              accessPoint.external_access_confirmation !== 'NEVER' &&
+              (event.card_privilege < accessPoint.privilege && accessPoint.external_access_confirmation === 'NOT_ENOUGH_PRIVILEGE'
+              || accessPoint.external_access_confirmation === 'ALWAYS'
+              || accessPoint.external_access_confirmation === 'ENOUGH_PRIVILEGE' && event.card_privilege >= accessPoint.privilege)
+
+            this.hookCtx_[event.uuid] && clearTimeout(this.hookCtx_[event.uuid].timer)
 
             if (handleExtRequest) {
               let timeout = Number.parseInt(accessPoint.external_access_confirmation_timeout_sec, 10)
@@ -1208,7 +1224,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
                 request: event,
                 response: reply,
                 timestamp: Date.now(),
-                timer: setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
+                timer: accessPoint.low_privilege_access_confirmation !== '1' && setTimeout(() => this.handleExtHookTimeout(event.uuid), timeout),
                 allow_after_timeout: accessPoint.confirm_access_after_external_timeout == '1',
               }
 
@@ -1471,15 +1487,15 @@ class AccessEventsHandler extends EventsHandlerImpl {
     clearTimeout(ctx.timer)
   }
 
-  handleCardConfirmHook(uuid, cardCode) {
+  handleCardConfirmHook(uuid, cardCode, type, reason) {
     const ctx = this.hookCtx_[uuid]
     if (!ctx) {
       return this.log_.warn(`Got card confirm hook ${uuid} too late, skipping`)
     }
     delete this.hookCtx_[uuid]
 
-    ctx.response.type = 'ALLOWED'
-    ctx.response.reason = 'CARD CONFIRM'
+    ctx.response.type = type
+    ctx.response.reason = reason
     ctx.response.confirming_card_code = cardCode
 
     this.sendReply(ctx.response)

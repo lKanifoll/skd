@@ -519,9 +519,9 @@ export default class FormGenerator {
                     break
                   case labels[3]:
                     optns = [
-                      m('option', { value: 'inner', selected: values[index] === 'inner' || values[index] === undefined },
+                      m('option', { value: 'Внутренняя', selected: values[index] === 'Внутренняя' || values[index] === undefined },
                         'Нет'),
-                      m('option', { value: 'outer', selected: values[index] === 'outer' },
+                      m('option', { value: 'Внешняя', selected: values[index] === 'Внешняя' },
                         'Да')
                     ]
                     break

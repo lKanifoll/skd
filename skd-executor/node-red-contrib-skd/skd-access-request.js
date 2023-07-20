@@ -270,7 +270,7 @@ class AccessRequestCreator {
       return null
     }
 
-    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT'
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT' || event.type === 'CONFIRM BUTTON PRESSED'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
