@@ -99,8 +99,7 @@ class BarrierAccessPointSchema {
                   type: 'string',
                   enum: [''],
                   enumName: [''],
-                  title: 'Устройство распознавания номеров',
-                  'x-device-type': 'reader'
+                  title: 'Устройство распознавания номеров'
                 },
                 side_a_apb: {
                   type: 'boolean',
@@ -154,8 +153,7 @@ class BarrierAccessPointSchema {
                   type: 'string',
                   enum: [''],
                   enumName: [''],
-                  title: 'Устройство распознавания номеров',
-                  'x-device-type': 'reader'
+                  title: 'Устройство распознавания номеров'
                 },
                 side_b_apb: {
                   type: 'boolean',
