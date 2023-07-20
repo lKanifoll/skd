@@ -152,12 +152,23 @@ class AccessEventModel extends EventModel {
           case 'ALLOWED': this.humanType_ = 'Проход разрешён картой'; break
           case 'EXECUTED': this.humanType_ = 'Совершён проход по разрешению картой'; break
           case 'UNEXECUTED': this.humanType_ = 'Несовершённый проход по разрешению картой'; break
-          case 'FORBIDDEN': this.humanType_ = 'Доступ запрещён картой'; break
           default: this.humanType_ = this.data_.reason
         }
         break
       }
 
+      case 'CONFIRM BUTTON PRESSED': {
+        switch (this.data_.type) {
+          case 'ALLOWED': this.humanType_ = 'Разрешён проход по нажатию кнопки подтверждения'; break
+          case 'EXECUTED': this.humanType_ = 'Совершён проход по нажатию кнопки подтверждения'; break
+          case 'UNEXECUTED': this.humanType_ = 'Несовершённый проход по нажатию кнопки подтверждения'; break
+          default: this.humanType_ = this.data_.reason
+        }
+        break
+      }
+
+      case 'SELF CARD CONFIRM': this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещен: невозможно подтвердить себя картой' : ''; break
+      case 'LOW PRIVILEGE CARD CONFIRM': this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещен из-за никзких привилегий подтверждающей карты' : ''; break
       case 'BY SECURITY': this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.humanType_ = 'Доступ запрещён охраной' : ''; break
       case 'BANNED': this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.humanType_ = 'Доступ запрещён: пользователь заблокирован' : ''; break
       case 'NO ACCESS POINT': this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.humanType_ = 'Доступ запрещён: не удалось идентифицировать точку прохода' : ''; break

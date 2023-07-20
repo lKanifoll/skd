@@ -301,7 +301,7 @@ export default class AccessPointConstructor {
             type: 'checkbox',
             onchange: e => {
               const terraValue = this.point[value].split(':')
-              terraValue[3] = e.target.checked ? 'outer' : 'inner'
+              terraValue[3] = e.target.checked ? 'Внешняя' : 'Внутреняя'
               this.point[value] = terraValue.join(':')
             }
           })

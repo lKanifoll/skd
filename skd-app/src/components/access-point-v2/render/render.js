@@ -463,7 +463,7 @@ export default class FormGenerator {
           switch (property['x-widget']) {
             case 'terra': {
               const labels = property.title.split(':')
-              const values = point[key].split(':')
+              const values = point[key] ? point[key].split(':') : ['']
               // eslint-disable-next-line no-loop-func
               let optns = ''
               // eslint-disable-next-line no-loop-func
@@ -519,9 +519,9 @@ export default class FormGenerator {
                     break
                   case labels[3]:
                     optns = [
-                      m('option', { value: 'inner', selected: values[index] === 'inner' || values[index] === undefined },
+                      m('option', { value: 'Внутренняя', selected: values[index] === 'Внутренняя' || values[index] === undefined },
                         'Нет'),
-                      m('option', { value: 'outer', selected: values[index] === 'outer' },
+                      m('option', { value: 'Внешняя', selected: values[index] === 'Внешняя' },
                         'Да')
                     ]
                     break
