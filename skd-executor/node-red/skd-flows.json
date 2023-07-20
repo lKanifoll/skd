@@ -294,7 +294,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер односторонних точек",
-        "mode": "link",
         "links": [
             "746d85f9f69c77da"
         ],
@@ -307,7 +306,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер двусторонних точек",
-        "mode": "link",
         "links": [
             "2ac728a5d8831785"
         ],
@@ -320,7 +318,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер турникетов",
-        "mode": "link",
         "links": [
             "6511c92b50934280"
         ],
@@ -389,7 +386,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер односторонних точек",
-        "mode": "link",
         "links": [
             "746d85f9f69c77da"
         ],
@@ -402,7 +398,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер двусторонних точек",
-        "mode": "link",
         "links": [
             "2ac728a5d8831785"
         ],
@@ -415,7 +410,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер турникетов",
-        "mode": "link",
         "links": [
             "6511c92b50934280"
         ],
@@ -428,7 +422,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер турникетов с картоприемником",
-        "mode": "link",
         "links": [
             "e28b8a76d6c3828b"
         ],
@@ -441,7 +434,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер турникетов с картоприемников",
-        "mode": "link",
         "links": [
             "e28b8a76d6c3828b"
         ],
@@ -1016,14 +1008,22 @@
                 "t": "eq",
                 "v": "REMOTE BUTTON PRESSED",
                 "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "CONFIRM BUTTON PRESSED",
+                "vt": "str"
             }
         ],
         "checkall": "true",
         "repair": false,
-        "outputs": 2,
+        "outputs": 3,
         "x": 1320,
         "y": 680,
         "wires": [
+            [
+                "5d553479.a041ec"
+            ],
             [
                 "5d553479.a041ec"
             ],
@@ -1037,7 +1037,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Кнопка?",
-        "func": "const event = msg.payload\nconst point = event.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nconst access_request = global.get('current_user_access_request:' + point.uuid)\n\nif (!event.data.state) { return msg }\n\nconst subdevId = `${event.device_uuid}:${event.subdev_addr}`\nswitch(point.type) {\n    case 'single':\n    case 'double':\n    case 'barrier':\n        if (point.button &&\n            `${point.button.device_uuid}:${point.button.subdev_addr}` === subdevId) {\n            event.type = 'BUTTON PRESSED'\n        } else if (point.remote_button &&\n                   `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        } else if (point.inside_remote_button &&\n                   `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            if(point.ctx) event.from_side = point.ctx.from\n            if(access_request) event.from_side = access_request.from_side\n            point.close_timeout = point.remote_close_timeout\n        } else if (point.deny_remote_button &&\n                   `${point.deny_remote_button.device_uuid}:${point.deny_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            if(point.ctx) event.from_side = point.ctx.from\n            if(access_request) event.from_side = access_request.from_side\n        }\n        break;\n    case 'turnstile':\n    case 'turnstile_with_card_box':\n    case 'mantrap':\n        if (point.side_a_remote_button &&\n            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n        } else if (point.side_b_remote_button &&\n                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        } else if (point.inside_remote_button &&\n                   `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            if(point.ctx) event.from_side = point.ctx.from\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\npoint.ctx = global.get(`ap_ctx:${point.uuid}`)\nconst access_request = global.get('current_user_access_request:' + point.uuid)\n\nif (!event.data.state) { return msg }\n\nconst subdevId = `${event.device_uuid}:${event.subdev_addr}`\nswitch(point.type) {\n    case 'single':\n    case 'double':\n    case 'barrier':\n        if (point.button &&\n            `${point.button.device_uuid}:${point.button.subdev_addr}` === subdevId) {\n            event.type = 'BUTTON PRESSED'\n        } else if (point.remote_button &&\n                   `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        } else if (point.inside_remote_button &&\n                   `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'CONFIRM BUTTON PRESSED'\n            if(point.ctx) event.from_side = point.ctx.from\n            if(access_request) event.from_side = access_request.from_side\n            point.close_timeout = point.remote_close_timeout\n        } else if (point.deny_remote_button &&\n                   `${point.deny_remote_button.device_uuid}:${point.deny_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            if(point.ctx) event.from_side = point.ctx.from\n            if(access_request) event.from_side = access_request.from_side\n        }\n        break;\n    case 'turnstile':\n    case 'turnstile_with_card_box':\n    case 'mantrap':\n        if (point.side_a_remote_button &&\n            `${point.side_a_remote_button.device_uuid}:${point.side_a_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n        } else if (point.side_b_remote_button &&\n                   `${point.side_b_remote_button.device_uuid}:${point.side_b_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'REMOTE BUTTON PRESSED'\n            point.close_timeout = point.remote_close_timeout\n        } else if (point.inside_remote_button &&\n                   `${point.inside_remote_button.device_uuid}:${point.inside_remote_button.subdev_addr}` === subdevId) {\n            event.type = 'CONFIRM BUTTON PRESSED'\n            if(point.ctx) event.from_side = point.ctx.from\n            point.close_timeout = point.remote_close_timeout\n        }\n        break;\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -1280,7 +1280,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер односторонних точек",
-        "mode": "link",
         "links": [
             "746d85f9f69c77da"
         ],
@@ -1293,7 +1292,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер двусторонних точек",
-        "mode": "link",
         "links": [
             "2ac728a5d8831785"
         ],
@@ -1306,7 +1304,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер турникетов",
-        "mode": "link",
         "links": [
             "6511c92b50934280"
         ],
@@ -1319,7 +1316,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер турникетов с картоприемником",
-        "mode": "link",
         "links": [
             "e28b8a76d6c3828b"
         ],
@@ -1447,7 +1443,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер шлагбаумов",
-        "mode": "link",
         "links": [
             "2961955e5e7a715a"
         ],
@@ -1460,7 +1455,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер шлагбаумов",
-        "mode": "link",
         "links": [
             "2961955e5e7a715a"
         ],
@@ -1473,7 +1467,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер шлагбаумов",
-        "mode": "link",
         "links": [
             "2961955e5e7a715a"
         ],
@@ -2029,7 +2022,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер шлюзов",
-        "mode": "link",
         "links": [
             "571f330a.26b01c"
         ],
@@ -2042,7 +2034,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер шлюзов",
-        "mode": "link",
         "links": [
             "571f330a.26b01c"
         ],
@@ -2055,7 +2046,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер шлюзов",
-        "mode": "link",
         "links": [
             "571f330a.26b01c"
         ],
@@ -2288,7 +2278,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер лифтов",
-        "mode": "link",
         "links": [
             "eb886102b56b12e7"
         ],
@@ -2301,7 +2290,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер лифтов",
-        "mode": "link",
         "links": [
             "eb886102b56b12e7"
         ],
@@ -2314,7 +2302,6 @@
         "type": "link out",
         "z": "29c6be2a.8703a2",
         "name": "Выход на роутер лифтов",
-        "mode": "link",
         "links": [
             "eb886102b56b12e7"
         ],
@@ -2667,7 +2654,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Проверить состояние шлюза",
-        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\nif (!innerReader) { request.request_flag = 'from_outside' }\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        // We using inner reader only for verification from A, other events skipped\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else if (event.type === 'REMOTE BUTTON PRESSED') {\n        // Remote button\n        const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                     event.subdev_addr === point.side_a_remote_button.subdev_addr\n        const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                     event.subdev_addr === point.side_b_remote_button.subdev_addr\n        const insideBtn = event.device_addr === (point.inside_remote_button && point.inside_remote_button.device_addr) &&\n                     event.subdev_addr === (point.inside_remote_button && point.inside_remote_button.subdev_addr)\n            \n        request.user_uuid = ctx.user.uuid\n        request.user_name = ctx.user.name\n        \n        if (ctx.state === 'ENTERED_FROM_A') {\n            if(!point.mode || point.mode === 'default'){\n                // Allowed\n                if (bBtn) {\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    request.user_notify = 'REMOTE BUTTON PRESSED'\n                    return msg\n                }\n                \n                // Forbidden\n                if (aBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n            }\n            // Mantrap 2\n            if(point.mode === '3_buttons'){\n                // Allowed\n                if (insideBtn) {\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    request.user_notify = 'REMOTE BUTTON PRESSED'\n                    return msg\n                }\n                \n                // Forbidden\n                if (aBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n            }\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            if(!point.mode || point.mode === 'default'){\n                // Allowed\n                if (aBtn) {\n                    request.user_notify = 'REMOTE BUTTON PRESSED'\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    ctx.user.response.detach_card && (request.detach_card = ctx.user.response.detach_card)\n                    return msg\n                }\n                \n                // Forbidden\n                if (bBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n            }\n            \n            // Mantrap 2\n            if(point.mode === '3_buttons'){\n                // Allowed\n                if (insideBtn) {\n                    request.user_notify = 'REMOTE BUTTON PRESSED'\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    ctx.user.response.detach_card && (request.detach_card = ctx.user.response.detach_card)\n                    return msg\n                }\n                \n                // Forbidden\n                if (bBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n                \n            }\n        }\n        if(point.mode === '3_buttons') {\n            return msg\n        }\n        // We only support buttons as verification and skip other events\n        return\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid && ctx.state !== \"IDLE\") {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n// Anonymous access\n} else if (event.type === 'REMOTE BUTTON PRESSED') {\n    // Remote button\n    const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                 event.subdev_addr === point.side_a_remote_button.subdev_addr\n    const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                 event.subdev_addr === point.side_b_remote_button.subdev_addr\n    const insideBtn = event.device_addr === (point.inside_remote_button && point.inside_remote_button.device_addr) &&\n                 event.subdev_addr === (point.inside_remote_button && point.inside_remote_button.subdev_addr)\n    if(point.mode === '3_buttons'){\n        if (ctx.state === 'ENTERED_FROM_A') {\n            // Forbidden\n            if (aBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            // Forbidden\n            if (bBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n        }\n        return msg\n    }\n    return\n}\n\nreturn msg",
+        "func": "const event = msg.payload\nconst point = event.access_point\nconst request = event.access_request\nconst ctx = global.get(`ap_ctx:${point.uuid}`)\n\nconst innerReader = event.device_addr === point.side_inner_reader.device_addr &&\n                    event.subdev_addr === point.side_inner_reader.subdev_addr\n\nif (!innerReader) { request.request_flag = 'from_outside' }\n// Check user inside mantrap\nif (ctx.user) {\n    if (innerReader) {\n        // We using inner reader only for verification from A, other events skipped\n        if (ctx.state !== 'ENTERED_FROM_A') { return }\n        // Verification (access request from inside)\n        if (ctx.user.uuid !== request.user_uuid) {\n            request.user_notify = 'USER MISMATCH'\n            request.expected_user_uuid = ctx.user.uuid\n            request.expected_user_name = ctx.user.name\n            return msg\n        }\n    } else if (event.type === 'CONFIRM BUTTON PRESSED') {\n        // Remote button\n        const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                     event.subdev_addr === point.side_a_remote_button.subdev_addr\n        const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                     event.subdev_addr === point.side_b_remote_button.subdev_addr\n        const insideBtn = event.device_addr === (point.inside_remote_button && point.inside_remote_button.device_addr) &&\n                     event.subdev_addr === (point.inside_remote_button && point.inside_remote_button.subdev_addr)\n            \n        request.user_uuid = ctx.user.uuid\n        request.user_name = ctx.user.name\n        \n        if (ctx.state === 'ENTERED_FROM_A') {\n            if(!point.mode || point.mode === 'default'){\n                // Allowed\n                if (bBtn) {\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    request.user_notify = 'CONFIRM BUTTON PRESSED'\n                    return msg\n                }\n                \n                // Forbidden\n                if (aBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n            }\n            // Mantrap 2\n            if(point.mode === '3_buttons'){\n                // Allowed\n                if (insideBtn) {\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    request.user_notify = 'CONFIRM BUTTON PRESSED'\n                    return msg\n                }\n                \n                // Forbidden\n                if (aBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n            }\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            if(!point.mode || point.mode === 'default'){\n                // Allowed\n                if (aBtn) {\n                    request.user_notify = 'CONFIRM BUTTON PRESSED'\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    ctx.user.response.detach_card && (request.detach_card = ctx.user.response.detach_card)\n                    return msg\n                }\n                \n                // Forbidden\n                if (bBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n            }\n            \n            // Mantrap 2\n            if(point.mode === '3_buttons'){\n                // Allowed\n                if (insideBtn) {\n                    request.user_notify = 'CONFIRM BUTTON PRESSED'\n                    ctx.user.response.from && (request.from = ctx.user.response.from)\n                    ctx.user.response.to && (request.to = ctx.user.response.to)\n                    ctx.user.response.from_side && (request.from_side = ctx.user.response.from_side)\n                    ctx.user.response.detach_card && (request.detach_card = ctx.user.response.detach_card)\n                    return msg\n                }\n                \n                // Forbidden\n                if (bBtn) {\n                    request.user_notify = 'BY SECURITY'\n                    return msg\n                }\n                \n                return\n                \n            }\n        }\n        if(point.mode === '3_buttons') {\n            return msg\n        }\n        // We only support buttons as verification and skip other events\n        return\n    } else {\n        // Access from outside\n        if (ctx.user.uuid !== request.user_uuid && ctx.state !== \"IDLE\") {\n            request.user_notify = 'MANTRAP BUSY'\n        } else {\n            // Same user - skipping\n            return\n        }\n    }\n// Anonymous access\n} else if (event.type === 'CONFIRM BUTTON PRESSED') {\n    // Remote button\n    const aBtn = event.device_addr === point.side_a_remote_button.device_addr &&\n                 event.subdev_addr === point.side_a_remote_button.subdev_addr\n    const bBtn = event.device_addr === point.side_b_remote_button.device_addr &&\n                 event.subdev_addr === point.side_b_remote_button.subdev_addr\n    const insideBtn = event.device_addr === (point.inside_remote_button && point.inside_remote_button.device_addr) &&\n                 event.subdev_addr === (point.inside_remote_button && point.inside_remote_button.subdev_addr)\n    if(point.mode === '3_buttons'){\n        if (ctx.state === 'ENTERED_FROM_A') {\n            // Forbidden\n            if (aBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n        }\n        \n        if (ctx.state === 'ENTERED_FROM_B') {\n            // Forbidden\n            if (bBtn) {\n                request.user_notify = 'BY SECURITY'\n                return msg\n            }\n        }\n        return msg\n    }\n    return\n}\n\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -2810,7 +2797,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Обработка событий карта / кнопка",
-        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\nconst TIME = point.low_privilege_access_confirmation_wait_time || 20\n// 1.1 - Пропускаем при достаточном количестве привелегий\nif(request.card_privilege >= point.privilege) return msg\n\n// 1.2 - Если это событие кнопки, то при наличии запроса на проход, отправляем поток дальше\nif(msg.payload.type === 'REMOTE BUTTON PRESSED') {\n    // Отрабатываем только для кнопок подтверждения или запрета\n    if(isDenyButton(msg) || isConfirmButton(msg)){\n        if(global.get('current_user_access_request:' + point.uuid)) {\n            const user = global.get('current_user_access_request:' + point.uuid)\n            // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n            if(!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n            // Добавляем в response данные пользователя для записи в логе журнала событий\n            request.uuid = user.uuid\n            request.user_uuid = user.user_uuid\n            request.user_name = user.user_name\n            request.card_code = user.card_code\n            request.from_side = user.from_side\n            request.from = user.from\n            request.to = user.to\n            // Кнопка запрета\n            if(isDenyButton(msg)){\n                request.user_notify = 'BY SECURITY'\n            }\n            return msg\n        }\n    // Для остальных кнопок работаем как работали\n    } else return msg\n    // Для кнопок дальше не идем, запрос не создаем\n    return\n}\n\nif(msg.payload.type === 'CAR NUMBER READ'){\n    return msg\n}\n\nif(msg.payload.type === 'CARD READ'){\n    // 1.3 - Проверяем на наличие запроса, что чей-то запрос не стоит в ожидании на подтверждение кнопкой доступа\n    if(isNewUserRequest()) {\n        createCurrentUserRequest()\n        return msg\n    }\n}\n\nfunction isNewUserRequest() {\n    if(!global.get('current_user_access_request:' + point.uuid)) return true\n}\n\nfunction createCurrentUserRequest() {\n    const user = { ...request } // В request хранятся все поля о пользователе\n    user.clearCurrentUserRequest = setTimeout(() => { \n        const user = global.get('current_user_access_request:' + point.uuid)\n        // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n        if(!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n        // Добавляем в response данные пользователя для записи в логе журнала событий\n        request.uuid = user.uuid\n        request.user_uuid = user.user_uuid\n        request.user_name = user.user_name\n        request.card_code = user.card_code\n        request.from_side = user.from_side\n        request.from = user.from\n        request.to = user.to\n        node.send(msg)\n    }, TIME * 1000)\n    global.set('current_user_access_request:' + point.uuid, user)\n}\n\nfunction isDenyButton(msg){\n    const payload = msg.payload\n    const denyButton = msg.payload.access_point.deny_remote_button || false\n    return denyButton && (payload.device_addr === denyButton.device_addr && payload.subdev_addr === denyButton.subdev_addr)\n}\n\nfunction isConfirmButton(msg){\n    const payload = msg.payload\n    const confirmButton = msg.payload.access_point.inside_remote_button || false\n    return confirmButton && (payload.device_addr === confirmButton.device_addr && payload.subdev_addr === confirmButton.subdev_addr)\n}\n",
+        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\nconst TIME = point.low_privilege_access_confirmation_wait_time || 20\n// 1.1 - Пропускаем при достаточном количестве привелегий\nif(request.card_privilege >= point.privilege) return msg\n\n// 1.2 - Если это событие кнопки, то при наличии запроса на проход, отправляем поток дальше\nif(msg.payload.type === 'CONFIRM BUTTON PRESSED') {\n    // Отрабатываем только для кнопок подтверждения или запрета\n    if(isDenyButton(msg) || isConfirmButton(msg)){\n        if(global.get('current_user_access_request:' + point.uuid)) {\n            const user = global.get('current_user_access_request:' + point.uuid)\n            // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n            if(!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n            // Добавляем в response данные пользователя для записи в логе журнала событий\n            request.uuid = user.uuid\n            request.user_uuid = user.user_uuid\n            request.user_name = user.user_name\n            request.card_code = user.card_code\n            request.from_side = user.from_side\n            request.from = user.from\n            request.to = user.to\n            // Кнопка запрета\n            if(isDenyButton(msg)){\n                request.user_notify = 'BY SECURITY'\n            }\n            return msg\n        }\n    // Для остальных кнопок работаем как работали\n    } else return msg\n    // Для кнопок дальше не идем, запрос не создаем\n    return\n}\n\nif(msg.payload.type === 'CAR NUMBER READ'){\n    return msg\n}\n\nif(msg.payload.type === 'CARD READ'){\n    // 1.3 - Проверяем на наличие запроса, что чей-то запрос не стоит в ожидании на подтверждение кнопкой доступа\n    if(isNewUserRequest()) {\n        createCurrentUserRequest()\n        return msg\n    }\n}\n\nfunction isNewUserRequest() {\n    if(!global.get('current_user_access_request:' + point.uuid)) return true\n}\n\nfunction createCurrentUserRequest() {\n    const user = { ...request } // В request хранятся все поля о пользователе\n    user.clearCurrentUserRequest = setTimeout(() => { \n        const user = global.get('current_user_access_request:' + point.uuid)\n        // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n        if(!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n        // Добавляем в response данные пользователя для записи в логе журнала событий\n        request.uuid = user.uuid\n        request.user_uuid = user.user_uuid\n        request.user_name = user.user_name\n        request.card_code = user.card_code\n        request.from_side = user.from_side\n        request.from = user.from\n        request.to = user.to\n        node.send(msg)\n    }, TIME * 1000)\n    global.set('current_user_access_request:' + point.uuid, user)\n}\n\nfunction isDenyButton(msg){\n    const payload = msg.payload\n    const denyButton = msg.payload.access_point.deny_remote_button || false\n    return denyButton && (payload.device_addr === denyButton.device_addr && payload.subdev_addr === denyButton.subdev_addr)\n}\n\nfunction isConfirmButton(msg){\n    const payload = msg.payload\n    const confirmButton = msg.payload.access_point.inside_remote_button || false\n    return confirmButton && (payload.device_addr === confirmButton.device_addr && payload.subdev_addr === confirmButton.subdev_addr)\n}\n",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -5686,6 +5673,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nmsg.delay = point.turnstile_block_timeout_ms\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1470,
         "y": 520,
         "wires": [
@@ -6192,7 +6182,6 @@
         "type": "link out",
         "z": "21f5c6d9.a912aa",
         "name": "Заблокировано",
-        "mode": "link",
         "links": [
             "be2c431c.a557"
         ],
@@ -6514,6 +6503,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_a\n++point.ctx.session_id\ndelete point.ctx.access_response_a\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1980,
         "y": 520,
         "wires": [
@@ -6542,6 +6534,9 @@
         "func": "const point = msg.payload.access_point\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\nconst response = point.ctx.access_response_b\n++point.ctx.session_id\ndelete point.ctx.access_response_b\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nif (response) {\n    msg.payload.access_response = response\n    msg.payload.access_execution = {\n        type: 'EXECUTED',\n        access_point_uuid: point.uuid,\n        timestamp: Date.now(),\n    }\n    \n    return msg\n}",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1980,
         "y": 560,
         "wires": [
@@ -6788,6 +6783,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst lock  = point.side_a_lock\n\nreq_id = msg.payload.access_response ? msg.payload.access_response.req_id : undefined\n\nconst commands = []\n\ncommands.push({\n    req_id : req_id,\n    device_addr: lock.device_addr,\n    subdev_addr: lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 2770,
         "y": 140,
         "wires": [
@@ -7312,7 +7310,6 @@
         "type": "link out",
         "z": "21f5c6d9.a912aa",
         "name": "link out 1",
-        "mode": "link",
         "links": [
             "79b6a029.e95aa"
         ],
@@ -7325,7 +7322,6 @@
         "type": "link out",
         "z": "21f5c6d9.a912aa",
         "name": "link out 2",
-        "mode": "link",
         "links": [
             "a7261e9d.c6ba7"
         ],
@@ -8374,6 +8370,7 @@
         "randomLast": "5",
         "randomUnits": "seconds",
         "drop": false,
+        "allowrate": false,
         "outputs": 1,
         "x": 2620,
         "y": 420,
@@ -22224,6 +22221,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\ndelete point.ctx.close_ts\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: true,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1400,
         "y": 1040,
         "wires": [
@@ -22240,6 +22240,9 @@
         "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\nctx.hold = false\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\ncommands.push({\n    device_addr: point.lock.device_addr,\n    subdev_addr: point.lock.subdev_addr,\n    type: 'OUT CONTROL',\n    data: {\n        state: false,\n        temporary: false\n    }\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1400,
         "y": 1080,
         "wires": [
@@ -24005,7 +24008,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "4235d3fc.65f25c"
         ],
@@ -24087,7 +24089,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "8b1becc0.62006"
         ],
@@ -24148,7 +24149,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "42c9ece0.ef51f4"
         ],
@@ -24209,7 +24209,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "726cf378.0ac2ac"
         ],
@@ -24270,7 +24269,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "858de1dd.a84d5"
         ],
@@ -24331,7 +24329,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "d76a09cf.e94158"
         ],
@@ -24432,7 +24429,6 @@
         "type": "link out",
         "z": "5f6e06d5.c6dd48",
         "name": "",
-        "mode": "link",
         "links": [
             "ec9a8a97.bfb7e8"
         ],
