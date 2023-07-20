@@ -125,9 +125,9 @@ function r3Integration(RED) {
                 }
               })
               .catch(err => log.error(`Error getting access point ${point} state: ${err}`))
-            return;
+            return
           }
-          return; // ignore all other msg from r3_events_replica without "error handling"     
+          return // ignore all other msg from r3_events_replica without "error handling"     
         }
 
         if (topic === apStateTopic) {

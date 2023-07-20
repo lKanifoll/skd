@@ -301,10 +301,12 @@ protected:
                   }
                 }
 
+                Message(ml::info, "globalZoneAddress: %d    zoneAddress: %d\n", globalZoneAddress, zoneAddress);
+
                 if (globalZoneAddress)
                 {
                   uint32_t zoneStatus = 0;
-
+                  Message(ml::info, "DATA[12] %d\n", DATA[12]);
                   if (0x00 == DATA[12])
                   {
                     Message(ml::info, "Enable zone %d\n", globalZoneAddress);
@@ -336,7 +338,7 @@ protected:
                 }
                 else
                 {
-                  Message(ml::warning, "Unregistereg local zone: %d on device %d\n", globalZoneAddress, address);
+                  Message(ml::warning, "Unregistereg global zone: %d on device %d\n", globalZoneAddress, address);
                 }
               }
             }
