@@ -463,7 +463,7 @@ export default class FormGenerator {
           switch (property['x-widget']) {
             case 'terra': {
               const labels = property.title.split(':')
-              const values = point[key].split(':')
+              const values = point[key] ? point[key].split(':') : ['']
               // eslint-disable-next-line no-loop-func
               let optns = ''
               // eslint-disable-next-line no-loop-func
