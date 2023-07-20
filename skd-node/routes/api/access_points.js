@@ -57,6 +57,28 @@ router.get('/', (_req, res) => {
 })
 
 /**
+ * Get all self points in system
+ */
+router.get('/self', (_req, res) => {
+  const log = intel.getLogger('REST.API.ACCESS_POINT_SELF.GET')
+  AccessPointModel.readSelfAll()
+    .then(async (points) => {
+      res.status(200).json(points.map(point => {
+        const data = point.json()
+        if(EXT_ACCESS_CONFIRMATION_MAP[data.external_access_confirmation] ) {
+          data.external_access_confirmation = EXT_ACCESS_CONFIRMATION_MAP[data.external_access_confirmation]
+        }
+        if (data.pin_code) { data.pin_code = '********' }
+        return data
+      }))
+    })
+    .catch(err => {
+      log.error(`Error reading access points data from db: ${err}`)
+      res.status(500).json({ success: false, message: err.message })
+    })
+})
+
+/**
  * Get extended parameters description
  */
 router.get('/ext_parameters', (_req, res) => {
