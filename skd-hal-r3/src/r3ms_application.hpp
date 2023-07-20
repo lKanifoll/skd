@@ -289,7 +289,7 @@ protected:
               if (DATA[7] == 0x31) // enable-disable zone event
               {
                 bool type = DATA[12] == 0x00;
-                uint16_t zoneAddress = DATA[26] | DATA[27] << 1;
+                uint16_t zoneAddress = DATA[26] | DATA[27] << 8;
                 uint32_t globalZoneAddress = 0;
 
                 for (const auto& zone : device->LocalSecZones)
