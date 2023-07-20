@@ -8,7 +8,7 @@ post:
     description: Creates new mantrap access point
     required: true
     schema:
-      $ref: '../../definitions/access-point/access-point-mantrap.yaml'
+      $ref: '../../definitions/access-point/access-point.yaml'
   responses:
     201:
       description: Access point successfully created
