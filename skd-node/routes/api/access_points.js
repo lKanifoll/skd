@@ -3,6 +3,7 @@ const intel = require('intel')
 const validator = require('validator')
 const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
+const JsonSchemaValidator = require('../../util/json-schema-validator')
 const AccessPointModel = require('../../nosql/access-point')
 
 const EXT_ACCESS_CONFIRMATION_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
@@ -191,8 +192,6 @@ router.post('/:type', (req, res) => {
 router.put('/:type/:uuid', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
   if (req.body.type === 'lift') {
-    console.log('Lift is here')
-
     req.body.floors = JSON.stringify(req.body.floors)
 
     // if (req.body.floors_list && typeof(req.body.floors_list) != 'string') req.body.floors_list = req.body.floors_list.join(',')
@@ -227,6 +226,8 @@ router.put('/:type/:uuid', async (req, res) => {
   const mode = req.body.mode || 'default'
   const jsonSchema = schema[mode].schema
   const additionalParams = jsonSchema.properties.additional_params_list.items
+  const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+  console.log(valid)
   AccessPointModel.findById(uuid)
     .then(async (found) => {
       point = found
