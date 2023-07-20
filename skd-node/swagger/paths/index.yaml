@@ -111,6 +111,8 @@
 # Access points
 /access_points:
   $ref: './access_points/access_points.yaml'
+/access_points/self:
+  $ref: './access_points/access_points.yaml'
 /access_points/single:
   $ref: './access_points/access_points-single.yaml'
 /access_points/single/{uuid}:
