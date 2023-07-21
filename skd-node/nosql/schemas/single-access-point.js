@@ -44,9 +44,8 @@ class SingleAccessPointSchema {
             controller: {
               type: 'string',
               title: 'Контроллер',
-              enum: [''],
-              enumName: [''],
-              'x-device-type': 'controller'
+              'x-widget': 'select',
+              'x-device': 'controller'
             },
             devices: {
               type: 'object',
@@ -54,36 +53,31 @@ class SingleAccessPointSchema {
               properties: {
                 reader: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Считыватель',
                   'x-device-type': 'reader'
                 },
                 button: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Кнопка',
                   'x-device-type': 'input'
                 },
                 lock: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Реле замка',
                   'x-device-type': 'output'
                 },
                 open_sensor: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Датчик положения двери',
                   'x-device-type': 'input'
                 },
                 remote_button: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Кнопка удаленного открытия',
                   'x-device-type': 'input'
                 },

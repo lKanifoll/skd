@@ -26,8 +26,18 @@ export default class AccessPointPage {
     this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
     await this.getDevices()
     this.sortDevicesByController(this.devices, this.controllers)
+    if (this.point.type === 'barrier') { await this.getLprDevices() }
     this.render = new FormGenerator(this.scheme, this.point, this.sorted_devices_by_controller, this.terras)
     m.redraw()
+  }
+
+  async getLprDevices() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/license_plate_recognition',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then((data) => { this.sorted_devices_by_controller.lprDevices = data })
   }
 
   async loadPointData(uuid) {
