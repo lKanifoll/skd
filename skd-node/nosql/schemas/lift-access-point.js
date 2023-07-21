@@ -44,9 +44,8 @@ class LiftAccessPointSchema {
             controller: {
               type: 'string',
               title: 'Контроллер',
-              enum: [''],
-              enumName: [''],
-              'x-device-type': 'controller'
+              'x-widget': 'select',
+              'x-device': 'controller'
             },
             devices: {
               type: 'object',
@@ -54,8 +53,7 @@ class LiftAccessPointSchema {
               properties: {
                 reader: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Считыватель',
                   'x-device-type': 'reader'
                 },
@@ -87,15 +85,13 @@ class LiftAccessPointSchema {
                 button: {
                   type: 'string',
                   title: 'Кнопка этажа',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   'x-device-type': 'input'
                 },
                 busy_indication_relay: {
                   type: 'string',
                   title: 'Реле индикации',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   'x-device-type': 'output'
                 },
               }
