@@ -9,7 +9,8 @@ export default class FormGenerator {
     this.devices = devices
     this.terras = terras
     this.schema = schema
-    this.usedDevives = []
+    this.usedDevices = []
+    this.usedLprDevices = []
   }
 
   clearPointDevices() {
@@ -156,12 +157,12 @@ export default class FormGenerator {
           this.save()
         },
       }, m('i.far.fa-save')),
-      m('button.btn.btn-outline-danger', {
+      !this.point.self_point ? m('button.btn.btn-outline-danger', {
         title: 'Удалить',
         onclick: () => {
           this.showConfirmModal('confirm-deletion-modal')
         },
-      }, m('i.fas.fa-trash-alt'))
+      }, m('i.fas.fa-trash-alt')) : null
     ])
   }
 
@@ -337,28 +338,19 @@ export default class FormGenerator {
           property.title
         )
 
-        if (property.enum && !property['x-block']) {
+        if ((property.enum && !property['x-block']) || (property['x-widget'] && property['x-widget'] === 'select')) {
           let options = []
           if (property['x-device-type']) {
             switch (property['x-device-type']) {
-              case 'controller':
-                for (const controll in this.devices) {
-                  options.push(m(
-                    'option',
-                    { value: controll, selected: controll === point[key] },
-                    controll
-                  ))
-                }
-                break
               case 'input':
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].input) {
                   this.devices[this.point.controller].input.forEach(item => {
                     if (item.redis_value === point[key]) {
-                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                      if (!this.usedDevices.find(elem => elem === item.redis_value)) { this.usedDevices.push(item.redis_value) }
                     }
                   })
-                  const freeInputs = this.devices[this.point.controller].input.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
-                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
+                  const freeInputs = this.devices[this.point.controller].input.filter(item => (!item.access_point && !this.usedDevices.find(elem => elem === item.redis_value))
+                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevices.find(elem => elem === item.redis_value)))
                   options = freeInputs.map((item) => m(
                     'option',
                     {
@@ -373,11 +365,11 @@ export default class FormGenerator {
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].reader) {
                   this.devices[this.point.controller].reader.forEach(item => {
                     if (item.redis_value === point[key]) {
-                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                      if (!this.usedDevices.find(elem => elem === item.redis_value)) { this.usedDevices.push(item.redis_value) }
                     }
                   })
-                  const freeReader = this.devices[this.point.controller].reader.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
-                    || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
+                  const freeReader = this.devices[this.point.controller].reader.filter(item => (!item.access_point && !this.usedDevices.find(elem => elem === item.redis_value))
+                    || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevices.find(elem => elem === item.redis_value)))
                   options = freeReader.map((item) => m(
                     'option',
                     {
@@ -392,11 +384,11 @@ export default class FormGenerator {
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].lock) {
                   this.devices[this.point.controller].lock.forEach(item => {
                     if (item.redis_value === point[key]) {
-                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                      if (!this.usedDevices.find(elem => elem === item.redis_value)) { this.usedDevices.push(item.redis_value) }
                     }
                   })
-                  const freeLock = this.devices[this.point.controller].lock.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
-                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
+                  const freeLock = this.devices[this.point.controller].lock.filter(item => (!item.access_point && !this.usedDevices.find(elem => elem === item.redis_value))
+                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevices.find(elem => elem === item.redis_value)))
                   options = freeLock.map((item) => m(
                     'option',
                     {
@@ -410,6 +402,44 @@ export default class FormGenerator {
               default:
             }
             options.unshift(m('option', { value: '' }, ''))
+          } else if (property['x-device']) {
+            switch (property['x-device']) {
+              case 'controller':
+                for (const controll in this.devices) {
+                  if (controll !== 'lprDevices') {
+                    options.push(m(
+                      'option',
+                      { value: controll, selected: controll === point[key] },
+                      controll
+                    ))
+                  }
+                }
+                options.unshift(m('option', { value: '' }, ''))
+                break
+              case 'lpr':
+                if (this.devices.lprDevices) {
+                  this.devices.lprDevices.forEach(lpr => {
+                    if (lpr.uuid === point[key]) {
+                      if (!this.usedLprDevices.find(elem => elem === lpr.uuid)) { this.usedLprDevices.push(lpr.uuid) }
+                    }
+                  })
+                  this.devices.lprDevices.forEach(lpr => {
+                    if ((!lpr.link_to_access_point_uuid && !this.usedLprDevices.find(elem => elem === lpr.uuid))
+                      || lpr.uuid === point[key]
+                      || (lpr.link_to_access_point_uuid === point.uuid && !this.usedLprDevices.find(elem => elem === lpr.uuid))) {
+                      options.push(m(
+                        'option',
+                        { value: lpr.uuid, selected: lpr.uuid === point[key] },
+                        lpr.name
+                      ))
+                    }
+                  })
+                  options.unshift(m('option', { value: '' }, ''))
+                }
+                break
+              default:
+                break
+            }
           } else {
             options = property.enum.map((enumValue, index) => m(
               'option',
@@ -436,19 +466,33 @@ export default class FormGenerator {
                     case 'output':
                       if (value === '') {
                         const equal = elem => elem === oldValue
-                        const index = this.usedDevives.findIndex(equal)
-                        if (index >= 0) { this.usedDevives.splice(index, 1) }
+                        const index = this.usedDevices.findIndex(equal)
+                        if (index >= 0) { this.usedDevices.splice(index, 1) }
                       } else {
                         if (oldValue !== '') {
                           const equal = elem => elem === oldValue
-                          const index = this.usedDevives.findIndex(equal)
-                          if (index >= 0) { this.usedDevives.splice(index, 1) }
+                          const index = this.usedDevices.findIndex(equal)
+                          if (index >= 0) { this.usedDevices.splice(index, 1) }
                         }
-                        this.usedDevives.push(value)
+                        this.usedDevices.push(value)
                       }
                       break
                     default:
                       break
+                  }
+                  if (property['x-device'] === 'lpr') {
+                    if (value === '') {
+                      const equal = elem => elem === oldValue
+                      const index = this.usedLprDevices.findIndex(equal)
+                      if (index >= 0) { this.usedLprDevices.splice(index, 1) }
+                    } else {
+                      if (oldValue !== '') {
+                        const equal = elem => elem === oldValue
+                        const index = this.usedLprDevices.findIndex(equal)
+                        if (index >= 0) { this.usedLprDevices.splice(index, 1) }
+                      }
+                      this.usedLprDevices.push(value)
+                    }
                   }
                 }
                 m.redraw()
