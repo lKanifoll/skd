@@ -179,17 +179,20 @@ class MantrapAccessPointSchema {
                 side_b_card_box_reader: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Считыватель'
+                  title: 'Считыватель',
+                  'x-device-type': 'reader'
                 },
                 side_b_card_box_lock: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Реле забора/возврата'
+                  title: 'Реле забора/возврата',
+                  'x-device-type': 'output'
                 },
                 side_b_card_box_sensor: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Датчик забора/возврата карты'
+                  title: 'Датчик забора/возврата карты',
+                  'x-device-type': 'input'
                 }
               }
             },
@@ -564,17 +567,20 @@ class MantrapAccessPointSchema {
                 side_b_card_box_reader: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Считыватель'
+                  title: 'Считыватель',
+                  'x-device-type': 'reader'
                 },
                 side_b_card_box_lock: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Реле забора/возврата'
+                  title: 'Реле забора/возврата',
+                  'x-device-type': 'output'
                 },
                 side_b_card_box_sensor: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Датчик забора/возврата карты'
+                  title: 'Датчик забора/возврата карты',
+                  'x-device-type': 'input'
                 }
               }
             },
@@ -943,17 +949,20 @@ class MantrapAccessPointSchema {
                 side_b_card_box_reader: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Считыватель'
+                  title: 'Считыватель',
+                  'x-device-type': 'reader'
                 },
                 side_b_card_box_lock: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Реле забора/возврата'
+                  title: 'Реле забора/возврата',
+                  'x-device-type': 'output'
                 },
                 side_b_card_box_sensor: {
                   type: 'string',
                   'x-widget': 'select',
-                  title: 'Датчик забора/возврата карты'
+                  title: 'Датчик забора/возврата карты',
+                  'x-device-type': 'input'
                 }
               }
             },
