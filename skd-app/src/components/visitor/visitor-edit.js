@@ -1,5 +1,6 @@
 import m from 'mithril'
 import jquery from 'jquery'
+import { DateTime } from 'luxon'
 import VisitorModel from '../../models/visitor'
 import AccessProfileModel from '../../models/access-profile'
 import ConfirmDialog from '../common/confirm-dialog'
@@ -530,8 +531,8 @@ export default class Visitor {
       user_uuid: this.visitor_.uuid,
       privilege: +settings.privilege,
       disposable: settings.disposable === 'true',
-      active_from: +new Date(settings.active_from),
-      active_to: +new Date(settings.active_to),
+      active_from: new DateTime(settings.active_from).toMillis(),
+      active_to: new DateTime(settings.active_to).endOf('day').toMillis(),
       comment: settings.comment,
       no_expire_delete: settings.no_expire_delete,
       format: settings.format || this.visitor_.identifier_format,

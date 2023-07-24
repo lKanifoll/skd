@@ -153,7 +153,7 @@ class EventModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('event/create.lua')
       if (sha) {
-        db.evalsha(sha, 1, event.uuid, this.TYPE, JSON.stringify(event), (err, res) => {
+        db.evalsha(sha, 2, event.uuid, Date.now(), this.TYPE, JSON.stringify(event), (err, res) => {
           if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err}`)) }
           if (!res) { return reject(new RequestError(409, `${this.TYPE} event ${event.uuid} already exists`)) }
           resolve()
@@ -162,6 +162,32 @@ class EventModel {
         reject(new Error(`'event/create.lua' sha1 was not found`))
       }
     })
+  }
+
+  /**
+   * Устаналиваем score Date.now() событиям c некорректной датой или временем (События у которых timestamp > Date.now() )
+   * @return {Promise} empty promise on success
+   */
+  static async setActualDateTimeScore() {
+    for (;;) {
+      const ids = await this.findIdsByTimeInterval(Date.now(), '+inf', 500)
+      const models = await this.readList(ids)
+
+      await Promise.all(models.map(({ uuid }) =>
+        new Promise((resolve, reject) => {
+          db.zadd(this.TYPE, Date.now(), uuid, err => {
+            if (err) {
+              reject(`Error setting actual date score for ${this.TYPE} event ${uuid}: ${err}`)
+            }
+            resolve()
+          })
+        }
+      )))
+
+      if(!ids.length){
+        break
+      }
+    }
   }
 
   /**

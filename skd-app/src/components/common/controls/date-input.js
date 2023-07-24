@@ -17,7 +17,7 @@ class DateInput extends BasicControl {
       m(DateTimeInput, {
         date_time: DateTime.fromMillis(this.opt_.model[this.opt_.model_prop]),
         on_change: dt => {
-          this.opt_.model[this.opt_.model_prop] = dt.toMillis()
+          this.opt_.model[this.opt_.model_prop] = this.opt_.model_prop === 'active_to' ? dt.endOf('day').toMillis() : dt.toMillis()
         },
         mode: 'date',
         min_date_time: this.opt_.model[this.opt_.min_date],

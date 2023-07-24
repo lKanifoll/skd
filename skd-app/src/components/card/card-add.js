@@ -399,7 +399,7 @@ class CardAdd {
               if (this.defaultFormat_ === 'card') {
                 this.defaultActiveTo_ = DateTime.local().plus({ years: 5 }).endOf('day').toMillis()
               } else {
-                this.defaultActiveTo_ = DateTime.local().plus({ days: 1 }).endOf('day').toMillis()
+                this.defaultActiveTo_ = DateTime.local().endOf('day').toMillis()
               }
               this.manualCard_.active_to = this.defaultActiveTo_
               m.redraw()
