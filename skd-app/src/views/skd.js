@@ -3,6 +3,8 @@ import RoleManage from '../models/role-manage'
 import SideMenuView from '../components/side-menu-view'
 import AccessControlPlan from '../components/skd/access-control-plan/access-control-plan'
 
+import AccessPointPage from '../components/access-point-v2/pages/access-point'
+
 export default class SkdView extends SideMenuView {
   constructor(vnode) {
     super(vnode)
@@ -25,7 +27,10 @@ export default class SkdView extends SideMenuView {
     if (param) {
       return { path: `access_control_plans/${param}`, name: 'Графплан', gen_vnode: () => m(AccessControlPlan) }
     }
-
+    const point = m.route.param('point')
+    if (point) {
+      return { path: `access_points/${point}`, name: 'Точка прохода', gen_vnode: () => m(AccessPointPage) }
+    }
     const path = m.route.param('submenu')
     const menu = path ? this.menus_.find(item => item.path === path) : null
 

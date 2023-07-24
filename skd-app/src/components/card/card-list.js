@@ -7,6 +7,8 @@ import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 
+const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
+
 const MAX_PAGES = 7
 const IDENTIFIER_FORMAT_MAP = {
   qr: 'QR-Код',
@@ -40,6 +42,11 @@ class CardList {
     this.forceChecked = {}
     this._tableProps_ = []
     this.deleteDialog_ = null
+
+    this.sortData = {
+      id: +localStorage.getItem('sortId-identifier') || 0,
+      name: localStorage.getItem('sortName-identifier') || ''
+    }
   }
 
   oninit() {
@@ -113,7 +120,12 @@ class CardList {
       this.status_.clear()
       if (page === 1 || this.cardsCount_ === 0) { await this.loadCardsCount() }
 
-      this.pages_[page] = await IdentifierModel.loadPage(page, this.maxShowItems_)
+      const { id, name } = this.sortData
+
+      this.pages_[page] = id
+        ? await IdentifierModel.loadSortedPage(page, SORTING_DIRECTIONS[id], name, this.maxShowItems_)
+        : await IdentifierModel.loadPage(page, this.maxShowItems_)
+
       await this.loadUsers(this.pages_[page])
 
       this.loading_ = false
@@ -441,6 +453,39 @@ class CardList {
     m.route.set('/cards/editor', { card_codes: codes })
   }
 
+  setColumnSorting({ name, display_name, setAttr }) {
+    return {
+      name,
+      display_name,
+      setAttr,
+      class: `sort-by ${this.sortData.name === name && this.sortData.id
+        ? `sort-by-${SORTING_DIRECTIONS[this.sortData.id].toLowerCase()}`
+        : 'sort-by-desc sort-by-asc'}`,
+      onclick_func: async () => {
+        localStorage.setItem('sortName-identifier', name)
+
+        if (name !== this.sortData.name) {
+          this.sortData.name = name
+          this.sortData.id = 1
+          localStorage.setItem('sortId-identifier', this.sortData.id.toString())
+          await this.onCardSearch()
+          return
+        }
+
+        this.sortData.name = name
+
+        if (this.sortData.id === 2) {
+          this.sortData.id = 0
+        } else {
+          ++this.sortData.id
+        }
+        localStorage.setItem('sortId-identifier', this.sortData.id.toString())
+
+        await this.onCardSearch()
+      }
+    }
+  }
+
   setStyle4Table() {
     return [
       {
@@ -463,12 +508,12 @@ class CardList {
       },
       { name: '_idx', display_name: '#' },
       { name: 'code', display_name: 'Код' },
-      { name: 'format', display_name: 'Формат' },
+      { name: 'format', display_name: 'Тип' },
       { name: 'privilege', display_name: 'Уровень' },
       { name: 'disposable', display_name: 'Тип' },
-      { name: 'active_from', display_name: 'Действет с' },
-      { name: 'active_to', display_name: 'Действует до' },
-      { name: 'user', display_name: 'Пользователь' },
+      this.setColumnSorting({ name: 'active_from', display_name: 'Действует с', setAttr: { style: 'min-width: 120px' } }),
+      this.setColumnSorting({ name: 'active_to', display_name: 'Действует по', setAttr: { style: 'min-width: 130px' } }),
+      this.setColumnSorting({ name: 'user', display_name: 'Пользователь', setAttr: { style: 'min-width: 140px' } }),
       { name: 'comment', display_name: 'Описание', setAttr: { width: 300 } }
     ]
   }

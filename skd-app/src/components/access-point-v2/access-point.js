@@ -3,6 +3,7 @@ import m from 'mithril'
 import AccessPointModel from '../../models/access-point-v2/access-point'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
+// import FormGenerator from './render/render'
 
 export default class AccessPoint extends AccessPointModel {
   constructor(point, points_data) {
@@ -23,7 +24,8 @@ export default class AccessPoint extends AccessPointModel {
       sorted_lpr_by_name: {},
       points: { uuid: {}, name: {} }
     }
-
+    // this.render = new FormGenerator()
+    // this.loadAllSchemes()
     // TODO сделать this.point_list -> points_data?.points дописать в APListModel
     this.point_list = points_data?.points || { uuid: {}, name: {} } // TODO пригодится в валидации на схожесть имен
     // Поддержка старых записей в БД, где в точке не указывался контроллер, а динамечиский устанавливался из данных устройств точки
@@ -293,6 +295,7 @@ export default class AccessPoint extends AccessPointModel {
     point = this.getPointValuesForTable(point.point)
     return m('tr', {
       class: this.setPointColorInTable(this.point.state),
+      id: this.point.uuid,
       onclick: () => {
         this.hideAccessPoints()
         this.hideAccessPointsTable()
@@ -300,6 +303,7 @@ export default class AccessPoint extends AccessPointModel {
 
         this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
         this.scrollToTop()
+        m.route.set('/skd/access_points', { point: this.point.uuid })
       }
     }, [
       m('th', index + 1),
@@ -416,6 +420,7 @@ export default class AccessPoint extends AccessPointModel {
         if (this.hideNewPointBlock) this.hideNewPointBlock(false)
         this.vnode.changeShownElements({ mode: 'point', point: this.point.uuid })
         this.clearNewPoint()
+        m.route.set('/skd/access_points', { point: this.point.uuid })
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login') }
@@ -459,6 +464,12 @@ export default class AccessPoint extends AccessPointModel {
 
   async test() {
     await this.vnode.reloadPoints()
+  }
+
+  async loadScheme(type) {
+    await AccessPointModel.loadApScheme(type).then(data => {
+      this.scheme = data.message
+    })
   }
 
   /// //////////////////////////////////////////////////////////////////////////////////////////
@@ -510,12 +521,14 @@ export default class AccessPoint extends AccessPointModel {
   /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
   view() {
+    // const render = new FormGenerator()
     return m('div', { class: 'access-point', id: `access-point:${this.point.uuid}` }, [
       this.html({ html: 'html_header' }),
       m('.access-point__body', [
-        // TODO сделать вызов метода из фабрики компонентов с передачей в нее this
-        this.htmlRenderPointByAlgorithm(this.pointsAlgorithms[this.point.type][this.point.mode])
-      ])
+      // TODO сделать вызов метода из фабрики компонентов с передачей в нее this
+        this.htmlRenderPointByAlgorithm(this.pointsAlgorithms[this.point.type][this.point.mode]),
+      ]),
+      // render.renderForm(this.scheme, this.point, this.data.sorted_devices_by_controller)
     ])
   }
 }

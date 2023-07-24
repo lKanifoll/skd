@@ -148,15 +148,27 @@ class AccessEventModel extends EventModel {
       }
       case 'CARD CONFIRM': {
         switch (this.data_.type) {
+          case 'REQUEST': this.humanType_ = 'Запрос прохода через точку прохода по подтверждению картой'; break
           case 'ALLOWED': this.humanType_ = 'Проход разрешён картой'; break
           case 'EXECUTED': this.humanType_ = 'Совершён проход по разрешению картой'; break
           case 'UNEXECUTED': this.humanType_ = 'Несовершённый проход по разрешению картой'; break
-          case 'FORBIDDEN': this.humanType_ = 'Доступ запрещён картой'; break
           default: this.humanType_ = this.data_.reason
         }
         break
       }
 
+      case 'CONFIRM BUTTON PRESSED': {
+        switch (this.data_.type) {
+          case 'ALLOWED': this.humanType_ = 'Разрешён проход по нажатию кнопки подтверждения'; break
+          case 'EXECUTED': this.humanType_ = 'Совершён проход по нажатию кнопки подтверждения'; break
+          case 'UNEXECUTED': this.humanType_ = 'Несовершённый проход по нажатию кнопки подтверждения'; break
+          default: this.humanType_ = this.data_.reason
+        }
+        break
+      }
+
+      case 'SELF CARD CONFIRM': this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещен: невозможно подтвердить себя картой' : ''; break
+      case 'LOW PRIVILEGE CARD CONFIRM': this.humanType_ = this.data_.type === 'FORBIDDEN' ? 'Доступ запрещен из-за никзких привилегий подтверждающей карты' : ''; break
       case 'BY SECURITY': this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.humanType_ = 'Доступ запрещён охраной' : ''; break
       case 'BANNED': this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.humanType_ = 'Доступ запрещён: пользователь заблокирован' : ''; break
       case 'NO ACCESS POINT': this.humanType_ = this.data_.type === 'FORBIDDEN' ? this.humanType_ = 'Доступ запрещён: не удалось идентифицировать точку прохода' : ''; break
@@ -289,6 +301,12 @@ class AccessEventModel extends EventModel {
       : codeElements
   }
 
+  get card_confirm_link() {
+    return this.data_.reason === 'UNKNOWN CARD'
+      ? m('span', this.data_.confirming_card_code)
+      : m(`a[href=/card/${this.data_.confirming_card_code}]`, { oncreate: m.route.link }, this.data_.confirming_card_code)
+  }
+
   /** @type {string} */
   get card_export() {
     return this.data_.card_code
@@ -321,6 +339,7 @@ class AccessEventModel extends EventModel {
           break
       }
     }
+    if (this.data_.confirming_card_code) { ret.card_confirm_link = 'Карта подтверждающего:' }
     if (this.data_.pin) { ret.pin_code = 'По пин коду:' }
     if (this.data_.car_number) { ret.car_number = 'По номеру авто:' }
 
@@ -355,6 +374,9 @@ class AccessEventModel extends EventModel {
 
   /** @type {string} */
   get user_type() { return this.data_.user_type }
+
+  /** @type {string} */
+  get confirming_card_code() { return this.data_.confirming_card_code }
 }
 
 export default AccessEventModel

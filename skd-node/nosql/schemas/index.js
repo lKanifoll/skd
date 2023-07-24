@@ -10,71 +10,36 @@ module.exports = {
   single: {
     name: 'Односторонняя',
     type: 'single',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: SingleAccessPointSchema.getSchema()
-      }
-    }
+    schemas: SingleAccessPointSchema.getSchema()
   },
   double: {
     name: 'Двусторонняя',
     type: 'double',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: DoubleAccessPointSchema.getSchema()
-      }
-    }
+    schemas: DoubleAccessPointSchema.getSchema()
   },
   turnstile: {
     name: 'Турникет',
     type: 'turnstile',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: TurnstileAccessPointSchema.getSchema()
-      }
-    }
+    schemas: TurnstileAccessPointSchema.getSchema()
   },
   turnstile_with_card_box: {
     name: 'Турникет с картоприемником',
     type: 'turnstile_with_card_box',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: TurnstileWithCardBoxAccessPointSchema.getSchema()
-      }
-    }
+    schemas: TurnstileWithCardBoxAccessPointSchema.getSchema()
   },
   lift: {
     name: 'Лифт',
     type: 'lift',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: LiftAccessPointSchema.getSchema()
-      }
-    }
+    schemas: LiftAccessPointSchema.getSchema()
   },
   mantrap: {
     name: 'Шлюз',
     type: 'mantrap',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: MantrapAccessPointSchema.getSchema()
-      }
-    }
+    schemas: MantrapAccessPointSchema.getSchema()
   },
   barrier: {
     name: 'Шлагбаум',
     type: 'barrier',
-    schemas: {
-      default: {
-        name: 'Стандартный',
-        schema: BarrierAccessPointSchema.getSchema()
-      }
-    }
+    schemas: BarrierAccessPointSchema.getSchema()
   }
 }

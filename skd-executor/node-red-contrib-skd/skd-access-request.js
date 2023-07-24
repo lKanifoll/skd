@@ -51,6 +51,13 @@ class AccessRequestCreator {
     })
   }
 
+  isCardConfirm(accessPoint, cardPrivilege){
+    return accessPoint.access_with_card_confirmation !== 'NEVER' &&
+    (accessPoint.access_with_card_confirmation === 'ALWAYS'
+    || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
+    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+  }
+
   getAccessDirection(event) {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
@@ -263,7 +270,7 @@ class AccessRequestCreator {
       return null
     }
 
-    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT'
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT' || event.type === 'CONFIRM BUTTON PRESSED'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
@@ -328,7 +335,7 @@ class AccessRequestCreator {
       req_id: requestId,
       timestamp: Date.now(),
       tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
-      reason: buttonEvent ? event.type : 'ACCESS REQUEST',
+      reason: buttonEvent ? event.type : this.isCardConfirm(point, user.privilege) ? 'CARD CONFIRM' : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
       user_type: user.type,
@@ -394,13 +401,11 @@ class AccessRequestCreator {
       case 'lpr':
         return accessRequest
       case 'multi_factor': {
-        // В случае карта + пин в auth_factors хранится # как фактор пина
-        event.access_point.auth_factors
-        .filter(({ data }) => data !== '#')
-        .forEach(({ data }, index) => {
-          accessRequest.card_code += index ? ' ' + data : data
-        })
+        if (event.type === 'CARD READ') {
+          accessRequest.card_code = event.data
+        }
         accessRequest.auth_factors = event.access_point.auth_factors
+        accessRequest.card_privilege = event.card_privilege || 0
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
         if (event.type === 'KEY PRESSED') {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'

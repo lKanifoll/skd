@@ -22,17 +22,24 @@ post:
   tags:
     - SKD Modules
   summary: Upload new SDK Module
-  description: Upload new SDK Module as ZIP archive
+  description: Upload new SDK Module
   consumes:
-    - multipart/form-data
+    - application/json
   parameters:
-    - in: formData
-      name: module
-      type: file
-      description: Zip file containing the new SDK Module
+    - in: body
+      name: body
+      description: JSON containing the new SDK Module
       required: true
+      schema:
+        type: object
+        properties:
+          module:
+            type: object
+            properties:
+              name:
+                type: string
   responses:
     200:
       description: Successful operation
     400:
-      description: Invalid JSON backup file
+      description: Invalid JSON file

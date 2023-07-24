@@ -1,0 +1,17 @@
+delete:
+  tags:
+    - SKD Modules
+  summary: Delete Skd Module
+  description: Delete Skd Module
+  parameters:
+    - in: path
+      name: id
+      description: Module ID
+      required: true
+      type: string
+
+  responses:
+    200:
+      description: Successful operation
+    400:
+      description: Bad request

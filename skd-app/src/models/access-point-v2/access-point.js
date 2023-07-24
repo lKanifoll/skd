@@ -33,6 +33,21 @@ export default class AccessPointModel extends AccessPointConstructor {
     })
   }
 
+  static loadApScheme(type) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `api/v1/access_points/schema/${type}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(data => {
+          resolve(data)
+        })
+        .catch(err => reject(err))
+    })
+  }
+
   /**
    * Получение списка всех точек прохода
    * @return {Promise} promise with array of access points or error

@@ -63,14 +63,16 @@ export default class VisitorsIdentifierSelect {
 
   oncreate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
-    this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
+    this.onSuccess_ = vnode.attrs.on_success_cb || this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_code_add_cb || this.onCodeAdd_
     this.format = vnode.attrs.format || this.format
     this.identifierCode = vnode.attrs.code || this.identifierCode
     this.onDetachCode = vnode.attrs.on_detach_code || (() => {})
     this.getIdentifierSettings = vnode.attrs.get_settings || (() => {})
 
-    m.mount(document.getElementById('identifier_select_status_container'), this.status_)
+    setTimeout(() => {
+      m.mount(document.getElementById('identifier_select_status_container'), this.status_)
+    })
 
     const dd = jquery('#cards_select_dropdown')
     dd.on('shown.bs.dropdown', () => m.redraw())
@@ -83,8 +85,11 @@ export default class VisitorsIdentifierSelect {
         m.redraw()
       })
       .catch(err => this.onError_(err))
-    document.getElementById('cards_select_input').addEventListener('focusout', () => {
-      setTimeout(this.hideDropDownMenu, 250)
+
+    setTimeout(() => {
+      document.getElementById('cards_select_input').addEventListener('focusout', () => {
+        setTimeout(this.hideDropDownMenu, 250)
+      })
     })
   }
 
@@ -94,7 +99,7 @@ export default class VisitorsIdentifierSelect {
 
   onupdate(vnode) {
     this.onError_ = vnode.attrs.on_error_cb || this.onError_
-    this.onSuccess_ = vnode.attrs.on_success_cb || this.this.onSuccess_
+    this.onSuccess_ = vnode.attrs.on_success_cb || this.onSuccess_
     this.onCodeAdd_ = vnode.attrs.on_card_add_cb || this.onCodeAdd_
     if (!this.changingFormat) {
       this.format = vnode.attrs.format || this.format
@@ -159,18 +164,21 @@ export default class VisitorsIdentifierSelect {
     const settings = this.getIdentifierSettings(this.identifierSettings_)
     settings.code = code
 
-    try {
-      const identifierModel = new IdentifierModel(settings)
-      await identifierModel.create()
-    } catch (err) { this.onError_(`Ошибка при добавлении идентификатора ${this.code_}: ${err.message}`) }
+    const identifierModel = new IdentifierModel(settings)
+    await identifierModel.create()
   }
 
   async onAddIdentifier(code, identifierExists) {
-    if (!identifierExists) {
-      await this.createNewIdentifier(code)
+    try {
+      if (!identifierExists) {
+        await this.createNewIdentifier(code)
+      }
+      this.showCardSettingsButton()
+      return this.onCodeAdd_(code, this.format)
+    } catch (err) {
+      this.onError_(`Ошибка при добавлении идентификатора ${code}: ${err.message}`)
+      return Promise.reject()
     }
-    this.showCardSettingsButton()
-    return this.onCodeAdd_(code, this.format)
   }
 
   async onIdentifierSearch(query) {
@@ -269,7 +277,7 @@ export default class VisitorsIdentifierSelect {
               }, point.name))
             ]),
             m('div.d-flex', [
-              m('.input-group-prepend.rounded-0', m('span.input-group-text.rounded-0', 'Формат')),
+              m('.input-group-prepend.rounded-0', m('span.input-group-text.rounded-0', 'Тип')),
               m('select.custom-select.rounded-0',
                 {
                   value: this.format,
@@ -320,7 +328,7 @@ export default class VisitorsIdentifierSelect {
             this.status_.clear()
 
             if (identifier) {
-              this.onAddIdentifier(this.code_, identifier)
+              await this.onAddIdentifier(this.code_, identifier)
               this.drawCodeControls(this.format, this.code_)
               this.code_ = ''
             } else {
@@ -340,7 +348,7 @@ export default class VisitorsIdentifierSelect {
                 autocomplete: 'off',
                 required: true,
                 oninput: async event => {
-                  this.code_ = event.target.value
+                  this.code_ = event.target.value.replace(/^0+/, '')
                   const identifier = await this.getIdentifier(this.code_)
                   if (!this.code_ || identifier) {
                     this.showCardSettingsButton()
@@ -354,9 +362,7 @@ export default class VisitorsIdentifierSelect {
                   } else {
                     this.status_.clear()
                   }
-                  if ((!this.identifiersCount_ && !validator.isNumeric(this.code_, { no_symbols: true }))
-                  ) {
-                    this.status_.clear()
+                  if ((!this.identifiersCount_ && !validator.isNumeric(this.code_, { no_symbols: true }))) {
                     event.target.classList.add('is-invalid')
                   } else {
                     event.target.classList.remove('is-invalid')
@@ -421,7 +427,7 @@ export default class VisitorsIdentifierSelect {
                   if (this.generatingCode) {
                     await this.generateCode()
                   } else {
-                    await this.onAddIdentifier(this.code_, identifier)
+                    await this.onAddIdentifier(String(+this.code_), identifier)
                     this.drawCodeControls(this.format, this.code_)
                     this.code_ = ''
                   }

@@ -377,7 +377,102 @@ class IdentifierModel {
     return code
   }
 
-  static async deleteExpiredIdentifiers() {
+    /**
+   * Read sorted staff from zset
+   * @param  {number} start - start value
+   * @param  {number} end - end value
+   * @param  {'ASC' | 'DESC'}  direction - sorting direction
+   * @return {Promise<UserModel[]>}   promise with read models array
+   */
+  static async readSortedStaff(start, end, direction, columnName){
+    const commandName = direction === 'DESC' ? 'zrevrange': 'zrange'
+
+    return new Promise((resolve, reject) => {
+      db[commandName](`indexes:identifier:${columnName}`, start, end, (err, results) => {
+        if (err) { reject(new Error(`Error reading from redis zset: ${err}`)) }
+        else { resolve(results) }
+      })
+    }).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+  }
+
+    /**
+   * Read sorted by surname page of employees of full staff list
+   * @param  {number}  id                      - page id
+   * @param  {number}  size                    - page size
+   * @param  {'ASC' | 'DESC'}  direction       - sorting direction
+   * @param  {string}  columnName       - sorted column
+   * @return {Promise<UserModel[]>}      promise with read models array
+   */
+  static async readSortedPage(id, size, direction, columnName) {
+    const start = (id - 1)*size
+    const end = id*size - 1
+
+    const staff = await this.readSortedStaff(start, end, direction, columnName)
+    const uuids = staff.map(uuid => this.findById(uuid.split(':')[1]))
+
+    const sortedStaff = await Promise.all(uuids).catch((err) => {
+      log.error(err.message)
+      throw new Error(err)
+    })
+
+    return sortedStaff
+  }
+
+   /**
+   * Get UUIDs from database in range(from start to end value)
+   * @param  {number} start - start value
+   * @param  {number} end - end value
+   * @return {Promise<string[]>}     UUIDs list
+   */
+   static async readInRange(start, end) {
+    return new Promise((resolve, reject) => {
+      db.lrange(this.LIST_KEY, start, end, (err, res) => {
+        if (err) {
+          return reject(new Error(`Error read staff in range: ${err}`))
+        }
+
+        resolve(res)
+      })
+    })
+  }
+
+  static async initIndexes() {
+    const sha = LuaLoader.getScriptSha('identifier/init-indexes.lua')
+    if (!sha) { throw new Error(`'identifier/init-indexes.lua' script is not present in db`) }
+
+    let start = 0
+    const now = Date.now()
+    for (;;) {
+      const uuids = await IdentifierModel.readInRange(
+        start,
+        start + IdentifierModel.SEARCH_CHUNK_SIZE
+      ).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      const uuidsStr = JSON.stringify(uuids)
+      await new Promise((resolve, reject) => {
+        db.evalsha(sha, 2, uuidsStr, now, (err, res) => {
+          if (err) { return reject(new Error(`Error executing init-indexes script: ${err}`)) }
+          resolve(res)
+        })
+      }).catch((err) => {
+        log.error(err.message)
+        throw new Error(err)
+      })
+
+      start += uuids.length
+      if (!start || !uuids.length) {
+        break
+      }
+    }
+  }
+
+  static async deleteExpiredIdentifiers(){
     let id = 1
     for (;;) {
       const identifiersModels = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
@@ -395,13 +490,17 @@ class IdentifierModel {
                 status: 'VIOLATION',
                 identifier_format: ''
              })
+
+             VisitorModel.sendAlertNotification(visitor, 'Посетитель на территории! Идентификатор не активен')
             } else {
-              const isVisitorWalked = !!visitor.first_access
-              await visitor.update({
-                ...visitor.json(),
-                status: isVisitorWalked ? 'ARCHIVE' : 'NOT-COME',
-                identifier_format: ''
-              })
+              if (visitor.status !== 'VIOLATION') {
+                const isVisitorWalked = !!visitor.first_access
+                await visitor.update({
+                  ...visitor.json(),
+                  status: isVisitorWalked ? 'ARCHIVE' : 'NOT-COME',
+                  identifier_format: ''
+                })
+              }
             }
           }
           if (!model.no_expire_delete && model.format !== 'card') {
@@ -616,7 +715,12 @@ class IdentifierModel {
               .catch(err => log.error(`Data replication error: ${err.message}`))
             resolve()
           } else {
-            reject(new RequestError(409, `Card ${this.code} already exists`))
+            // Сообщение об ошибке передается третим элементом массива
+            if (res && res[0] === 'error' && res[2]) {
+              reject(new RequestError(res[1], res[2]))
+            } else {
+              reject(new RequestError(409, `Такой идентификатор уже существует ${this.code}`))
+            }
           }
         })
       } else {

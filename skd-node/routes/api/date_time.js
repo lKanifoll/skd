@@ -80,7 +80,7 @@ router.get('/', (_req, res) => {
 /**
  * Set current date/time and timezone
  */
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   if (Object.keys(tz).find(zone => zone.name === req.timezone) === undefined) {
     const message = 'Invalid timezone'
     log.error(`Error setting date/time: ${message}`)
@@ -92,6 +92,23 @@ router.post('/', (req, res) => {
     const message = 'NTP server not specified'
     log.error(`Error setting date/time: ${message}`)
     res.status(400).json({ success: false, message: message })
+  }
+
+  if (req.body.ntp) {
+    try {
+      await new Promise((resolve, reject) => {
+        exec(`sntp ${req.body.ntp_server}`, err => {
+          if (err) {
+            res.status(400).json({ success: false, message: `Неверно задан NTP сервер ${req.body.ntp_server}` })
+            reject(err)
+          }
+          resolve()
+        })
+      })
+    } catch (err) {
+      log.error(`Error checking ntp server: ${err.message}`)
+      return
+    }
   }
 
   const id = genUuid()

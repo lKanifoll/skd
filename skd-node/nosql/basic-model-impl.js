@@ -227,7 +227,9 @@ class BasicModelImpl {
   get rev_id() { return this.data_.rev_id }
 
   /** @type {string|number} */
-  set id(value) { this.data_.uuid = value }
+  set id(value) {
+    this.data_.uuid = value
+  }
   /** @type {string} */
   set uuid(value) { this.data_.uuid = value }
 

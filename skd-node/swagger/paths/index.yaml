@@ -79,6 +79,8 @@
   $ref: './identifiers/identifiers-generate.yaml'
 /identifiers/{code}:
   $ref: './identifiers/identifiers-code.yaml'
+/identifiers/sort:
+  $ref: './identifiers/identifiers-sort.yaml'
 
 # Devices
 /devices:
@@ -108,6 +110,8 @@
 
 # Access points
 /access_points:
+  $ref: './access_points/access_points.yaml'
+/access_points/self:
   $ref: './access_points/access_points.yaml'
 /access_points/single:
   $ref: './access_points/access_points-single.yaml'
@@ -385,3 +389,5 @@
 # SKD Modules
 /skd_modules:
   $ref: './skd_modules.yaml'
+/skd_modules/{id}:
+  $ref: './skd_module.yaml'

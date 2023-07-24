@@ -60,7 +60,7 @@ const EXT_PARAMS = [
   { sectionID: 3, name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
   { sectionID: 3, name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
   { sectionID: 3, name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
-  { sectionID: 3, name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
+  { sectionID: 3, name: 'offline_exit', type: 'boolean', default_value: true, description: 'Разрешить аварийный выход при потере связи' },
   { sectionID: 3, name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
   { sectionID: 3, name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
   { sectionID: 3, name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
@@ -307,8 +307,11 @@ class AccessPointModel {
    * Get all access points with failure devices
    * @return {AccessPointModel[]} - access points which includes devices with error_satus
    */
-  static filterPointsByFailureState(points) {
-    return points.filter(point => point.data_.failure_state)
+  static async filterPointsByFailureState(points) {
+    const devices = await Promise.all(points.map((point) => AccessPointModel.readPointDevices(point))).catch(err => {
+      throw err
+    })
+    return points.filter((_, i) => devices[i].some(device => device.error_status))
   }
 
   /**
@@ -320,7 +323,7 @@ class AccessPointModel {
     for (const key in schemas) {
       const element = schemas[key]
       const promise = new Promise((resolve, reject) => {
-        db.setnx(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
+        db.set(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
           if (err) {
             reject(err)
           } else {
@@ -339,32 +342,70 @@ class AccessPointModel {
    * @returns {Promise<Object>} Промис, который разрешается объектом JSON схемы для данного типа точки доступа.
    * @throws {Error} Если происходит ошибка при чтении из Redis.
    */
-  static getSchemaByType(type) {
-    return new Promise((resolve, reject) => {
+  static async getSchemaByType(type) {
+    const mainSchema = await new Promise((resolve, reject) => {
       db.get(`access_points_schema:${type}`, function(err, reply) {
         if (err) {
-          reject(err);
+          reject(err)
         } else {
-          // Переводим результат обратно в объект JSON.
-          const schema = JSON.parse(reply);
-          resolve(schema);
+          const schema = JSON.parse(reply)
+          resolve(schema)
         }
-      });
-    });
+      })
+    })
+
+    // Получить список модулей
+    const moduleIds = await new Promise((resolve, reject) => {
+      db.lrange(`skd_modules_list:${type}`, 0, -1, (err, reply) => {
+        if (err) {
+          reject(err)
+        } else {
+          resolve(reply)
+        }
+      })
+    })
+
+    // Проверить каждый модуль и добавить его схему в основную схему
+    for (const id of moduleIds) {
+      const moduleData = await new Promise((resolve, reject) => {
+        db.hget(`skd_module:${id}`, 'access_point', (err, reply) => {
+          if (err) {
+            reject(err)
+          } else {
+            const module = JSON.parse(reply)
+            resolve(module)
+          }
+        })
+      })
+
+      mainSchema[moduleData.id] = moduleData
+    }
+
+    return mainSchema
   }
 
-
-
   /**
-   * Constructs new access point from AccessPointParameters. Parameters can have
-   * devices array or multiple device:<UUID> fields. In second case device fields
-   * will be converted to devices array
+   * Constructs new access point from AccessPointParameters.
    * @param {AccessPointModel.AccessPointParameters} data - access point parameters
+   * @param {Object[]} extParams - additional extended parameters
+   * @param {Object} schema - access point schema
    */
-  constructor(data) {
+  constructor(data, extParams, schema = {}) {
     this.data_ = data
     this.data_.state = data.state || 'NORMAL'
-
+    this.schema = schema
+    if(!extParams) {
+      this.extParams = EXT_PARAMS
+    } else {
+      // Convert and handle extended parameters
+      this.extParams = extParams.map(param => ({
+        name: param.key,
+        type: ['string', 'boolean'].includes(param.type) ? param.type : 'integer',
+        default_value: param.default,
+        description: param.title,
+        sectionID: EXT_PARAMS_SECTIONS.indexOf(param['x-block'])
+      }))
+    }
     if ('side_a_apb' in this.data_) {
       this.data_.side_a_apb = !!this.data_.side_a_apb
     }
@@ -382,7 +423,7 @@ class AccessPointModel {
     }
 
     // Handle extended parameters
-    EXT_PARAMS.forEach(param => {
+    this.extParams.forEach(param => {
       const value = this.data_[param.name]
       if (value !== undefined) {
         switch (param.type) {
@@ -440,12 +481,36 @@ class AccessPointModel {
   }
 
   /**
+   * Recursively get all devices from the schema
+   * @param {Object} obj - object to search for devices
+   * @return {string[]} devices list
+   */
+  getDevicesFromSchema(obj = this.schema) {
+    let devices = [];
+    for (const key in obj) {
+      if (obj[key] && typeof obj[key] === 'object') {
+        if (obj[key]['x-device-type'] && obj[key]['x-device-type'] !== 'controller') {
+          devices.push(key);
+        } else {
+          devices = devices.concat(this.getDevicesFromSchema(obj[key]));
+        }
+      }
+    }
+    return devices;
+  }
+
+  /**
    * Get all devices as ids list
    * @return {string[]} devices list
    */
   getDevicesList() {
     const devices = []
     const data = this.data_
+
+    const schemaDevices = this.getDevicesFromSchema()
+    if(schemaDevices.length){
+      return schemaDevices.map(device => this.data_[device]).filter(dev => !!dev)
+    }
 
     switch (data.type) {
       case 'single':
@@ -488,7 +553,7 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
       // Handle ext params
-      EXT_PARAMS.forEach(param => {
+      this.extParams.forEach(param => {
         const value = this.data_[param.name]
         if (value !== undefined && param.type === 'boolean') {
           this.data_[param.name] = value ? '1' : '0'
@@ -522,16 +587,18 @@ class AccessPointModel {
    * Update access point data
    * @param  {AccessPointModel.AccessPointParameters} data - updated parameters
    * @param  {string} [source]                             - update source
+   * @param extParams
+   * @param schema
    * @return {Promise}                                     empty promise or error
    */
-  async update(data, source) {
+  async update(data, source, extParams, schema) {
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
-        const update = new AccessPointModel(data)
+        const update = new AccessPointModel(data, extParams, schema)
         // Handle ext params
-        EXT_PARAMS.forEach(param => {
+        this.extParams.forEach(param => {
           const value = data[param.name]
           if (value !== undefined && param.type === 'boolean') {
             data[param.name] = value ? '1' : '0'
@@ -540,8 +607,10 @@ class AccessPointModel {
 
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
+        // Pass the devices list if schema is defined, otherwise pass nil
+        const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : 'nil'
 
-        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, devicesListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -550,7 +619,7 @@ class AccessPointModel {
                 Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
               }
               this.data_ = data
-              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
+              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr, devicesListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid, source)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })

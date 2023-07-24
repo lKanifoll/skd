@@ -35,6 +35,8 @@ class VisitorModel extends UserModel {
 
   get status() { return this.data_.status }
 
+  getValue(field){ return this.data_[field] }
+
   get identifier_format() { return this.data_.identifier_format }
 
   set identifier_format(value) { this.data_.identifier_format = value }
@@ -88,7 +90,7 @@ class VisitorModel extends UserModel {
   }
 
   /**
-   * Read sorted by surname page of employees of full staff list
+   * Read sorted visitor page list
    * @param  {number}  id                      - page id
    * @param  {number}  size                    - page size
    * @param  {'ASC' | 'DESC'}  direction       - sorting direction
@@ -109,14 +111,13 @@ class VisitorModel extends UserModel {
     return sortedStaff
   }
 
-  setAlertState(reason) {
-    const id = setInterval(async () => {
-      const { status } = await VisitorModel.findById(this.uuid)
-      Notifier.notify(Notifier.ALERT, reason, Notifier.SRC_VISITOR, 'Исключительное событие')
-      if (status !== 'VIOLATION' && status !== 'ACTIVE:INNER') {
-        clearInterval(id)
-      }
-    }, 3000)
+  static sendAlertNotification(visitor, message){
+    Notifier.notify(
+      Notifier.ALERT,
+      message,
+      Notifier.SRC_VISITOR,
+      `${visitor.full_name}:${visitor.uuid}`
+    )
   }
 }
 

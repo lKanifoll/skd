@@ -15,7 +15,7 @@ export default class VisitorsIdentifierSettingsForm {
       comment: `Добавлена ${Auth.login} ${DateTime.local().toFormat('yyyy-LL-dd').split('-').reverse()
         .join('-')}`,
       active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
-      active_to: DateTime.local().startOf('day').plus({ day: 1 }).toFormat('yyyy-LL-dd'),
+      active_to: DateTime.local().endOf('day').plus({ day: 1 }).toFormat('yyyy-LL-dd'),
       no_expire_delete: false,
       ext_privileges: []
     }
@@ -105,8 +105,8 @@ export default class VisitorsIdentifierSettingsForm {
           this.settings[prop.attr] = value
         }),
       }, [
-        m('option', { value: 'false', selected: multiple }, 'Многоразовая'),
-        m('option', { value: 'true', selected: single }, 'Разовая')
+        m('option', { value: 'false', selected: multiple }, 'Многоразовый'),
+        m('option', { value: 'true', selected: single }, 'Разовый')
       ])
     ])
   }
@@ -185,9 +185,9 @@ export default class VisitorsIdentifierSettingsForm {
   componentCardBody() {
     const elements = [
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
-      this.componentSelect({ label: 'Тип идентификатора', attr: 'disposable' }),
+      this.componentSelect({ label: 'Категория', attr: 'disposable' }),
       this.componentDate({ label: 'Действует с', attr: 'active_from', max: this.settings.active_to }),
-      this.componentDate({ label: 'До', attr: 'active_to', min: this.settings.active_from }),
+      this.componentDate({ label: 'По', attr: 'active_to', min: this.settings.active_from }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
     ]
 

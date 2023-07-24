@@ -16,6 +16,7 @@ const LuaLoader = require(path.join(__dirname, './lua-loader'))
 const pinger = require(path.join(__dirname, './pinger'))
 const Notifier = require(path.join(__dirname, './notifier'))
 const dbManager = require(path.join(__dirname, './redis-manager'))
+const NodeRedFlowManager = require("./node-red-flow-manager");
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
 const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
@@ -488,6 +489,10 @@ class Replicator extends EventEmitter {
           process.emit('StaffPropsChanged')
         } else if (cmd.script === 'osdp-lines-backup/update.lua') {
           this.onRedundancyUpdate()
+        } else if (cmd.script === 'skd_modules/create.lua') {
+          NodeRedFlowManager.checkAndUpdateFlows().catch(err => log.error(`Error check node-red flow: ${err.message}`))
+        } else if (cmd.script === 'skd_modules/delete.lua') {
+          NodeRedFlowManager.deleteFlow(cmd.keys[1]).catch(err => log.error(`Error deleting flow: ${err.message}`))
         }
 
         const reply = {

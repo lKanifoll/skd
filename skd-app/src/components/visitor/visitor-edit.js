@@ -37,7 +37,9 @@ export default class Visitor {
   }
 
   async oncreate() {
-    m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+    setTimeout(() => {
+      m.mount(document.getElementById('staff_edit_status_container'), this.status_)
+    })
     jquery('[data-toggle="tooltip"]').tooltip()
 
     // Load visitor

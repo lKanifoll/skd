@@ -17,15 +17,16 @@ const IDENTIFIER_FORMAT_MAP = {
   barcode: 'Штрихкод',
   card: 'Карта'
 }
-const VISITOR_STATUS_MAP = {
-  'ACTIVE:INNER': 'Активен: На территории',
+
+const getVisitorStatusMap = (colored = false) => ({
+  'ACTIVE:INNER': colored ? m('span.text-success', 'Активен: На территории') : 'Активен: На территории',
   'ACTIVE:OUTER': 'Активен: Вышел',
   'NOT-COME': 'Не пришел',
-  VIOLATION: 'Нарушение',
+  VIOLATION: colored ? m('span.text-danger', 'Нарушение') : 'Нарушение',
   WAITING: 'Ожидается',
   ARCHIVE: 'Архив',
   BANNED: 'Заблокирован',
-}
+})
 
 class VisitorsList {
   constructor() {
@@ -103,10 +104,12 @@ class VisitorsList {
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
         this.filters_ = this.tableProps_.filter(prop => prop.type === 'directory_entry')
+        this.filters_.push(new VisitorPropertyModel({ display_name: 'Статус', name: 'status', value_directory: 'status' }))
         return this.loadDirectories(this.filters_.map(filter => filter.value_directory))
       })
       .then((directories) => {
         this.directories_ = directories
+        this.directories_.push(new DirectoryModel({ name: 'status', values: Object.keys(getVisitorStatusMap()) }))
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
@@ -160,28 +163,6 @@ class VisitorsList {
     }
 
     this.updatePages()
-  }
-
-  async initSorting(page) {
-    if (this.searchMode_) {
-      await this.onStartSearch()
-    } else {
-      this.pages_ = []
-      this.prev_ = []
-      this.next_ = []
-      await this.loadVisitors(page)
-      this.visitors_ = this.pages_[page].slice(0)
-
-      if (this.page_ > 1) {
-        await this.loadVisitors(this.page_ - 1)
-        this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      }
-
-      if (this.page_ < this.pagesCount_) {
-        await this.loadVisitors(this.page_ + 1)
-        this.next_ = this.pages_[this.page_ + 1].slice(0)
-      }
-    }
   }
 
   async loadDirectories(directories) {
@@ -424,8 +405,8 @@ class VisitorsList {
   getProfileName(profileUuid) {
     if (!profileUuid) { return m('span', 'не назначен') }
     const found = this.profiles_.find(profile => profile.uuid === profileUuid)
-    if (found) { return m('span.text-success', found.name) }
-    return m('span.text-danger', 'не существует')
+    if (found) { return m('span', found.name) }
+    return m('span', 'не существует')
   }
 
   onDeleteSelected() {
@@ -657,7 +638,7 @@ class VisitorsList {
           this.sortData.name = name
           this.sortData.id = 1
           localStorage.setItem('sortId-visitor', this.sortData.id.toString())
-          await this.initSorting(this.page_)
+          await this.onStartSearch(this.page_)
           return
         }
 
@@ -670,7 +651,7 @@ class VisitorsList {
         }
         localStorage.setItem('sortId-visitor', this.sortData.id.toString())
 
-        await this.initSorting(this.page_)
+        await this.onStartSearch(this.page_)
       }
     }
   }
@@ -696,7 +677,7 @@ class VisitorsList {
       { name: '_idx', display_name: '#' },
       this.setColumnSorting({ name: 'full_name', display_name: 'ФИО' }),
       { name: 'access_profile', display_name: 'Профиль доступа' },
-      { name: 'identifier_format', display_name: 'Формат' },
+      { name: 'identifier_format', display_name: 'Тип' },
       this.setColumnSorting({ name: 'company', display_name: 'Компания', setAttr: { style: 'min-width: 110px' } }),
       { name: 'status', display_name: 'Статус' },
       this.setColumnSorting({ name: 'first_access', display_name: 'Первый проход', setAttr: { style: 'width: 155px' } }),
@@ -734,7 +715,7 @@ class VisitorsList {
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
     obj.access_profile = this.getProfileName(employee.access_profile)
-    obj.status = VISITOR_STATUS_MAP[employee.status]
+    obj.status = getVisitorStatusMap(true)[employee.status]
     obj.last_access = employee.last_access_date_string || ''
     obj.first_access = employee.first_access_date_string || ''
 
@@ -859,7 +840,7 @@ class VisitorsList {
               this.filterDirectory_.values.map(dirValue => m('option', {
                 value: dirValue,
                 selected: this.filterValue_ === dirValue
-              }, dirValue))
+              }, this.filterDirectory_.name === 'status' ? getVisitorStatusMap()[dirValue] : dirValue))
             ])
             : null,
 
@@ -898,7 +879,7 @@ class VisitorsList {
               this.filterDirectory2_.values.map(dirValue => m('option', {
                 value: dirValue,
                 selected: this.filterValue2_ === dirValue
-              }, dirValue))
+              }, this.filterDirectory2_.name === 'status' ? getVisitorStatusMap()[dirValue] : dirValue))
             ])
             : null,
 

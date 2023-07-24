@@ -25,7 +25,8 @@ import SkdVpn from '../components/skd/skd-vpn'
 import SkdDirectories from '../components/skd/skd-directories'
 import SkdStaffProps from '../components/skd/skd-staff-props'
 import SkdVisitorsProps from '../components/skd/skd-visitors-props'
-import AccessPointList from '../components/access-point-v2/access-point-list'
+// import AccessPointList from '../components/access-point-v2/access-point-list'
+import AccessPointList from '../components/access-point-v2/pages/access-point-list'
 import SkdNotifications from '../components/skd/skd-notifications'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
@@ -50,6 +51,7 @@ import AddressMap from '../components/skd/access-control-plan/address-map'
 import VisitorExport from '../components/visitor/visitor-export'
 import VisitorImport from '../components/visitor/visitor-import'
 import VisitorStatistic from '../components/visitor/visitor-statistic'
+import SkdModules from '../components/skd-modules'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
@@ -103,7 +105,7 @@ const roleMenu = {
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: 'Сотрудники',
       submenu: [
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
@@ -130,7 +132,7 @@ const roleMenu = {
           path: 'editor', name: 'Редактор', hidden: true, component: VisitorMassEditor
         },
         {
-          path: 'statistic', name: 'Статистка', component: VisitorStatistic
+          path: 'statistic', name: 'Статистика', component: VisitorStatistic
         },
       ]
     },
@@ -179,9 +181,10 @@ const roleMenu = {
         { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
         { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
+        { path: 'skd_modules', name: 'Алгоритмы СКУД', component: SkdModules },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'staff_properties', name: 'Поля сотрудников', component: SkdStaffProps },
         { path: 'visitor_properties', name: 'Поля посетителей', component: SkdVisitorsProps },
         { path: 'auth_users', name: 'Профили входа', component: SkdAuthUsers },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 },
@@ -206,7 +209,7 @@ const roleMenu = {
     },
     {
       path: 'staff',
-      name: 'Персонал',
+      name: 'Сотрудники',
       submenu: [
         { path: 'search', name: 'Поиск', component: StaffList },
         { path: 'export', name: 'Экспорт', component: StaffExport },
@@ -271,7 +274,7 @@ const roleMenu = {
       name: 'Настройки СКД',
       submenu: [
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
-        { path: 'staff_properties', name: 'Поля персонала', component: SkdStaffProps },
+        { path: 'staff_properties', name: 'Поля сотрудников', component: SkdStaffProps },
         { path: 'visitor_properties', name: 'Поля посетителей', component: SkdVisitorsProps },
       ]
     },

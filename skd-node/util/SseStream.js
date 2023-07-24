@@ -5,10 +5,6 @@ function dataString(data) {
   return data.split(/\r\n|\r|\n/).map(line => `data: ${line}\n`).join('')
 }
 
-function createChunkedData(data) {
-  const dataSize = Buffer.byteLength(data, 'utf-8')
-  return `${dataSize.toString(16)}\r\n${data}\r\n`
-}
 
 class SseStream extends Stream.Transform {
   constructor(req) {
@@ -31,7 +27,7 @@ class SseStream extends Stream.Transform {
       destination.flushHeaders()
     }
 
-    destination.write(createChunkedData(':ok\n\n'))
+    destination.write(':ok\n\n')
     return super.pipe(destination, options)
   }
 
@@ -44,7 +40,7 @@ class SseStream extends Stream.Transform {
     if (message.data) data += dataString(message.data)
     data += '\n'
 
-    this.push(createChunkedData(data))
+    this.push(data)
     callback()
   }
 }

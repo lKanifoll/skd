@@ -18,11 +18,11 @@ export default class SkdBackup extends BasicComponent {
     this.devices_ = true
     this.skd_config_ = true
     this.replace_ = true
-
     this.removed_ = false
   }
 
   oncreate() {
+    super.oncreate()
     this.removed_ = false
   }
 
@@ -303,6 +303,7 @@ export default class SkdBackup extends BasicComponent {
         for (let i = 0; ; ++i) {
           if (this.removed_) { return }
           const pack = await BackupModel.getImagePack(i)
+
           if (!pack.images || !pack.images.length) { break }
 
           this.gluePacks(backupData, pack)

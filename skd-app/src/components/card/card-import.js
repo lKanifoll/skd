@@ -364,6 +364,11 @@ class CardImport extends BasicComponent {
       isImported = true
       if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(`новый идентификатор ${card.code}`, 'Импортировано')
     } catch (err) {
+      if (err.status === 425) {
+        if (!this.logDialogState_.isReplacing && !this.stop_) this.log_.addMessage(err, 'Идентификатор не добавлен:')
+        return isImported
+      }
+
       if (err.status === 409) {
         if (this.replacePresent_) {
           const old = await IdentifierModel.load(card.code)
