@@ -4,13 +4,15 @@ import Util from '../../../utils/util'
 import AuthService from '../../../services/auth'
 
 export default class FormGenerator {
-  constructor(schema, point, devices, terras) {
+  constructor(schema, point, devices, terras, isAutoConfig = false, context) {
     this.point = point
     this.devices = devices
     this.terras = terras
     this.schema = schema
     this.usedDevices = []
     this.usedLprDevices = []
+    this.isAutoConfig = isAutoConfig
+    this.context = context
   }
 
   clearPointDevices() {
@@ -83,8 +85,8 @@ export default class FormGenerator {
   generateHeader() {
     return m('.access-point__header', [
       m('h4.access-point__header-name', this.point.name),
-      this.generateAlgorithmSelect(),
-      this.generateHeaderBtns()
+      this.isAutoConfig ? null : this.generateAlgorithmSelect(),
+      this.isAutoConfig ? this.generateCreateBtn() : this.generateHeaderBtns()
     ])
   }
 
@@ -135,9 +137,9 @@ export default class FormGenerator {
         this.point[key] = value === 'true'
       })
     }, [
-      m('option', { value: true, selected: this.point[key] === true || property.default === true },
+      m('option', { value: true, selected: this.point[key] === true },
         'Да'),
-      m('option', { value: false, selected: this.point[key] === false || property.default === false },
+      m('option', { value: false, selected: this.point[key] === false },
         'Нет')
     ])
   }
@@ -164,6 +166,17 @@ export default class FormGenerator {
         },
       }, m('i.fas.fa-trash-alt')) : null
     ])
+  }
+
+  generateCreateBtn() {
+    return m('.access-point__header-box', [
+      m('button', {
+        class: 'button btn btn-outline-success',
+        onclick: () => {
+          this.context.createNewAccessPoint()
+        },
+        title: 'Создать новую точку'
+      }, m('i.fa.fa-plus'))])
   }
 
   generateDelAddParamsBtn(key, schema) {
@@ -196,7 +209,7 @@ export default class FormGenerator {
           this.point[ext_param] = Number(document.getElementById(ext_param).value)
           break
         case 'boolean':
-          this.point[ext_param] = Boolean(document.getElementById(ext_param).value)
+          this.point[ext_param] = document.getElementById(ext_param).value === 'true'
           break
         default:
           this.point[ext_param] = document.getElementById(ext_param).value
@@ -453,7 +466,7 @@ export default class FormGenerator {
               name: key,
               id: key,
               class: `access-point__field-select ${key === 'controller' && (!point[key] || point[key] === '') ? 'form-control is-invalid' : ''}`,
-              disabled: property.disabled,
+              disabled: this.isAutoConfig ? false : property.disabled,
               onchange: m.withAttr('value', value => {
                 if (property.type === 'boolean') {
                   point[key] = value === 'true'
@@ -493,6 +506,9 @@ export default class FormGenerator {
                       }
                       this.usedLprDevices.push(value)
                     }
+                  }
+                  if (this.isAutoConfig && key === 'type') {
+                    this.context.onTypeChanged(value)
                   }
                 }
                 m.redraw()
@@ -669,7 +685,7 @@ export default class FormGenerator {
                 name: key,
                 id: key,
                 class: 'access-point__field-select',
-                disabled: property.disabled,
+                disabled: this.isAutoConfig ? false : property.disabled,
                 onchange: m.withAttr('value', value => {
                   point[key] = value
                 })
@@ -686,7 +702,7 @@ export default class FormGenerator {
                 id: key,
                 value: point[key] || property.default,
                 class: 'access-point__field-input',
-                disabled: property.disabled,
+                disabled: this.isAutoConfig ? false : property.disabled,
                 oninput: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
@@ -708,7 +724,7 @@ export default class FormGenerator {
                 id: key,
                 value: property.type === 'number' ? Number(point[key]) : point[key],
                 class: 'access-point__field-input',
-                disabled: property.disabled,
+                disabled: this.isAutoConfig ? false : property.disabled,
                 oninput: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
@@ -736,14 +752,14 @@ export default class FormGenerator {
       if (this.point.type === 'lift') {
         this.addFloorsToScheme(activeSchema, this.point)
       }
-      this.addAdditionalParamsToScheme(activeSchema, this.point)
-      this.generateAdditionalParamsList(activeSchema)
+      if (!this.isAutoConfig) { this.addAdditionalParamsToScheme(activeSchema, this.point) }
+      if (!this.isAutoConfig) { this.generateAdditionalParamsList(activeSchema) }
       return m('div', { class: 'access-point', style: 'display: flex;' },
         [
           this.generateHeader(),
           m('div.access-point__body', this.generateForm(activeSchema, this.point)),
-          this.point.type === 'lift' ? this.generateFloorBtn(activeSchema) : null,
-          this.generateAdditionalParamsBtn()])
+          this.point.type === 'lift' && !this.isAutoConfig ? this.generateFloorBtn(activeSchema) : null,
+          this.isAutoConfig ? null : this.generateAdditionalParamsBtn()])
     } return null
   }
 }

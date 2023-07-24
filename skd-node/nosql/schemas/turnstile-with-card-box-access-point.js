@@ -34,7 +34,7 @@ class TurnstileWithCardBoxAccessPointSchema {
               type: 'string',
               title: 'Контроллер',
               'x-widget': 'select',
-              'x-device-type': 'controller'
+              'x-device': 'controller'
             },
             inside_remote_button: {
               type: 'string',
