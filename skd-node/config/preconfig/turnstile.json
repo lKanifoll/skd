@@ -185,6 +185,7 @@
         "side_b_terra": "",
         "uuid": "{ACCESS_POINT_UUID}",
         "name": "{TURNSTILE_NAME}",
+        "controller": "{SERIAL}",
         "type": "turnstile",
         "state": "NORMAL",
         "side_b_open_sensor": "{MODULE_UUID}:/input/5",
