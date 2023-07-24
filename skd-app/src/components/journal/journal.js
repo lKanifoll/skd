@@ -601,6 +601,7 @@ export default class Journal {
             return m('tr', {
               key: event.uuid,
               class: event.row_class,
+              style: event.is_incorrect_date_time ? 'border: 2px solid red' : '',
               onclick: clEvent => { this.selectedRow_ = idx; clEvent.stopPropagation() }
             }, [
               m('td', {

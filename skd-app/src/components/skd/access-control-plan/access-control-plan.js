@@ -50,10 +50,19 @@ class AccessControlPlan extends BasicComponent {
     this.sPointsNoBuilding_ = new Set()
     /** menu points uuids not to show */
     this.sPointsInUse_ = new Set()
-    this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
-      value,
-      name: AccessPointState.getRuName(value)
-    }))
+    this.pointStateOptions_ = []
+    this.turnstileStateOptions_ = AccessPointState.getEditableStateNames().map(value => {
+      const option = {
+        value,
+        name: AccessPointState.getRuName(value)
+      }
+
+      if (value !== 'UNBLOCKED_SIDE_B' && value !== 'UNBLOCKED_SIDE_A') {
+        this.pointStateOptions_.push(option)
+      }
+
+      return option
+    })
 
     this.scaleCoeff_ = 1
     this.zoomCoeff_ = 1
@@ -1148,7 +1157,7 @@ class AccessControlPlan extends BasicComponent {
 
         m('.col-10 ', [
           m(SelectInput, {
-            options: this.pointStateOptions_,
+            options: point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box' ? this.turnstileStateOptions_ : this.pointStateOptions_,
             model: point,
             model_prop: 'state',
             css_style: { borderRadius: '0.25rem' },
@@ -1288,6 +1297,12 @@ class AccessControlPlan extends BasicComponent {
     const changeStateOptions = {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
+
+    if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
+      changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
+      changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону Б'
+    }
+
     const optionsArr = Object.keys(changeStateOptions)
 
     let lockDeviceModel

@@ -163,7 +163,7 @@ export default class SkdBackup extends BasicComponent {
         // Images
         maxObjectsInPack.images = maxObjectsInPack.images || 20
         postPack = {}
-        for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images) {
+        for (let i = 0; i < imagesData?.length; i += maxObjectsInPack.images) {
           let stop = i + maxObjectsInPack.images
           stop = stop > imagesData.length ? imagesData.length : stop
           postPack.images = imagesData.slice(i, stop)
