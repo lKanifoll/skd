@@ -10,7 +10,9 @@ const STATE_RU_NAMES = {
   BLOCKED: 'Заблокировано',
   BLOCKED_SIDE_A: 'Заблокирована сторона A',
   BLOCKED_SIDE_B: 'Заблокирована сторона B',
-  UNBLOCKED: 'Разблокирована'
+  UNBLOCKED: 'Разблокирована',
+  UNBLOCKED_SIDE_A: 'Разблокирована сторона A',
+  UNBLOCKED_SIDE_B: 'Разблокирована сторона B',
 }
 
 const STATE_STYLES = {
@@ -21,7 +23,9 @@ const STATE_STYLES = {
   BLOCKED: '.badge-danger',
   BLOCKED_SIDE_A: '.badge-danger',
   BLOCKED_SIDE_B: '.badge-danger',
-  UNBLOCKED: '.badge-success'
+  UNBLOCKED: '.badge-success',
+  UNBLOCKED_SIDE_A: '.badge-success',
+  UNBLOCKED_SIDE_B: '.badge-success',
 }
 const STATE_COLORS_NAMES = {
   _ERROR: 'danger',
@@ -31,7 +35,9 @@ const STATE_COLORS_NAMES = {
   BLOCKED: 'danger',
   BLOCKED_SIDE_A: 'danger',
   BLOCKED_SIDE_B: 'danger',
-  UNBLOCKED: 'success'
+  UNBLOCKED: 'success',
+  UNBLOCKED_SIDE_A: 'success',
+  UNBLOCKED_SIDE_B: 'success',
 }
 const STATE_COLORS = {
   _ERROR: '#DC3545',
@@ -40,7 +46,9 @@ const STATE_COLORS = {
   BLOCKED: '#DC3545',
   BLOCKED_SIDE_A: '#DC3545',
   BLOCKED_SIDE_B: '#DC3545',
-  UNBLOCKED: '#18A800'
+  UNBLOCKED: '#18A800',
+  UNBLOCKED_SIDE_B: '#18A800',
+  UNBLOCKED_SIDE_A: '#18A800',
 }
 const STATE_COLORS_RGB = {
   _ERROR: [220, 53, 69],
@@ -49,7 +57,9 @@ const STATE_COLORS_RGB = {
   BLOCKED: [220, 53, 69],
   BLOCKED_SIDE_A: [220, 53, 69],
   BLOCKED_SIDE_B: [220, 53, 69],
-  UNBLOCKED: [24, 168, 0]
+  UNBLOCKED: [24, 168, 0],
+  UNBLOCKED_SIDE_B: [24, 168, 0],
+  UNBLOCKED_SIDE_A: [24, 168, 0],
 }
 const ACCESS_POINT_ICON_COLORS = {
   ...STATE_COLORS,
@@ -63,7 +73,9 @@ const STATE_PRIORITY = {
   BLOCKED: 4,
   BLOCKED_SIDE_A: 5,
   BLOCKED_SIDE_B: 6,
-  UNBLOCKED: 7
+  UNBLOCKED_SIDE_A: 7,
+  UNBLOCKED_SIDE_B: 8,
+  UNBLOCKED: 9
 }
 
 const STATE_ICON_NAME = {
@@ -73,7 +85,9 @@ const STATE_ICON_NAME = {
   BLOCKED: 'lock',
   BLOCKED_SIDE_A: 'lock-a',
   BLOCKED_SIDE_B: 'lock-b',
-  UNBLOCKED: 'unlock'
+  UNBLOCKED: 'unlock',
+  UNBLOCKED_SIDE_A: 'unlock-a',
+  UNBLOCKED_SIDE_B: 'unlock-b'
 }
 
 const ACCESS_POINT_ICON_NAME = {
@@ -92,11 +106,14 @@ const ACCESS_POINT_NESTED_ICON = {
   BLOCKED: (params = {}) => m(Icon, { name: 'lock-bordered', size: 'Small', ...params }),
   BLOCKED_SIDE_A: (params = {}) => m(Icon, { name: 'lock-a-bordered', size: 'Small', ...params }),
   BLOCKED_SIDE_B: (params = {}) => m(Icon, { name: 'lock-b-bordered', size: 'Small', ...params }),
+  UNBLOCKED: (params = {}) => m(Icon, { name: 'unlock', size: 'Small', ...params }),
+  UNBLOCKED_SIDE_A: (params = {}) => m(Icon, { name: 'unlock-a', size: 'Small', ...params }),
+  UNBLOCKED_SIDE_B: (params = {}) => m(Icon, { name: 'unlock-b', size: 'Small', ...params })
 }
 
 const S_ACCESS_POINTS_TYPES = new Set(AccessPoints.TYPES_NAMES.map(obj => obj.type))
 
-const S_STATE_NAMES = new Set(['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED', '_ERROR'])
+const S_STATE_NAMES = new Set(['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'UNBLOCKED_SIDE_A', 'UNBLOCKED_SIDE_B', 'GUARDED', '_ERROR'])
 const STATE_NAMES = [...S_STATE_NAMES]
 
 const STATE_NAMES_BY_PRIORITY = STATE_NAMES.sort((a, b) => {
@@ -223,6 +240,8 @@ class AccessPointState {
     this.BLOCKED_SIDE_B = new Set()
     this.UNBLOCKED = new Set()
     this.GUARDED = new Set()
+    this.UNBLOCKED_SIDE_A = new Set()
+    this.UNBLOCKED_SIDE_B = new Set()
     this._ERROR = new Set()
   }
 

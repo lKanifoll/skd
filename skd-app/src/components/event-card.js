@@ -75,7 +75,10 @@ export default class EventCard {
 
   view() {
     if (!this.event_) { return m.fragment({ key: `event_card_${this.event_.uuid}` }) }
-    return m(`#event_card_${this.event_.uuid}`, { key: `event_card_${this.event_.uuid}` }, [
+    return m(`#event_card_${this.event_.uuid}`, {
+      key: `event_card_${this.event_.uuid}`,
+      style: this.event_.is_incorrect_date_time ? 'border: 2px solid red' : ''
+    }, [
       m(`canvas#${this.event_.uuid}_event_image_canvas`, { style: 'display: none;', width: 320, height: 240 }),
       m('.card.py-1', { class: this.bgClass_ }, [
         m('.card-body', [

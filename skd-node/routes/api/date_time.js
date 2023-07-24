@@ -7,6 +7,9 @@ const { v1: genUuid } = require('uuid')
 const path = require('path')
 const configurator = require(path.join(__dirname, '../../util/configurator'))
 const { DateTime } = require('luxon')
+const AccessEventModel = require('../../nosql/access-event')
+const AuditEventModel = require('../../nosql/audit-event')
+const NotificationEventModel = require('../../nosql/notification-event')
 
 let tz = ct.getAllTimezones()
 const log = intel.getLogger('REST.API.DATE_TIME')
@@ -118,10 +121,18 @@ router.post('/', async (req, res) => {
     res.status(500).json({ success: false, message: 'Internal timeout expired' })
   }, 10000)
 
-  configurator.addHandler(id, reply => {
+  configurator.addHandler(id, async (reply) => {
     clearTimeout(timer)
     configurator.removeHandler(id)
     if (reply.success) {
+      try {
+        await AccessEventModel.setActualDateTimeScore()
+        await AuditEventModel.setActualDateTimeScore()
+        await NotificationEventModel.setActualDateTimeScore()
+      } catch(err) {
+        log.error(`Error setting actual date time score ${err}`)
+      }
+
       process.env.TZ_OFFSET = DateTime.local().setZone(req.body.timezone).offset
       res.status(200).json({ success: true, message: 'OK' })
     } else {

@@ -159,12 +159,19 @@ class EventModel {
   constructor(data) {
     this.data_ = data
     const timestamp = Number.parseInt(this.data_.timestamp, 10)
-    this.dateTime_ = new Date(timestamp > Date.now() ? Date.now() : timestamp)
+    this.isIncorrectDateTime = timestamp > Date.now()
+
+    this.dateTime_ = new Date(timestamp)
     this.dateTimeString_ = this.dateTime_.toLocaleString()
 
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
+    if (this.isIncorrectDateTime) {
+      this.timeString_ = `${this.timeString_} (Некорректное время)`
+      this.dateString_ = `${this.dateString_} (Некорректая дата)`
+    }
+
     if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
       this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
       this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
@@ -211,6 +218,9 @@ class EventModel {
 
   /** @type {string} */
   get event_type() { return this.data_.type }
+
+  /** @type {string} */
+  get is_incorrect_date_time() { return this.isIncorrectDateTime }
 
   json() { return this.data_ }
 }

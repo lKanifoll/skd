@@ -43,7 +43,7 @@ export default class VisitorsIdentifierSelect {
       privilege: 1,
       disposable: false,
       active_from: DateTime.local().startOf('day').toMillis(),
-      active_to: DateTime.local().plus({ days: 1 }).startOf('day').toMillis(),
+      active_to: DateTime.local().startOf('day').toMillis(),
       comment: '',
       user_uuid: '',
       ext_privileges: []
@@ -328,6 +328,7 @@ export default class VisitorsIdentifierSelect {
             this.status_.clear()
 
             if (identifier) {
+              await this.onDetachCode()
               await this.onAddIdentifier(this.code_, identifier)
               this.drawCodeControls(this.format, this.code_)
               this.code_ = ''
