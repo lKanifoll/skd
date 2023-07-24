@@ -168,8 +168,10 @@ class EventModel {
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
     if (this.isIncorrectDateTime) {
-      this.timeString_ = `${this.timeString_} (Некорректное время)`
-      this.dateString_ = `${this.dateString_} (Некорректая дата)`
+      this.timeString_ = m('span.text-danger', `${this.timeString_} (Некорректное время)`)
+      if (dt.toISODate() !== DateTime.local().toISODate()) {
+        this.dateString_ = m('span.text-danger', `${this.dateString_} (Некорректая дата)`)
+      }
     }
 
     if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
