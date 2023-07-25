@@ -105,7 +105,7 @@ export default class AccessPointPage {
   setControllerNames() {
     this.controllersObject.forEach(item => {
       const result = this.devices.filter(i => item.value === i.data_.serial_num)
-      item.title = `${result[0].data_.name} (${result[0].data_.serial_num})`
+      if (result.length > 0) { item.title = `${result[0].data_.name} (${result[0].data_.serial_num})` }
     })
   }
 
