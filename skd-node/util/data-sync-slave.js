@@ -191,6 +191,7 @@ class DataSyncSlave {
       const model = new Model(params)
       return model.create(true) // true to skip creating password hash in auth users on sync
         .then(() => {
+          if(model.createDefault){ model.createDefault() }
           return model.setRevision(cmd.revisions[idx])
         })
         .catch(err => {

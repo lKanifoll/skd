@@ -105,44 +105,6 @@ class SKDModule extends BasicModelImpl {
     })
   }
 
-  static checkAndUpdateFlows() {
-    return new Promise((resolve, reject) => {
-      db.lrange('skd_modules_list_all', 0, -1, async (err, redisIds) => {
-        if (err) {
-          reject(err)
-          return
-        }
-
-        try {
-          for (const id of redisIds) {
-            const flowExists = await FlowManager.exists(id)
-            if (!flowExists) {
-              const key = `skd_module:${id}`
-              db.hgetall(key, async (err, result) => {
-                if (err) {
-                  throw err
-                } else {
-                  if (result.access_point) {
-                    result.access_point = JSON.parse(result.access_point)
-                  }
-                  if (result.flow) {
-                    result.flow = JSON.parse(result.flow)
-                  }
-
-                  await FlowManager.createAndLinkFlow(result.name, result.access_point_type, result.id, result.flow)
-                }
-              })
-            }
-          }
-
-          resolve()
-        } catch (error) {
-          reject(error)
-        }
-      })
-    })
-  }
-
   constructor(data) {
     super(data)
     this.id = data.id
