@@ -333,7 +333,7 @@ class TemporaryAccess extends BasicComponent {
   createAccessPointsInput(accessCard) {
     return m(
       '',
-      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : ''}` },
+      { style: `${this.eventsType_ !== 'access' ? 'display: none;' : 'width: 300px'}` },
       [
         m(DropdownInputSearch, {
           input_label_: 'Точки прохода',
