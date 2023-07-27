@@ -79,6 +79,7 @@ class LiftAccessPointSchema {
                 control: {
                   type: 'boolean',
                   title: 'Контроль',
+                  default: true,
                   enum: [true, false],
                   enumName: ['Включен', 'Выключен'],
                 },
