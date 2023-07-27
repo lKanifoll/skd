@@ -526,6 +526,12 @@ router.put('/:uuid', (req, res) => {
     return
   }
 
+  if(req.body.biometry && req.body.biometry.card_code) {
+    if(!req.body.cards.includes(req.body.biometry.card_code) && req.body.biometry.models.length) {
+      return res.status(500).json({ success: false, message: `Карта связана с биометрией` })
+    }
+  }
+
   req.body.access_profile = req.body.access_profile.toLowerCase()
   req.body.access_point = req.body.access_point.toLowerCase()
 
