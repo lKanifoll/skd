@@ -155,7 +155,10 @@ export default class AccessPointPage {
   renderBackBtn() {
     return m('button', {
       class: 'button btn btn-secondary btn-large mb-2',
-      onclick: () => { m.route.set('/skd/access_points') }
+      onclick: () => {
+        sessionStorage.setItem('prevUrl', window.location.href)
+        m.route.set('/skd/access_points')
+      }
     }, 'К списку точек')
   }
 
