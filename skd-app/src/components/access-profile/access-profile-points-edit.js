@@ -3,8 +3,8 @@ import SelectByName from '../select-by-name'
 import ScheduleModel from '../../models/schedule'
 
 // Access points floors are arrays with floors data arrays example: [uuid, floorNumber:controlFlag]
-const extractData = floors => Object.values(floors)
-  .map(({ floor, control, uuid }) => [uuid, `${floor}:${control ? '1' : '0'}`])
+const extractData = floors => Object.entries(floors)
+  .map(([uuid, { floor, control }]) => [uuid, `${floor}:${control ? '1' : '0'}`])
 
 const getFormattedLabel = floorData => `Этаж ${floorData.split(':')[0]}`
 
@@ -182,7 +182,7 @@ export default class AccessProfilePointsEdit {
                 invalid_feedback: 'Установлено несуществующее расписание',
                 label: `${point.name}`
               })],
-            point.type === 'lift' && m('.input-group.mt-2',
+            point.type === 'lift' && this.notAddedFloors_[point.uuid].length ? m('.input-group.mt-2',
               m('button.btn.btn-outline-success', { type: 'button', onclick: () => this.addFloor(point) }, m('i.fa.fa-plus')),
               m('select.custom-select', {
                 id: 'profile_floors',
@@ -193,8 +193,8 @@ export default class AccessProfilePointsEdit {
                   selected: this.selectedPointFloorUuid_[point.uuid] ? uuid === this.selectedPointFloorUuid_[point.uuid] : false,
                   value: uuid
                 }, getFormattedLabel(floorData)))
-              ]))),
-            this.mPointsSchedules_[point.uuid].floors.map((floor) => m('.input-group.mt-2', m('button.btn.btn-outline-danger.mr-3', {
+              ])) : null),
+            this.mPointsSchedules_[point.uuid].floors.sort((a, b) => b[1].split(':')[0] - a[1].split(':')[0]).map((floor) => m('.input-group.mt-2', m('button.btn.btn-outline-danger.mr-3', {
               type: 'button',
               disabled: !+floor[1].split(':')[1],
               onclick: () => {
