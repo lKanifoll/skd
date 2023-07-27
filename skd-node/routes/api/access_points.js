@@ -5,6 +5,7 @@ const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
 const JsonSchemaValidator = require('../../util/json-schema-validator')
 const AccessPointModel = require('../../nosql/access-point')
+const DeviceModel = require('../../nosql/device')
 
 const EXT_ACCESS_CONFIRMATION_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
 
@@ -124,10 +125,19 @@ router.get('/:uuid', (req, res) => {
   }
 
   AccessPointModel.findById(uuid)
-    .then(point => {
+    .then(async point => {
       if (point) {
         const data = point.json()
         if (data.pin_code) { data.pin_code = '********' }
+        // слой совместимости со старыми версиями
+        if (!Object.prototype.hasOwnProperty.call(data, 'controller')) {
+          const [ device ] = (await AccessPointModel.readPointDevices(point))
+          if (device) {
+            const { controller } = await DeviceModel.findById(device.device)
+            data.controller = controller
+          }
+        }
+        // ****************************************
         res.status(200).json(data)
       } else {
         res.status(404).json({ success: false, message: `Access point with UUID ${req.params.uuid} does not exist` })
