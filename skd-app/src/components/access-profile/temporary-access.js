@@ -332,7 +332,7 @@ class TemporaryAccess extends BasicComponent {
 
   createAccessPointsInput(accessCard) {
     return m(
-      '',
+      'div.temp-access-dropdown',
       { style: `${this.eventsType_ !== 'access' ? 'display: none;' : 'width: 300px'}` },
       [
         m(DropdownInputSearch, {
