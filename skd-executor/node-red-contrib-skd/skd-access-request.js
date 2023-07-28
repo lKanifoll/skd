@@ -51,11 +51,28 @@ class AccessRequestCreator {
     })
   }
 
-  isCardConfirm(accessPoint, cardPrivilege){
+  // Создаем CONFIRM CARD реквест только, если не выбраны другие настройки подтверждения
+  isMultiConfirm(point){
+    let count = 0
+    if (point.low_privilege_access_confirmation && point.low_privilege_access_confirmation !== 'NEVER') {
+      count++
+    }
+    if (point.external_access_confirmation && point.external_access_confirmation !== 'NEVER') {
+      count++
+    }
+    if (point.access_with_card_confirmation && point.access_with_card_confirmation !== 'NEVER') {
+      count++
+    }
+
+    return count > 1
+  }
+
+  isCardConfirm(accessPoint, cardPrivilege, type){
     return accessPoint.access_with_card_confirmation !== 'NEVER' &&
     (accessPoint.access_with_card_confirmation === 'ALWAYS'
     || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
-    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE') 
+    && type === 'CARD READ'
   }
 
   getAccessDirection(event) {
@@ -335,7 +352,7 @@ class AccessRequestCreator {
       req_id: requestId,
       timestamp: Date.now(),
       tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
-      reason: buttonEvent ? event.type : this.isCardConfirm(point, user.privilege) ? 'CARD CONFIRM' : 'ACCESS REQUEST',
+      reason: buttonEvent ? event.type : this.isCardConfirm(point, user.privilege, event.type) && !this.isMultiConfirm(point) ? 'CARD CONFIRM' : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
       user_type: user.type,
