@@ -70,7 +70,7 @@ const EXT_PARAMS = [
   { sectionID: 3, name: 'on_guard_automation_point', type: 'boolean', default_value: false, description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника' },
   { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' },
   { sectionID: 3, name: 'access_with_card_confirmation', type: 'enum', default_value: 'NEVER', default_label: 'Нет', values: [{value: 'NEVER' , label: 'Нет'}, {value: 'ALWAYS' , label: 'Всегда'}, {value: 'ENOUGH_PRIVILEGE' , label: 'При достаточном уровне привилегий'}, {value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' } ] , description: 'Проход с подтверждением картой' },
-  { sectionID: 3, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
+  { sectionID: 3, name: 'low_privilege_access_confirmation', type: 'enum', default_value: 'NEVER', description: 'Проход с подтверждением кнопкой' },
 
   // Не используемые настройки (возможно и не нужные совсем)
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
@@ -84,6 +84,8 @@ const STATE_DSC = {
   'BLOCKED': 'заблокирована',
   'BLOCKED_SIDE_A':'заблокирована сторона А',
   'BLOCKED_SIDE_B':'заблокирована сторона B',
+  'UNBLOCKED_SIDE_A':'разблокирована сторона А',
+  'UNBLOCKED_SIDE_B':'разблокирована сторона B',
   'UNBLOCKED':'разблокирована',
   'GUARDED':'на охране'
 }

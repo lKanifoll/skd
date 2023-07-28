@@ -1300,7 +1300,7 @@ class AccessControlPlan extends BasicComponent {
 
     if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
       changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
-      changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону Б'
+      changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
     }
 
     const optionsArr = Object.keys(changeStateOptions)
