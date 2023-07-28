@@ -130,6 +130,10 @@ properties:
   external_access_confirmation_timeout_sec:
     type: integer
     description: External system access confirmation timeout in seconds
+  low_privilege_access_confirmation:
+    type: string
+    enum: [ALWAYS, NEVER, ENOUGH_PRIVILEGE, NOT_ENOUGH_PRIVILEGE ]
+    description: Allow passage with confirmation when privilege level
   confirm_access_after_external_timeout:
     type: boolean
     description: Auto confirm access after external system response timeout expired

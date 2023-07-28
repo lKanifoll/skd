@@ -1,6 +1,8 @@
 const redis = require('redis')
 const validator = require('validator')
 
+const FROM_BOOLEAN_TO_ENUM_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
@@ -25,7 +27,6 @@ const EXT_PARAMS = [
   { name: 'external_access_confirmation', default: false, type: 'boolean' },
   { name: 'turnstile_block_timeout_ms', default: 500, type: 'integer' },
   { name: 'pin_code_additional_privilege', default: 0, type: 'integer' },
-  { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
   { name: 'low_privilege_access_confirmation_wait_time', default: 20, type: 'integer' }
 ]
 class AccessPointReader {
@@ -137,6 +138,9 @@ class AccessPointReader {
     const point = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
+        if(FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation] ) {
+          res.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation]
+        }
         resolve(res)
       })
     })
