@@ -52,9 +52,24 @@ import VisitorExport from '../components/visitor/visitor-export'
 import VisitorImport from '../components/visitor/visitor-import'
 import VisitorStatistic from '../components/visitor/visitor-statistic'
 import SkdModules from '../components/skd-modules'
+import DeviceState from '../components/monitoring/device-state'
+import AccessPointState from '../components/monitoring/access-point-state'
+import Service from '../components/monitoring/service'
+import SystemMonitor from '../components/monitoring/system-monitor'
 
 const controller_settings = {
   path: 'controller', name: 'Настройки контроллера'
+}
+
+const monitoring_settings = {
+  path: 'monitoring',
+  name: 'Диагностика и сервис',
+  submenu: [
+    { path: 'device_state', name: 'Состояние оборудования', component: DeviceState },
+    { path: 'access_point_state', name: 'Состояние точек прохода', component: AccessPointState },
+    { path: 'service', name: 'Сервис', component: Service },
+    { path: 'system_monitor', name: 'Системный монитор', component: SystemMonitor }
+  ]
 }
 
 if (process.env.PC_VERSION) {
@@ -194,6 +209,7 @@ const roleMenu = {
       ]
     },
     controller_settings,
+    monitoring_settings
   ],
   manager: [
     {
@@ -316,6 +332,7 @@ const roleMenu = {
       ]
     },
     controller_settings,
+    monitoring_settings
   ]
 }
 
