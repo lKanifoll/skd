@@ -5,6 +5,11 @@ const uuidGen = require('uuid')
 const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
 
+const mqtt = require('mqtt')
+const config = require('config')
+const client = mqtt.connect(config.mqtt_server)
+const eventsTopic = '/' + config.serial + '/events/user-events'
+
 const sendAuditEvent = (reason, uuid, message, user, type) => {
   EventSender.sendEvent({
     reason: reason,
@@ -29,6 +34,10 @@ router.post('/', (req, res) => {
   const model = req.UserEventModel
   const log = intel.getLogger(`REST.API.${model.TYPE.toUpperCase()}.POST`)
 
+  if(req.body.timestamp === undefined){
+    req.body.timestamp = Date.now()
+  }
+
   if(req.body.uuid === undefined){
     req.body.uuid = uuidGen.v1()
   } else {
@@ -51,7 +60,13 @@ router.post('/', (req, res) => {
         req.user,
         model.TYPE
       )
-
+      req.body.eventType = model.TYPE
+      const message = JSON.stringify(req.body)
+      client.publish(eventsTopic, message, { qos: 2 }, err => {
+        if (err) {
+          log.error(`Error sending event "${message}" to MQTT server: ${err}`)
+        }
+      })
       res.status(201).json({ success: true, message: 'OK', uuid: req.body.uuid })
     })
     .catch(err => {
