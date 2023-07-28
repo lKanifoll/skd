@@ -9,6 +9,7 @@ const AccessPointModel = require('../nosql/access-point')
 const log = intel.getLogger('REST.SSE_EMITTER')
 
 const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
+const USER_EVENTS_TOPIC = '/' + config.serial +  '/events/user-events'
 const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
 const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
 const ALERTS = '/' + config.serial + '/events/alerts'
@@ -29,6 +30,9 @@ class SseEmitter {
       }, { qos: 2 })
       this.mqttClient_.subscribe(NOTIFICATION_EVENTS_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to notification events: ${err.message}`) }
+      }, { qos: 2 })
+      this.mqttClient_.subscribe(USER_EVENTS_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to user events topic: ${err.message}`) }
       }, { qos: 2 })
       this.mqttClient_.subscribe(REPLICA_RETRY_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to events retry: ${err.message}`) }
@@ -77,7 +81,11 @@ class SseEmitter {
           msg.is_failure_point = devices.some(device => device.error_status)
           this.clients_.forEach(client => client.write({ event: 'failure', data: JSON.stringify(msg) }))
         }
+      } else if (topic === USER_EVENTS_TOPIC) {
+        const event = JSON.parse(message)
+        this.clients_.forEach(client => client.write({ event: event.eventType, data: message.toString() }))
       }
+
       else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }
