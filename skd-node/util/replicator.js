@@ -493,6 +493,8 @@ class Replicator extends EventEmitter {
           NodeRedFlowManager.checkAndUpdateFlows().catch(err => log.error(`Error check node-red flow: ${err.message}`))
         } else if (cmd.script === 'skd_modules/delete.lua') {
           NodeRedFlowManager.deleteFlow(cmd.keys[1]).catch(err => log.error(`Error deleting flow: ${err.message}`))
+        } else if (cmd.script === 'device/update.lua') {
+          this.onDevicesUpdate()
         }
 
         const reply = {
