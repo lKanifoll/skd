@@ -123,7 +123,8 @@ const testDoublePoint = {
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   open_sensor: '',
   side_a_identification_method: 'card',
-  side_b_identification_method: 'card_and_pin'
+  side_b_identification_method: 'card_and_pin',
+  controller: config.serial
 }
 
 const updateDoublePoint = {
@@ -142,7 +143,8 @@ const updateDoublePoint = {
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   open_sensor: `${testDevice2.uuid}:${testDevice2.subdevices[3].address}`,
   side_a_identification_method: 'card_or_pin',
-  side_b_identification_method: 'card'
+  side_b_identification_method: 'card',
+  controller: config.serial
 }
 
 const testSinglePoint = {
@@ -157,7 +159,8 @@ const testSinglePoint = {
   button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   open_sensor: `${testDevice1.uuid}:${testDevice1.subdevices[4].address}`,
-  identification_method: 'card'
+  identification_method: 'card',
+  controller: config.serial
 }
 
 const updateSinglePoint = {
@@ -172,7 +175,8 @@ const updateSinglePoint = {
   button: `${testDevice1.uuid}:${testDevice1.subdevices[1].address}`,
   lock: `${testDevice2.uuid}:${testDevice2.subdevices[1].address}`,
   open_sensor: '',
-  identification_method: 'card_and_pin'
+  identification_method: 'card_and_pin',
+  controller: config.serial
 }
 
 const testTurnstilePoint = {
@@ -195,7 +199,8 @@ const testTurnstilePoint = {
   side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
   inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
-  side_b_identification_method: 'card'
+  side_b_identification_method: 'card',
+  controller: config.serial
 }
 
 const updateTurnstilePoint = {
@@ -218,7 +223,8 @@ const updateTurnstilePoint = {
   side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
   inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
-  side_b_identification_method: 'card_and_pin'
+  side_b_identification_method: 'card_and_pin',
+  controller: config.serial
 }
 
 const testMantrapPoint = {
@@ -248,7 +254,8 @@ const testMantrapPoint = {
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card',
   side_inner_identification_method: 'card_or_pin',
-  access_confirmed_relay: ''
+  access_confirmed_relay: '',
+  controller: config.serial
 }
 
 const updateMantrapPoint = {
@@ -278,7 +285,8 @@ const updateMantrapPoint = {
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card_and_pin',
   side_inner_identification_method: 'card_or_pin',
-  access_confirmed_relay: ''
+  access_confirmed_relay: '',
+  controller: config.serial
 }
 
 const testBoxPoint = {
@@ -305,7 +313,8 @@ const testBoxPoint = {
   side_b_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[2].address}`,
   inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
-  side_b_identification_method: 'card'
+  side_b_identification_method: 'card',
+  controller: config.serial
 }
 
 const updateBoxPoint = {
@@ -332,7 +341,8 @@ const updateBoxPoint = {
   side_b_remote_button: `${testDevice1.uuid}:${testDevice1.subdevices[3].address}`,
   inside_remote_button: `${testDevice2.uuid}:${testDevice2.subdevices[5].address}`,
   side_a_identification_method: 'card_or_pin',
-  side_b_identification_method: 'card_and_pin'
+  side_b_identification_method: 'card_and_pin',
+  controller: config.serial
 }
 
 const testDevice3 = {
@@ -408,7 +418,8 @@ const testBarrierPoint = {
   side_a_identification_method: 'card_or_pin',
   side_b_identification_method: 'card',
   side_a_lpr: genUuid(),
-  side_b_lpr: genUuid()
+  side_b_lpr: genUuid(),
+  controller: config.serial
 }
 
 const updateBarrierPoint = {
@@ -434,7 +445,8 @@ const updateBarrierPoint = {
   side_a_identification_method: 'card',
   side_b_identification_method: 'card',
   side_a_lpr: genUuid(),
-  side_b_lpr: genUuid()
+  side_b_lpr: genUuid(),
+  controller: config.serial
 }
 
 function writeDevice(device) {
