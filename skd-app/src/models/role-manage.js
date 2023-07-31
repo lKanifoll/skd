@@ -58,7 +58,7 @@ import Service from '../components/monitoring/service'
 import SystemMonitor from '../components/monitoring/system-monitor'
 
 const controller_settings = {
-  path: 'controller', name: 'Настройки контроллера'
+  path: 'controller', name: 'Настройки контроллера', icon: 'i.fas.fa-cog'
 }
 
 const monitoring_settings = {
@@ -352,7 +352,12 @@ export default class RoleManage {
   }
 
   getMainMenu(role) {
-    return roleMenu[role].map(point => ({ path: point.path, name: point.name, hidden: point.hidden ? point.hidden : false }))
+    return roleMenu[role].map(point => ({
+      path: point.path,
+      name: point.name,
+      hidden: point.hidden ? point.hidden : false,
+      icon: point.icon
+    }))
   }
 
   getSubMenu(current_path) {
