@@ -322,9 +322,10 @@ class DataSyncSlave {
         this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_, index: this.packetIdx_ }), { qos: 2 }, () => {
           Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизирован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхронизации')
           log.info(`Successfully synced data`)
-          this.stop()
           // Boot preconfig
+          log.info(`Check boot preconfig...`)
           if (fs.existsSync(`../config/preconfig/current.json`)) {
+            log.info(`Preconfig boot exists! Loading...`)
             let manifest = {}
             try {
               manifest = JSON.parse(fs.readFileSync(`../config/preconfig/current.json`).toString("utf8"))
@@ -343,6 +344,7 @@ class DataSyncSlave {
               })
             }
           }
+          this.stop()
         })
         break
       case 'STOPPED':
