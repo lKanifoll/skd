@@ -323,6 +323,26 @@ class DataSyncSlave {
           Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизирован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхронизации')
           log.info(`Successfully synced data`)
           this.stop()
+          // Boot preconfig
+          if (fs.existsSync(`../config/preconfig/current.json`)) {
+            let manifest = {}
+            try {
+              manifest = JSON.parse(fs.readFileSync(`../config/preconfig/current.json`).toString("utf8"))
+            } catch (err) {
+              log.error(`Preconfig manifest read error: ${err.message}`)
+            }
+            if (manifest.loader) {
+              let loader
+              try {
+                loader = new (require(`../config/preconfig/${manifest.name}/${manifest.loader}`))()
+              } catch (err) {
+                log.error(`Preconfig loader read error: ${err.message}`)
+              }
+              loader.main(manifest.preconfig).catch(err => {
+                log.error(`Preconfig main execution error: ${err.message}`)
+              })
+            }
+          }
         })
         break
       case 'STOPPED':
