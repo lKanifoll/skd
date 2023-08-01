@@ -325,6 +325,7 @@ class DataSyncSlave {
           // Boot preconfig
           log.info(`Check boot preconfig...`)
           if (fs.existsSync(`../config/preconfig/current.json`)) {
+            replicator.unsetIgnoreMode()
             log.info(`Preconfig boot exists! Loading...`)
             let manifest = {}
             try {
@@ -339,7 +340,7 @@ class DataSyncSlave {
               } catch (err) {
                 log.error(`Preconfig loader read error: ${err.message}`)
               }
-              loader.main(manifest.preconfig).catch(err => {
+              loader.main(manifest.preconfig).finally(() => { replicator.setIgnoreMode() }).catch(err => {
                 log.error(`Preconfig main execution error: ${err.message}`)
               })
             }
