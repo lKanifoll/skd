@@ -597,12 +597,12 @@ export default class FormGenerator {
                     list: '',
                     autocomplete: 'off',
                     oninput: m.withAttr('value', value => {
-                      const newTerra = point[key].split(':')
+                      const newTerra = point[key] ? point[key].split(':') : []
                       newTerra[index] = value
                       point[key] = newTerra.join(':')
                     }),
                     onchange: m.withAttr('value', value => {
-                      const newTerra = point[key].split(':')
+                      const newTerra = point[key] ? point[key].split(':') : []
                       newTerra[index] = value
                       point[key] = newTerra.join(':')
                     }),
