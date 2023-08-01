@@ -122,7 +122,7 @@ export default class Service extends BasicComponent {
         extract: Util.extractor,
         config: (xhr) => {
           xhr.upload.addEventListener('progress', (e) => {
-            this.progress_ = (e.loaded / e.total) * 100
+            this.progress_ = Math.floor((e.loaded / e.total) * 100)
             m.redraw()
           })
         }
@@ -147,6 +147,7 @@ export default class Service extends BasicComponent {
                 this.rawRedisGet()
                   .finally(() => {
                     this.waiting_ = false
+                    m.redraw()
                   })
               },
               disabled: this.waiting_
