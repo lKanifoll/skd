@@ -1,6 +1,8 @@
 import m from 'mithril'
-import BackupModel from '../../models/backup'
 import BasicComponent from '../common/basic-component'
+import ProgressBar from '../progress-bar'
+import AuthService from '../../services/auth'
+import Util from '../../utils/util'
 
 export default class Service extends BasicComponent {
   constructor() {
@@ -8,6 +10,7 @@ export default class Service extends BasicComponent {
     this.service = {}
     this.waiting_ = false
     this.progress_ = 0
+    this.loaded = 0
     this.stage_ = ''
   }
 
@@ -24,6 +27,7 @@ export default class Service extends BasicComponent {
     this.stage_ = 'Восстановление данных redis'
     this.status_.clear()
     this.progress_ = 0
+    m.redraw()
     return this.readRedisRestoreFile()
   }
 
@@ -49,7 +53,81 @@ export default class Service extends BasicComponent {
   }
 
   async importRedisRestoreFile(file) {
-    await BackupModel.restoreRedisPost(file)
+    await this.restoreRedisPost(file)
+  }
+
+  rawRedisGet() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/backup/redis-dump',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        responseType: 'json',
+        extract: (xhr) => {
+          const contentDisposition = xhr.getResponseHeader('Content-Disposition')
+          let fileName = ''
+
+          if (contentDisposition) {
+            const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
+            const matches = filenameRegex.exec(contentDisposition)
+
+            if (matches != null && matches[1]) {
+              fileName = matches[1].replace(/['"]/g, '')
+            }
+          }
+
+          return {
+            fileName,
+            data: JSON.parse(xhr.responseText),
+          }
+        },
+        config: (xhr) => {
+          xhr.onprogress = (event) => {
+            this.loaded = (event.loaded / 1000).toFixed(1)
+            m.redraw()
+          }
+        }
+      }).then((response) => {
+        const { fileName, data } = response
+        const jsonData = JSON.stringify(data, null, 2)
+        const blob = new Blob([jsonData], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+
+        a.href = url
+        a.download = fileName || 'redis.json'
+        a.style.display = 'none'
+
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+        resolve()
+      }).catch(reject)
+    })
+  }
+
+  // eslint-disable-next-line no-unused-vars
+  restoreRedisPost(file) {
+    return new Promise((resolve, reject) => {
+      const formData = new FormData()
+      formData.append('backup', file)
+      m.request({
+        method: 'POST',
+        url: '/api/v1/backup/redis-restore',
+        data: formData,
+        headers: {
+          Authorization: `Bearer ${AuthService.token}`
+        },
+        extract: Util.extractor,
+        config: (xhr) => {
+          xhr.upload.addEventListener('progress', (e) => {
+            this.progress_ = (e.loaded / e.total) * 100
+            m.redraw()
+          })
+        }
+      }).then(resolve).catch(reject)
+    })
   }
 
   view() {
@@ -66,7 +144,7 @@ export default class Service extends BasicComponent {
               type: 'button',
               onclick: () => {
                 this.waiting_ = true
-                BackupModel.rawRedisGet()
+                this.rawRedisGet()
                   .finally(() => {
                     this.waiting_ = false
                   })
@@ -75,9 +153,16 @@ export default class Service extends BasicComponent {
             }, [m('i.fas.fa-file-download.mr-3'), 'Скачать']))
         ])
       ]),
+      this.loaded ? m('span', `Скачано ${this.loaded} Кб`) : null,
       m('.dropdown-divider .pb-3'),
       m('h6.pb-2.mb-3', 'Восстановить данные БД из снапшота:'),
       m('h6.pb-2.mb-3.text-danger', '(!) это действие полностью удалит все имеющиеся данные в базе и заменит данными из дампа'),
+      this.progress_
+        ? m('.mb-4', m(ProgressBar, {
+          progress: this.progress_,
+          stage: this.stage_
+        }))
+        : null,
       m('', [
         m('.d-flex.align-items-center.mb-2', [
           m('.col-6.pl-0.pb-3',
