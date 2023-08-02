@@ -98,7 +98,8 @@ class WebTurnstile {
     for (const device of restoreData.devices) {
       if (!addresses.includes(device.address)) {
         try {
-          await new DeviceModel(device).create()
+          await DeviceSearchModel.addFoundDevice(new Date().getTime(), device)
+          await DeviceSearchModel.saveFoundDevice(device)
         } catch (err) {
           log.error(`Device create error ${err.message}`)
           return err

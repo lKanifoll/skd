@@ -92,9 +92,9 @@ if tokenParams.car_number ~= nil then
   redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
 end
 
-if params.self_staff ~= nil then
+if tokenParams.self_staff ~= nil then
     local self_point = {}
-    redis.call('hmset', 'staff_self:'..uuid, 'controller', params.self_point)
+    redis.call('hmset', 'staff_self:'..uuid, 'controller', tokenParams.self_point)
     redis.call('rpush', 'staff_self_all', uuid)
     args['self_point'] = nil
 end
