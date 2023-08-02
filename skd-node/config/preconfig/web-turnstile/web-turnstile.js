@@ -5,7 +5,6 @@ const DeviceModel = require('../../../nosql/device')
 const AccessPointModel = require('../../../nosql/access-point')
 const AccessProfileModel = require('../../../nosql/access-profile')
 const StaffModel = require('../../../nosql/staff')
-const {v1: genUuid} = require('uuid')
 const mqtt = require('mqtt')
 const DeviceSearchModel = require('../../../nosql/device-search')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
@@ -75,13 +74,13 @@ class WebTurnstile {
     }
     const addresses = (await DeviceModel.findByController(config.serial)).map(device => device.address)
     const
-      CONTROLLER_HW_UUID = genUuid(),
-      CONTROLLER_UUID = genUuid(),
-      MODULE_HW_UUID = genUuid(),
-      MODULE_UUID = genUuid(),
-      ACCESS_POINT_UUID = genUuid(),
-      ACCESS_PROFILE_UUID = genUuid(),
-      STAFF_UUID = genUuid(),
+      CONTROLLER_HW_UUID = `3ace6dc8-3127-11ee-be56-${config.serial}`,
+      CONTROLLER_UUID = `05d4fa60-3127-11ee-be56-${config.serial}`,
+      MODULE_HW_UUID = `05d4f948-3127-11ee-be56-${config.serial}`,
+      MODULE_UUID = `05d4f81c-3127-11ee-be56-${config.serial}`,
+      ACCESS_POINT_UUID = `05d4f6d2-3127-11ee-be56-${config.serial}`,
+      ACCESS_PROFILE_UUID = `05d4f420-3127-11ee-be56-${config.serial}`,
+      STAFF_UUID = `da3a8dca-3126-11ee-be56-${config.serial}`,
       TURNSTILE_NAME = `Турникет ${config.serial}`
     // TODO предсохранять сгенерированные uuid
     let restoreData = null
