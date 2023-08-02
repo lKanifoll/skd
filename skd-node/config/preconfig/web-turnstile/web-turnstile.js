@@ -10,6 +10,7 @@ const mqtt = require('mqtt')
 const DeviceSearchModel = require('../../../nosql/device-search')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
+const fs = require('fs')
 
 class WebTurnstile {
 
@@ -82,18 +83,32 @@ class WebTurnstile {
       ACCESS_PROFILE_UUID = genUuid(),
       STAFF_UUID = genUuid(),
       TURNSTILE_NAME = `Турникет ${config.serial}`
-    const restoreData = JSON.parse(
-      JSON.stringify(preconfig)
-        .replace(new RegExp("{CONTROLLER_HW_UUID}", 'g'), CONTROLLER_HW_UUID)
-        .replace(new RegExp("{CONTROLLER_UUID}", 'g'), CONTROLLER_UUID)
-        .replace(new RegExp("{MODULE_HW_UUID}", 'g'), MODULE_HW_UUID)
-        .replace(new RegExp("{MODULE_UUID}", 'g'), MODULE_UUID)
-        .replace(new RegExp("{ACCESS_POINT_UUID}", 'g'), ACCESS_POINT_UUID)
-        .replace(new RegExp("{TURNSTILE_NAME}", 'g'), TURNSTILE_NAME)
-        .replace(new RegExp("{SERIAL}", 'g'), config.serial)
-        .replace(new RegExp("{ACCESS_PROFILE_UUID}", 'g'), ACCESS_PROFILE_UUID)
-        .replace(new RegExp("{STAFF_UUID}", 'g'), STAFF_UUID)
-    )
+    // TODO предсохранять сгенерированные uuid
+    let restoreData = null
+    if (fs.existsSync(`${__dirname}/cachedConfig.json`)) {
+      try {
+        restoreData = JSON.parse(fs.readFileSync('./cachedConfig.json').toString('utf-8')).preconfig
+      } catch (err) {
+        log.error(`Error reading cached preconfig file ${err.message}`)
+        restoreData = null
+      }
+    }
+    if (restoreData === null) {
+      restoreData = JSON.parse(
+        JSON.stringify(preconfig)
+          .replace(new RegExp("{CONTROLLER_HW_UUID}", 'g'), CONTROLLER_HW_UUID)
+          .replace(new RegExp("{CONTROLLER_UUID}", 'g'), CONTROLLER_UUID)
+          .replace(new RegExp("{MODULE_HW_UUID}", 'g'), MODULE_HW_UUID)
+          .replace(new RegExp("{MODULE_UUID}", 'g'), MODULE_UUID)
+          .replace(new RegExp("{ACCESS_POINT_UUID}", 'g'), ACCESS_POINT_UUID)
+          .replace(new RegExp("{TURNSTILE_NAME}", 'g'), TURNSTILE_NAME)
+          .replace(new RegExp("{SERIAL}", 'g'), config.serial)
+          .replace(new RegExp("{ACCESS_PROFILE_UUID}", 'g'), ACCESS_PROFILE_UUID)
+          .replace(new RegExp("{STAFF_UUID}", 'g'), STAFF_UUID)
+      )
+      const cached = {preconfig: restoreData}
+      fs.writeFileSync(`${__dirname}/cachedConfig.json`, JSON.stringify(cached, null, 2))
+    }
     // TODO: Очистка при ошибках
     for (const device of restoreData.devices) {
       if (!addresses.includes(device.address)) {
@@ -106,6 +121,7 @@ class WebTurnstile {
         }
       }
     }
+
     for (const accessPoint of restoreData.access_points) {
       try {
         await new AccessPointModel(accessPoint).create()
