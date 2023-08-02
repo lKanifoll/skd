@@ -108,6 +108,7 @@ class WebTurnstile {
     for (const accessPoint of restoreData.access_points) {
       try {
         await new AccessPointModel(accessPoint).create()
+        log.debug(`Access point create for turnstile`)
       } catch (err) {
         log.error(`Access point create error ${err.message}`)
         return err
@@ -116,6 +117,7 @@ class WebTurnstile {
     for (const accessProfile of restoreData.access_profiles) {
       try {
         await new AccessProfileModel(accessProfile).create()
+        log.debug(`Access profile create for turnstile`)
       } catch (err) {
         log.error(`Access profile create error ${err.message}`)
         return err
@@ -124,6 +126,7 @@ class WebTurnstile {
     for (const staff of restoreData.staff) {
       try {
         await new StaffModel(staff).create()
+        log.debug(`Staff create for turnstile`)
       } catch (err) {
         log.error(`Staff create error ${err.message}`)
         return err
