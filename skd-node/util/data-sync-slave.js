@@ -340,7 +340,7 @@ class DataSyncSlave {
               } catch (err) {
                 log.error(`Preconfig loader read error: ${err.message}`)
               }
-              loader.main(manifest.preconfig).finally(() => { replicator.setIgnoreMode() }).catch(err => {
+              loader.main(manifest.preconfig).catch(err => {
                 log.error(`Preconfig main execution error: ${err.message}`)
               })
             }
