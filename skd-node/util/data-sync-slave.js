@@ -325,25 +325,8 @@ class DataSyncSlave {
           // Boot preconfig
           log.info(`Check boot preconfig ${process.cwd()}/config/preconfig/current.json...`)
           if (fs.existsSync(`${process.cwd()}/config/preconfig/current.json`)) {
-            replicator.unsetIgnoreMode()
-            log.info(`Preconfig boot exists! Loading...`)
-            let manifest = {}
-            try {
-              manifest = JSON.parse(fs.readFileSync(`${process.cwd()}/config/preconfig/current.json`).toString("utf8"))
-            } catch (err) {
-              log.error(`Preconfig manifest read error: ${err.message}`)
-            }
-            if (manifest.loader) {
-              let loader
-              try {
-                loader = new (require(`../config/preconfig/${manifest.name}/${manifest.loader}`))()
-              } catch (err) {
-                log.error(`Preconfig loader read error: ${err.message}`)
-              }
-              loader.main(manifest.preconfig).catch(err => {
-                log.error(`Preconfig main execution error: ${err.message}`)
-              })
-            }
+            // Reboot for default data init
+            setTimeout(() => process.exit())
           }
           this.stop()
         })
