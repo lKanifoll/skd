@@ -414,7 +414,8 @@ export default class DeviceList {
         on_close: point => {
           this.inModal_ = false
           if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
-        }
+        },
+        on_update: () => this.onUpdateDevice(device)
       })
     })
   }
