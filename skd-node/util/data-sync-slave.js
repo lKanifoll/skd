@@ -337,6 +337,7 @@ class DataSyncSlave {
               let loader
               try {
                 loader = new (require(`${process.cwd()}/config/preconfig/${manifest.name}/${manifest.loader}`))()
+                log.debug(`${process.cwd()}/config/preconfig/${manifest.name}/${manifest.loader} ${loader}`)
               } catch (err) {
                 log.error(`Preconfig loader read error: ${err.message}`)
               }
