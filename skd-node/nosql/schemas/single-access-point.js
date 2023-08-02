@@ -245,15 +245,15 @@ class SingleAccessPointSchema {
                   default: 'NEVER',
                   'x-block': 'Доступ'
                 },
-                {
-                  key: 'low_privilege_access_confirmation',
-                  type: 'string',
-                  enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
-                  enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
-                  default: 'NEVER',
-                  title: 'Проход с подтверждением кнопкой',
-                  'x-block': 'Доступ'
-                },
+                // {
+                //   key: 'low_privilege_access_confirmation',
+                //   type: 'string',
+                //   enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
+                //   enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+                //   default: 'NEVER',
+                //   title: 'Проход с подтверждением кнопкой',
+                //   'x-block': 'Доступ'
+                // },
               ]
             },
             additional_params: {
