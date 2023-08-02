@@ -44,6 +44,14 @@ for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
+if params.self_access_profile ~= nil then
+    local self_point = {}
+    redis.call('hmset', 'access_profile_self:'..uuid, 'controller', params.self_point)
+    redis.call('rpush', 'access_profile_self_all', uuid)
+    args['self_point'] = nil
+end
+
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'access_profiles_all', uuid)
 
