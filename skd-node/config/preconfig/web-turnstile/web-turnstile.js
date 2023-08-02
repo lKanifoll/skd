@@ -11,6 +11,7 @@ const DeviceSearchModel = require('../../../nosql/device-search')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
 const fs = require('fs')
+const path = require("path");
 
 class WebTurnstile {
 
@@ -87,7 +88,7 @@ class WebTurnstile {
     let restoreData = null
     if (fs.existsSync(`${__dirname}/cachedConfig.json`)) {
       try {
-        restoreData = JSON.parse(fs.readFileSync('./cachedConfig.json').toString('utf-8')).preconfig
+        restoreData = JSON.parse(fs.readFileSync(path.join(process.cwd(), './config/preconfig/cachedConfig.json')).toString('utf-8')).preconfig
       } catch (err) {
         log.error(`Error reading cached preconfig file ${err.message}`)
         restoreData = null
@@ -107,7 +108,7 @@ class WebTurnstile {
           .replace(new RegExp("{STAFF_UUID}", 'g'), STAFF_UUID)
       )
       const cached = {preconfig: restoreData}
-      fs.writeFileSync(`${__dirname}/cachedConfig.json`, JSON.stringify(cached, null, 2))
+      fs.writeFileSync(path.join(process.cwd(), './config/preconfig/cachedConfig.json'), JSON.stringify(cached, null, 2))
     }
     // TODO: Очистка при ошибках
     for (const device of restoreData.devices) {
