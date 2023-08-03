@@ -12,9 +12,14 @@ const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
 const fs = require('fs')
 const path = require("path");
-
+/**
+ * Класс для работы с веб-турникетом
+ */
 class WebTurnstile {
-
+  /**
+   * Метод для поиска устройств
+   * @returns {Promise<boolean>} - Возвращает true, если поиск успешно завершен
+   */
   deviceSearch() {
     return new Promise((resolve, reject) => {
       const command = {
@@ -69,6 +74,31 @@ class WebTurnstile {
     })
   }
 
+  /**
+   * Метод для форматирования данных устройства
+   * @param {object} device - Объект устройства
+   * @returns {object} - Отформатированный объект устройства
+   */
+  formatDevice(device) {
+    const deviceType = device.address === '/0' ? 'Контроллер' : 'Модуль доступа';
+    return {
+      address: device.address,
+      uuid: device.uuid,
+      name: `${device.controller}: ${deviceType} ${device.model_name} ${device.address}`,
+      subdevices: device.subdevices.reduce((acc, subdevice) => {
+        acc[subdevice.address] = subdevice.name;
+        return acc;
+      }, {}),
+      baudrate: device.baudrate,
+      newAddress: ""
+    };
+  }
+
+  /**
+   * Главный метод для выполнения предварительной настройки
+   * @param {object} preconfig - Объект предварительной настройки
+   * @returns {Promise<void>} - Возвращает промис без значения
+   */
   async main(preconfig) {
     const selfPoints = await AccessPointModel.readSelfAll(config.serial)
     if (selfPoints.length) {
@@ -114,7 +144,7 @@ class WebTurnstile {
       if (!addresses.includes(device.address)) {
         try {
           await DeviceSearchModel.addFoundDevice(new Date().getTime(), device)
-          await DeviceSearchModel.saveFoundDevice(device)
+          await DeviceSearchModel.saveFoundDevice(this.formatDevice(Object.assign({}, device)))
         } catch (err) {
           log.error(`Device create error ${err.message}`)
           return err
