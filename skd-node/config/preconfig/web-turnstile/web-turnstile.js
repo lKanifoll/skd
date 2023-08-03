@@ -84,7 +84,6 @@ class WebTurnstile {
       ACCESS_PROFILE_UUID = genUuid(),
       STAFF_UUID = genUuid(),
       TURNSTILE_NAME = `Турникет ${config.serial}`
-    // TODO предсохранять сгенерированные uuid
     let restoreData = null
     if (fs.existsSync(`${__dirname}/cachedConfig.json`)) {
       try {
