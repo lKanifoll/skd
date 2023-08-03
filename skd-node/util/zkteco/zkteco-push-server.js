@@ -273,6 +273,9 @@ class ZKTecoPushServer extends EventEmitter {
   async addUser(user_uuid, card_code, replica = true) {
     const user = await StaffModel.findById(user_uuid)
     const card = await CardModel.findById(card_code)
+    if(card === null) {
+      return Promise.resolve()
+    }
     const image = await ImageModel.findById(user_uuid)
     // Prepare add user command template
     const addUserCmd = ZKTecoPushServer.addUserCommandTemplate
