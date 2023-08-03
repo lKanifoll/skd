@@ -468,7 +468,14 @@ router.put('/ban/:uuid', (req, res) => {
 /**
  * Add card code to employee
  */
-router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
+router.post('/:user_uuid/biometry_card/:card_code', async (req, res) => {
+  const biouser = await StaffBioModel.findById(req.params.user_uuid).catch(err => err)
+  if (biouser instanceof Error){
+    return res.status(500).json({ success: false, message: biouser.message })
+  }
+  if (!biouser) {
+    return res.status(500).json({ success: false, message: 'Пользователь не связан ни с одним биометрическим считывателем' })
+  }
   StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(async () => {
     try {
       // Это нужно для автоматической смены карты в хиках при перещелкивании в карточке сотрудника
