@@ -536,7 +536,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -552,7 +552,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -568,7 +568,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -630,7 +630,7 @@ export default class FormGenerator {
                       onchange: (event => {
                         const el = event.target
                         const i = el.getAttribute('data-terra-part-index')
-                        const newTerra = point[key].split(':')
+                        const newTerra = point[key] ? point[key].split(':') : ['']
                         newTerra[i] = el.value
                         point[key] = newTerra.join(':')
                       }),
