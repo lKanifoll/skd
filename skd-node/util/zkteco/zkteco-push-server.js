@@ -306,9 +306,10 @@ class ZKTecoPushServer extends EventEmitter {
       await StaffBioModel.setCardCode(user.uuid, card.code)
     } else {
       if (biouser.json().card_code && biouser.json().card_code !== card_code) {
-        return Promise.reject('You must use only one card number for all biometry')
+        return Promise.reject(Error('У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её'))
       }
       biouser.update(Object.assign(biouser.json(), {
+        card_code,
         "ZKTeco 3.x": card_code
       }))
     }
