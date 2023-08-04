@@ -32,19 +32,25 @@ export default class Service extends BasicComponent {
   }
 
   readRedisRestoreFile() {
-    return new Promise((resolve, reject) => {
+    this.file = null
+    return new Promise(() => {
       const input = document.createElement('input')
       input.type = 'file'
 
       input.onchange = e => {
-        this.waiting_ = true
+        this.lastConfirm = true
+        this.showConfirmModal('confirm-restore-modal')
         if (e.target.files != null && e.target.files[0] != null) {
-          this.importRedisRestoreFile(e.target.files[0]).then(() => {
-            resolve()
-          }).catch((err) => {
-            reject(err)
-          })
+          this.file = e.target.files[0]
         }
+        // this.waiting_ = true
+        // if (e.target.files != null && e.target.files[0] != null) {
+        //   this.importRedisRestoreFile(e.target.files[0]).then(() => {
+        //     resolve()
+        //   }).catch((err) => {
+        //     reject(err)
+        //   })
+        // }
       }
       input.accept = '.json'
 
@@ -53,7 +59,9 @@ export default class Service extends BasicComponent {
   }
 
   async importRedisRestoreFile(file) {
-    await this.restoreRedisPost(file)
+    await this.restoreRedisPost(file).finally(() => {
+      this.waiting_ = false
+    })
   }
 
   rawRedisGet() {
@@ -105,6 +113,59 @@ export default class Service extends BasicComponent {
         resolve()
       }).catch(reject)
     })
+  }
+
+  hidePopup(id) {
+    const element = document.getElementById(id)
+    if (element) element.style.display = 'none'
+  }
+
+  showConfirmModal(id) {
+    const element = document.getElementById(id)
+    if (element) element.style.display = 'flex'
+  }
+
+  renderWarningPopup() {
+    return m('.access-point__confirm-window.access-point__delete-point-window', {
+      id: 'confirm-restore-modal',
+      onclick: e => {
+        const element = e.target
+        if (e.target.classList.contains('access-point__delete-point-window')) element.style.display = 'none'
+      }
+    }, m('.access-point__confirm-window__block', [
+      m('h2.access-point__confirm-window__block-action-name', 'Восстановление данных'),
+      m('p.access-point__confirm-window__block-text', [
+        m('text', 'Вы действительно хотите восстановить данные БД из снапшота?'), m('br'),
+        m('text.text-danger', 'Это действие полностью удалит все имеющиеся данные в базе и заменит данными из дампа!'),
+      ]),
+      m('.access-point__confirm-window__block-buttons', [
+        m('button', {
+          class: 'button btn btn-outline-secondary btn-large',
+          onclick: () => {
+            this.lastConfirm = false
+            this.file = null
+            this.hidePopup('confirm-restore-modal')
+          }
+        }, 'Отмена'),
+        m('button', {
+          class: 'button btn btn-outline-danger btn-large',
+          onclick: () => {
+            this.hidePopup('confirm-restore-modal')
+            if (this.lastConfirm) {
+              if (this.file !== null) {
+                this.waiting_ = true
+                this.importRedisRestoreFile(this.file)
+                this.lastConfirm = false
+              }
+            } else {
+              this.onRestoreRedis().finally(() => {
+                this.waiting_ = false
+              })
+            }
+          }
+        }, 'Восстановить'),
+      ]),
+    ]))
   }
 
   // eslint-disable-next-line no-unused-vars
@@ -170,15 +231,14 @@ export default class Service extends BasicComponent {
             m('button.btn.btn-outline-danger.btn-block', {
               type: 'button',
               onclick: () => {
-                this.onRestoreRedis().finally(() => {
-                  this.waiting_ = false
-                })
+                this.showConfirmModal('confirm-restore-modal')
               },
               disabled: this.waiting_
             }, [m('i.fas.fa-file-upload.mr-3'), 'Восстановить']))
         ])
       ]),
       m('h6.pb-2.mb-3', 'Обратите внимание, что секция "Диагностика БД" должна использоваться только для отладки и устранения проблем с БД. Для создания резервных копий данных используйте "Резервирование конфигурации"'),
+      this.renderWarningPopup()
     ])
   }
 }
