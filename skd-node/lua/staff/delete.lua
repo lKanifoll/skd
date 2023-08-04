@@ -107,5 +107,9 @@ redis.call('zrem', 'indexes:'..userType..':surname', surname..':'..uuid)
 redis.call('lrem', userList, 1, uuid)
 redis.call('del', staffKey, tokenKey, tokenKey..':apb')
 redis.call('del', 'token:bio:'..uuid)
+if redis.call('exists', 'staff_self:'..uuid) == 1 then
+    redis.call('del', 'staff_self:'..uuid)
+    redis.call('lrem', 'staff_self_all', uuid)
+end
 
 return 'ok'

@@ -44,6 +44,7 @@ for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
+
 redis.call('hmset', key, unpack(args))
 redis.call('rpush', 'access_profiles_all', uuid)
 

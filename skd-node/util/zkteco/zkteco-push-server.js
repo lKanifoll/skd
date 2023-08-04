@@ -273,6 +273,9 @@ class ZKTecoPushServer extends EventEmitter {
   async addUser(user_uuid, card_code, replica = true) {
     const user = await StaffModel.findById(user_uuid)
     const card = await CardModel.findById(card_code)
+    if(card === null) {
+      return Promise.resolve()
+    }
     const image = await ImageModel.findById(user_uuid)
     // Prepare add user command template
     const addUserCmd = ZKTecoPushServer.addUserCommandTemplate
@@ -303,9 +306,10 @@ class ZKTecoPushServer extends EventEmitter {
       await StaffBioModel.setCardCode(user.uuid, card.code)
     } else {
       if (biouser.json().card_code && biouser.json().card_code !== card_code) {
-        return Promise.reject('You must use only one card number for all biometry')
+        return Promise.reject(Error('У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её'))
       }
       biouser.update(Object.assign(biouser.json(), {
+        card_code,
         "ZKTeco 3.x": card_code
       }))
     }

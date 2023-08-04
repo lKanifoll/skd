@@ -8,6 +8,7 @@ const replicator = require('./replicator')
 const ImageModel = require('../nosql/image')
 const Notifier = require('./notifier')
 const dbManager = require('./redis-manager')
+const AccessPointModel = require("../nosql/access-point");
 
 const log = intel.getLogger('REST.DATA_SYNC.SLAVE')
 const cmdTopic = config.data_sync_cmd + '/' + config.serial
@@ -191,7 +192,6 @@ class DataSyncSlave {
       const model = new Model(params)
       return model.create(true) // true to skip creating password hash in auth users on sync
         .then(() => {
-          if(model.createDefault){ model.createDefault() }
           return model.setRevision(cmd.revisions[idx])
         })
         .catch(err => {
@@ -322,6 +322,30 @@ class DataSyncSlave {
         this.client_.publish(resTopic + '/' + this.masterSerial_, JSON.stringify({ stage: 'SYNC_END', master: this.masterSerial_, index: this.packetIdx_ }), { qos: 2 }, () => {
           Notifier.notify(Notifier.INFO, `Контроллер ${config.serial} успешно синхронизирован с ${this.masterSerial_}`, Notifier.SRC_NETWORK, 'Ведомый синхронизации')
           log.info(`Successfully synced data`)
+          // Boot preconfig
+          log.info(`Check boot preconfig ${process.cwd()}/config/preconfig/current.json...`)
+          if (fs.existsSync(`${process.cwd()}/config/preconfig/current.json`)) {
+            replicator.unsetIgnoreMode()
+            log.info(`Preconfig boot exists! Loading...`)
+            let manifest = {}
+            try {
+              manifest = JSON.parse(fs.readFileSync(`${process.cwd()}/config/preconfig/current.json`).toString("utf8"))
+            } catch (err) {
+              log.error(`Preconfig manifest read error: ${err.message}`)
+            }
+            if (manifest.loader) {
+              let loader
+              try {
+                loader = new (require(`../config/preconfig/${manifest.name}/${manifest.loader}`))()
+              } catch (err) {
+                log.error(`Preconfig loader read error: ${err.message}`)
+              }
+              loader.main(manifest.preconfig).catch(err => {
+                log.error(`Preconfig main execution error: ${err.message}`)
+              })
+            }
+          }
+          AccessPointModel.createDefault().catch(err => log.error(`Access points schema initialization error: ${err.message}`))
           this.stop()
         })
         break

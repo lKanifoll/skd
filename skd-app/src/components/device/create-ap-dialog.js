@@ -35,6 +35,7 @@ export default class CreateApDialog {
     this.loadSchemes()
     this.device_ = vnode.attrs.device || {}
     this.onClose_ = vnode.attrs.on_close || (() => {})
+    this.onUpdate_ = vnode.attrs.on_update || (() => {})
     const newuuid = genUuid()
     this.point_ = {
       name: `Новая точка прохода ${newuuid}`,
@@ -142,7 +143,7 @@ export default class CreateApDialog {
         element.style.display = 'block'
         setTimeout(() => { element.style.display = 'none' }, 5000)
       }
-    //   m.route.set('/skd/access_points', { point: this.point_.uuid })
+      this.onUpdate_()
     }).catch((err) => {
       const element = document.getElementById('danger_save_message')
       if (element) {
@@ -186,6 +187,7 @@ export default class CreateApDialog {
   onupdate(vnode) {
     const device = vnode.attrs.device || {}
     this.onClose_ = vnode.attrs.on_close || (() => {})
+    this.onUpdate_ = vnode.attrs.on_update || (() => {})
     if (this.device_.uuid !== device.uuid) {
       this.oninit(vnode)
       m.redraw()
@@ -195,7 +197,7 @@ export default class CreateApDialog {
   oncreate() {
     const element = jquery(`#${this.device_.uuid}_create_ap_dialog`)
     element.modal('show')
-    element.on('hidden.bs.modal', () => this.onClose_())
+    element.on('hidden.bs.modal', () => this.onClose_(this.point_))
   }
 
   findSubdevice(subs, addr1, addr2) {
