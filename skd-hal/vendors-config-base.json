@@ -205,6 +205,7 @@
             2
           ],
           "name": "Контроллер STR20-IP (свободно программируемые входы SENS1 и SENS2)",
+          "dynamic_addr": false,
           "config": {
             "subdevices": [
               {
@@ -234,6 +235,7 @@
             3
           ],
           "name": "Модуль доступа STR-1AP",
+          "dynamic_addr": false,
           "config": {
             "subdevices": [
               {
@@ -303,6 +305,7 @@
             3
           ],
           "name": "Адресный электромагнитный замок STR-АLМ-300P OSDP 12",
+          "dynamic_addr": true,
           "config": {
             "subdevices": [
               {
