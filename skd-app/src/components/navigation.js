@@ -203,7 +203,7 @@ export default class Navigation {
 
           return m('li', {
             class: menu.realClass,
-            style: menu.path === 'controller' ? 'position:absolute;right:20px' : ''
+            style: menu.path === 'controller' ? 'position:absolute;right:20px;font-size:x-large;line-height: initial;' : ''
           }, m('a.nav-link', {
             href: `/${menu.path}`,
             oncreate: m.route.link,
