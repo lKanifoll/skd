@@ -8,6 +8,6 @@ export default class AccessPointState {
   oninit() {}
 
   view() {
-    return m('monitoring', m('h1', 'Сосотяние точек прохода'))
+    return m('monitoring', m('h1', 'Состояние точек прохода'))
   }
 }
