@@ -184,7 +184,7 @@ router.post('/:uuid/state/:state', (req, res) => {
 /**
  * Add new access point
  */
-router.post('/:type', (req, res) => {
+router.post('/:type', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
   const uuid = req.body.uuid.toLowerCase()
@@ -195,6 +195,15 @@ router.post('/:type', (req, res) => {
   }
   req.body.uuid = uuid
 
+  const schema = await AccessPointModel.getSchemaByType(req.params.type)
+  const mode = req.body.mode || 'default'
+  const jsonSchema = schema[mode].schema
+  const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+  if (!valid) {
+    log.error(`JSON Schema validation error: ${valid}`)
+    throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  log.info(`JSON Schema valid`)
   // Devices uuids to lowercase
   for (const param of AccessPointModel.PARAMS_ARE_DEVICES) {
     const value = req.body[param]
@@ -259,7 +268,11 @@ router.put('/:type/:uuid', async (req, res) => {
   const jsonSchema = schema[mode].schema
   const additionalParams = jsonSchema.properties.additional_params_list.items
   const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
-  console.log(valid)
+  if (!valid) {
+    log.error(`JSON Schema validation error: ${valid}`)
+    throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  log.info(`JSON Schema valid`)
   AccessPointModel.findById(uuid)
     .then(async (found) => {
       point = found
