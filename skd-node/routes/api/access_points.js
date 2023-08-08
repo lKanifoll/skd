@@ -194,7 +194,7 @@ router.post('/:type', async (req, res) => {
     return
   }
   req.body.uuid = uuid
-
+  try {
   const schema = await AccessPointModel.getSchemaByType(req.params.type)
   const mode = req.body.mode || 'default'
   const jsonSchema = schema[mode].schema
@@ -202,6 +202,10 @@ router.post('/:type', async (req, res) => {
   if (!valid) {
     log.error(`JSON Schema validation error: ${valid}`)
     throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  } catch (err) {
+    log.error(`${err.message}`)
+    throw new RequestError(500, err.message)
   }
   log.info(`JSON Schema valid`)
   // Devices uuids to lowercase
