@@ -8,7 +8,7 @@ post:
     description: Creates new single-side access point
     required: true
     schema:
-      $ref: '../../definitions/access-point/access-point-single.yaml'
+      $ref: '../../definitions/access-point/access-point.yaml'
   responses:
     201:
       description: Access point successfully created
