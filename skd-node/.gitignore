@@ -8,6 +8,7 @@ plan-images/*
 media/*
 public/assets/*
 public/app.*
+public/*.app.*
 cert/server.*
 cert/strazh.ext
 licence/*
