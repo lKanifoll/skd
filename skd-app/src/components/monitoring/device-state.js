@@ -11,6 +11,7 @@ export default class DeviceState {
     this.points = new Map()
     this.tree = new Tree()
     this.status_ = new Status()
+    this.treeData = []
   }
 
   oninit() {}
@@ -43,36 +44,21 @@ export default class DeviceState {
   }
 
   makeDeviceMap(devices) {
-    this.treeData = [{
-      label: 'Самый лучший контроллер (00001123)',
-      state: 'S',
-      children: [
-        {
-          label: '00001123: STR1-AP /1/1 модуль доступа',
-          state: 'W',
-          children: []
-        },
-        {
-          label: '00001123: STR1-AP /2/1 модуль доступа',
-          state: 'E',
-          children: []
-        }
-      ]
-    }, {
-      label: '00002031: STR20-IP /0',
-      state: 'S',
-      children: [
-        {
-          label: '00002031: STR1-AP /1/1 модуль доступа',
-          children: []
-        },
-        {
-          label: '00002031: STR1-AP /2/1 модуль досупа',
-          children: []
-        }
-      ]
-    }]
-    console.log(devices)
+    devices.forEach(item => {
+      if (item.data_.serial_num !== '0') {
+        this.treeData.push({
+          label: `${item.data_.name} (${item.data_.serial_num})`,
+          serial_num: item.data_.serial_num,
+          state: '',
+          children: [{
+            label: 'Датчики',
+            type: 'inputs',
+            data: item.subdevices_
+          }]
+        })
+      }
+    })
+    console.log(this.treeData)
   }
 
   view() {
