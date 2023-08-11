@@ -138,7 +138,7 @@ class AccessPointReader {
     const point = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
-        if(FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation] ) {
+        if(res && FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation] ) {
           res.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation]
         }
         resolve(res)
@@ -154,7 +154,7 @@ class AccessPointReader {
     switch(point.type) {
       case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
       case 'lift':
-        subdevices = ['reader'];
+        subdevices = ['reader', 'floors'];
         try {
           point.floors = JSON.parse(point.floors)
         } catch (err) {
@@ -203,6 +203,9 @@ class AccessPointReader {
   readSubdevicesData(point, subdevices, backup) {
     const multi = this.configDb_.multi()
     subdevices.forEach(id => {
+      if(id === "floors") {
+
+      }
       const subdevice = point[id]
       if (!subdevice) { return }
 
