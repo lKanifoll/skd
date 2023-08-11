@@ -25,6 +25,14 @@ export default class Tree {
         text = 'Нет связи'
         color = 'danger'
         break
+      case 'power':
+        text = 'Запитан'
+        color = 'success'
+        break
+      case 'non_power':
+        text = 'Не запитан'
+        color = 'danger'
+        break
       default:
         text = 'Неизвестно'
         color = 'secondary'
@@ -45,11 +53,45 @@ export default class Tree {
       ]),
 
       m('tbody', [inputs.map(item => (item.data_.type !== 'link' ? m('tr', [
-        m('td', item.data_.name),
-        m('td', item.data_.access_point),
-        m('td', 'НС'),
-        m('td', 'ФС'),
+        m('td', item.name),
+        m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
+        m('td', item.access_point ? 'НС' : this.getState('n/a')),
+        m('td', item.access_point ? 'ФС' : this.getState('n/a')),
       ]) : null))])
+    ])
+  }
+
+  renderOutputs(outputs) {
+    return m('tabel', [
+      m('thead', [
+        m('tr', [
+          m('th', 'Реле'),
+          m('th', 'Точка прохода'),
+          m('th', ''),
+        ])
+      ]),
+
+      m('tbody', [outputs.map(item => (m('tr', [
+        m('td', item.name),
+        m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
+        m('td', item.access_point ? 'запитан' : this.getState('n/a')),
+      ])))])
+    ])
+  }
+
+  renderReaders(readers) {
+    return m('tabel', [
+      m('thead', [
+        m('tr', [
+          m('th', 'Считывататель'),
+          m('th', 'Точка прохода'),
+        ])
+      ]),
+
+      m('tbody', [readers.map(item => (m('tr', [
+        m('td', item.name),
+        m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
+      ])))])
     ])
   }
 
@@ -65,8 +107,10 @@ export default class Tree {
         }, [m('span', isExpanded ? m('i.fas.fa-chevron-down') : m('i.fas.fa-chevron-right')),
           m('span', { style: 'margin-left:1rem;margin-right:1.5rem;' }, elem.label),
           elem.state ? this.getState(elem.state) : null]),
-        // eslint-disable-next-line no-nested-ternary
-        isExpanded && children.length > 0 ? (children.type === 'inputs' ? this.renderInputs(children.data) : m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1rem 0;' }, this.render(children))) : null,
+        isExpanded && children.length > 0 ? m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1rem 0;' }, this.render(children)) : null,
+        isExpanded && elem.inputs ? this.renderInputs(elem.inputs) : null,
+        isExpanded && elem.outputs ? this.renderOutputs(elem.outputs) : null,
+        isExpanded && elem.readers ? this.renderReaders(elem.readers) : null
       ]))
     }) : null
   }

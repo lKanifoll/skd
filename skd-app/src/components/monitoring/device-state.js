@@ -8,7 +8,7 @@ export default class DeviceState {
   constructor() {
     this.devices = []
     this.loading = false
-    this.points = new Map()
+    this.points = []
     this.tree = new Tree()
     this.status_ = new Status()
     this.treeData = []
@@ -24,7 +24,7 @@ export default class DeviceState {
     this.loading_ = true
     AccessPoints.loadAll()
       .then(points => {
-        points.forEach(point => { this.points.set(point.uuid, point.name) })
+        this.points = points.map(point => ({ key: point.uuid, value: point.name }))
         return DeviceModel.loadAll()
       })
       .then(devices => {
@@ -36,11 +36,20 @@ export default class DeviceState {
         this.tree = new Tree(this.treeData)
         this.loading = false
       })
-      .catch(err => {
-        if (err.status === 401) { m.route.set('/login'); return }
-        this.status_.error = `Не удалось загрузить данные: ${err.message}`
-        this.loading = false
-      })
+      // .catch(err => {
+      //   if (err.status === 401) { m.route.set('/login'); return }
+      //   this.status_.error = `Не удалось загрузить данные: ${err.message}`
+      //   this.loading = false
+      // })
+  }
+
+  addAccessPointNames(devices) {
+    return devices.map(dev => {
+      if (dev.access_point) {
+        const result = this.points.filter(point => point.key === dev.access_point)
+        if (result.length) { dev.access_point_name = result[0].value }
+      } return dev
+    })
   }
 
   makeDeviceMap(devices) {
@@ -49,16 +58,23 @@ export default class DeviceState {
         this.treeData.push({
           label: `${item.data_.name} (${item.data_.serial_num})`,
           serial_num: item.data_.serial_num,
-          state: '',
+          state: 'n',
           children: [{
             label: 'Датчики',
-            type: 'inputs',
-            data: item.subdevices_
+            inputs: this.addAccessPointNames(item.subdevices_)
           }]
+        })
+      } else {
+        const index = this.treeData.findIndex(i => i.serial_num === item.controller)
+        this.treeData[index].children.push({
+          label: item.data_.name,
+          state: 'n',
+          inputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'input' || i.data_.type === 'link' || i.data_.type === 'tamper')),
+          outputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'lock')),
+          readers: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'reader'))
         })
       }
     })
-    console.log(this.treeData)
   }
 
   view() {
