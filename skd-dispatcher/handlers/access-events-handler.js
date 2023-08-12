@@ -1095,32 +1095,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     event.from_card_box = from_card_box
     event.request_flag = request_flag
 
-    const [profileUuid] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`))
-        } else {
-          resolve(res)
-        }
-      })
-    })
-
-    const floors = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_profile_points:${profileUuid}:floors:${event.access_point_uuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
-        } else {
-          if (res === null) {
-            return resolve({})
-          }
-          const floors = Object.keys(res).filter((floor) => {
-            return res[floor].split(":")[1] >= event.card_privilege
-          })
-          resolve(floors)
-        }
-      })
-    })
-
     const reply = {
       uuid: event.uuid,
       request_ts: event.timestamp,
@@ -1143,8 +1117,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
       timestamp: Date.now(),
       tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
       api_request_from: event.api_request_from,
-      car_number: event.car_number,
-      floors
+      car_number: event.car_number
     }
 
     this.log_.debug(`Processing access request event for ${event.user_uuid} (${event.user_name}) through ${event.access_point_uuid} (${event.access_point_name})`)
