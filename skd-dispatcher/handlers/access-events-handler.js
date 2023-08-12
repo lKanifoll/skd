@@ -1110,6 +1110,9 @@ class AccessEventsHandler extends EventsHandlerImpl {
         if (err) {
           reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
         } else {
+          if (res === null) {
+            return resolve({})
+          }
           const floors = Object.keys(res).filter((floor) => {
             return res[floor].split(":")[1] >= event.card_privilege
           })
