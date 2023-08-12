@@ -103,6 +103,8 @@
   $ref: './devices/devices-action.yaml'
 /device_search/status:
   $ref: './devices/device_search-status.yaml'
+/device_search/virtual:
+  $ref: './devices/device_search-virtual.yaml'
 /device_search:
   $ref: './devices/device_search.yaml'
 /device_search/save:
