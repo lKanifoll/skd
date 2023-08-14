@@ -521,21 +521,14 @@ export default class SecurityPost extends BasicComponent {
     ])
   }
 
-  titleTrend(point_uuid, side_from, side_to) {
-    if (this.pageSettings.fromA && this.propSelectAccessPoint_[point_uuid].side_a_terra === side_from) {
-      return m('.col.text-center', this.pageSettings.fromA)
-    }
-    if (this.pageSettings.fromB && this.propSelectAccessPoint_[point_uuid].side_b_terra === side_from) {
-      return m('.col.text-center', this.pageSettings.fromB)
-    }
+  titleTrend(point_uuid, side_from, side_name) {
     if (side_from && this.propSelectAccessPoint_[point_uuid].type === 'single') {
-      return m('.col.text-center', `Из ${side_from}`)
+      return m('.col.text-center', `Из ${side_name}`)
     }
-    return [
-      m('.col.text-right', m('i.fas.fa-draw-polygon'), side_from || ''),
-      m('.col-auto.align-self-center', m('.fas.fa-arrow-right')),
-      m('.col', m('i.fas.fa-draw-polygon'), side_to || ''),
-    ]
+
+    const currentSide = side_from === 'a' ? this.pageSettings.fromA : this.pageSettings.fromB
+
+    return m('.col.text-center', currentSide || `Проход со стороны: ${side_name}`)
   }
 
   lastPassesItem(pass) {
@@ -599,9 +592,11 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.trend-access', [
         m('.row.align-items-center', m('.col', [
           m('.row', employee_event.event
-            ? this.titleTrend(employee_event.event.access_point_uuid, this.inputFromA_ || employee_event.event.from
-              || employee_event.event.terra, this.inputFromB_ || employee_event.event.to
-              || null)
+            ? this.titleTrend(
+              employee_event.event.access_point_uuid,
+              employee_event.event.from_side,
+              employee_event.event.from
+            )
             : m('.col', m.trust('&nbsp;'))),
         ])),
         employee_event.event && employee_event.event.event_type === 'REQUEST'
