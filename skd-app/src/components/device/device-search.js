@@ -189,6 +189,24 @@ export default class DeviceSearch {
       })
   }
 
+  createVirtual() {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/device_search/virtual',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(() => {
+        this.getSearchResults()
+        this.onSearchStopped()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
+        this.status_.error = `Не удалось добавить виртуальный контроллер: ${err.message}`
+        this.onSearchStopped()
+      })
+  }
+
   startPolling() {
     this.requestSearchStatus()
     this.getSearchResults()
@@ -377,6 +395,23 @@ export default class DeviceSearch {
     }, m('i.fa.fa-search.mr-2'), 'Начать поиск')
   }
 
+  createVirtualSearchBtn() {
+    if (this.search_) {
+      return m('button.btn.btn-outline-info.mr-2.my-2', {
+        onclick: () => { this.createVirtual() },
+        disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
+      }, [
+        m('i.fa.fa-wrench.mr-2'),
+        m('.spinner-grow.spinner-grow-sm')
+      ])
+    }
+
+    return m('button.btn.btn-outline-info.mr-2.my-2', {
+      onclick: () => { this.createVirtual() },
+      disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
+    }, m('i.fa.fa-wrench.mr-2'), 'Создать виртуальный модуль доступа')
+  }
+
   createDeviceForm(device, added) {
     return [m('fieldset', [
       m('.input-group', [
@@ -514,10 +549,11 @@ export default class DeviceSearch {
 
         m('', [
           this.createSearchBtn(),
-          m('button.btn.btn-outline-danger.my-2#stop_btn', {
+          m('button.btn.btn-outline-danger.my-2.mr-2#stop_btn', {
             onclick: () => { this.stopSearch() },
             disabled: !this.search_
-          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск'),
+          this.createVirtualSearchBtn()
         ])
       ]), // search params
 
