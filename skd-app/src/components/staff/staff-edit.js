@@ -196,8 +196,12 @@ export default class Employee {
 
   updateEmployee() {
     return StaffModel.load(this.employee_.uuid)
-      .then(employee => {
+      .then(async employee => {
         this.employee_ = employee
+        this.myCards_ = []
+        for (const code of this.employee_.cards) {
+          this.myCards_.push(await IdentifierModel.load(code))
+        }
       })
   }
 
