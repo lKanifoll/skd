@@ -42,7 +42,7 @@ export default class Tree {
   }
 
   renderInputs(inputs) {
-    return m('tabel', [
+    return m('tabel.table.table-borderless.table-sm', { style: 'display:block' }, [
       m('thead', [
         m('tr', [
           m('th', 'Датчик'),
@@ -53,7 +53,7 @@ export default class Tree {
       ]),
 
       m('tbody', [inputs.map(item => (item.data_.type !== 'link' ? m('tr', [
-        m('td', item.name),
+        m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
         m('td', item.access_point ? 'НС' : this.getState('n/a')),
         m('td', item.access_point ? 'ФС' : this.getState('n/a')),
@@ -62,7 +62,7 @@ export default class Tree {
   }
 
   renderOutputs(outputs) {
-    return m('tabel', [
+    return m('tabel.table.table-borderless.table-sm', { style: 'display:block' }, [
       m('thead', [
         m('tr', [
           m('th', 'Реле'),
@@ -72,7 +72,7 @@ export default class Tree {
       ]),
 
       m('tbody', [outputs.map(item => (m('tr', [
-        m('td', item.name),
+        m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
         m('td', item.access_point ? 'запитан' : this.getState('n/a')),
       ])))])
@@ -80,7 +80,7 @@ export default class Tree {
   }
 
   renderReaders(readers) {
-    return m('tabel', [
+    return m('tabel.table.table-borderless.table-sm', { style: 'display:block' }, [
       m('thead', [
         m('tr', [
           m('th', 'Считывататель'),
@@ -89,10 +89,19 @@ export default class Tree {
       ]),
 
       m('tbody', [readers.map(item => (m('tr', [
-        m('td', item.name),
+        m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
       ])))])
     ])
+  }
+
+  renderModelAndAddress(elem) {
+    return m('p', { style: 'padding-left:0.3rem;' }, [
+      m('strong', 'Модель: '),
+      elem.model,
+      m('span', { style: 'display:inline-block; margin-right: 3rem;' }),
+      m('strong', 'Адрес: '),
+      elem.address])
   }
 
   render(tree) {
@@ -107,7 +116,8 @@ export default class Tree {
         }, [m('span', isExpanded ? m('i.fas.fa-chevron-down') : m('i.fas.fa-chevron-right')),
           m('span', { style: 'margin-left:1rem;margin-right:1.5rem;' }, elem.label),
           elem.state ? this.getState(elem.state) : null]),
-        isExpanded && children.length > 0 ? m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1rem 0;' }, this.render(children)) : null,
+        isExpanded && children.length > 0 ? m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1.5rem 0;' }, this.render(children)) : null,
+        isExpanded && elem.model && elem.address ? this.renderModelAndAddress(elem) : null,
         isExpanded && elem.inputs ? this.renderInputs(elem.inputs) : null,
         isExpanded && elem.outputs ? this.renderOutputs(elem.outputs) : null,
         isExpanded && elem.readers ? this.renderReaders(elem.readers) : null

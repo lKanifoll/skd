@@ -69,6 +69,8 @@ export default class DeviceState {
         this.treeData[index].children.push({
           label: item.data_.name,
           state: 'n',
+          model: `${item.model_name} ${item.data_.sw_ver}`,
+          address: item.address,
           inputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'input' || i.data_.type === 'link' || i.data_.type === 'tamper')),
           outputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'lock')),
           readers: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'reader'))
