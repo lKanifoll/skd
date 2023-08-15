@@ -29,6 +29,8 @@ replicator.on('accessPointsListChanged', () => {
 
 const EXT_PARAMS_SECTIONS = ['Время ожидания', 'Считыватели', 'Датчики', 'Доступ']
 
+const FROM_BOOLEAN_TO_ENUM_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 // Set extended parameters defaults and description
 const EXT_PARAMS = [
 
@@ -680,6 +682,12 @@ class AccessPointModel {
   json() {
     const ret = { ...this.data_ }
     if(ret.floors) ret.floors = JSON.parse(ret.floors)
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation] ) {
+      ret.external_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation]
+    }
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation] ) {
+      ret.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation]
+    }
     delete ret.rev_id
     return ret
   }
