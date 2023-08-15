@@ -44,6 +44,7 @@ end
 local timestamp = params.timestamp
 if tonumber(timestamp) > tonumber(now) then
   timestamp = now
+  args.timestamp = now
 end
 
 redis.call('hmset', key, unpack(args))

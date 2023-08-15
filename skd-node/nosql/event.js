@@ -165,24 +165,31 @@ class EventModel {
   }
 
   /**
-   * Устаналиваем score Date.now() событиям c некорректной датой или временем (События у которых timestamp > Date.now() )
+   * Устаналиваем Date.now() событиям c некорректной датой или временем (События у которых timestamp > Date.now() )
    * @return {Promise} empty promise on success
    */
-  static async setActualDateTimeScore() {
+  static async setActualDateTime() {
+    const multi = db.multi()
+    const now = Date.now()
+
     for (;;) {
-      const ids = await this.findIdsByTimeInterval(Date.now(), '+inf', 500)
+      const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
       const models = await this.readList(ids)
 
-      await Promise.all(models.map(({ uuid }) =>
-        new Promise((resolve, reject) => {
-          db.zadd(this.TYPE, Date.now(), uuid, err => {
+      await Promise.all(models.map(({ uuid }) =>  {
+        multi.zadd(this.TYPE, now, uuid)
+        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now)
+
+        return new Promise((resolve, reject) => {
+          multi.exec(err => {
             if (err) {
-              reject(`Error setting actual date score for ${this.TYPE} event ${uuid}: ${err}`)
+              reject(`Error setting actual date for ${this.TYPE} event ${uuid}: ${err}`)
             }
             resolve()
           })
-        }
-      )))
+        })
+      }))
+
 
       if(!ids.length){
         break
