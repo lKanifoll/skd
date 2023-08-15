@@ -126,9 +126,9 @@ router.post('/', async (req, res) => {
     configurator.removeHandler(id)
     if (reply.success) {
       try {
-        await AccessEventModel.setActualDateTimeScore()
-        await AuditEventModel.setActualDateTimeScore()
-        await NotificationEventModel.setActualDateTimeScore()
+        await AccessEventModel.setActualDateTime()
+        await AuditEventModel.setActualDateTime()
+        await NotificationEventModel.setActualDateTime()
       } catch(err) {
         log.error(`Error setting actual date time score ${err}`)
       }
