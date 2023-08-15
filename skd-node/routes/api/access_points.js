@@ -3,6 +3,7 @@ const intel = require('intel')
 const validator = require('validator')
 const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
+const JsonSchemaValidator = require('../../util/json-schema-validator')
 const AccessPointModel = require('../../nosql/access-point')
 const DeviceModel = require('../../nosql/device')
 
@@ -183,7 +184,7 @@ router.post('/:uuid/state/:state', (req, res) => {
 /**
  * Add new access point
  */
-router.post('/:type', (req, res) => {
+router.post('/:type', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
   const uuid = req.body.uuid.toLowerCase()
@@ -193,7 +194,20 @@ router.post('/:type', (req, res) => {
     return
   }
   req.body.uuid = uuid
-
+  try {
+  const schema = await AccessPointModel.getSchemaByType(req.params.type)
+  const mode = req.body.mode || 'default'
+  const jsonSchema = schema[mode].schema
+  const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+  if (!valid) {
+    log.error(`JSON Schema validation error: ${valid}`)
+    throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  } catch (err) {
+    log.error(`${err.message}`)
+    throw new RequestError(500, err.message)
+  }
+  log.info(`JSON Schema valid`)
   // Devices uuids to lowercase
   for (const param of AccessPointModel.PARAMS_ARE_DEVICES) {
     const value = req.body[param]
@@ -223,8 +237,6 @@ router.post('/:type', (req, res) => {
 router.put('/:type/:uuid', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
   if (req.body.type === 'lift') {
-    console.log('Lift is here')
-
     req.body.floors = JSON.stringify(req.body.floors)
 
     // if (req.body.floors_list && typeof(req.body.floors_list) != 'string') req.body.floors_list = req.body.floors_list.join(',')
@@ -259,6 +271,12 @@ router.put('/:type/:uuid', async (req, res) => {
   const mode = req.body.mode || 'default'
   const jsonSchema = schema[mode].schema
   const additionalParams = jsonSchema.properties.additional_params_list.items
+  const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+  if (!valid) {
+    log.error(`JSON Schema validation error: ${valid}`)
+    throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  log.info(`JSON Schema valid`)
   AccessPointModel.findById(uuid)
     .then(async (found) => {
       point = found

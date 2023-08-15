@@ -216,6 +216,7 @@ export default class AccessPointPage {
     this.point.uuid = genUuid()
     this.point.name = `Новая точка прохода на основе ${name}`
     this.point.controller = ''
+    delete this.point.self_point
     this.clearPointDevices()
     return new Promise((resolve, reject) => {
       m.request({

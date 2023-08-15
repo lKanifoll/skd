@@ -10,6 +10,7 @@ const config = require('config')
 const intel = require('intel')
 const { v1: genUuid } = require('uuid')
 const luxon = require('luxon')
+const AccessPointModel = require("../nosql/access-point");
 
 chai.use(chaiHttp)
 
@@ -280,7 +281,7 @@ describe('check_access', async () => {
       if (err) {
         throw new Error(`Error flushing redis before testing: ${err}`)
       }
-
+      await AccessPointModel.createDefault()
       for (const [pointName, pointParams] of Object.entries(pointsMap)) { // add points
         await chai.request(server).post(`/api/v1/access_points/${pointName}`).send(pointParams)
       }

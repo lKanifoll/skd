@@ -14,6 +14,7 @@ const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
 const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
+const CronJob = require('cron').CronJob;
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -90,11 +91,10 @@ const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
+const IdentifierModel = require('./nosql/identifier')
 const VisitorPropertyModel = require('./nosql/visitor-property')
 const StaffPropertyModel = require('./nosql/staff-property')
 const AccessPointModel = require("./nosql/access-point");
-const IdentifierModel = require('./nosql/identifier')
-const NodeRedFlowManager = require("./util/node-red-flow-manager");
 
 // Utility
 const AuthCheck = require('./util/auth-check');
@@ -110,7 +110,7 @@ const replicator = require('./util/replicator');
 const onvifHandler = require('./util/onvif/onvif-handler');
 const SwaggerBuilder = require('./util/swagger-builder');
 const ErrorLogger = require('./util/error-logger');
-const CronScheduler = require('./util/cron-scheduler');
+
 // Routes
 const info = require('./routes/api/info');
 const network = require('./routes/api/network');
@@ -373,13 +373,16 @@ async function startServer() {
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
   AccessPointModel.createDefault().catch(err => log.error(`Error creating default access points schema: ${err.message}`))
-  NodeRedFlowManager.checkAndUpdateFlows().catch(err => log.error(`Error check node-red flow: ${err.message}`))
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
   IdentifierModel.initIndexes().catch(err => log.error(`Error init indexes: ${err.message}`))
 
-  CronScheduler.run()
+  const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
+    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
+  })
+
+  deleteExpiredIdentifiersJob.start();
 
   // Boot preconfig
   if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {
