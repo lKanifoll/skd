@@ -27,6 +27,12 @@ if replace and type == 'access' and params.type == 'ALLOWED' then
   if type == 'EXECUTED' or type == 'UNEXECUTED' or type == 'PARTIALLY EXECUTED' then return 'ok' end
 end
 
+local timestamp = params.timestamp
+if tonumber(timestamp) > tonumber(now) then
+  timestamp = now
+  params.timestamp = now
+end
+
 local args = {}
 for k, v in pairs(params) do
   table.insert(args, k)
@@ -41,11 +47,6 @@ if redis.call('exists', key) == 1 then
   end
 end
 
-local timestamp = params.timestamp
-if tonumber(timestamp) > tonumber(now) then
-  timestamp = now
-  args.timestamp = now
-end
 
 redis.call('hmset', key, unpack(args))
 redis.call('zadd', type, timestamp, uuid)
