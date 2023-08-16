@@ -288,6 +288,16 @@ router.post('/biometry/', async (req, res) => {
       return
     }
 
+    const controller = await bioDev.getController()
+    if (!controller) {
+      log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
+      res.status(400).json({
+        success: false,
+        message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
+      })
+      return
+    }
+
     const isZKTeco = bioDev.model.toLowerCase().includes("zkteco")
     const biouser = await StaffBioModel.findById(user.uuid)
     if(isZKTeco && biouser && biouser.json().card_code) {
@@ -299,16 +309,6 @@ router.post('/biometry/', async (req, res) => {
       const userData = user.json()
       userData.cards.push(cardCode)
       await user.update(userData)
-    }
-
-    const controller = await bioDev.getController()
-    if (!controller) {
-      log.warn(`Trying to get convolution from device ${bioDev.name} (${biometryId}), which is not connected to any controller`)
-      res.status(400).json({
-        success: false,
-        message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
-      })
-      return
     }
 
     if (cardCode && !(await AccessTokenModel.checkHasCard(userId, cardCode))) {
