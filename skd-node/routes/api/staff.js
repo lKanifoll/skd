@@ -282,17 +282,23 @@ router.post('/biometry/', async (req, res) => {
       return
     }
 
+    const bioDev = await BiometryModel.findById(biometryId)
+    if (!bioDev) {
+      res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist` })
+      return
+    }
+
+    const isZKTeco = bioDev.model.toLowerCase().includes("zkteco")
+    const biouser = await StaffBioModel.findById(user.uuid)
+    if(isZKTeco && biouser && biouser.json().card_code) {
+      return res.status(409).json({ success: false, message: 'У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её' })
+    }
+
     if (cardCode === 'virtual_card') {
       cardCode = await CardModel.createVirtual()
       const userData = user.json()
       userData.cards.push(cardCode)
       await user.update(userData)
-    }
-
-    const bioDev = await BiometryModel.findById(biometryId)
-    if (!bioDev) {
-      res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist` })
-      return
     }
 
     const controller = await bioDev.getController()
