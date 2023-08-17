@@ -97,23 +97,6 @@ router.post('/', async (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
-  if (req.body.ntp) {
-    try {
-      await new Promise((resolve, reject) => {
-        exec(`sntp ${req.body.ntp_server}`, err => {
-          if (err) {
-            res.status(400).json({ success: false, message: `Неверно задан NTP сервер ${req.body.ntp_server}` })
-            reject(err)
-          }
-          resolve()
-        })
-      })
-    } catch (err) {
-      log.error(`Error checking ntp server: ${err.message}`)
-      return
-    }
-  }
-
   const id = genUuid()
   const timer = setTimeout(() => {
     log.error(`Error setting date/time: Timeout expired`)
