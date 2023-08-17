@@ -5,7 +5,8 @@ export default class Tree {
     this.treeData = deviceData
   }
 
-  getTree() {
+  getTree(mode = 'device') { // device or point
+    this.mode = mode
     return m('ul', { style: 'list-style-type:none; padding-left:0;' }, [this.render(this.treeData)])
   }
 
@@ -38,23 +39,25 @@ export default class Tree {
         color = 'secondary'
         break
     }
-    return m(`span.badge.badge-${color}`, { style: 'opacity: 0.6' }, text)
+    return m(`span.badge.badge-${color}`, { style: 'opacity: 0.6;' }, text)
   }
 
   renderInputs(inputs) {
-    return m('tabel.table.table-borderless.table-sm', { style: 'display:block' }, [
+    return m('table.table.table-bordered', [
       m('thead', [
         m('tr', [
-          m('th', 'Датчик'),
-          m('th', 'Точка прохода'),
+          m('th', { style: 'width: 20%;' }, 'Датчик'),
+          this.mode === 'device' ? m('th', { style: 'width: 50%;' }, 'Точка прохода') : null,
+          this.mode === 'point' ? m('th', { style: 'width: 10%;' }, 'Адрес') : null,
           m('th', 'Нормальное состояние'),
           m('th', 'Фактическое состояние'),
         ])
       ]),
 
-      m('tbody', [inputs.map(item => (item.data_.type !== 'link' ? m('tr', [
+      m('tbody', [inputs.map(item => (item.type !== 'link' ? m('tr', [
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
-        m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
+        this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
+        this.mode === 'point' ? m('td', item.address) : null,
         m('td', item.access_point ? 'НС' : this.getState('n/a')),
         m('td', item.access_point ? 'ФС' : this.getState('n/a')),
       ]) : null))])
@@ -62,35 +65,39 @@ export default class Tree {
   }
 
   renderOutputs(outputs) {
-    return m('tabel.table.table-borderless.table-sm', { style: 'display:block' }, [
+    return m('table.table.table-bordered', [
       m('thead', [
         m('tr', [
-          m('th', 'Реле'),
-          m('th', 'Точка прохода'),
+          m('th', { style: 'width: 20%;' }, 'Реле'),
+          this.mode === 'device' ? m('th', { style: 'width: 50%;' }, 'Точка прохода') : null,
+          this.mode === 'point' ? m('th', { style: 'width: 10%;' }, 'Адрес') : null,
           m('th', ''),
         ])
       ]),
 
       m('tbody', [outputs.map(item => (m('tr', [
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
-        m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
+        this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
+        this.mode === 'point' ? m('td', item.address) : null,
         m('td', item.access_point ? 'запитан' : this.getState('n/a')),
       ])))])
     ])
   }
 
   renderReaders(readers) {
-    return m('tabel.table.table-borderless.table-sm', { style: 'display:block' }, [
+    return m('table.table.table-bordered', [
       m('thead', [
         m('tr', [
-          m('th', 'Считывататель'),
-          m('th', 'Точка прохода'),
+          m('th', { style: 'width: 20%;' }, 'Считывататель'),
+          this.mode === 'device' ? m('th', 'Точка прохода') : null,
+          this.mode === 'point' ? m('th', 'Адрес') : null
         ])
       ]),
 
       m('tbody', [readers.map(item => (m('tr', [
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
-        m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)),
+        this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
+        this.mode === 'point' ? m('td', item.address) : null,
       ])))])
     ])
   }
@@ -113,9 +120,15 @@ export default class Tree {
           onclick: () => {
             elem.isExpanded = !elem.isExpanded
           }
-        }, [m('span', isExpanded ? m('i.fas.fa-chevron-down') : m('i.fas.fa-chevron-right')),
-          m('span', { style: 'margin-left:1rem;margin-right:1.5rem;' }, elem.label),
-          elem.state ? this.getState(elem.state) : null]),
+        }, [m('span', { style: 'margin-right:1rem;' }, isExpanded ? m('i.fas.fa-chevron-down') : m('i.fas.fa-chevron-right')),
+          elem.state ? this.getState(elem.state) : null,
+          m('span', { style: 'margin-left:1rem;' }, elem.label),
+          this.mode === 'point' ? m('a', {
+            href: `#!/skd/access_points?point=${elem.uuid}`,
+            style: 'margin-left:1rem;',
+            title: 'Перейти к настройкам точки прохода'
+          }, m('i.fa.fa-link')) : null
+        ]),
         isExpanded && children.length > 0 ? m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1.5rem 0;' }, this.render(children)) : null,
         isExpanded && elem.model && elem.address ? this.renderModelAndAddress(elem) : null,
         isExpanded && elem.inputs ? this.renderInputs(elem.inputs) : null,
