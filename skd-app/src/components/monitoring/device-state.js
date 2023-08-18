@@ -64,7 +64,10 @@ export default class DeviceState {
             inputs: this.addAccessPointNames(item.subdevices_)
           }]
         })
-      } else {
+      }
+    })
+    devices.forEach(item => {
+      if (item.data_.serial_num === '0') {
         const index = this.treeData.findIndex(i => i.serial_num === item.controller)
         this.treeData[index].children.push({
           label: item.data_.name,

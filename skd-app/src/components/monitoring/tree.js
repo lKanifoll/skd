@@ -54,13 +54,13 @@ export default class Tree {
         ])
       ]),
 
-      m('tbody', [inputs.map(item => (item.type !== 'link' ? m('tr', [
+      m('tbody', inputs.length > 0 ? [inputs.map(item => (item.type !== 'link' ? m('tr', [
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
         this.mode === 'point' ? m('td', item.address) : null,
         m('td', item.access_point ? 'НС' : this.getState('n/a')),
         m('td', item.access_point ? 'ФС' : this.getState('n/a')),
-      ]) : null))])
+      ]) : null))] : m('tr', m('td', { colspan: 4, style: 'text-align:center' }, 'Нет датчиков для отображения')))
     ])
   }
 
@@ -75,12 +75,12 @@ export default class Tree {
         ])
       ]),
 
-      m('tbody', [outputs.map(item => (m('tr', [
+      m('tbody', outputs.length > 0 ? [outputs.map(item => (m('tr', [
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
         this.mode === 'point' ? m('td', item.address) : null,
         m('td', item.access_point ? 'запитан' : this.getState('n/a')),
-      ])))])
+      ])))] : m('tr', m('td', { colspan: 3, style: 'text-align:center' }, 'Нет реле для отображения')))
     ])
   }
 
@@ -94,11 +94,11 @@ export default class Tree {
         ])
       ]),
 
-      m('tbody', [readers.map(item => (m('tr', [
+      m('tbody', readers.length > 0 ? [readers.map(item => (m('tr', [
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
         this.mode === 'point' ? m('td', item.address) : null,
-      ])))])
+      ])))] : m('tr', m('td', { colspan: 4, style: 'text-align:center' }, 'Нет считывателей для отображения')))
     ])
   }
 
@@ -125,9 +125,9 @@ export default class Tree {
           m('span', { style: 'margin-left:1rem;' }, elem.label),
           this.mode === 'point' ? m('a', {
             href: `#!/skd/access_points?point=${elem.uuid}`,
-            style: 'margin-left:1rem;',
+            style: 'margin-left:1rem;font-size:1rem;',
             title: 'Перейти к настройкам точки прохода'
-          }, m('i.fa.fa-link')) : null
+          }, m('i.fas.fa-link')) : null
         ]),
         isExpanded && children.length > 0 ? m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1.5rem 0;' }, this.render(children)) : null,
         isExpanded && elem.model && elem.address ? this.renderModelAndAddress(elem) : null,
