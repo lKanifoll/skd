@@ -299,6 +299,7 @@ router.post('/biometry/', async (req, res) => {
     }
 
     const isZKTeco = bioDev.model.toLowerCase().includes("zkteco")
+    await ImageModel.findById(user.uuid)
     const biouser = await StaffBioModel.findById(user.uuid)
     if(isZKTeco && biouser && biouser.json().card_code) {
       return res.status(409).json({ success: false, message: 'У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её' })
