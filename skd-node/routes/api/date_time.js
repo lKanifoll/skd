@@ -114,7 +114,7 @@ router.post('/', async (req, res) => {
         await NotificationEventModel.setActualDateTime()
       } catch(err) {
         log.error(`Error setting actual date time score ${err}`)
-        res.status(500).json({ success: false, message: err.message})
+        res.status(400).json({ success: false, message: err.message})
         return
       }
 
