@@ -104,7 +104,7 @@ router.post('/', async (req, res) => {
       if (err) {
         log.error(`Error setting ntp server: ${err.message}`)
         res.status(400).json({ success: false, message: `Ошибка установки ntp сервера: ${err.message}` })
-        return;
+        return
       }
     })
   }
