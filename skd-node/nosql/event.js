@@ -174,6 +174,7 @@ class EventModel {
 
     for (;;) {
       const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
+      log.verbose(`Getting incorrect ${this.TYPE} events count: ${ids.length}`)
       const models = await this.readList(ids)
 
       // -100 ms чтобы исключить событие из цикла
@@ -186,6 +187,7 @@ class EventModel {
             if (err) {
               reject(`Error setting actual date for ${this.TYPE} event ${uuid}: ${err}`)
             }
+            log.verbose(`Setting event ${this.TYPE} events count: ${ids.length}`)
             resolve()
           })
         })
@@ -193,6 +195,7 @@ class EventModel {
 
 
       if(!ids.length){
+        log.verbose(`Stop setting ${this.TYPE} events`)
         break
       }
     }
