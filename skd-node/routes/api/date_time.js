@@ -109,7 +109,6 @@ router.post('/', async (req, res) => {
     })
   }
 
-
   const id = genUuid()
   const timer = setTimeout(() => {
     log.error(`Error setting date/time: Timeout expired`)
