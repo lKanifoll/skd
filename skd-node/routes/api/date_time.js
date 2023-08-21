@@ -48,14 +48,14 @@ router.get('/', (_req, res) => {
     }
 
     log.verbose(`Getting NTP status...`)
-    exec('systemctl status systemd-timesyncd.service', err => {
+    exec('systemctl status systemd-timesyncd.service', (err, res) => {
       if (err) {
         log.verbose(`NTP off`)
         res.status(200).json({ ntp: false, timestamp: Date.now(), timezone: tzData.toString().trim() })
         return
       }
 
-      log.verbose(`NTP on`)
+      log.verbose(`NTP on ${res.toString()}`)
 
       fs.readFile('/etc/systemd/timesyncd.conf', (err, ntpDataBuff) => {
         if (err) {
@@ -66,6 +66,7 @@ router.get('/', (_req, res) => {
 
         // Get NTP server and port
         const ntpData = ntpDataBuff.toString()
+        log.verbose(`NTP config ${ntpData}`)
         const pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
           const srv = ntpData.substr(pos + 4).split('\n')[0]
@@ -112,6 +113,7 @@ router.post('/', async (req, res) => {
         await AccessEventModel.setActualDateTime()
         await AuditEventModel.setActualDateTime()
         await NotificationEventModel.setActualDateTime()
+        log.verbose('Actual date time setting done')
       } catch(err) {
         log.error(`Error setting actual date time score ${err}`)
         res.status(500).json({ success: false, message: err.message})
