@@ -38,6 +38,7 @@
     "express": "^4.17.1",
     "fast-xml-parser": "^3.19.0",
     "glob": "^7.1.6",
+    "ntp-client": "^0.5.3",
     "install": "^0.13.0",
     "intel": "^1.2.0",
     "js-yaml": "^3.14.1",
