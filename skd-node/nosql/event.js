@@ -195,7 +195,7 @@ class EventModel {
 
 
       if(!ids.length){
-        log.verbose(`Stop setting ${this.TYPE} events count`)
+        log.verbose(`Stop setting ${this.TYPE} events`)
         break
       }
     }
