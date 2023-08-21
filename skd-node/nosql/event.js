@@ -169,7 +169,6 @@ class EventModel {
    * @return {Promise} empty promise on success
    */
   static async setActualDateTime() {
-    const multi = db.multi()
     const now = Date.now()
 
     for (;;) {
@@ -179,6 +178,7 @@ class EventModel {
 
       // -100 ms чтобы исключить событие из цикла
       await Promise.all(models.map(({ uuid }) =>  {
+        const multi = db.multi()
         multi.zadd(this.TYPE, now - 100, uuid)
         multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now - 100)
 
