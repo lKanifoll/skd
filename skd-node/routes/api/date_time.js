@@ -10,8 +10,6 @@ const { DateTime } = require('luxon')
 const AccessEventModel = require('../../nosql/access-event')
 const AuditEventModel = require('../../nosql/audit-event')
 const NotificationEventModel = require('../../nosql/notification-event')
-const net = require('net');
-
 
 let tz = ct.getAllTimezones()
 const log = intel.getLogger('REST.API.DATE_TIME')
@@ -140,28 +138,11 @@ router.post('/', async (req, res) => {
 
   if (req.body.ntp) {
     request.ntp_server = req.body.ntp_server
-    const server = req.body.ntp_server
-    const port = 123 // Default NTP server port
-    const client = net.createConnection({ port: port, host: server }, () => {
-      const message = Buffer.alloc(48) // Create a 48-byte buffer for the NTP request
-      // Set the first byte as 0x1B to indicate a time request
-      message[0] = 0x1B
-      client.write(message)
-    });
-
-    client.on('data', () => {
-      configurator.sendRequest(request)
-      client.end()
-    })
-
-    client.on('error', (err) => {
-      res.status(400).json({ success: false, message: `Ошибка подключения к ntp серверу: ${err.message}` })
-    })
-
   } else {
     request.timestamp = req.body.timestamp
-    configurator.sendRequest(request)
   }
+
+  configurator.sendRequest(request)
 })
 
 /**
