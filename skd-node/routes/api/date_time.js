@@ -48,14 +48,14 @@ router.get('/', (_req, res) => {
     }
 
     log.verbose(`Getting NTP status...`)
-    exec('systemctl status systemd-timesyncd.service', err => {
+    exec('systemctl status systemd-timesyncd.service', (err, status) => {
       if (err) {
         log.verbose(`NTP off`)
         res.status(200).json({ ntp: false, timestamp: Date.now(), timezone: tzData.toString().trim() })
         return
       }
 
-      log.verbose(`NTP on`)
+      log.verbose(`NTP on ${status.toString()}`)
 
       fs.readFile('/etc/systemd/timesyncd.conf', (err, ntpDataBuff) => {
         if (err) {
@@ -66,6 +66,7 @@ router.get('/', (_req, res) => {
 
         // Get NTP server and port
         const ntpData = ntpDataBuff.toString()
+        log.verbose(`NTP config ${ntpData}`)
         const pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
           const srv = ntpData.substr(pos + 4).split('\n')[0]
