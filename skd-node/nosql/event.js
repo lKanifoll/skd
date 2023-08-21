@@ -173,7 +173,8 @@ class EventModel {
     const now = Date.now()
 
     for (;;) {
-      const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
+      // +1 чтобы исключить событие из цикла
+      const ids = await this.findIdsByTimeInterval(now + 1, '+inf', 500)
       const models = await this.readList(ids)
 
       await Promise.all(models.map(({ uuid }) =>  {
