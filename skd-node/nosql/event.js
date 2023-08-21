@@ -173,13 +173,13 @@ class EventModel {
     const now = Date.now()
 
     for (;;) {
-      // +1 чтобы исключить событие из цикла
-      const ids = await this.findIdsByTimeInterval(now + 1, '+inf', 500)
+      const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
       const models = await this.readList(ids)
 
+      // -100 ms чтобы исключить событие из цикла
       await Promise.all(models.map(({ uuid }) =>  {
-        multi.zadd(this.TYPE, now, uuid)
-        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now)
+        multi.zadd(this.TYPE, now - 100, uuid)
+        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now - 100)
 
         return new Promise((resolve, reject) => {
           multi.exec(err => {
