@@ -1298,11 +1298,6 @@ class AccessControlPlan extends BasicComponent {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
 
-    if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
-      changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
-      changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
-    }
-
     const optionsArr = Object.keys(changeStateOptions)
 
     let lockDeviceModel
@@ -1328,6 +1323,11 @@ class AccessControlPlan extends BasicComponent {
         break
 
       case 'marker':
+        if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
+          changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
+          changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
+        }
+
         options = isEditable
           ? [
             m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
