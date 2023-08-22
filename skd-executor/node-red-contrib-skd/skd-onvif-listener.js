@@ -382,7 +382,7 @@ class CarNumbersListener {
       this.pullTimer_ = setInterval(() => this.getCarNumbers(), PULLING_TIMEOUT_IN_MILLISECONDS)
       // this.getCarNumbers()
     } catch (err) {
-      this.log_.error(`Error subscribing to pull point of ${this.device_.name}: ${err.message} ${err.stack}`)
+      this.log_.error(`Error subscribing to pull point of ${this.device_.name}: ${err.message}`)
       this.resubsribeTimer_ = setTimeout(() => this.subscribeAndPull(), 3000)
     }
   }
