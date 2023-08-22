@@ -85,7 +85,7 @@ class LiftAccessPointSchema {
                 },
                 button: {
                   type: 'string',
-                  title: 'Кнопка этажа',
+                  title: 'Реле этажа',
                   'x-widget': 'select',
                   'x-device-type': 'output'
                 },
