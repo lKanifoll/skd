@@ -721,7 +721,7 @@ class AccessControlPlan extends BasicComponent {
     if (this.failurePointID[point.uuid]) {
       notification.addError({
         header: '',
-        body: 'Команда не выполнена по причине отсутствия связи с точкой доступа',
+        body: 'Команда не выполнена по причине неисправности компонентов точки доступа',
         isAutoRemove: true
       })
     } else {
@@ -742,7 +742,7 @@ class AccessControlPlan extends BasicComponent {
       if (this.failurePointID[marker.point.uuid]) {
         notification.addError({
           header: '',
-          body: `Команда не выполнена по причине отсутствия связи с точкой доступа: ${marker.point.name}`,
+          body: `Команда не выполнена по причине неисправности компонентов точки доступа: ${marker.point.name}`,
           isAutoRemove: true
         })
       } else {
