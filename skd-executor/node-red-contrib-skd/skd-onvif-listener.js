@@ -308,9 +308,13 @@ class CarNumbersListener {
   }
 
   getSecuritySection () {
+    if (!(this.device_.login && this.device_.password)) {
+      return ''
+    }
+
     const { passdigest, nonce, timestamp } = this.passwordDigest()
 
-    return this.device_.login && this.device_.password ? '<Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">' +
+    return '<Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd">' +
       '<UsernameToken>' +
       '<Username>' + this.device_.login + '</Username>' +
       '<Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">' +
@@ -320,7 +324,7 @@ class CarNumbersListener {
       '<Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">' +
       timestamp + '</Created>' +
       '</UsernameToken>' +
-      '</Security>' : ''
+      '</Security>'
   }
 
   release() {
@@ -378,7 +382,7 @@ class CarNumbersListener {
       this.pullTimer_ = setInterval(() => this.getCarNumbers(), PULLING_TIMEOUT_IN_MILLISECONDS)
       // this.getCarNumbers()
     } catch (err) {
-      this.log_.error(`Error subscribing to pull point of ${this.device_.name}: ${err.message}`)
+      this.log_.error(`Error subscribing to pull point of ${this.device_.name}: ${err.message} ${err.stack}`)
       this.resubsribeTimer_ = setTimeout(() => this.subscribeAndPull(), 3000)
     }
   }
