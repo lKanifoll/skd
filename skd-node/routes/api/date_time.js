@@ -10,6 +10,7 @@ const { DateTime } = require('luxon')
 const AccessEventModel = require('../../nosql/access-event')
 const AuditEventModel = require('../../nosql/audit-event')
 const NotificationEventModel = require('../../nosql/notification-event')
+const ntpClient = require('ntp-client')
 
 let tz = ct.getAllTimezones()
 const log = intel.getLogger('REST.API.DATE_TIME')
@@ -95,6 +96,25 @@ router.post('/', async (req, res) => {
     const message = 'NTP server not specified'
     log.error(`Error setting date/time: ${message}`)
     res.status(400).json({ success: false, message: message })
+  }
+
+  // Controller as ntp starts with fcfc
+  if (req.body.ntp && req.body.ntp_server.substring(0, 4) !== 'fcfc') {
+    try {
+      await new Promise((resolve, reject) => {
+        ntpClient.getNetworkTime(req.body.ntp_server, 123, err => {
+          if (err) {
+            res.status(400).json({ success: false, message: `Ошибка установки ntp. Проверьте доступность сервера` })
+            reject(err)
+          }
+
+          resolve()
+        })
+      })
+    } catch (err) {
+      log.error(`Error setting ntp server: ${err.message || err}`)
+      return
+    }
   }
 
   const id = genUuid()
