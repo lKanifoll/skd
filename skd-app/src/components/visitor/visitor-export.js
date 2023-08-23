@@ -98,7 +98,7 @@ export default class VisitorExport {
     if (this.exportList_) {
       this.exportCount_ = this.exportList_.length
     } else if (this.exportSearch_) {
-      const search = await VisitorModel.search(this.exportSearch_)
+      const search = await VisitorModel.multiSearch(this.exportSearch_)
       this.exportCount_ = search.count
     } else {
       this.exportCount_ = await VisitorModel.count()

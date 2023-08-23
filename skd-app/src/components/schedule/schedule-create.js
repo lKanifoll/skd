@@ -166,9 +166,9 @@ export default class ScheduleCreate {
           scope: 'col',
           class: cls,
           style: { cursor: 'pointer' },
-          onmouseenter: () => {
-            if (this.selecting_ && !this.stop_.equals(savedDate)) { this.stop_ = savedDate } else { this.skipNextRedraw_ = true }
-          },
+          // onmouseenter: () => {
+          //   if (this.selecting_ && !this.stop_.equals(savedDate)) { this.stop_ = savedDate } else { this.skipNextRedraw_ = true }
+          // },
           onmousedown: event => {
             if (event.button === 0 && relevanceDate <= date.year) {
               this.haveSelection_ = true

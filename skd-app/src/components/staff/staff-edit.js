@@ -1361,10 +1361,12 @@ export default class Employee {
   }
 
   onAttachCard(card) {
-    this.employee_.addCard(card)
-    if (this.editForm_) { this.onSaveEmployee() }
-    this.myCards_.push(card)
-    this.loadCards()
+    if (!card.user_uuid) {
+      this.employee_.addCard(card)
+      if (this.editForm_) { this.onSaveEmployee() }
+      this.myCards_.push(card)
+      this.loadCards()
+    } else { this.status_.error = 'Ошибка при сохранении данных: Одна или несколько из предоставленных карт уже подключены к другому пользователю' }
   }
 
   addNewCardCodeToArray(cardCode) {
