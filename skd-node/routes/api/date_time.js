@@ -99,6 +99,24 @@ router.post('/', async (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
+  if (req.body.ntp) {
+    try {
+      await new Promise((resolve, reject) => {
+        ntpClient.getNetworkTime(req.body.ntp_server, 123, err => {
+          if (err) {
+            res.status(400).json({ success: false, message: `Ошибка установки ntp: ${err.message}, проверьте доступность сервера` })
+            reject(err)
+          }
+
+          resolve()
+        })
+      })
+    } catch (err) {
+      log.error(`Error setting ntp server: ${err.message}`)
+      return
+    }
+  }
+
   const id = genUuid()
   const timer = setTimeout(() => {
     log.error(`Error setting date/time: Timeout expired`)
@@ -137,29 +155,14 @@ router.post('/', async (req, res) => {
     timezone: req.body.timezone
   }
 
-  let haveErr
   if (req.body.ntp) {
     request.ntp_server = req.body.ntp_server
-    ntpClient.getNetworkTime(req.body.ntp_server, 123, err => {
-      if (haveErr) {
-        return
-      }
-
-      if (err) {
-        log.error(`Error setting ntp server: ${err.message}`)
-        res.status(400).json({ success: false, message: `Ошибка установки ntp: ${err.message}, проверьте доступность сервера` })
-        haveErr = true
-        return
-      }
-
-      log.verbose(`NTP request to ${req.body.ntp_server}}`)
-      request.ntp_server = req.body.ntp_server
-      configurator.sendRequest(request)
-    })
+    log.verbose(`NTP request to ${req.body.ntp_server}}`)
   } else {
     request.timestamp = req.body.timestamp
-    configurator.sendRequest(request)
   }
+
+  configurator.sendRequest(request)
 })
 
 /**
