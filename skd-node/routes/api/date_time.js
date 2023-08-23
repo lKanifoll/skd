@@ -49,14 +49,14 @@ router.get('/', (_req, res) => {
     }
 
     log.verbose(`Getting NTP status...`)
-    exec('systemctl status systemd-timesyncd.service', (err, status) => {
+    exec('systemctl status systemd-timesyncd.service', err => {
       if (err) {
         log.verbose(`NTP off`)
         res.status(200).json({ ntp: false, timestamp: Date.now(), timezone: tzData.toString().trim() })
         return
       }
 
-      log.verbose(`NTP on ${status.toString()}`)
+      log.verbose(`NTP on`)
 
       fs.readFile('/etc/systemd/timesyncd.conf', (err, ntpDataBuff) => {
         if (err) {
@@ -67,7 +67,7 @@ router.get('/', (_req, res) => {
 
         // Get NTP server and port
         const ntpData = ntpDataBuff.toString()
-        log.verbose(`NTP config ${ntpData}`)
+        log.verbose(`NTP config`)
         const pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
           const srv = ntpData.substr(pos + 4).split('\n')[0]
@@ -99,12 +99,12 @@ router.post('/', async (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
-  if (req.body.ntp) {
+  if (req.body.ntp && req.body.ntp_server.substring(0, 4) !== 'fcfc') {
     try {
       await new Promise((resolve, reject) => {
         ntpClient.getNetworkTime(req.body.ntp_server, 123, err => {
           if (err) {
-            res.status(400).json({ success: false, message: `Ошибка установки ntp: ${err.message}, проверьте доступность сервера` })
+            res.status(400).json({ success: false, message: `Ошибка установки ntp. Проверьте доступность сервера` })
             reject(err)
           }
 
@@ -112,7 +112,7 @@ router.post('/', async (req, res) => {
         })
       })
     } catch (err) {
-      log.error(`Error setting ntp server: ${err.message}`)
+      log.error(`Error setting ntp server: ${err.message || err}`)
       return
     }
   }
