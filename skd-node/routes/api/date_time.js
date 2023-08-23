@@ -137,13 +137,22 @@ router.post('/', async (req, res) => {
     timezone: req.body.timezone
   }
 
+  let haveErr
   if (req.body.ntp) {
+    request.ntp_server = req.body.ntp_server
     ntpClient.getNetworkTime(req.body.ntp_server, 123, err => {
-      if (err) {
-        log.error(`Error setting ntp server: ${err.message}`)
-        res.status(400).json({ success: false, message: `Ошибка установки ntp сервера: ${err.message}` })
+      if (haveErr) {
         return
       }
+
+      if (err) {
+        log.error(`Error setting ntp server: ${err.message}`)
+        res.status(400).json({ success: false, message: `Ошибка установки ntp: ${err.message}, проверьте доступность сервера` })
+        haveErr = true
+        return
+      }
+
+      log.verbose(`NTP request to ${req.body.ntp_server}}`)
       request.ntp_server = req.body.ntp_server
       configurator.sendRequest(request)
     })

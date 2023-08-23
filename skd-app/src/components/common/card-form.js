@@ -67,7 +67,12 @@ export default class CardForm extends BasicComponent {
     try {
       await this.model_.delete()
       this.onDeleted_(this.model_)
-    } catch (err) { this.onError(err, 'Не удалось удалить') }
+    } catch (err) {
+      this.onError(err, 'Не удалось удалить')
+      this.deleteDialog_.body = null
+      this.deleting_ = false
+      throw err
+    }
     this.deleting_ = false
   }
 

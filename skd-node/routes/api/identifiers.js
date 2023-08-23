@@ -2,6 +2,7 @@ const express = require('express')
 const intel = require('intel')
 const IdentifierModel = require('../../nosql/identifier')
 const StaffModel = require('../../nosql/staff')
+const StaffBioModel = require('../../nosql/staff-bio')
 const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
 
@@ -210,9 +211,20 @@ router.put('/:code', (req, res) => {
 /**
  * Delete identifier
  */
-router.delete('/:code', (req, res) => {
+router.delete('/:code', async (req, res) => {
   const log = intel.getLogger(`REST.API.IDENTIFIER.DELETE.${req.params.code}`)
   log.debug(`Deleting identifier ${req.params.code}`)
+
+  const identifier = await IdentifierModel.findById(req.params.code)
+  if (!identifier) {
+    res.status(404).json({ success: false, message: `Идентификатор с кодом ${req.params.code} не существует` })
+    return
+  }
+  const biouser = await StaffBioModel.findById(identifier.user_uuid)
+  if (biouser && biouser.json().card_code === req.params.code) {
+    res.status(400).json({ success: false, message: 'Карта связана с биометрией' })
+    return
+  }
 
   IdentifierModel.deleteById(req.params.code)
     .then(res => {
