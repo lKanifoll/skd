@@ -99,6 +99,7 @@ router.post('/', async (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
+  // Controller as ntp starts with fcfc
   if (req.body.ntp && req.body.ntp_server.substring(0, 4) !== 'fcfc') {
     try {
       await new Promise((resolve, reject) => {
