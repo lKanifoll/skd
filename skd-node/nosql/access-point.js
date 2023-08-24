@@ -620,7 +620,9 @@ class AccessPointModel {
             if (res === 'ok') {
               // Generate notification on state changed
               if (this.data_.state !== data.state) {
-                Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
+                Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер', 0, {
+                  object_uuid: data.uuid
+                })
               }
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr, devicesListStr])
