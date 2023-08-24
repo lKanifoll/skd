@@ -73,8 +73,8 @@ class Notifier {
    * @param  {string} source                      - event source
    * @param  {number} [errorCode]                 - error code
    */
-  static notify(type, reason, sourceType, source, errorCode, extendObject = {}) {
-    const event = Object.assign({
+  static notify(type, reason, sourceType, source, errorCode) {
+    const event = {
       uuid: genUuid(),
       timestamp: Date.now(),
       tz_offset: process.env.TZ_OFFSET || 0,
@@ -83,7 +83,7 @@ class Notifier {
       controller: config.serial,
       source_type: sourceType,
       source
-    }, extendObject)
+    }
 
     if (errorCode) { event.error_code = errorCode }
 
