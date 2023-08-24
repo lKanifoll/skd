@@ -75,7 +75,7 @@ export default class StaffExport {
     if (this.exportList_) {
       this.exportCount_ = this.exportList_.length
     } else if (this.exportSearch_) {
-      const search = await StaffModel.search(this.exportSearch_)
+      const search = await StaffModel.multiSearch(this.exportSearch_)
       this.exportCount_ = search.count
     } else {
       this.exportCount_ = await StaffModel.count()
@@ -98,7 +98,7 @@ export default class StaffExport {
       }
     } else if (this.exportSearch_) {
       if (page > 1 && this.exportSearch_.cursor === 0) { return [] }
-      const search = await StaffModel.search(this.exportSearch_)
+      const search = await StaffModel.multiSearch(this.exportSearch_)
       this.exportSearch_.cursor = search.cursor
       staff = search.staff
     } else {

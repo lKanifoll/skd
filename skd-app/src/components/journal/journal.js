@@ -187,6 +187,8 @@ export default class Journal {
 
     if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
 
+    this.events_ = this.events_.filter(event_ => (this.autoFilter.length === 0 || this.autoFilter.findIndex(item => item.val === event_.access_point_uuid) !== -1))
+
     if (this.applyAutoFilter(event)) {
       // Glue events if needed
       if (!this.events_.find((item, idx) => {
@@ -225,6 +227,9 @@ export default class Journal {
 
     if (this.events_.length > MAX_AUTO_UPDATE_EVENTS) { this.events_.pop() }
     this.events_.unshift(event)
+
+    this.events_ = this.events_.filter(event_ => (this.autoFilter.length === 0 || this.autoFilter.findIndex(item => item.val === event_.access_point_uuid) !== -1))
+
     this.searchCount_ = this.events_.length
 
     if (this.selectedRow_ === null) { this.selectedRow_ = 0 } else if (this.selectedRow_ !== 0) { this.selectedRow_ += 1 }
@@ -265,6 +270,7 @@ export default class Journal {
       this.events_.push(this.eventsCtx_[keys[idx]].events[its[idx]])
       ++its[idx]
     }
+    this.eventsForFiltering = [...this.events_]
   }
 
   async onStaffSearch() {
@@ -547,6 +553,9 @@ export default class Journal {
       },
       on_input_cb_2: value => {
         this[prop.filterName] = value
+        if (prop.filterName === 'autoFilter') {
+          this.events_ = this.eventsForFiltering.filter(event => (this.autoFilter.length === 0 || this.autoFilter.findIndex(item => item.val === event.access_point_uuid) !== -1))
+        }
       },
       accept_new_values: true
     })

@@ -22,9 +22,5 @@ end
 
 redis.call('del', key, pointsUuid)
 redis.call('lrem', 'access_profiles_all', 1, uuid)
-if redis.call('exists', 'access_profile_self:'..uuid) == 1 then
-    redis.call('del', 'access_profile_self:'..uuid)
-    redis.call('lrem', 'access_profile_self_all', uuid)
-end
 
 return 'ok'

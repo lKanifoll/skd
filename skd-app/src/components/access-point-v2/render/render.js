@@ -536,7 +536,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -552,7 +552,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -568,7 +568,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -630,7 +630,7 @@ export default class FormGenerator {
                       onchange: (event => {
                         const el = event.target
                         const i = el.getAttribute('data-terra-part-index')
-                        const newTerra = point[key].split(':')
+                        const newTerra = point[key] ? point[key].split(':') : ['']
                         newTerra[i] = el.value
                         point[key] = newTerra.join(':')
                       }),
@@ -723,20 +723,31 @@ export default class FormGenerator {
                 name: key,
                 id: key,
                 value: property.type === 'number' ? Number(point[key]) : point[key],
-                class: 'access-point__field-input',
+                class: `access-point__field-input ${key === 'floor' && !this.isUniqueFloor(Number(point[key])) ? 'form-control is-invalid' : ''}`,
                 disabled: this.isAutoConfig ? false : property.disabled,
                 oninput: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
               }
             )
-            div.push(m('div.access-point__field', label, input))
+            const invalidFloorText = key === 'floor' ? m('.invalid-tooltip', { style: 'left:unset;right:0' }, 'Номер этажа должен быть уникальным') : null
+            div.push(m('div.access-point__field', { style: 'position: relative;' }, label, input, invalidFloorText))
           }
         }
         formElements.push(div)
       }
     } else return null
     return formElements
+  }
+
+  isUniqueFloor(floor) {
+    let count = 0
+    for (const item in this.point.floors) {
+      if (this.point.floors[item].floor === floor) {
+        count++
+      }
+    }
+    return !(count > 1)
   }
 
   renderForm(mode = 'default') {

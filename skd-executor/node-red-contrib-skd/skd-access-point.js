@@ -202,6 +202,22 @@ class AccessPointReader {
 
   readSubdevicesData(point, subdevices, backup) {
     const multi = this.configDb_.multi()
+    // Если лифт - раскрываем этажи
+    if (subdevices.includes('floors')) {
+      subdevices = subdevices.filter(i => i !== 'floors')
+      Object.values(point.floors).forEach((floor) => {
+        if (floor.button) {
+          const path = `floor:${floor.floor}:${floor.privilege}:${floor.control}:button`
+          point[path] = floor.button
+          subdevices.push(path)
+        }
+        if (floor.busy_indication_relay) {
+          const path = `floor:${floor.floor}:${floor.privilege}:${floor.control}:busy_indication_relay`
+          point[path] = floor.busy_indication_relay
+          subdevices.push(path)
+        }
+      })
+    }
     subdevices.forEach(id => {
       if(id === "floors") {
 
@@ -237,7 +253,26 @@ class AccessPointReader {
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) { return reject(new Error(`Error getting subdevices data: ${err}`)) }
-
+        // Перезаписываем этажи лифта
+        if (point.floors) {
+          point.floors = {}
+          Object.keys(point).forEach((key) => {
+            if (key.indexOf('floor:') !== -1) {
+              const [,floor, privilege, control, device_type] = key.split(":")
+              if (!point.floors[floor]) {
+                point.floors[floor] = {
+                  privilege: parseInt(privilege),
+                  control: Boolean(control),
+                }
+              }
+              point.floors[floor][device_type] = {
+                device_type,
+                ...Object.assign({}, point[key])
+              }
+              delete point[key]
+            }
+          })
+        }
         for (let i = 0; i < results.length; ++i) {
           if (results[i] instanceof redis.RedisError) {
             return reject(new Error(`Error getting subdevice data: ${results[i]}`))

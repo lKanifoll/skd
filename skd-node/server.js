@@ -14,7 +14,6 @@ const getopt = require('node-getopt')
 const fs = require('fs')
 const { DateTime } = require('luxon')
 const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
-const CronJob = require('cron').CronJob;
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -110,6 +109,7 @@ const replicator = require('./util/replicator');
 const onvifHandler = require('./util/onvif/onvif-handler');
 const SwaggerBuilder = require('./util/swagger-builder');
 const ErrorLogger = require('./util/error-logger');
+const CronScheduler = require('./util/cron-scheduler')
 
 // Routes
 const info = require('./routes/api/info');
@@ -376,12 +376,9 @@ async function startServer() {
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
+  IdentifierModel.initIndexes().catch(err => log.error(`Error init indexes: ${err.message}`))
 
-  const deleteExpiredIdentifiersJob = new CronJob('0 0 * * *', function() {
-    IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
-  })
-
-  deleteExpiredIdentifiersJob.start();
+  CronScheduler.run()
 
   // Boot preconfig
   if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {

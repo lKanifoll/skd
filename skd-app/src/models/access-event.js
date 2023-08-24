@@ -373,6 +373,9 @@ class AccessEventModel extends EventModel {
   get from() { return this.data_.from }
 
   /** @type {string} */
+  get from_side() { return this.data_.from_side }
+
+  /** @type {string} */
   get user_type() { return this.data_.user_type }
 
   /** @type {string} */
