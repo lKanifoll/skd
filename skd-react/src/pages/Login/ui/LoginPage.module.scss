@@ -1,0 +1,17 @@
+.LoginPage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-grow: 1;
+}
+
+.content {
+    max-width: 656px;
+    max-height: 368px;
+}
+
+.formContent {
+    flex-grow: 1;
+    width: 100%;
+}

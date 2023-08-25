@@ -1,0 +1,92 @@
+module.exports = {
+    root: true,
+    env: { browser: true, es2021: true },
+    extends: [
+        'eslint:recommended',
+        'plugin:@typescript-eslint/recommended',
+        'plugin:react-hooks/recommended',
+        'plugin:react/recommended',
+        'plugin:@typescript-eslint/eslint-recommended',
+    ],
+    ignorePatterns: ['dist', '.eslintrc.cjs'],
+    parser: '@typescript-eslint/parser',
+    parserOptions: {
+        ecmaFeatures: {
+            jsx: true,
+        },
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+    },
+    plugins: ['react', 'react-refresh', '@typescript-eslint', 'react-hooks', 'unused-imports'],
+    rules: {
+        'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true },
+        ],
+        'react/jsx-curly-spacing': [
+        2,
+        {
+            when: 'always',
+            allowMultiline: true,
+            children: true,
+        },
+    ],
+    'react/display-name': 'off',
+    'react/jsx-indent-props': [1, 'first'],
+    'react/jsx-props-no-spreading': [
+        'off',
+        {
+            html: 'ignore',
+            custom: 'ignore',
+            explicitSpread: 'ignore',
+        },
+    ],
+    'react/jsx-tag-spacing': [1],
+    'react/jsx-filename-extension': [
+        2,
+        {
+            extensions: ['.js', '.jsx', '.tsx'],
+        },
+    ],
+    'import/no-unresolved': 'off',
+    'import/prefer-default-export': 'off',
+    '@typescript-eslint/no-unused-vars': [
+        'warn',
+        {
+            vars: 'all',
+            varsIgnorePattern: '^_$',
+            args: 'none',
+        },
+    ],
+    '@typescript-eslint/ban-ts-comment': 'off',
+    '@typescript-eslint/no-var-requires': 'off',
+    '@typescript-eslint/no-non-null-assertion': 'off',
+    '@typescript-eslint/no-namespace': 'off',
+    'react/require-default-props': 'off',
+    'react/react-in-jsx-scope': 'off',
+    'react/function-component-definition': 'off',
+    'no-shadow': 'off',
+    'import/extensions': 'off',
+    'import/no-extraneous-dependencies': 'off',
+    'no-underscore-dangle': 'off',
+    'no-console': 'error',
+    'object-curly-spacing': ['error', 'always'],
+    'max-len': [
+        'warn',
+        {
+            code: 130,
+            ignoreComments: true,
+        },
+    ],
+    'jsx-a11y/no-static-element-interactions': 'off',
+    'jsx-a11y/click-events-have-key-events': 'off',
+    'react-hooks/rules-of-hooks': 'error',
+    'react-hooks/exhaustive-deps': 'warn',
+    'no-param-reassign': 'off',
+    'unused-imports/no-unused-imports': 'error',
+    'consistent-return': 'off',
+    'no-nested-ternary': 'off',
+    'arrow-parens': 'off',
+    'jsx-quotes': ['warn', 'prefer-double'],
+    },
+}
