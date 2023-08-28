@@ -1302,7 +1302,7 @@ class AccessControlPlan extends BasicComponent {
 
     let lockDeviceModel
     if (point) {
-      lockDeviceModel = locks.find(lock => lock.id === point.lock)
+      lockDeviceModel = locks.find(lock => lock.id === point.point.lock)
     }
 
     switch (type) {
@@ -1355,7 +1355,9 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
-                    .then(() => { this.setPointFreeWayState(point.data_.uuid) })
+                    .then(() => {
+                      this.setPointFreeWayState(point.uuid)
+                    })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }
