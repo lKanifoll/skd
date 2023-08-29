@@ -5,7 +5,6 @@ const config = require('config')
 const log = intel.getLogger('REST.MQTT_NODE_HANDLER')
 
 const AlertsHandler = require('./alerts-handler')
-const FailureHandler = require('./failure-handler')
 
 const mqtt = MQTT.connect(config.mqtt_server)
 
@@ -17,7 +16,6 @@ class MqttHandler {
     static get events() {
         return {
             alerts: AlertsHandler,
-            failure: FailureHandler
         }
     }
 
