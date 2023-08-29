@@ -364,6 +364,12 @@ export default class ControllerDateTime {
                 oninput: event => {
                   this.config_.ntp_server = event.target.value
                   event.target.classList.remove('is-invalid')
+                },
+                onchange: event => {
+                  if (event.target.value.includes('http')) {
+                    const url = new URL(event.target.value)
+                    this.config_.ntp_server = url.hostname
+                  }
                 }
               })
             ])

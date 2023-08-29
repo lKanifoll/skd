@@ -165,26 +165,37 @@ class EventModel {
   }
 
   /**
-   * Устаналиваем score Date.now() событиям c некорректной датой или временем (События у которых timestamp > Date.now() )
+   * Устаналиваем Date.now() событиям c некорректной датой или временем (События у которых timestamp > Date.now() )
    * @return {Promise} empty promise on success
    */
-  static async setActualDateTimeScore() {
+  static async setActualDateTime() {
+    const now = Date.now()
+
     for (;;) {
-      const ids = await this.findIdsByTimeInterval(Date.now(), '+inf', 500)
+      const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
+      log.verbose(`Getting incorrect ${this.TYPE} events count: ${ids.length}`)
       const models = await this.readList(ids)
 
-      await Promise.all(models.map(({ uuid }) =>
-        new Promise((resolve, reject) => {
-          db.zadd(this.TYPE, Date.now(), uuid, err => {
+      // -100 ms чтобы исключить событие из цикла
+      await Promise.all(models.map(({ uuid }) =>  {
+        const multi = db.multi()
+        multi.zadd(this.TYPE, now - 100, uuid)
+        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now - 100)
+
+        return new Promise((resolve, reject) => {
+          multi.exec(err => {
             if (err) {
-              reject(`Error setting actual date score for ${this.TYPE} event ${uuid}: ${err}`)
+              reject(`Error setting actual date for ${this.TYPE} event ${uuid}: ${err}`)
             }
+            log.verbose(`Setting event ${this.TYPE} events count: ${ids.length}`)
             resolve()
           })
-        }
-      )))
+        })
+      }))
+
 
       if(!ids.length){
+        log.verbose(`Stop setting ${this.TYPE} events`)
         break
       }
     }

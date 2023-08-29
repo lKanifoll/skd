@@ -22,6 +22,7 @@ local args = {}
 local timestamp = params.timestamp
 if tonumber(timestamp) > tonumber(now) then
   timestamp = now
+  params.timestamp = now
 end
 
 for k, v in pairs(params) do

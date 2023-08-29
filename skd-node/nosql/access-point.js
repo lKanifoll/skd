@@ -29,6 +29,8 @@ replicator.on('accessPointsListChanged', () => {
 
 const EXT_PARAMS_SECTIONS = ['Время ожидания', 'Считыватели', 'Датчики', 'Доступ']
 
+const FROM_BOOLEAN_TO_ENUM_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 // Set extended parameters defaults and description
 const EXT_PARAMS = [
 
@@ -296,12 +298,17 @@ class AccessPointModel {
   /**
    * Read all subdevises for given point
    * @param {AccessPointModel} - Access point model
+   * @param {boolean} - Include links to devices
    * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
    */
-  static async readPointDevices(point) {
+  static async readPointDevices(point, includeLinks = true) {
     const devicesUuids = point.getDevicesList()
-    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
+    if (includeLinks){
+      const uniqeDevices = new Set(devicesUuids.map(uuid => `${uuid.split(':')[0]}:/link`))
+      devicesUuids.push(...Array.from(uniqeDevices))
+    }
 
+    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
     return Promise.all(promises)
   }
 
@@ -680,6 +687,12 @@ class AccessPointModel {
   json() {
     const ret = { ...this.data_ }
     if(ret.floors) ret.floors = JSON.parse(ret.floors)
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation] ) {
+      ret.external_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation]
+    }
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation] ) {
+      ret.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation]
+    }
     delete ret.rev_id
     return ret
   }
