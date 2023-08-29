@@ -6,3 +6,6 @@
 
 Для запуска приложения используем команду:
 npm start
+
+Архитектура приложения выстроена по модели
+[feature slice design](https://feature-sliced.design/ru/)

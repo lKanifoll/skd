@@ -1,19 +1,17 @@
+import { useNavigate } from 'react-router-dom';
 import { memo, useCallback } from 'react';
 import { Form, notification } from 'antd';
+import { Footer } from '@/widgets/Footer/ui/Footer';
 import { Button, Icon, Input, VStack } from '@/shared/ui';
 import { FormErrorType } from '@/shared/types/common';
 import Logo from '@/shared/assets/login-icon.svg';
 
 import cls from './LoginPage.module.scss';
-import { useNavigate } from 'react-router-dom';
-import { Footer } from 'antd/es/layout/layout';
 
 type FieldType = {
   username: string;
   password: string;
 };
-
-
 
 const LoginPage = memo(() => {
   const navigate = useNavigate();
@@ -64,7 +62,7 @@ const LoginPage = memo(() => {
             </Form.Item>
           </Form>
         </VStack>
-        <Footer style={ { textAlign: 'center' } }>R-Soft ©2023</Footer>
+        <Footer className={ cls.footer } >R-Soft ©2023</Footer>
       </div>
 )});
 

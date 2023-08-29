@@ -1,0 +1,25 @@
+.layoutWrapper {
+    min-height: 100vh;
+}
+
+.logo {
+    padding: 8px;
+    background-color: #5b6770;
+}
+
+.header {
+    background-color: #DFF0E0;
+}
+
+// TODO: drill props bgcolor to all child
+
+.Sider {
+
+    & > * {
+        background-color: #cacaca;
+    }
+}
+
+.lightSider {
+
+}
