@@ -73,8 +73,16 @@ class EventsHandlerImpl extends EventsHandler {
     return new Promise(resolve => {
       const sha = LuaLoader.getScriptSha('event-create.lua')
       if (sha) {
+        // Отбрасываем все объектные типы полей
+        for (let key in event) {
+          if (typeof event[key] !== "number" && typeof event[key] !== "string") {
+            delete event[key];
+          }
+        }
         this.journalDb_.evalsha(sha, 2, event.uuid, Date.now(), type, JSON.stringify(event), replaceExistingEvent ? 'r': '', (err, res) => {
-          if (err) { this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return resolve(false) }
+          if (err) {
+            this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return resolve(false)
+          }
           if (!res) { this.log_.warn(`${type} event ${event.uuid} already exists`) }
           resolve(true)
         })
