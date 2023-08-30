@@ -676,9 +676,21 @@ router.delete('/:user_uuid/biometry/:biometry_model', async (req, res) => {
   try {
     if (biometry_model.toLowerCase().includes("zkteco")) {
       await ZKTecoPushServer.deleteUser(user_uuid)
+      return StaffBioModel.deleteById(user_uuid)
+        .then(() => {
+          res.status(200).json({ success: true, message: 'OK' })
+        }).catch(err => {
+        res.status(err.status || 500).json({ success: false, message: err.message })
+      })
     }
     if (biometry_model.toLowerCase().includes("hikvision isapi")) {
       await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+      return StaffBioModel.deleteById(user_uuid)
+        .then(() => {
+          res.status(200).json({ success: true, message: 'OK' })
+        }).catch(err => {
+          res.status(err.status || 500).json({ success: false, message: err.message })
+        })
     }
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message })
