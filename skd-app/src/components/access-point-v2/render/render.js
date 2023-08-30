@@ -595,6 +595,7 @@ export default class FormGenerator {
                   ),
                   index !== 3 ? m('input.access-point__field-input', {
                     list: '',
+                    type: index === 1 ? 'number' : '',
                     autocomplete: 'off',
                     oninput: m.withAttr('value', value => {
                       const newTerra = point[key] ? point[key].split(':') : []
