@@ -572,12 +572,12 @@ class HikVisionISAPI extends EventEmitter {
           uuid: user.uuid,
           "Hikvision ISAPI": card_code
         }).create()
-        await StaffBioModel.setCardCode(user.uuid, card_code)
       } else {
         await biometryExists.update(Object.assign(biometryExists.json(), {
           "Hikvision ISAPI": card_code
         }))
       }
+      await StaffBioModel.setCardCode(user.uuid, card_code)
     } catch (err) {
       return Promise.reject(err)
     }
