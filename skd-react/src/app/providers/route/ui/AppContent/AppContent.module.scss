@@ -8,18 +8,38 @@
 }
 
 .header {
-    background-color: #DFF0E0;
+    background-color: rgb(239, 239, 241);
 }
-
-// TODO: drill props bgcolor to all child
 
 .Sider {
 
     & > * {
-        background-color: #cacaca;
+        background-color: rgb(239, 239, 241);
     }
 }
 
-.lightSider {
+.triggerBtn {
+    width: 200px;
+    height: 45px;
+    background-color: rgb(216, 217, 221);
+    border: none;
+    border-radius: 0;
+    justify-content: center;
+    align-items: center;
+    position: fixed;
+    bottom: 0;
+    transition: 0.25s width;
 
+    &:hover {
+        background-color: rgba(99, 167, 11, 0.51);
+    }
+}
+
+.collapsed {
+    width: 80px;
+    transition: 0.25s width;
+}
+
+.arrow {
+    color: rgb(71, 71, 71);
 }
