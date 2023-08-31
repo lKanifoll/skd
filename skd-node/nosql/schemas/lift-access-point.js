@@ -142,20 +142,6 @@ class LiftAccessPointSchema {
                   'x-block': 'Считыватели'
                 },
                 {
-                  key: 'max_forbidden_attempts',
-                  type: 'number',
-                  title: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)',
-                  default: 0,
-                  'x-block': 'Доступ'
-                },
-                {
-                  key: 'offline_exit',
-                  type: 'boolean',
-                  title: 'Разрешить аварийный выход при потере связи',
-                  default: true,
-                  'x-block': 'Доступ'
-                },
-                {
                   key: 'duress_access_forbidden',
                   type: 'boolean',
                   title: 'Проход под принуждением запрещён',
