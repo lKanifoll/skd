@@ -316,7 +316,7 @@ export default class SkdAuthUsers {
             user.disable_visitor_alerts = event.target.checked ? '1' : '0'
           }
         }),
-        m('label.mb-2', { for: `${prefix}_alert_checkbox` }, 'Отключить исключительные события посетителей'),
+        m('label.mb-2', { for: `${prefix}_alert_checkbox` }, 'Отключить уведомления посетителей'),
       ]),
 
       m('.form-group', button)
