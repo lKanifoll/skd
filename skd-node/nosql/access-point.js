@@ -617,7 +617,7 @@ class AccessPointModel {
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
         // Pass the devices list if schema is defined, otherwise pass nil
-        const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : 'nil'
+        const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : "[]"
 
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, devicesListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
