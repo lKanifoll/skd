@@ -273,7 +273,17 @@ export default class Employee {
           ok = false
         }
       }
-
+      if (prop.type === 'directory_entry' && value) {
+        const d = this.dirs_.find(dirItem => dirItem.name === prop.value_directory)
+        if (d && d.value_type === 'integer' && d.values.find(item => item === value) === undefined) {
+          const intValue = Number.parseInt(value, 10)
+          if (Number.isNaN(intValue) || intValue === null) {
+            ok = false
+          } else {
+            this.employee_.setProperty(prop.name, intValue)
+          }
+        }
+      }
       if (prop.type === 'integer' && value) {
         const int = Number.parseInt(value, 10)
         if (Number.isNaN(int) || int === null) {
@@ -691,11 +701,12 @@ export default class Employee {
       return m('.input-group.mb-2', { key: prop.id }, [
         m('.input-group-prepend', m('span.input-group-text', { for: prop.id }, prop.required ? m('span.text', `${prop.display_name} `, m('sup', m('i.fa.fa-asterisk.text-danger'))) : prop.display_name)),
         m(DropdownInput, {
+          type: dir.value_type === 'integer' ? 'number' : 'text',
           input_id: prop.id,
           values: dir.values,
           required: prop.required,
           placeholder: prop.required ? 'Обязательно для заполнения' : 'Необязательно для заполнения',
-          current_value: this.employee_.getProperty(prop.name),
+          current_value: dir.value_type === 'integer' ? Number(this.employee_.getProperty(prop.name)) : this.employee_.getProperty(prop.name),
           on_input_cb: value => {
             if (dir.value_type === 'integer' && value === '') {
               this.employee_.setProperty(prop.name, undefined)
