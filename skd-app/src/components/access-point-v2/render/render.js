@@ -726,7 +726,7 @@ export default class FormGenerator {
                 value: property.type === 'number' ? Number(point[key]) : point[key],
                 class: `access-point__field-input ${key === 'floor' && !this.isUniqueFloor(Number(point[key])) ? 'form-control is-invalid' : ''}`,
                 disabled: this.isAutoConfig ? false : property.disabled,
-                oninput: (event => {
+                onchange: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
               }

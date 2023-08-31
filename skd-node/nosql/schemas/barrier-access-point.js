@@ -277,6 +277,13 @@ class BarrierAccessPointSchema {
                   'x-block': 'Доступ'
                 },
                 {
+                  key: 'access_multiplicity',
+                  type: 'number',
+                  title: 'Кол-во человек необходимое для прохода',
+                  default: 1,
+                  'x-block': 'Доступ'
+                },
+                {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
