@@ -126,7 +126,14 @@ export default class SkdModules {
               ]),
               m('div.col.text-right', [
                 m('div', [
-                  m('button.btn.btn-outline-danger', { type: 'button', onclick: (e) => { e.stopPropagation() } }, [
+                  m('button.btn.btn-outline-danger', {
+                    type: 'button',
+                    onclick: (e) => {
+                      if (this._isLoading) return
+                      e.stopPropagation()
+                      this.deleteModule(rowData)
+                    }
+                  }, [
                     m('i.fas.fa-trash-alt')
                   ])
                 ])
@@ -136,23 +143,6 @@ export default class SkdModules {
           m('div.card-body', [
             m('p', { style: { 'font-weight': 'bold' } }, 'Описание:'),
             m('p', rowData.module_description),
-            /* m('h6', { style: { 'font-weight': 'bold', 'padding-top': '10px' } }, 'Дополнительные параметры:'),
-            rowData.additional_parameters.length > 0
-              ? m('table.table.table-bordered.table-sm', [
-                m('thead', [
-                  m('tr', [
-                    m('th', 'Имя параметра'),
-                    m('th', 'Тип'),
-                    m('th', 'Значение по умолчанию'),
-                  ])
-                ]),
-                m('tbody', rowData.additional_parameters.map(param => m('tr', [
-                  m('td', param.title),
-                  m('td', param.type),
-                  m('td', param.default),
-                ])))
-              ])
-              : m('p', 'Отсутствуют'), */
             m('h6', { style: { 'font-weight': 'bold', 'padding-top': '10px' } }, 'Точки прохода, использующие алгоритм:'),
             relatedAccessPoints.length > 0
               ? m('.list-group', relatedAccessPoints.map(point => m('a.list-group-item', { href: `/skd/access_points?point=${point.uuid}`, oncreate: m.route.link, target: '_blank' }, point.name)))
