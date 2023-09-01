@@ -20,13 +20,16 @@ const dbManager = require('../util/redis-manager')
 const log = intel.getLogger('REST.MODEL.USER')
 const db = dbManager.createConnection(config.redis_main, log)
 
-let props = {}
-async function readStaffProps() {
+const props = {
+  staff: {},
+  visitor: {},
+}
+async function readUserProps(type) {
   let lastError = null
   for (let i = 0; i < 500; ++i) {
     await new Promise(resolve => setTimeout(resolve, 100))
     try {
-      props = yaml.safeLoad(await fs.promises.readFile(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
+      props[type] = yaml.safeLoad(await fs.promises.readFile(path.join(__dirname, `../swagger/definitions/${type}.yaml`), 'utf-8'))[type].properties
       // props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
       return
     } catch(err) {
@@ -36,9 +39,21 @@ async function readStaffProps() {
 
   throw lastError
 }
-readStaffProps().catch((err) =>
+readUserProps('staff').catch((err) =>
   log.error(`Error getting staff properties configuration: ${err.message}`)
 )
+readUserProps('visitor').catch((err) =>
+  log.error(`Error getting visitor properties configuration: ${err.message}`)
+)
+
+process.on('StaffPropsChanged', () => {
+  readUserProps('staff').catch((err) =>
+    log.error(`Error getting staff properties configuration: ${err.message}`)
+  )
+  readUserProps('visitor').catch((err) =>
+    log.error(`Error getting visitor properties configuration: ${err.message}`)
+  )
+})
 
 function capFirst(string) {
   if (!string) {
@@ -689,7 +704,7 @@ class UserModel {
     delete this.data_.code
 
     Object.keys(this.data_).forEach(key => {
-      const prop = props[key]
+      const prop = props[this.constructor.TYPE][key]
       if (prop && prop.type === 'integer') {
         this.data_[key] = Number.parseInt(this.data_[key], 10)
       }
