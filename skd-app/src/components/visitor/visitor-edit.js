@@ -181,7 +181,17 @@ export default class Visitor {
           ok = false
         }
       }
-
+      if (prop.type === 'directory_entry' && value) {
+        const d = this.dirs_.find(dirItem => dirItem.name === prop.value_directory)
+        if (d && d.value_type === 'integer' && d.values.find(item => item === value) === undefined) {
+          const intValue = Number.parseInt(value, 10)
+          if (Number.isNaN(intValue) || intValue === null) {
+            ok = false
+          } else {
+            this.visitor_.setProperty(prop.name, intValue)
+          }
+        }
+      }
       if (prop.type === 'integer' && value) {
         const int = Number.parseInt(value, 10)
         if (Number.isNaN(int) || int === null) {
