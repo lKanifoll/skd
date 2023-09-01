@@ -1156,7 +1156,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.pin = this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus
       }
 
-      if (event.identification_method === 'multi_factor') {
+      if (event.identification_method === 'multi_factor' && event.auth_factors) {
         // В случае карта + пин в auth_factors хранится # как фактор пина
         const codes = event.auth_factors
           .filter(({ data }) => data !== '#')
