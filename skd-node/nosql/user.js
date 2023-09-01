@@ -168,7 +168,7 @@ class UserModel {
    * @returns {Promise<UserModel[]>} promise with staff array
    */
   static async readAllBanned() {
-    const staff = await Util.listModels(db, 'staff_banned_all', 'staff:', UserModel, 'employee')
+    const staff = await Util.listModels(db, 'staff_banned_all', 'staff:', this, 'employee')
     await Promise.all(staff.map(employee => employee.onRead()))
     return staff
   }
