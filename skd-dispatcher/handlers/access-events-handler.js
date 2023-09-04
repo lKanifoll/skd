@@ -1036,27 +1036,88 @@ class AccessEventsHandler extends EventsHandlerImpl {
 
     if (extPrivileges.includes('CONFIRM_ACCESS')
       && this.hookCtx_[accessPoint.uuid]
-      && (event.reason === 'CARD CONFIRM' || event.reason === 'ACCESS REQUEST' && this.isCardConfirm(accessPoint, event.card_privilege))
+      && (event.reason === 'CARD CONFIRM' || event.reason === 'ACCESS REQUEST')
       && accessPoint.access_with_card_confirmation
       && accessPoint.access_with_card_confirmation !== 'NEVER'
     ) {
-        if (this.hookCtx_[accessPoint.uuid].request.user_uuid === userUuid) {
-          this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'SELF CARD CONFIRM')
-          return true
+      const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
+        this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
+          if (err) {
+            reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`))
+          } else {
+            resolve(res)
+          }
+        })
+      })
+
+      const isPersonalPointAccess = personalAccessPoint && personalAccessPoint === event.access_point_uuid
+
+      if (!isPersonalPointAccess) {
+        const profilePoints = await new Promise((resolve, reject) => {
+          this.mainDb_.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
+            if (err) {
+              reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
+            } else {
+              resolve(res)
+            }
+          })
+        })
+
+        let hasTmpAccess = false
+        let tmpAccessCached = false
+        if (!profileUuid) {
+          this.log_.warn(`No access profile for user ${event.user_uuid}`)
+          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+          tmpAccessCached = true
+          if (!hasTmpAccess) {
+            this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'NO PROFILE')
+            return true
+          }
         }
 
-        if (this.hookCtx_[accessPoint.uuid].request.card_privilege > userPrivilege
-          || accessPoint.privilege > userPrivilege
-        ) {
-          this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'LOW PRIVILEGE CARD CONFIRM')
-          return true
+        if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
+          this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
+          if (!tmpAccessCached ) {
+            hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+            tmpAccessCached = true
+          }
+          if (!hasTmpAccess) {
+            this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'NOT IN PROFILE')
+            return true
+          }
         }
 
-        this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'ALLOWED', 'CARD CONFIRM')
-        delete this.pointsMultiFactorStorage_[accessPoint.uuid]
-        this.clearAccessPointHooksCtx(event.access_point_uuid)
+        if (profilePoints) {
+          const scheduleUuid = profilePoints[event.access_point_uuid]
+          if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
+            this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
+            const inSchedule = await this.checkInSchedule(scheduleUuid)
+            if (!inSchedule) {
+              hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+              if (!hasTmpAccess) {
+                this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'NOT IN SCHEDULE')
+                return true
+              }
+            }
+          }
+        }
+      }
+
+      if (this.hookCtx_[accessPoint.uuid].request.user_uuid === userUuid) {
+        this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'SELF CARD CONFIRM')
         return true
       }
+
+      if (accessPoint.privilege > userPrivilege) {
+        this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'LOW PRIVILEGE CARD CONFIRM')
+        return true
+      }
+
+      this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'ALLOWED', 'CARD CONFIRM')
+      delete this.pointsMultiFactorStorage_[accessPoint.uuid]
+      this.clearAccessPointHooksCtx(event.access_point_uuid)
+      return true
+    }
 
     return false
   }
@@ -1156,7 +1217,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
         reply.pin = this.pointsMultiFactorStorage_[event.access_point_uuid].pinStatus
       }
 
-      if (event.identification_method === 'multi_factor') {
+      if (event.identification_method === 'multi_factor' && event.auth_factors) {
         // В случае карта + пин в auth_factors хранится # как фактор пина
         const codes = event.auth_factors
           .filter(({ data }) => data !== '#')
