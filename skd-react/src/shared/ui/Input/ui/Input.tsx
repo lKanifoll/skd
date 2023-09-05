@@ -1,21 +1,19 @@
 import { memo } from 'react';
-import { Input as AntInput, InputProps } from 'antd';
-import { Mods, classNames } from '@/shared/lib/classNames/classNames';
 import './Input.model.scss';
+import { InputProps, Input as MuiInput, styled } from '@mui/material';
 
-interface InputPropType extends InputProps {
-    className?: string;
-    maxWidth?: boolean;
+interface InputPropsType extends InputProps {
+
 }
 
-export const Input = memo((props: InputPropType) => {
-    const { maxWidth, className, ...other } = props;
+const InputStyled = styled(MuiInput)<InputPropsType>(({ theme }) => ({
 
-    const mods: Mods = {
-        maxWidth: maxWidth,
-    };
+}))
+
+export const Input = memo((props: InputPropsType) => {
+
 
     return (
-        <AntInput className={ classNames('', mods, [className]) } { ...other } />
+        <InputStyled { ...props } />
     )
 });

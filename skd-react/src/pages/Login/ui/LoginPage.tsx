@@ -1,69 +1,62 @@
-import { useNavigate } from 'react-router-dom';
 import { memo, useCallback } from 'react';
-import { Form, notification } from 'antd';
-import { Footer } from '@/widgets/Footer/ui/Footer';
-import { Button, Icon, Input, VStack } from '@/shared/ui';
-import { FormErrorType } from '@/shared/types/common';
-import Logo from '@/shared/assets/login-icon.svg';
-
-import cls from './LoginPage.module.scss';
-
-type FieldType = {
-  username: string;
-  password: string;
-};
+import { useNavigate } from 'react-router-dom';
+import { ReactComponent as Logo } from '@/shared/assets/login-icon.svg';
+import { Container, Box, TextField, Button } from '@mui/material';
+import { LoginPageStyle } from './LoginPage.style';
 
 const LoginPage = memo(() => {
-  const navigate = useNavigate();
+    const navigate = useNavigate();
 
-  const onSubmit = useCallback((values: FieldType) => {
-    localStorage.setItem('auth', JSON.stringify(values));
-    navigate('/');
-  }, [navigate]);
+    const handleSubmit = useCallback((event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        localStorage.setItem('auth', JSON.stringify(data.get('email')));
+        // console.log({
+        //   email: data.get('email'),
+        //   password: data.get('password'),
+        // });
+        navigate('/');
+      }, [navigate]);
 
-  const onFailed = useCallback((errorInfo: FormErrorType<FieldType>) => {
-    notification.error({ message: 'something went wrong' })
-  }, []);
-
-  return (
-      <div className={ cls.LoginPage }>
-        <VStack grow gap="24" className={ cls.content }>
-          <Icon Svg={ Logo } width="100%" height="100%" />
-          <Form
-            name="login"
-            className={ cls.formContent }
-            labelCol={ { span: 8 } }
-            wrapperCol={ { span: 16 } }
-            initialValues={ { remember: true } }
-            onFinish={ onSubmit }
-            onFinishFailed={ onFailed }
-            autoComplete="off"
-          >
-            <Form.Item<FieldType>
-              label="Username"
-              name="username"
-              rules={ [{ required: true, message: 'Please input your username!' }] }
-            >
-              <Input />
-            </Form.Item>
-
-            <Form.Item<FieldType>
-              label="Password"
-              name="password"
-              rules={ [{ required: true, message: 'Please input your password!' }] }
-            >
-              <Input type="password" maxWidth />
-            </Form.Item>
-
-            <Form.Item wrapperCol={ { span: 24 } }>
-              <Button type="primary" htmlType="submit" block>
-                LogIn
-              </Button>
-            </Form.Item>
-          </Form>
-        </VStack>
-        <Footer className={ cls.footer } >R-Soft ©2023</Footer>
-      </div>
-)});
+      return (
+          <Container component="main" maxWidth="xs" sx={ LoginPageStyle.loginForm }>
+              <Logo />
+              <Box component="form" onSubmit={ handleSubmit } noValidate sx={ { mt: 1 } }>
+                <TextField
+                  margin="normal"
+                  required
+                  fullWidth
+                  id="email"
+                  label="Username"
+                  name="email"
+                  variant="standard"
+                  autoFocus
+                />
+                <TextField
+                  margin="normal"
+                  required
+                  fullWidth
+                  name="password"
+                  label="Password"
+                  type="password"
+                  id="password"
+                  variant="standard"
+                  autoComplete="current-password"
+                />
+                <Button
+                  type="submit"
+                  fullWidth
+                  variant="contained"
+                  sx={ LoginPageStyle.button }
+                >
+                  Sign In
+                </Button>
+              </Box>
+              <Box sx={ LoginPageStyle.footer }>
+                R-Soft ©, 2023
+              </Box>
+          </Container>
+      );
+});
 
 export default LoginPage;

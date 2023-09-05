@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import App from './app/App.js';
 import { BrowserRouter } from 'react-router-dom';
+import App from './app/App.js';
 
 const container = document.getElementById('root');
 

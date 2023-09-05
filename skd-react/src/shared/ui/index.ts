@@ -1,15 +1,10 @@
 import { Button } from "./Button";
 import { Input } from "./Input";
-import { HStack, VStack } from "./Stack";
-import { Image } from './Image';
-import { Icon } from "./Icon";
-
+import { Drawer, DrawerHeader } from './Drawer';
 
 export {
     Input,
-    HStack,
-    VStack,
     Button,
-    Image,
-    Icon,
+    Drawer,
+    DrawerHeader
 }

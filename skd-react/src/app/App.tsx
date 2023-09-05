@@ -1,31 +1,25 @@
 import { Suspense, memo } from 'react';
-import { ConfigProvider } from 'antd';
 import { AppContent } from './providers/route';
-import { light } from './styles/theme';
 import { LoginPage } from '@/pages';
+import { ThemeProvider } from '@mui/material';
+import { classNames } from '@/shared/lib/classNames/classNames';
+import { theme } from '@/shared/consts/theme';
 
-import './styles/index.scss';
+import './index.scss';
 
 const App = memo(() => {
-
     const isAuth = localStorage.getItem('auth');
 
-    // TODO: add theme switcher and remove this prop. deal it with hook
-    // const isLight = true;
-    // const usedTheme: ThemeConfig = isLight ? light : dark;
-
     return (
-        <div className="app">
-            <ConfigProvider theme={ { token: light.token, components: { } } }>
+        <ThemeProvider theme={ theme }>
+            <div className={ classNames("app") } >
                 <Suspense fallback="">
                     {
-                        isAuth
-                            ? <AppContent />
-                            : <LoginPage />
+                        isAuth ? <AppContent /> : <LoginPage />
                     }
                 </Suspense>
-            </ConfigProvider>
-        </div>
+            </div>
+        </ThemeProvider>
     );
 });
 

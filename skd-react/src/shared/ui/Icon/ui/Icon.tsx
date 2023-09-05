@@ -1,52 +1,24 @@
-import { SVGProps, memo, useMemo } from 'react';
-import { classNames } from '@/shared/lib/classNames/classNames';
+// import { ReactNode, memo } from "react";
+// import { SvgIcon, SvgIconProps, createSvgIcon, styled } from "@mui/material";
 
-import cls from './Icon.module.scss';
+// interface IconPropsType extends SvgIconProps {
+//     svgName: string;
+// };
 
-type SvgProps = Omit<SVGProps<SVGSVGElement>, 'onClick'>;
+// const CreatedIcon = (icon: string | ReactNode, name: string) => createSvgIcon(icon, name);
 
-interface IconBaseProps extends SvgProps {
-    className?: string;
-    hovered?: boolean;
-    Svg: React.FC<SVGProps<SVGSVGElement>> | string;
-    onClick?: () => void;
-}
+// const SvgIconStyled = styled(SvgIcon)(({ theme }) => ({
 
-interface NonClickableIconProps extends IconBaseProps {
-    clickable?: false;
-}
+// }));
 
-interface ClickableIconProps extends IconBaseProps {
-    clickable: true;
-    onClick?: () => void;
-}
+// export const Icon = memo((props: IconPropsType) => {
+//     const { children, ...other } = props;
 
-type IconProps = NonClickableIconProps | ClickableIconProps;
+//     const
 
-export const Icon = memo((props: IconProps) => {
-    const { className, Svg, onClick, clickable, width = 32, height = 32, hovered = true, ...other } = props;
-
-    const icon = useMemo(
-        () => (
-            <Svg
-                onClick={ undefined }
-                className={ classNames(cls.Icon, { [cls.hovered]: hovered }, [className]) }
-                width={ width }
-                height={ height }
-                { ...other }
-            />
-        ),
-        [Svg, className, height, hovered, other, width],
-    );
-
-    return clickable ? (
-        <button type="button"
-                onClick={ onClick }
-                className={ cls.button }
-                style={ { width, height } }>
-            { icon }
-        </button>
-    ) : (
-        icon
-    );
-});
+//     return (
+//         <SvgIconStyled { ...other }>
+//             { children }
+//         </SvgIconStyled>
+//     )
+// });

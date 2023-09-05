@@ -1,11 +1,16 @@
 import { memo } from 'react';
-import { Button as AntButton, ButtonProps } from 'antd';
-
-interface ButtonPropType extends ButtonProps {
+import { Button as MuiButton, ButtonProps, styled } from '@mui/material';
+interface ButtonPropsType extends ButtonProps {
 }
 
-export const Button = memo((props: ButtonPropType) => {
-  return (
-    <AntButton { ...props } />
-  )
+const ButtonStyled = styled(MuiButton)<ButtonPropsType>(({ theme }) => ({
+
+}))
+
+export const Button = memo((props: ButtonPropsType) => {
+
+
+    return (
+        <ButtonStyled { ...props } />
+    )
 });
