@@ -625,7 +625,8 @@ class AccessPointModel {
                 })
                 Notifier.notify(Notifier.INFO, `Изменение режима работы точки прохода`, Notifier.SRC_SERVICE, 'REST API сервер', 3005, {
                   state_from: this.data_.state,
-                  state_to: data.state
+                  state_to: data.state,
+                  object_uuid: data.uuid
                 })
               }
               this.data_ = data
