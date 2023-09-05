@@ -623,6 +623,10 @@ class AccessPointModel {
                 Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер', 0, {
                   object_uuid: data.uuid
                 })
+                Notifier.notify(Notifier.INFO, `Изменение режима работы точки прохода"`, Notifier.SRC_SERVICE, 'REST API сервер', 3005, {
+                  state_from: this.data_.state,
+                  state_to: data.state
+                })
               }
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr, devicesListStr])
