@@ -64,6 +64,7 @@ export default class AccessPointPage {
         this.isScrollSet = false
       }
     }
+    m.redraw()
   }
 
   async loadAllAP() {
@@ -602,6 +603,9 @@ export default class AccessPointPage {
       this.filtredApList = filtred
       filtred = []
     }
+    this.filtredApList = this.filtredApList.filter((value, index, self) => index === self.findIndex((t) => (
+      t.uuid === value.uuid
+    )))
     this.isFiltred = true
     this.generateAccessPointsTable()
   }
