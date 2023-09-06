@@ -748,7 +748,7 @@ class IdentifierModel {
             reject(new Error(`Error recording card ${this.code}: ${err}`))
             return
           }
-          replicator.replicate('card/update.lua', [this.code.toString()], [JSON.stringify(this.data_)])
+          replicator.replicate('identifier/update.lua', [this.code.toString()], [JSON.stringify(this.data_)])
             .catch(err => log.error(`Data replication error: ${err.message}`))
           resolve()
         })
