@@ -140,6 +140,8 @@ class SwaggerGenerator {
 
   static set basePath(path) { basePath = path }
 
+  static get basePath() { return basePath}
+
   /**
    *
    * @returns {Promise<boolean>}
@@ -259,7 +261,7 @@ class SwaggerGenerator {
     try {
       const dmp = yaml.dump({ [type]: user })
       fs.writeFileSync(path.join(basePath, `definitions/${type}.yaml`), dmp)
-      log.info(`Successfully generated ${type} swagger definition to ${path.join(basePath, `definitions/${type}.yaml`)}`)
+      log.info(`Successfully generated ${type} swagger definition`)
     } catch (err) {
       log.error(`Error dumping props to yaml: ${err.message}`)
     }
