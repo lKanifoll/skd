@@ -530,13 +530,7 @@ void SendIdEvent(int addr, const Json::Value& devDesc)
   newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
   newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
   newEvent["device"]["subdevices"] = devDesc["subdevices"];
-
-  // Добавляем поле dynamic_addr в device. Если оно отсутствует в devDesc, то присваиваем false.
-  if (devDesc["dynamic_addr"].isNull()) {
-    newEvent["device"]["dynamic_addr"] = false;
-  } else {
-    newEvent["device"]["dynamic_addr"] = devDesc["dynamic_addr"].asBool();
-  }
+  newEvent["device"]["dynamic_addr"] = devDesc["dynamic_addr"];
 
   const std::string NewMqttEvent = newEvent.toStyledString();
   if (NewMqttEvent.size())
