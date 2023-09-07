@@ -515,29 +515,36 @@ protected:
     }
   };
 
-  void SendIdEvent(int addr, const Json::Value& devDesc)
-  {
-    Json::Value newEvent;
-    newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
-    newEvent["type"] = "FOUND";
-    newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
-    newEvent["device"]["address"] = MakeDeviceAddressString(addr);
-    newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
-    newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
-    newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
-    newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
-    newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
-    newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
-    newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
-    newEvent["device"]["subdevices"] = devDesc["subdevices"];
+void SendIdEvent(int addr, const Json::Value& devDesc)
+{
+  Json::Value newEvent;
+  newEvent["timestamp"] = Json::Value::UInt64(GetTimestampMs());
+  newEvent["type"] = "FOUND";
+  newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
+  newEvent["device"]["address"] = MakeDeviceAddressString(addr);
+  newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
+  newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
+  newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
+  newEvent["device"]["serial_num"] = devDesc["vendor"]["sn"];
+  newEvent["device"]["sw_ver"] = devDesc["vendor"]["sw"];
+  newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
+  newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
+  newEvent["device"]["subdevices"] = devDesc["subdevices"];
 
-    const std::string NewMqttEvent = newEvent.toStyledString();
-    if (NewMqttEvent.size())
-    {
-      Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-      Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-    }
+  // Добавляем поле dynamic_addr в device. Если оно отсутствует в devDesc, то присваиваем false.
+  if (devDesc["dynamic_addr"].isNull()) {
+    newEvent["device"]["dynamic_addr"] = false;
+  } else {
+    newEvent["device"]["dynamic_addr"] = devDesc["dynamic_addr"].asBool();
   }
+
+  const std::string NewMqttEvent = newEvent.toStyledString();
+  if (NewMqttEvent.size())
+  {
+    Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+    Mqtt.publish(nullptr, DeviceSearchEventsTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+  }
+}
 
 private:
   __disallow_copy_and_move(Reader);
