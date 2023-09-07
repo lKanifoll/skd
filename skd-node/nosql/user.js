@@ -688,7 +688,7 @@ class UserModel {
     this.token_ = new AccessTokenModel({
       uuid: data.uuid,
       access_point: data.access_point,
-      access_profile: data.access_profile,
+      access_profiles: data.access_profiles,
       cards: data.cards,
       pin: data.pin,
       banned: data.banned,
@@ -696,7 +696,7 @@ class UserModel {
       code: data.code
     })
     delete this.data_.access_point
-    delete this.data_.access_profile
+    delete this.data_.access_profiles
     delete this.data_.cards
     delete this.data_.pin
     delete this.data_.banned
@@ -876,10 +876,11 @@ class UserModel {
       if (sha) {
         update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
+        const tokenProfilesStr = JSON.stringify(this.token_.access_profiles)
         const updateStr = JSON.stringify(update.data_)
         const tokenStr = JSON.stringify(update.token_.json())
 
-        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenCardsStr, updateStr, tokenStr, (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenCardsStr, updateStr, tokenStr, tokenProfilesStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -887,7 +888,7 @@ class UserModel {
               // Check data was modified
               this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
               // Replicate
-              replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenCardsStr, updateStr, tokenStr])
+              replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenCardsStr, updateStr, tokenStr, tokenProfilesStr])
                 .catch(err => log.error(`Error sending '${scriptName}' for replication: ${err.message}`))
               // Return success
               resolve()

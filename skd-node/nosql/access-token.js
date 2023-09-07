@@ -119,6 +119,22 @@ class AccessTokenModel {
         }
       })
     }
+
+    if (!data.access_profiles) {
+      this.data_.access_profiles = []
+      // Convert attached access profiles to profiles array
+      Object.keys(this.data_).forEach(key => {
+        // For old access profile
+        if(key === 'access_profile'){
+          this.data_.access_profiles.push(this.data_.access_profile)
+          delete this.data_.access_profile
+        }
+        if(key.includes('access_profile:')) {
+          this.data_.access_profiles.push(this.data_[key])
+          delete this.data_[key]
+        }
+        })
+      }
   }
 
   /**
@@ -129,8 +145,8 @@ class AccessTokenModel {
 
   /** @type {string} */
   get access_point() { return this.data_.access_point }
-  /** @type {string} */
-  get access_profile() { return this.data_.access_profile }
+  /** @type {string[]} */
+  get access_profiles() { return this.data_.access_profiles }
   /** @type {string[]} */
   get cards() { return this.data_.cards }
    /** @type {string} */

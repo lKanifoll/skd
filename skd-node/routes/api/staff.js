@@ -231,7 +231,7 @@ router.get('/:user_uuid/last_access', async (req, res) => {
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.POST')
   req.body.uuid = req.body.uuid.toLowerCase()
-  req.body.access_profile = req.body.access_profile.toLowerCase()
+  //req.body.access_profile = req.body.access_profile.toLowerCase()
   req.body.access_point = req.body.access_point.toLowerCase()
 
   const employee = new StaffModel(req.body)
@@ -546,7 +546,7 @@ router.put('/:uuid', (req, res) => {
     }
   }
 
-  req.body.access_profile = req.body.access_profile.toLowerCase()
+  //req.body.access_profile = req.body.access_profile.toLowerCase()
   req.body.access_point = req.body.access_point.toLowerCase()
 
   let employee = undefined

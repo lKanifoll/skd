@@ -151,15 +151,15 @@
       "name": "RUBEZH",
       "devices": [
         {
-          "model": 0,
-          "version": 0,
+          "model": 4,
+          "version": 1,
           "name": "OSDP-считыватель STR-RMO-H01",
           "config": {
             "subdevices": []
           }
         }
       ]
-    },    
+    },
     {
       "oui": "03:1D:20",
       "name": "РОНЕКС",

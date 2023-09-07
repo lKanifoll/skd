@@ -8,6 +8,7 @@ import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
+import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
 const MAX_PAGES = 7
 const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
@@ -104,6 +105,11 @@ class StaffList {
   onremove() {
     clearTimeout(this.imageTimer_)
     this.removed_ = true
+  }
+
+  onupdate() {
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    Array.from(popoverTriggerList).map(item => new Popover(item))
   }
 
   async loadStaffCount() {
@@ -374,11 +380,16 @@ class StaffList {
     m.redraw()
   }
 
-  getProfileName(profileUuid) {
-    if (!profileUuid) { return m('span', 'не назначен') }
-    const found = this.profiles_.find(profile => profile.uuid === profileUuid)
-    if (found) { return m('span', found.name) }
+  getProfileName(profileUuids) {
+    if (!profileUuids.length) { return m('span', 'не назначен') }
+    const profilesString = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid).name).join(', ')
+    if (profilesString) { return m('span', profilesString) }
     return m('span', 'не существует')
+  }
+
+  getProfileAsHtml(profileUuids) {
+    const profilesString = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid).name).join('<br>')
+    return profilesString
   }
 
   onDeleteSelected() {
@@ -639,11 +650,12 @@ class StaffList {
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
     this._tableProps_[1].setAttr = { width: '75' }
-    this._tableProps_[2].setAttr = { width: '30%' }
+    this._tableProps_[2].setAttr = { style: 'width: 100px' }
+    this._tableProps_[3].setAttr = { style: 'max-width: 100px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; cursor: pointer' }
   }
 
   setRow4Table(employee, idx) {
-    const obj = {}
+    const obj = { access_profile: {} }
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
       type: 'checkbox',
       id: `${employee.uuid}_check`,
@@ -666,7 +678,13 @@ class StaffList {
       onupdate: m.route.link,
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
-    obj.access_profile = this.getProfileName(employee.access_profile)
+    obj.access_profile.name = this.getProfileName(employee.access_profiles)
+    obj.access_profile.setAttr = {
+      'data-toggle': 'popover',
+      'data-html': 'true',
+      'data-content': this.getProfileAsHtml(employee.access_profiles),
+      'data-trigger': 'hover',
+    }
 
     this._tableProps_.forEach(prop => {
       if (!obj[prop.name]) {

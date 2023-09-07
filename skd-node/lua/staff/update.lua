@@ -8,8 +8,9 @@
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
--- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - old access profiles array as JSON string
+-- ARGV[5] - replication flag ('r') to allow creation on update or nil
+-- ARGV[6] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if staff with uuid does not exist, ok if operation succeeded,
 -- error and description otherwise
 --------------------------------------------------------------------------------
@@ -22,7 +23,7 @@ local tokenKey = 'token:'..uuid
 
 redis.call('select', 0)
 
-local replica = ARGV[4] == 'r'
+local replica = ARGV[5] == 'r'
 local exists = redis.call('exists', staffKey, tokenKey) == 2
 if not replica and not exists then
   return nil
@@ -35,7 +36,7 @@ local rev_id = tonumber(redis.call('hget', tokenKey, 'rev_id'))
 if rev_id == false then rev_id = 0 end
 if replica then
   if rev_id > tokenParams.rev_id then return nil end
-  if rev_id == tokenParams.rev_id and ARGV[5] == 'true' then return nil end
+  if rev_id == tokenParams.rev_id and ARGV[6] == 'true' then return nil end
 else
   tokenParams.rev_id = rev_id + 1
 end
@@ -101,6 +102,17 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
   end
   redis.call('hdel', tokenKey, id)
 end
+
+for i, v in ipairs(cjson.decode(ARGV[4])) do
+  local id = 'access_profile:'..v
+  redis.call('hdel', tokenKey, id)
+end
+
+for i, v in ipairs(tokenParams.access_profiles) do
+  local id = 'access_profile:'..v
+  tokenParams[id] = v
+end
+tokenParams.access_profiles = nil
 
 -- Record staff data
 local args = {}

@@ -595,7 +595,7 @@ class AccessPointModel {
    * @param schema
    * @return {Promise}                                     empty promise or error
    */
-  async update(data, source, extParams, schema) {
+  async update(data, source, extParams, schema, updateState = true) {
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
@@ -627,8 +627,10 @@ class AccessPointModel {
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr, devicesListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
-              replicator.onAccessPointUpdate(this.uuid, source)
-              configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+              if (updateState) {
+                replicator.onAccessPointUpdate(this.uuid, source)
+                configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+              }
               resolve()
             } else {
               reject(new RequestError(400, res[1]))

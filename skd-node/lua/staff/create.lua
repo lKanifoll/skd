@@ -50,6 +50,12 @@ for i, v in ipairs(tokenParams.cards) do
 end
 tokenParams.cards = nil
 
+for i, v in ipairs(tokenParams.access_profiles) do
+  local id = 'access_profile:'..v
+  tokenParams[id] = v
+end
+tokenParams.access_profiles = nil
+
 -- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }

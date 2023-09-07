@@ -42,8 +42,9 @@ export default class TableList {
       onmouseleave: row.onmouseleave_func ? row.onmouseleave_func : () => {}
     }, [this.dataTitle_.map(item => m('td', {
       class: item.setClass ? item.setClass : '',
-      ...item.setAttr
-    }, row[item.name]))])
+      ...item.setAttr,
+      ...row[item.name]?.setAttr
+    }, row[item.name]?.name || row[item.name]))])
   }
 
   createCol(item) {
