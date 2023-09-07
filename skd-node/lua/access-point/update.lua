@@ -5,15 +5,16 @@
 -- ARGV[1] - new parameters
 -- ARGV[2] - attached devices array from update as JSON string
 -- ARGV[3] - now attached devices array as JSON string
--- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - devices list
+-- ARGV[5] - replication flag ('r') to allow creation on update or nil
+-- ARGV[6] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
 local key = 'access_point:'..uuid
-local devicesList = (ARGV[5] ~= nil and ARGV[5] ~= '' and ARGV[5] ~= 'true' and ARGV[5] ~= 'false') and cjson.decode(ARGV[5]) or nil
+local devicesList = (ARGV[4] ~= nil and ARGV[4] ~= '' and ARGV[4] ~= 'true' and ARGV[4] ~= 'false') and cjson.decode(ARGV[4]) or nil
 
 local function checkDevice(device)
   local subId = 'device_subdev:'..device

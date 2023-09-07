@@ -74,9 +74,15 @@ export default class VisitorsIdentifierSettingsForm {
         this.privileges[value].state = true
       })
     }
+
+    const changeFormat = this.format !== vnode.attrs.format
     this.format = vnode.attrs.format
-    if (this.format === 'card') {
-      this.settings.active_to = DateTime.local().endOf('day').plus({ years: 5 }).toFormat('yyyy-LL-dd')
+    if (changeFormat) {
+      if (this.format === 'card') {
+        this.settings.active_to = DateTime.local().endOf('day').plus({ years: 5 }).toFormat('yyyy-LL-dd')
+      } else {
+        this.settings.active_to = DateTime.local().endOf('day').toFormat('yyyy-LL-dd')
+      }
     }
   }
 

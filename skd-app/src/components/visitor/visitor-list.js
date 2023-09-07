@@ -492,10 +492,13 @@ class VisitorsList {
 
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        // if (this.filterProp_) {
-        //   search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        // }
+        const search = { surname, name, filter: {} }
+        if (this.filterProp_) {
+          search.filter[this.filterProp_.name] = this.filterValue_
+        }
+        if (this.filterProp2_) {
+          search.filter[this.filterProp2_.name] = this.filterValue2_
+        }
         m.route.set('/visitors/export', { search })
         return
       }
@@ -525,8 +528,13 @@ class VisitorsList {
     if (this.allChecked_ && !forceCheckedLength) {
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        const search = { surname, name, filter: {} }
+        if (this.filterProp_) {
+          search.filter[this.filterProp_.name] = this.filterValue_
+        }
+        if (this.filterProp2_) {
+          search.filter[this.filterProp2_.name] = this.filterValue2_
+        }
         m.route.set('/visitors/editor', { search })
         return
       }
@@ -547,13 +555,6 @@ class VisitorsList {
     }
 
     if (!staff.length) {
-      if (this.searchMode_) {
-        const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        m.route.set('/visitors/editor', { search })
-        return
-      }
       return
     }
 

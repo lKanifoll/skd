@@ -22,6 +22,7 @@ local args = {}
 local timestamp = params.timestamp
 if tonumber(timestamp) > tonumber(now) then
   timestamp = now
+  args.timestamp = now
 end
 
 for k, v in pairs(params) do
@@ -32,7 +33,7 @@ redis.call('hmset', key, unpack(args))
 redis.call('zadd', type, timestamp, uuid)
 
 -- Записываем проходы по типам пользователей в отдельные zset
-if (type == 'access' and params.type == 'EXECUTED' and params.user_type) then
+if (type == 'access' and params.type == 'EXECUTED' and params.user_type ~= nil) then
   redis.call('zadd', params.user_type .. '_' .. type, timestamp, uuid)
 end
 

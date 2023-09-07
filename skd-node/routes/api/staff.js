@@ -282,13 +282,6 @@ router.post('/biometry/', async (req, res) => {
       return
     }
 
-    if (cardCode === 'virtual_card') {
-      cardCode = await CardModel.createVirtual()
-      const userData = user.json()
-      userData.cards.push(cardCode)
-      await user.update(userData)
-    }
-
     const bioDev = await BiometryModel.findById(biometryId)
     if (!bioDev) {
       res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist` })
@@ -303,6 +296,20 @@ router.post('/biometry/', async (req, res) => {
         message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
       })
       return
+    }
+
+    const isZKTeco = bioDev.model.toLowerCase().includes("zkteco")
+    await ImageModel.findById(user.uuid)
+    const biouser = await StaffBioModel.findById(user.uuid)
+    if(isZKTeco && biouser && biouser.json().card_code) {
+      return res.status(409).json({ success: false, message: 'У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её' })
+    }
+
+    if (cardCode === 'virtual_card') {
+      cardCode = await CardModel.createVirtual()
+      const userData = user.json()
+      userData.cards.push(cardCode)
+      await user.update(userData)
     }
 
     if (cardCode && !(await AccessTokenModel.checkHasCard(userId, cardCode))) {
@@ -667,9 +674,21 @@ router.delete('/:user_uuid/biometry/:biometry_model', async (req, res) => {
   try {
     if (biometry_model.toLowerCase().includes("zkteco")) {
       await ZKTecoPushServer.deleteUser(user_uuid)
+      return StaffBioModel.deleteById(user_uuid)
+        .then(() => {
+          res.status(200).json({ success: true, message: 'OK' })
+        }).catch(err => {
+        res.status(err.status || 500).json({ success: false, message: err.message })
+      })
     }
     if (biometry_model.toLowerCase().includes("hikvision isapi")) {
       await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+      return StaffBioModel.deleteById(user_uuid)
+        .then(() => {
+          res.status(200).json({ success: true, message: 'OK' })
+        }).catch(err => {
+          res.status(err.status || 500).json({ success: false, message: err.message })
+        })
     }
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message })

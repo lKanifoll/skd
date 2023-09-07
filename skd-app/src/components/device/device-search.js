@@ -137,7 +137,8 @@ export default class DeviceSearch {
       }
       command.if1 = this.if1_
 
-      this.if1_.baudrates.length = 0
+      // this.if1_.baudrates.length = 0
+      this.if1_.baudrates = []
       if (this.startBaud1_ > this.stopBaud1_) {
         const tmp = this.startBaud1_
         this.startBaud1_ = this.stopBaud1_
@@ -159,7 +160,8 @@ export default class DeviceSearch {
       }
       command.if2 = this.if2_
 
-      this.if2_.baudrates.length = 0
+      // this.if2_.baudrates.length = 0
+      this.if2_.baudrates = []
       if (this.startBaud2_ > this.stopBaud2_) {
         const tmp = this.startBaud2_
         this.startBaud2_ = this.stopBaud2_
@@ -185,6 +187,24 @@ export default class DeviceSearch {
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
         this.status_.error = `Не удалось выполнить команду начала поиска: ${err.message}`
+        this.onSearchStopped()
+      })
+  }
+
+  createVirtual() {
+    m.request({
+      method: 'POST',
+      url: '/api/v1/device_search/virtual',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    })
+      .then(() => {
+        this.getSearchResults()
+        this.onSearchStopped()
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: '/controller/device_search' }); return }
+        this.status_.error = `Не удалось добавить виртуальный контроллер: ${err.message}`
         this.onSearchStopped()
       })
   }
@@ -377,6 +397,23 @@ export default class DeviceSearch {
     }, m('i.fa.fa-search.mr-2'), 'Начать поиск')
   }
 
+  createVirtualSearchBtn() {
+    if (this.search_) {
+      return m('button.btn.btn-outline-info.mr-2.my-2', {
+        onclick: () => { this.createVirtual() },
+        disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
+      }, [
+        m('i.fa.fa-wrench.mr-2'),
+        m('.spinner-grow.spinner-grow-sm')
+      ])
+    }
+
+    return m('button.btn.btn-outline-info.mr-2.my-2', {
+      onclick: () => { this.createVirtual() },
+      disabled: this.search_ || (!this.useIf1_ && !this.useIf2_)
+    }, m('i.fa.fa-wrench.mr-2'), 'Создать виртуальный модуль доступа')
+  }
+
   createDeviceForm(device, added) {
     return [m('fieldset', [
       m('.input-group', [
@@ -514,10 +551,11 @@ export default class DeviceSearch {
 
         m('', [
           this.createSearchBtn(),
-          m('button.btn.btn-outline-danger.my-2#stop_btn', {
+          m('button.btn.btn-outline-danger.my-2.mr-2#stop_btn', {
             onclick: () => { this.stopSearch() },
             disabled: !this.search_
-          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск')
+          }, m('i.fa.fa-times.mr-2'), 'Остановить поиск'),
+          this.createVirtualSearchBtn()
         ])
       ]), // search params
 

@@ -29,6 +29,8 @@ replicator.on('accessPointsListChanged', () => {
 
 const EXT_PARAMS_SECTIONS = ['Время ожидания', 'Считыватели', 'Датчики', 'Доступ']
 
+const FROM_BOOLEAN_TO_ENUM_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 // Set extended parameters defaults and description
 const EXT_PARAMS = [
 
@@ -610,7 +612,7 @@ class AccessPointModel {
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
         // Pass the devices list if schema is defined, otherwise pass nil
-        const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : 'nil'
+        const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : "[]"
 
         db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, devicesListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
@@ -618,7 +620,14 @@ class AccessPointModel {
             if (res === 'ok') {
               // Generate notification on state changed
               if (this.data_.state !== data.state) {
-                Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
+                Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер', 0, {
+                  object_uuid: data.uuid
+                })
+                Notifier.notify(Notifier.INFO, `Изменение режима работы точки прохода`, Notifier.SRC_SERVICE, 'REST API сервер', 3005, {
+                  state_from: this.data_.state,
+                  state_to: data.state,
+                  object_uuid: data.uuid
+                })
               }
               this.data_ = data
               replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr, devicesListStr])
@@ -680,6 +689,12 @@ class AccessPointModel {
   json() {
     const ret = { ...this.data_ }
     if(ret.floors) ret.floors = JSON.parse(ret.floors)
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation] ) {
+      ret.external_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation]
+    }
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation] ) {
+      ret.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation]
+    }
     delete ret.rev_id
     return ret
   }

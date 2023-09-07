@@ -181,7 +181,17 @@ export default class Visitor {
           ok = false
         }
       }
-
+      if (prop.type === 'directory_entry' && value) {
+        const d = this.dirs_.find(dirItem => dirItem.name === prop.value_directory)
+        if (d && d.value_type === 'integer' && d.values.find(item => item === value) === undefined) {
+          const intValue = Number.parseInt(value, 10)
+          if (Number.isNaN(intValue) || intValue === null) {
+            ok = false
+          } else {
+            this.visitor_.setProperty(prop.name, intValue)
+          }
+        }
+      }
       if (prop.type === 'integer' && value) {
         const int = Number.parseInt(value, 10)
         if (Number.isNaN(int) || int === null) {
@@ -531,8 +541,8 @@ export default class Visitor {
       user_uuid: this.visitor_.uuid,
       privilege: +settings.privilege,
       disposable: settings.disposable === 'true',
-      active_from: new DateTime(settings.active_from).toMillis(),
-      active_to: new DateTime(settings.active_to).endOf('day').toMillis(),
+      active_from: DateTime.fromISO(settings.active_from).toMillis(),
+      active_to: DateTime.fromISO(settings.active_to).endOf('day').toMillis(),
       comment: settings.comment,
       no_expire_delete: settings.no_expire_delete,
       format: settings.format || this.visitor_.identifier_format,

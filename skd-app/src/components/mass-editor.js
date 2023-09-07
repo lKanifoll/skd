@@ -167,7 +167,7 @@ export default class StaffMassEditor extends StatusForm {
 
     try {
       do {
-        res = await this.Model.search(options)
+        res = await this.Model.multiSearch(options)
         for (const empl of res.staff) {
           await this.saveStaff(empl)
         }
@@ -247,7 +247,7 @@ export default class StaffMassEditor extends StatusForm {
           filter: this.search.filter
         }
 
-        searchRes = await this.Model.search(options)
+        searchRes = await this.Model.multiSearch(options)
         this.staffCount_ = searchRes.count || 0
         this.formOptions.title += ` (Найдено пользователей: ${this.staffCount_})`
         this.stopFormLoading()

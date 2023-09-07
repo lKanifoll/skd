@@ -298,7 +298,7 @@ router.put('/:type/:uuid', async (req, res) => {
     })
     .then(() => {
       log.info(`Successfully updated access point ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
+      if (!stateChanged) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user) }
       if (stateChanged) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, point, req.user) }
       res.status(200).json({ success: true })
     })

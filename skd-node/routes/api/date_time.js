@@ -10,6 +10,7 @@ const { DateTime } = require('luxon')
 const AccessEventModel = require('../../nosql/access-event')
 const AuditEventModel = require('../../nosql/audit-event')
 const NotificationEventModel = require('../../nosql/notification-event')
+const ntpClient = require('ntp-client')
 
 let tz = ct.getAllTimezones()
 const log = intel.getLogger('REST.API.DATE_TIME')
@@ -97,19 +98,21 @@ router.post('/', async (req, res) => {
     res.status(400).json({ success: false, message: message })
   }
 
-  if (req.body.ntp) {
+  // Controller as ntp starts with fcfc
+  if (req.body.ntp && req.body.ntp_server.substring(0, 4) !== 'fcfc') {
     try {
       await new Promise((resolve, reject) => {
-        exec(`sntp ${req.body.ntp_server}`, err => {
+        ntpClient.getNetworkTime(req.body.ntp_server, 123, err => {
           if (err) {
-            res.status(400).json({ success: false, message: `Неверно задан NTP сервер ${req.body.ntp_server}` })
+            res.status(400).json({ success: false, message: `Ошибка установки ntp. Проверьте доступность сервера` })
             reject(err)
           }
+
           resolve()
         })
       })
     } catch (err) {
-      log.error(`Error checking ntp server: ${err.message}`)
+      log.error(`Error setting ntp server: ${err.message || err}`)
       return
     }
   }
@@ -126,9 +129,9 @@ router.post('/', async (req, res) => {
     configurator.removeHandler(id)
     if (reply.success) {
       try {
-        await AccessEventModel.setActualDateTimeScore()
-        await AuditEventModel.setActualDateTimeScore()
-        await NotificationEventModel.setActualDateTimeScore()
+        await AccessEventModel.setActualDateTime()
+        await AuditEventModel.setActualDateTime()
+        await NotificationEventModel.setActualDateTime()
       } catch(err) {
         log.error(`Error setting actual date time score ${err}`)
       }

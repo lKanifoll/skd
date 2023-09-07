@@ -28,6 +28,19 @@ class AuthUserModel {
     })
   }
 
+  static findByLogin(login) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/auth_users/${login}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(user => resolve(new AuthUserModel(user)))
+        .catch(err => reject(err))
+    })
+  }
+
   constructor(params) {
     this.data_ = params || {
       login: '',

@@ -73,7 +73,9 @@ class Pinger {
       const ping = JSON.parse(message)
       if (ping.type !== 'PING') { return log.warn(`Unexpected ping message: ${message}`) }
       if (ping.controller === config.serial) { return } // Skip ourselves
-      if (!(ping.controller in this.#members_)) { Notifier.notify(Notifier.INFO, `Связь с контроллером ${ping.controller} установлена`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST) }
+      if (!(ping.controller in this.#members_)) { Notifier.notify(Notifier.INFO, `Связь с контроллером ${ping.controller} установлена`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST, {
+        object_uuid: ping.controller
+      }) }
       this.#members_[ping.controller] = Date.now()
       this.updateLicenceStatus(ping.controller, ping.licence)
     } catch (err) {
@@ -104,7 +106,9 @@ class Pinger {
       if (now - this.#members_[key] > 60000) {
         log.warn(`No ping from ${key} for too long! Marking as absent!`)
         delete this.#members_[key]
-        Notifier.notify(Notifier.ALERT, `Связь с контроллером ${key} потеряна`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST)
+        Notifier.notify(Notifier.ALERT, `Связь с контроллером ${key} потеряна`, Notifier.SRC_NETWORK, 'Ping сервис', Notifier.ERR_CTL_CONNECTION_LOST, {
+          object_uuid: key
+        })
       }
     })
 

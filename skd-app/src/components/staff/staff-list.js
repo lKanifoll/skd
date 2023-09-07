@@ -464,9 +464,12 @@ class StaffList {
 
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
+        const search = { surname, name, filter: {} }
         if (this.filterProp_) {
-          search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+          search.filter[this.filterProp_.name] = this.filterValue_
+        }
+        if (this.filterProp2_) {
+          search.filter[this.filterProp2_.name] = this.filterValue2_
         }
         m.route.set('/staff/export', { search })
         return
@@ -496,14 +499,19 @@ class StaffList {
   onEdit() {
     const forceCheckedLength = Object.keys(this.forceChecked).length
     if (this.allChecked_ && !forceCheckedLength) {
+      if (this.staffCount_ === 0) { return }
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        const search = { surname, name, filter: {} }
+        if (this.filterProp_) {
+          search.filter[this.filterProp_.name] = this.filterValue_
+        }
+        if (this.filterProp2_) {
+          search.filter[this.filterProp2_.name] = this.filterValue2_
+        }
         m.route.set('/staff/editor', { search })
         return
       }
-
       m.route.set('/staff/editor')
       return
     }
@@ -520,13 +528,6 @@ class StaffList {
     }
 
     if (!staff.length) {
-      if (this.searchMode_) {
-        const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        m.route.set('/staff/editor', { search })
-        return
-      }
       return
     }
 

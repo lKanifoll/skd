@@ -87,7 +87,7 @@ class LiftAccessPointSchema {
                   type: 'string',
                   title: 'Кнопка этажа',
                   'x-widget': 'select',
-                  'x-device-type': 'input'
+                  'x-device-type': 'output'
                 },
                 busy_indication_relay: {
                   type: 'string',
@@ -140,20 +140,6 @@ class LiftAccessPointSchema {
                   title: 'Пин код точки прохода',
                   default: '',
                   'x-block': 'Считыватели'
-                },
-                {
-                  key: 'max_forbidden_attempts',
-                  type: 'number',
-                  title: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)',
-                  default: 0,
-                  'x-block': 'Доступ'
-                },
-                {
-                  key: 'offline_exit',
-                  type: 'boolean',
-                  title: 'Разрешить аварийный выход при потере связи',
-                  default: true,
-                  'x-block': 'Доступ'
                 },
                 {
                   key: 'duress_access_forbidden',

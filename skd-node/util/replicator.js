@@ -262,7 +262,9 @@ class Replicator extends EventEmitter {
       })
     })
 
-    Notifier.notify(Notifier.INFO, `Контроллер ${serial} добавлен в кластер`, Notifier.SRC_NETWORK, 'REST API сервис')
+    Notifier.notify(Notifier.INFO, `Контроллер ${serial} добавлен в кластер`, Notifier.SRC_NETWORK, 'REST API сервис', 0, {
+      object_uuid: serial
+    })
   }
 
   /**
@@ -291,7 +293,9 @@ class Replicator extends EventEmitter {
       })
     })
 
-    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён из кластера`, Notifier.SRC_NETWORK, 'REST API сервис')
+    Notifier.notify(Notifier.WARN, `Контроллер ${serial} удалён из кластера`, Notifier.SRC_NETWORK, 'REST API сервис', 0, {
+      object_uuid: serial
+    })
   }
 
   /**

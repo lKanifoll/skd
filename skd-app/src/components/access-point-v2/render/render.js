@@ -595,6 +595,7 @@ export default class FormGenerator {
                   ),
                   index !== 3 ? m('input.access-point__field-input', {
                     list: '',
+                    type: index === 1 ? 'number' : '',
                     autocomplete: 'off',
                     oninput: m.withAttr('value', value => {
                       const newTerra = point[key] ? point[key].split(':') : []
@@ -723,20 +724,31 @@ export default class FormGenerator {
                 name: key,
                 id: key,
                 value: property.type === 'number' ? Number(point[key]) : point[key],
-                class: 'access-point__field-input',
+                class: `access-point__field-input ${key === 'floor' && !this.isUniqueFloor(Number(point[key])) ? 'form-control is-invalid' : ''}`,
                 disabled: this.isAutoConfig ? false : property.disabled,
-                oninput: (event => {
+                onchange: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
               }
             )
-            div.push(m('div.access-point__field', label, input))
+            const invalidFloorText = key === 'floor' ? m('.invalid-tooltip', { style: 'left:unset;right:0' }, 'Номер этажа должен быть уникальным') : null
+            div.push(m('div.access-point__field', { style: 'position: relative;' }, label, input, invalidFloorText))
           }
         }
         formElements.push(div)
       }
     } else return null
     return formElements
+  }
+
+  isUniqueFloor(floor) {
+    let count = 0
+    for (const item in this.point.floors) {
+      if (this.point.floors[item].floor === floor) {
+        count++
+      }
+    }
+    return !(count > 1)
   }
 
   renderForm(mode = 'default') {

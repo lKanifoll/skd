@@ -31,7 +31,9 @@ export default class SideMenu {
               return true
             },
             oncreate: m.route.link,
-            class: menu.path === vnode.attrs.path ? 'text-dark shadow-sm' : 'text-black-50'
+            // eslint-disable-next-line no-nested-ternary
+            class: menu.path === vnode.attrs.path || menu.path === new RegExp('^[a-z-_]*').exec(vnode.attrs.path)[0] ? 'text-dark shadow-sm' : (menu.path === 'schedules' && vnode.attrs.path === 'schedules_create' ? 'text-dark shadow-sm' : 'text-black-50')
+            // class: vnode.attrs.path.includes(menu.path) ? 'text-dark shadow-sm' : 'text-black-50'
           }, menu.name))
         })
       ])
