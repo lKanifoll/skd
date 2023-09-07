@@ -26,9 +26,14 @@ const props = {
 }
 async function readUserProps(type) {
   let lastError = null
+  const dirPath = path.join(__dirname, `../swagger/definitions`)
+  const files = fs.readdirSync(dirPath).map(fileName => `${dirPath}\\${fileName}`)
+  log.info(files.join('\n'))
+
   for (let i = 0; i < 500; ++i) {
     await new Promise(resolve => setTimeout(resolve, 100))
     try {
+      log.info(`Reading ${type} props: from ${path.join(__dirname, `../swagger/definitions/${type}.yaml`)}`)
       props[type] = yaml.safeLoad(await fs.promises.readFile(path.join(__dirname, `../swagger/definitions/${type}.yaml`), 'utf-8'))[type].properties
       // props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
       return
