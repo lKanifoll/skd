@@ -16,6 +16,7 @@ const RequestError = require('../util/request-error')
 const LuaLoader = require('../util/lua-loader')
 const replicator = require('../util/replicator')
 const dbManager = require('../util/redis-manager')
+const SwaggerGenerator = require('../util/swagger-generator');
 
 const log = intel.getLogger('REST.MODEL.USER')
 const db = dbManager.createConnection(config.redis_main, log)
@@ -29,7 +30,7 @@ async function readUserProps(type) {
   for (let i = 0; i < 500; ++i) {
     await new Promise(resolve => setTimeout(resolve, 100))
     try {
-      props[type] = yaml.safeLoad(await fs.promises.readFile(path.join(__dirname, `../swagger/definitions/${type}.yaml`), 'utf-8'))[type].properties
+      props[type] = yaml.safeLoad(await fs.promises.readFile(path.join(SwaggerGenerator.basePath, `definitions/${type}.yaml`), 'utf-8'))[type].properties
       // props = yaml.safeLoad(fs.readFileSync(path.join(__dirname, '../swagger/definitions/staff.yaml'), 'utf-8')).staff.properties
       return
     } catch(err) {
