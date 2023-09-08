@@ -151,18 +151,18 @@ public:
     if (!packet)
       return ExternalParserCallback(std::move(packet));
 
-    if (License.IsCorrupted)
-      return ExternalParserCallback(std::move(packet));
+    //if (License.IsCorrupted)
+    //  return ExternalParserCallback(std::move(packet));
 
-    if (!License.IsChecked)
-    {
-      if (GetTickCountMs() - License.LastCheckedTime > License.CheckingIntervalMs)
-      {
-        License.IsCorrupted = true;
-        License.IsChecked = true;
-        Message(ml::error, "License is corrupted\n");
-      }
-    }
+    //if (!License.IsChecked)
+    //{
+    //  if (GetTickCountMs() - License.LastCheckedTime > License.CheckingIntervalMs)
+    //  {
+    //    License.IsCorrupted = true;
+    //    License.IsChecked = true;
+    //    Message(ml::error, "License is corrupted\n");
+    //  }
+    //}
 
     auto REPLY = packet.REPLY();
     auto DATA = packet.DATA();
@@ -653,10 +653,10 @@ protected:
     Message(ml::trace, ">> %s: %s\n", topic.c_str(), message.toStyledString().c_str());
     if (topic == CommandsTopic)
     {
-      if (License.IsCorrupted)
-      {
-        return;
-      }
+      //if (License.IsCorrupted)
+      //{
+      //  return;
+      //}
 
       try
       {
@@ -891,18 +891,18 @@ protected:
           std::string newLicense = message["licence"].toStyledString();
           if (newLicense == License.LastChecked)
           {
-            if (License.IsCorrupted)
-            {
-              Json::Value newEvent;
-              newEvent["type"] = "LICENCE CORRUPTED";
-
-              const std::string NewMqttEvent = newEvent.toStyledString();
-              if (NewMqttEvent.size())
-              {
-                Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
-                Mqtt.publish(nullptr, LicenseTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
-              }
-            }
+            //if (License.IsCorrupted)
+            //{
+            //  Json::Value newEvent;
+            //  newEvent["type"] = "LICENCE CORRUPTED";
+//
+            //  const std::string NewMqttEvent = newEvent.toStyledString();
+            //  if (NewMqttEvent.size())
+            //  {
+            //    Message(ml::debug, "Send event: %s\n", NewMqttEvent.c_str());
+            //    Mqtt.publish(nullptr, LicenseTopic.c_str(), NewMqttEvent.size(), NewMqttEvent.c_str(), 1 /*QoS*/);
+            //  }
+            //}
           }
           else
           {
@@ -910,17 +910,17 @@ protected:
             Json::Reader jsonReader;
             jsonReader.parse(newLicense, jsonValue);
 
-            if (CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
-                             jsonValue["signature"].asString()))
+            //if (CheckLicense(jsonValue["serial"].asString(), jsonValue["license"].asString(),
+            //                 jsonValue["signature"].asString()))
             {
               License.IsCorrupted = false;
               Message(ml::info, "License is ok\n");
             }
-            else
-            {
-              License.IsCorrupted = true;
-              Message(ml::error, "License is corrupted\n");
-            }
+            //else
+            //{
+            //  License.IsCorrupted = true;
+            //  Message(ml::error, "License is corrupted\n");
+            //}
 
             License.IsChecked = true;
             License.LastChecked = newLicense;
