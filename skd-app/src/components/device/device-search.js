@@ -413,7 +413,7 @@ export default class DeviceSearch {
           value: device.newAddress ? device.newAddress.match(/\d+$/)[0] : device.address === '/0' ? '' : device.address.match(/\d+$/)[0],
           min: 1,
           max: 125,
-          readonly: device.address === '/0' || this.devices_.find(item => item.address === device.address),
+          readonly: device.address === '/0' || this.devices_.find(item => item.address === device.address) || device.dynamic_addr !== 1,
           oninput: m.withAttr('value', value => {
             if (!value || value < 1 || value > 125) {
               value = 1
