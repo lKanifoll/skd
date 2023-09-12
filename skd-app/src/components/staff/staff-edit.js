@@ -1,5 +1,6 @@
 import m from 'mithril'
 import jquery from 'jquery'
+import { DateTime } from 'luxon'
 import listener from '../../services/sse-listener'
 import notification from '../../services/notification'
 import StaffModel from '../../models/staff'
@@ -26,6 +27,7 @@ import CheckListInput from '../common/controls/checklist-input'
 import PieTimer from '../common/pie-timer'
 import ProgressBar from '../progress-bar'
 import ExpandArrow from '../common/graphic-elements/expand-arrow'
+import DateTimeInput from '../date-time/date-time-input'
 
 export default class Employee {
   constructor() {
@@ -262,7 +264,9 @@ export default class Employee {
     try {
       this.myAccessProfiles_ = []
       for (const uuid of this.employee_.access_profiles) {
-        this.myAccessProfiles_.push(await AccessProfileModel.load(uuid))
+        const profile = await AccessProfileModel.load(uuid)
+        await profile.loadUserAccessProfile(this.employee_.uuid)
+        this.myAccessProfiles_.push(profile)
       }
       m.redraw()
     } catch (err) {
@@ -347,7 +351,7 @@ export default class Employee {
   }
 
   onSubmit() {
-    this.employee_.access_profiles = this.myAccessProfiles_.map(({ uuid }) => uuid)
+    this.employee_.access_profiles = this.myAccessProfiles_.map(({ uuid, from, to }) => ({ uuid, from, to }))
     if (this.editForm_) { this.onSaveEmployee() } else { this.onCreateEmployee() }
   }
 
@@ -839,6 +843,46 @@ export default class Employee {
     })
   }
 
+  createVaildTimeControl(profile) {
+    return m('.input-group.mt-2.mb-1.flex-nowrap',
+      m('.input-group-prepend',
+        m('.input-group-text', 'Время действия')),
+      m('.input-group.with-prepend',
+        m('span.input-group-text.bg-light.ml-1', { style: 'cursor: default' }, 'C'),
+        // this.createDateInput({}),
+        m(DateTimeInput, {
+          date_time: DateTime.fromMillis(+profile.from),
+          // max_date_time: {},
+          on_change: dt => { profile.from = dt.toMillis().toString() }
+        })),
+      m('span.input-group-text.bg-light.ml-1', { style: 'cursor: default' }, '-'),
+      m('.input-group.with-prepend',
+        m('span.input-group-text.bg-light.ml-1', { style: 'cursor: default' }, 'По'),
+        profile.to === 'UNLIMITED'
+          ? m('button.ml-2', {
+            class: 'button btn btn-outline-success',
+            onclick: () => {
+              profile.to = DateTime.local().toMillis().toString()
+              m.redraw()
+            }
+          }, m('i.fas.fa-plus'))
+        // this.createDateInput({}),
+          : m(DateTimeInput, {
+            date_time: DateTime.fromMillis(+profile.to),
+            // max_date_time: {},
+            on_change: dt => {
+              profile.to = dt.toMillis().toString()
+            }
+          }),
+        profile.to !== 'UNLIMITED' && m('button.ml-2', {
+          class: 'button btn btn-outline-danger',
+          onclick: () => {
+            profile.to = 'UNLIMITED'
+            m.redraw()
+          }
+        }, m('i.fas.fa-times'))))
+  }
+
   createProfileAddInput() {
     return m('.input-group.mt-2.mb-4',
       m('.input-group-prepend',
@@ -874,7 +918,7 @@ export default class Employee {
   }
 
   createProfileInput(selectedProfile, i) {
-    return m('.input-group.mt-2',
+    return m('', [m('.input-group.mt-2.mb-1',
       m('.input-group-prepend',
         m('.input-group-text', 'Профиль доступа')),
       m('select.custom-select', {
@@ -905,7 +949,10 @@ export default class Employee {
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
         }
-      }, m('i.fas.fa-trash-alt')))
+      }, m('i.fas.fa-trash-alt'))),
+
+    this.createVaildTimeControl(selectedProfile, i)
+    ])
   }
 
   createExpandArrow() {

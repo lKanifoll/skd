@@ -1,0 +1,36 @@
+get:
+  tags:
+    - 'access profiles'
+  description: Get specified access profile
+  parameters:
+    - in: query
+      name: uuid
+      type: string
+      required: true
+    - in: query
+      name: user_id
+      type: string
+      required: true
+  responses:
+    200:
+      description: Got specified access profile
+      schema:
+        type: object
+        nullable: true
+        properties:
+          from:
+            type: string
+          to:
+            type: string
+    404:
+      description: Specified access profile was not found
+      schema:
+        $ref: '../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'

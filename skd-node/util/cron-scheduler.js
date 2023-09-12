@@ -1,5 +1,6 @@
 const CronJob = require('cron').CronJob
 const VisitorModel = require('../nosql/visitor')
+const StaffModel = require('../nosql/staff')
 const IdentifierModel = require('../nosql/identifier')
 const ScheduleModel = require('../nosql/schedule')
 const intel = require('intel')
@@ -16,6 +17,8 @@ class CronScheduler {
     this.commands = [
       [EVERY_DAY_MIDNIGHT, this.deleteExpiredIdentifiers],
       [EVERY_MINUTES(5), this.checkVisitorScheduleAlert],
+      [EVERY_MINUTES(3), this.checkVisitorProfileExpire],
+      [EVERY_MINUTES(3), this.checkStaffProfileExpire],
     ]
 
     this.jobs = {}
@@ -23,6 +26,13 @@ class CronScheduler {
 
   async deleteExpiredIdentifiers(){
     await IdentifierModel.deleteExpiredIdentifiers().catch(err => log.error(`Error deleting expired identifiers: ${err.message}`))
+  }
+
+  async checkVisitorProfileExpire(){
+    VisitorModel.checkUserProfilesExpire()
+  }
+  async checkStaffProfileExpire(){
+    StaffModel.checkUserProfilesExpire()
   }
 
   async checkVisitorScheduleAlert(){

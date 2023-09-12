@@ -257,6 +257,18 @@ class AccessProfileModel extends BasicModelImpl {
     })
   }
 
+  static readUserAccessProfile(uuid, userUuid){
+    return new Promise((resolve, reject) => {
+      db.hgetall(`access_profile:${uuid}:user:${userUuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error reading access profile ${uuid} attached access points`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+  }
+
   /**
   * Read attached floors
   * @private

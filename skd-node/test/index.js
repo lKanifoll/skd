@@ -11,6 +11,9 @@ const tst = [
   'check_access', 'biometry', 'osdp_lines_backup', 'osdp', 'device_search', 'date_time'
 ]
 
+
+process.env.EXEC_TEST = 'staff'
+
 // 'network' - skipped
 
 tst.forEach(item => tests[item] = () => require(path.join(__dirname, './' + item)))

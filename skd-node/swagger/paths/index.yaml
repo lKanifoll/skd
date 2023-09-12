@@ -167,6 +167,8 @@
   $ref: './schedules.yaml'
 /schedules/{uuid}:
   $ref: './schedules-uuid.yaml'
+access_profiles/user:
+  $ref: './access_profiles-user.yaml'
 
 # Events
 /audit_events/:

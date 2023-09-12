@@ -12,6 +12,8 @@ const config = require('config')
 const fs = require('fs')
 const yaml = require('js-yaml')
 const AccessTokenModel = require('./access-token')
+const AccessProfileModel = require('./access-profile')
+const { v1: genUuid } = require('uuid')
 const RequestError = require('../util/request-error')
 const LuaLoader = require('../util/lua-loader')
 const replicator = require('../util/replicator')
@@ -114,6 +116,8 @@ class UserModel {
    * @type {number}
    */
   static get SEARCH_CHUNK_SIZE() { return 100 }
+
+  static timers = {}
 
   /**
    * Get user count
@@ -796,6 +800,107 @@ class UserModel {
     return this.token_
   }
 
+  /*
+  * Get user profiles
+   * @return {string[]} - access uuids
+   */
+  static getUserProfiles(userUuid){
+    return new Promise((resolve, reject) => {
+      db.hgetall(`token:${userUuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error getting user ${userUuid} profiles: ${err}`))
+        }
+        const result = []
+        for (const key in res){
+          if(key.includes('access_profile')){
+            result.push(res[key])
+          }
+        }
+
+        resolve(result)
+      })
+    })
+  }
+
+  static detachUserProfile(uuid, profileUuid, timerUuid){
+    const multi = db.multi()
+    const tokenKey = `token:${uuid}`
+    const profileKey = `access_profile:${profileUuid}`
+    const userProfileKey = `access_profile:${profileUuid}:user:${uuid}`
+
+    if(this.timers[uuid]){
+      this.timers[uuid].delete(timerUuid)
+    }
+
+    multi.hdel(tokenKey, profileKey)
+    multi.del(userProfileKey)
+
+    return new Promise((resolve, reject) => {
+      multi.exec(err => {
+        if (err){
+          reject(err)
+        }
+        resolve()
+      })
+    })
+  }
+
+  static clearTimers(uuid){
+    if (!this.timers[uuid]) return
+
+    this.timers[uuid].forEach(timer =>{
+      clearTimeout(timer)
+    })
+    delete this.timers[uuid]
+  }
+
+  static async createProfileExpire(profileUuid, uuid){
+    const profileOpt = await AccessProfileModel.readUserAccessProfile(profileUuid, uuid)
+    if(!profileOpt || !profileOpt.to || profileOpt.to === 'UNLIMITED') {
+      return
+    }
+    const expireTime = +profileOpt.to - Date.now()
+    // If expire more then 3 minutes
+    if (expireTime > 3 * 60 * 1000) {
+      return
+    }
+
+    const timerUuid = genUuid()
+    const timer = setTimeout(() => { this.detachUserProfile(uuid, profileUuid, timerUuid) }, expireTime)
+
+    const userTimers = this.timers[uuid]
+    if(!userTimers){
+      this.timers[uuid] = new Map()
+    }
+
+    this.timers[uuid].set(timerUuid, timer)
+  }
+
+  static async checkUserProfilesExpire(){
+    let id = 0
+    for (;;) {
+      const users = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
+
+      for (let i = 0; i < users.length ; i++) {
+        const userUuid = users[i].uuid
+        this.updateProfilesExpire(userUuid)
+      }
+
+      if(!users.length) {
+        break
+      }
+      id++
+    }
+  }
+
+  static async updateProfilesExpire(uuid){
+    this.clearTimers(uuid)
+    const profiles = await this.getUserProfiles(uuid)
+    for (const profile of profiles){
+      await this.createProfileExpire(profile, uuid)
+    }
+  }
+
   /**
    * Create new user in database. Returns error if user already exists
    * @returns {Promise<UserModel>} promise with this or error
@@ -804,17 +909,6 @@ class UserModel {
     this.data_.surname = capFirst(this.data_.surname)
     this.data_.name = capFirst(this.data_.name)
     this.data_.second_name = capFirst(this.data_.second_name)
-
-    if (this.constructor.TYPE === 'visitor') {
-      /* Максимальное значение для таймера в Node.js
-         ограничено 2147483647 миллисекундами (примерно 24.8 дня)
-       */
-      setTimeout(() => {
-        setTimeout(() => {
-          this.delete()
-        }, 7 * 24 * 60 * 60 * 1000) // 7 дней в миллисекундах
-      }, 24 * 24 * 60 * 60 * 1000) // 24 дня в миллисекундах
-    }
 
     return new Promise((resolve, reject) => {
       const scriptName = `${this.constructor.TYPE}/create.lua`

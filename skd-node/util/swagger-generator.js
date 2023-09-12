@@ -57,7 +57,13 @@ const VISITOR_INTERNAL = {
   },
   access_profiles: {
     type: 'array',
-    items: { type: 'string' },
+    items: {
+      type: 'object',
+      properties: {
+        uuid: { type: 'string' },
+        from: { type: 'integer'},
+        to:   { type: 'string'}  }
+    },
     description: 'User\'s access profiles list'
   },
   car_number: {
@@ -87,7 +93,13 @@ const STAFF_INTERNAL = {
 
   access_profiles: {
     type: 'array',
-    items: { type: 'string' },
+    items: {
+      type: 'object',
+      properties: {
+        uuid: { type: 'string' },
+        from: { type: 'integer'},
+        to:   { type: 'string'} }
+    },
     description: 'User\'s access profiles list'
   },
 
