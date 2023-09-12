@@ -82,7 +82,23 @@ export default class DeviceState {
     })
   }
 
+  renderFilterByNameInput() {
+    return m('.row', (m('.col-6', m('input', {
+      class: 'form-control mb-4',
+      oninput: m.withAttr('value', value => {
+        this.searchDevicesByName(value)
+      }),
+      placeholder: 'Поиск по имени оборудования'
+    }))))
+  }
+
+  renderFilterPanel() {
+    return m('div', [this.renderFilterByNameInput()])
+  }
+
   view() {
-    return m('monitoring', [m('h1', 'Состояние оборудования'), this.tree.getTree()])
+    return m('monitoring', [m('h1', 'Состояние оборудования'),
+      this.renderFilterPanel(),
+      this.tree.getTree()])
   }
 }
