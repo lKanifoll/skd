@@ -66,6 +66,7 @@ class AccessEventModel extends EventModel
       { reason: 'EXTERNAL RESOLUTION', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению внешней системы' },
       { reason: 'TEMPORARY ACCESS', type: 'UNEXECUTED', description: 'Несовершённый проход по временному пропуску'},
       { reason: 'CARD CONFIRM', type: 'UNEXECUTED', description: 'Несовершённый проход по разрешению картой' },
+      { reason: 'CONFIRM BUTTON PRESSED', type: 'UNEXECUTED', description: 'Несовершённый проход по нажатию кнопки подтверждения' },
 
       { reason: 'BY SECURITY', type: 'FORBIDDEN', description: 'Доступ запрещён охраной' },
       { reason: 'BANNED', type: 'FORBIDDEN', description: 'Доступ запрещён: пользователь заблокирован' },
