@@ -26,19 +26,20 @@ std::string GetBCMSerialNumber()
 {
   try
   {
-    std::ifstream stream("/proc/cpuinfo");
+    std::ifstream stream("/home/writable/uuid");
 
     while (!stream.eof())
     {
       std::string line;
       std::getline(stream, line);
-      if ("Serial" == line.substr(0, 6))
-      {
-        std::string serial = line.substr(line.find(": ") + 2);
-        serial = serial.substr(serial.size() - 8, 8);
-        if (!serial.empty())
-          return serial;
-      }
+      return line;
+      //if ("Serial" == line.substr(0, 6))
+      //{
+      //  std::string serial = line.substr(line.find(": ") + 2);
+      //  serial = serial.substr(serial.size() - 8, 8);
+      //  if (!serial.empty())
+      //    return serial;
+      //}
     }
   }
   catch (std::exception&)
