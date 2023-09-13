@@ -7,7 +7,7 @@ export default class Tree {
 
   getTree(mode = 'device') { // device or point
     this.mode = mode
-    return m('ul', { style: 'list-style-type:none; padding-left:0;' }, [this.render(this.treeData)])
+    return m('ul', { style: 'list-style-type:none; padding-left:0;' }, [this.treeData && this.treeData.length ? this.render(this.treeData) : m('p', 'Нет данных для отображения')])
   }
 
   getState(state) {

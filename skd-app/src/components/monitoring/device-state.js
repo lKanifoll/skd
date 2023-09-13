@@ -12,12 +12,18 @@ export default class DeviceState {
     this.tree = new Tree()
     this.status_ = new Status()
     this.treeData = []
+    this.initialTreeData = []
   }
 
   oninit() {}
 
   oncreate() {
     this.loadData()
+  }
+
+  onupdate() {
+    this.tree = new Tree(this.treeData)
+    m.redraw()
   }
 
   loadData() {
@@ -80,12 +86,33 @@ export default class DeviceState {
         })
       }
     })
+    this.initialTreeData = this.treeData.map(a => ({ ...a }))
+  }
+
+  searchDevicesByName(value) {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (value) {
+      // first level seach
+      this.treeData = this.treeData.filter(item => item.label.toLowerCase().includes(value.toLowerCase()))
+      // second level search
+      if (this.treeData.length === 0) {
+        this.treeData = this.initialTreeData.map(a => ({ ...a }))
+        this.treeData = this.treeData.filter(item => {
+          if (item.children) {
+            const subItem = item.children.filter(elem => elem.label.toLowerCase().includes(value.toLowerCase()))
+            item.children = subItem
+            return !!subItem.length
+          }
+          return false
+        })
+      }
+    }
   }
 
   renderFilterByNameInput() {
     return m('.row', (m('.col-6', m('input', {
       class: 'form-control mb-4',
-      oninput: m.withAttr('value', value => {
+      onchange: m.withAttr('value', value => {
         this.searchDevicesByName(value)
       }),
       placeholder: 'Поиск по имени оборудования'

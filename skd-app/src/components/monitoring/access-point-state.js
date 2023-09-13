@@ -11,9 +11,15 @@ export default class AccessPointState {
     this.tree = new Tree()
     this.status_ = new Status()
     this.treeData = []
+    this.initialTreeData = []
   }
 
   oninit() {}
+
+  onupdate() {
+    this.tree = new Tree(this.treeData)
+    m.redraw()
+  }
 
   oncreate() {
     this.loadData()
@@ -49,6 +55,7 @@ export default class AccessPointState {
         readers: this.getSensors('reader', item.point)
       })
     })
+    this.initialTreeData = this.treeData.map(a => ({ ...a }))
   }
 
   getSensors(type, point) {
@@ -81,7 +88,30 @@ export default class AccessPointState {
     return device.subdevices_[index].name
   }
 
+  searchAccessPointByName(value) {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (value) {
+      this.treeData = this.treeData.filter(item => item.label.toLowerCase().includes(value.toLowerCase()))
+    }
+  }
+
+  renderFilterByNameInput() {
+    return m('.row', (m('.col-6', m('input', {
+      class: 'form-control mb-4',
+      onchange: m.withAttr('value', value => {
+        this.searchAccessPointByName(value)
+      }),
+      placeholder: 'Поиск по имени точки прохода'
+    }))))
+  }
+
+  renderFilterPanel() {
+    return m('div', [this.renderFilterByNameInput()])
+  }
+
   view() {
-    return m('monitoring', [m('h1', 'Состояние точек прохода'), this.tree.getTree('point')])
+    return m('monitoring', [m('h1', 'Состояние точек прохода'),
+      this.renderFilterPanel(),
+      this.tree.getTree('point')])
   }
 }
