@@ -1,61 +1,32 @@
-const router = require('express').Router()
-const intel = require('intel')
-const jwt = require('jsonwebtoken')
-const path = require('path')
-const { DateTime } = require('luxon')
-const AuthUserModel = require(path.join(__dirname, '../../nosql/auth-user'))
-const Notifier = require(path.join(__dirname, '../../util/notifier'))
-const EventSender = require(path.join(__dirname, '../../util/event-sender'))
-const CertBuilder = require(path.join(__dirname, '../../util/cert-builder'))
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const AuthUserModel = require('../../nosql/auth-user');
+const CertBuilder = require('../../util/cert-builder');
 
-const log = intel.getLogger('REST.API.LOGIN')
+const router = express.Router();
 
-/**
- * Login and get auth token
- */
-router.post('/', (req, res) => {
-  log.info(`Logging in as ${req.body.login} from ${req.ip}`)
+router.post('/', async (req, res) => {
+  const { login, password } = req.body;
 
-  AuthUserModel.findAndAuth(req.body.login, req.body.password)
-    .then(async (user) => {
-      if (user) {
-        await AuthUserModel.writeCurrentUserLogin(user.login)
-        const token = jwt.sign({ login: user.login, staff: user.data_.staff, role: user.role, exp: DateTime.utc().plus({ minutes: user.exp }).toSeconds() }, CertBuilder.secret)
-        res.status(200).json({ user: user.json(), token })
-        EventSender.sendEvent({
-          reason: EventSender.EVENT_TYPE_EXECUTE_TOKEN_ACCEPTED,
-          object_type: AuthUserModel.TYPE,
-          object_id: user.login,
-          object_name: user.login,
-          author_id: user.login,
+  try {
+    // Используем вашу функцию findAndAuth для проверки учетных данных пользователя
+    const user = await AuthUserModel.findAndAuth(login, password);
 
-          object_uuid: user.login,
-          author_role: user.role,
-          author_login: user.login,
-          author_name: user.author_full_name,
-          author_link: user.author_link,
-          author_image: user.author_image
-        })
-      } else {
-        res.status(401).json({ success: false, message: 'Unauthorized' })
-        Notifier.notify(Notifier.ALERT, `Пользователю ${req.body.login} отказано в доступе`)
-        log.warn(`Bad user login with ${req.body.login} from ${req.ip}`)
-        EventSender.sendEvent({
-          reason: EventSender.EVENT_TYPE_EXECUTE_TOKEN_REJECTED,
-          object_type: AuthUserModel.TYPE,
-          object_id: req.body.login,
-          object_name: req.body.login,
-          author_id: req.body.login,
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Invalid login or password' });
+    }
 
-          object_uuid: req.body.login,
-        })
-      }
-    })
-    .catch(err => {
-      err.status = err.status || 500
-      log.error(`Error getting authorization user ${req.body.login} from db: ${err.message}`)
-      res.status(err.status).json({ success: false, message: err.message })
-    })
-})
+    // Создаем JWT с информацией о пользователе и временем истечения
+    const tokenPayload = { login: user.login, staff: user.data_.staff, role: user.role };
+    // Преобразуем минуты в секунды для expiresIn
+    const tokenExpiration = user.exp * 60;
+    const token = jwt.sign(tokenPayload, CertBuilder.secret, { expiresIn: tokenExpiration });
 
-module.exports = router
+    // Возвращаем токен в ответе
+    res.status(200).json({ user: user.json(), token });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+module.exports = router;
