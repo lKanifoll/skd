@@ -154,8 +154,26 @@ class BarrierAccessPointSchema {
                 },
                 side_b_identification_method: {
                   type: 'string',
-                  enum: ['card', 'card_and_pin', 'card_or_pin', 'bio', 'multi_factor'],
-                  enumName: ['по идентификатору', 'по идентификатору и пин коду', 'по идентификатору или пин коду', 'по биометрии', 'многофакторная авторизация'],
+                  enum: [
+                    'card',
+                    'card_and_pin',
+                    'card_or_pin',
+                    'lpr',
+                    'lpr_and_card',
+                    'lpr_or_card',
+                    'bio',
+                    'multi_factor'
+                  ],
+                  enumName: [
+                    'по идентификатору',
+                    'по идентификатору и пин коду',
+                    'по идентификатору или пин коду',
+                    'по номеру',
+                    'по номеру и идентификатору',
+                    'по номеру или идентификатору',
+                    'по биометрии',
+                    'многофакторная авторизация'
+                  ],
                   title: 'Метод идентификации'
                 },
               }
