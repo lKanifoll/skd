@@ -190,8 +190,8 @@ export default class ReportBuilder {
           m('.day-info-center', [
             m('.span.day-num', dt.toFormat('dd')),
             // eslint-disable-next-line eqeqeq
-            duration[0] !== 0 && duration[1] != '00'
-              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : '' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
+            duration[0] != 0 || (duration[0] !== 0 && duration[1] != '00')
+              ? [m('.span.result-time', { class: ((data && data.length_violation) || (data && data.hasViolationsWithPairs && this.countTimeMode_)) ? 'text-danger' : '' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
               : [m('.span.result-time.empty-result-time ', { class: data ? 'text-danger' : '' }, m('span.hh', duration[0] >= 0 && duration[1] >= 0 ? `${duration[0]}:${duration[1]}` : '0:00'))]
           ]),
           m('.day-info-bottom', [
