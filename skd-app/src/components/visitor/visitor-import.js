@@ -113,7 +113,7 @@ export default class VisitorImport {
       name: 'identifier_format',
       display_name: 'Тип',
       default: true,
-      import_default: 'qr'
+      import_default: ''
     },
     {
       name: 'code',

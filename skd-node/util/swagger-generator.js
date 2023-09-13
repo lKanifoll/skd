@@ -140,6 +140,8 @@ class SwaggerGenerator {
 
   static set basePath(path) { basePath = path }
 
+  static get basePath() { return basePath}
+
   /**
    *
    * @returns {Promise<boolean>}

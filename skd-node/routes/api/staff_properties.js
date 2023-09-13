@@ -54,7 +54,7 @@ router.post('/', (req, res) => {
       process.emit('StaffPropsChanged')
       res.status(201).json({ success: true, message: `Successfully created ${req.body.length} new staff properties` })
       req.body.forEach(data => {
-        const model = new model(data)
+        const model = new Model(data)
         sendAuditEvent(EventSender.EVENT_TYPE_CREATE, { type: model.TYPE, id: model.name, name: model[Model.AUDIT_NAME_PROP] }, req.user)
       })
     })
