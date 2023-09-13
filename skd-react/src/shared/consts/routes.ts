@@ -1,14 +1,17 @@
-import { AppRoutes } from '../types/routes';
+import { AppRoutes } from '../types/routes'
 
-
-export const getRouteMain = () => '/';
-export const getRouteLogin = () => '/login';
-export const getRouteStaff = () => '/staff';
-export const getRouteVisitors = () => '/visitors';
+export const getRouteMain = () => '/'
+export const getRouteLogin = () => '/login'
+export const getRouteStaff = () => '/staff'
+export const getRouteVisitors = () => '/visitors'
+export const getRouteIdentifiers = () => '/identifiers'
+export const getRouteLogs = () => '/logs'
 
 export const AppRouteByPathPattern: Record<string, AppRoutes> = {
-    [getRouteMain()]: 'main',
-    [getRouteLogin()]: 'login',
-    [getRouteStaff()]: 'staff',
-    [getRouteVisitors()]: 'visitors',
-};
+  [getRouteMain()]: 'main',
+  [getRouteLogin()]: 'login',
+  [getRouteStaff()]: 'staff',
+  [getRouteVisitors()]: 'visitors',
+  [getRouteIdentifiers()]: 'identifiers',
+  [getRouteLogs()]: 'logs',
+}

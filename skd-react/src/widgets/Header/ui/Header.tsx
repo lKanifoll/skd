@@ -1,19 +1,21 @@
-import { PropsWithChildren } from 'react';
-import { Header as AntHeader } from 'antd/es/layout/layout'
-import { classNames } from '@/shared/lib/classNames/classNames';
+import { Toolbar, useTheme } from '@mui/material'
+import { headerStyle } from './Header.style'
+import { AppBar, Button } from '@/shared/ui'
 
-type AntHeader = typeof AntHeader;
-
-type HeaderPropTypes = Partial<AntHeader> & {
-    className?: string;
+interface HeaderPropsType {
+  isOpen: boolean
+  onLogout: () => void
 }
 
-export const Header = (props: PropsWithChildren<HeaderPropTypes>) => {
-    const { className, children, ...other } = props;
+export const Header = (props: HeaderPropsType) => {
+  const { isOpen, onLogout } = props
+  const theme = useTheme()
 
-    return (
-        <AntHeader className={ classNames('', {}, [className]) } { ...other } >
-            { children }
-        </AntHeader>
-    )
+  return (
+    <AppBar position="fixed" open={isOpen} sx={headerStyle}>
+      <Toolbar sx={{ p: theme.spacing(0, 1) }}>
+        <Button onClick={onLogout}>Logout</Button>
+      </Toolbar>
+    </AppBar>
+  )
 }

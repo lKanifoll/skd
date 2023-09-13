@@ -1,15 +1,15 @@
-import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
-import App from './app/App.js';
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import App from './app/App.js'
 
-const container = document.getElementById('root');
+const container = document.getElementById('root')
 
 if (!container) {
-    throw new Error('Root element not found');
+  throw new Error('Root element not found')
 }
 
 createRoot(container).render(
-    <BrowserRouter>
-        <App />
-    </BrowserRouter>,
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>
 )

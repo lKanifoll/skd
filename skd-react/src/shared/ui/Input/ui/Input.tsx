@@ -1,19 +1,11 @@
-import { memo } from 'react';
-import './Input.model.scss';
-import { InputProps, Input as MuiInput, styled } from '@mui/material';
+import { memo } from 'react'
+import './Input.model.scss'
+import { InputProps, Input as MuiInput, styled } from '@mui/material'
 
-interface InputPropsType extends InputProps {
+interface InputPropsType extends InputProps {}
 
-}
-
-const InputStyled = styled(MuiInput)<InputPropsType>(({ theme }) => ({
-
-}))
+const InputStyled = styled(MuiInput)<InputPropsType>(() => ({}))
 
 export const Input = memo((props: InputPropsType) => {
-
-
-    return (
-        <InputStyled { ...props } />
-    )
-});
+  return <InputStyled {...props} />
+})

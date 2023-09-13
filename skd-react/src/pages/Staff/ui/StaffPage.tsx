@@ -1,7 +1,5 @@
 const StaffPage = () => {
-  return (
-    <div>StaffPage</div>
-  )
+  return <div>StaffPage</div>
 }
 
 export default StaffPage
