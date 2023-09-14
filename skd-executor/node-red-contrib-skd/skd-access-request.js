@@ -75,6 +75,16 @@ class AccessRequestCreator {
     && type === 'CARD READ'
   }
 
+  isDenyButton(event) {
+    const denyButton = event.access_point.deny_remote_button
+    return denyButton && (event.device_addr === denyButton.device_addr && event.subdev_addr === denyButton.subdev_addr)
+  }
+
+  isConfirmButton(event) {
+    const confirmButton = event.access_point.inside_remote_button
+    return confirmButton && (event.device_addr === confirmButton.device_addr && event.subdev_addr === confirmButton.subdev_addr)
+  }
+
   getAccessDirection(event) {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
@@ -284,6 +294,13 @@ class AccessRequestCreator {
     const point = event.access_point
     if (!point) {
       this.log_.warn(`Reader ${this.config_.serial}:${event.device_addr}:${event.subdev_addr} with no access point activated!`)
+      return null
+    }
+
+    const noButtonConfirm = !event.access_point.low_privilege_access_confirmation || event.access_point.low_privilege_access_confirmation === 'NEVER'
+
+    if(noButtonConfirm && (this.isDenyButton(event) || this.isConfirmButton(event))){
+      this.log_.warn('Confirmation/deny attempts without confirmation ext parameter')
       return null
     }
 
