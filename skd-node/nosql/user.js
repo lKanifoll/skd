@@ -922,14 +922,16 @@ class UserModel {
    * @returns {Promise} empty promise or error
    */
   delete() {
+    const tokenProfilesStr = JSON.stringify(this.token_.access_profiles)
+
     return new Promise((resolve, reject) => {
       const scriptName = `${this.constructor.TYPE}/delete.lua`
       const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
-        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY,  (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenProfilesStr,  (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
-            replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [])
+            replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenProfilesStr])
               .catch(err => log.error(`Error sending '${scriptName}' command for replication: ${err.message}`))
             resolve()
           } else {
