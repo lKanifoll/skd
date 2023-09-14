@@ -45,7 +45,7 @@ class BarrierAccessPointSchema {
             inside_remote_button: {
               type: 'string',
               'x-widget': 'select',
-              title: 'Кнопка подтвержения',
+              title: 'Кнопка подтверждения',
               'x-device-type': 'input'
             },
             deny_remote_button: {
