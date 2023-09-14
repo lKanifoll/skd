@@ -557,6 +557,20 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
+    const userProfile = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_profile:${profileUuid}:user:${event.user_uuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error reading access profile ${profileUuid} attached access points`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+
+    if (Date.now() < +userProfile.from) {
+      return { access: false, reason: 'NOT IN SCHEDULE' }
+    }
+
     if (profilePoints) {
       const scheduleUuid = profilePoints[event.access_point_uuid]
       if (scheduleUuid && !tmpAccess.tmpAccessCached && !tmpAccess.hasTmpAccess) {

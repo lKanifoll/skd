@@ -269,6 +269,28 @@ class AccessProfileModel extends BasicModelImpl {
     })
   }
 
+  /*
+  * Get user profiles
+   * @return {string[]} - access profiles uuids
+   */
+  static getUserProfiles(userUuid){
+    return new Promise((resolve, reject) => {
+      db.hgetall(`token:${userUuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error getting user ${userUuid} profiles: ${err}`))
+        }
+        const result = []
+        for (const key in res){
+          if(key.includes('access_profile')){
+            result.push(res[key])
+          }
+        }
+
+        resolve(result)
+      })
+    })
+  }
+
   /**
   * Read attached floors
   * @private

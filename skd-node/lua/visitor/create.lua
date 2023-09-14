@@ -62,8 +62,12 @@ end
 tokenParams.cards = nil
 
 for i, v in ipairs(tokenParams.access_profiles) do
-  local id = 'access_profile:' .. v
-  tokenParams[id] = v
+  local accessProfileUuid = v.uuid
+  local id = 'access_profile:'..accessProfileUuid
+  local userAccessProfile = 'access_profile:'..accessProfileUuid..':user:'..uuid
+
+  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to )
+  tokenParams[id] = accessProfileUuid
 end
 tokenParams.access_profiles = nil
 

@@ -17,6 +17,7 @@ const pinger = require(path.join(__dirname, './pinger'))
 const Notifier = require(path.join(__dirname, './notifier'))
 const dbManager = require(path.join(__dirname, './redis-manager'))
 const NodeRedFlowManager = require("./node-red-flow-manager");
+const UserAccessProfilesManager = require('./user-access-profiles-manager')
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
 const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
@@ -499,6 +500,9 @@ class Replicator extends EventEmitter {
           NodeRedFlowManager.deleteFlow(cmd.keys[1]).catch(err => log.error(`Error deleting flow: ${err.message}`))
         } else if (cmd.script === 'device/update.lua') {
           this.onDevicesUpdate()
+        } else if (cmd.script === 'staff/update.lua' || cmd.script === 'staff/create.lua'
+        || cmd.script === 'visitor/update.lua' || cmd.script === 'visitor/create.lua') {
+          UserAccessProfilesManager.updateProfilesExpire(cmd.keys[0])
         }
 
         const reply = {

@@ -90,7 +90,6 @@ class VisitorModel extends UserModel {
   }
 
   create(){
-    super.create()
     /* Максимальное значение для таймера в Node.js
     ограничено 2147483647 миллисекундами (примерно 24.8 дня)
     */
@@ -99,6 +98,8 @@ class VisitorModel extends UserModel {
         this.delete()
       }, 7 * 24 * 60 * 60 * 1000) // 7 дней в миллисекундах
     }, 24 * 24 * 60 * 60 * 1000) // 24 дня в миллисекундах
+
+    return super.create()
   }
 
   /**

@@ -1,4 +1,5 @@
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import Util from '../../utils/util'
 import VisitorModel from '../../models/visitor'
 import AccessProfileModel from '../../models/access-profile'
@@ -106,6 +107,7 @@ class VisitorsList {
         this.profiles_ = profiles
         return this.onPageSelected(this.page_)
       })
+      .then(() => this.loadUserProfiles())
       .then(() => VisitorPropertyModel.loadAll())
       .then(props => {
         this.tableProps_ = props.filter(prop => prop.show_in_search && !prop.default)
@@ -204,6 +206,14 @@ class VisitorsList {
     }
   }
 
+  async loadUserProfiles() {
+    for (const user of this.visitors_) {
+      const profileUuids = user.access_profiles
+      const profiles = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid))
+      await Promise.all(profiles.map((profile) => profile.loadUserAccessProfile(user.uuid)))
+    }
+  }
+
   onFirstPage() {
     this.page_ = 1
     this.onPageSelected(this.page_)
@@ -250,6 +260,7 @@ class VisitorsList {
     }
 
     this.updatePages()
+    await this.loadUserProfiles()
     m.redraw()
   }
 
@@ -296,6 +307,7 @@ class VisitorsList {
       this.startIdx_ = 1
       this.pageOffset_ = 0
       await this.loadVisitors(this.page_ + 1)
+      await this.loadUserProfiles()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/visitors' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
@@ -405,6 +417,7 @@ class VisitorsList {
       this.updatePages()
     }
 
+    await this.loadUserProfiles()
     m.redraw()
   }
 
@@ -416,8 +429,9 @@ class VisitorsList {
   }
 
   getProfileAsHtml(profileUuids) {
-    const profilesString = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid).name).join('<br>')
-    return profilesString
+    const profiles = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid))
+
+    return profiles.map((profile) => `<b>${profile.name}</b></br>с ${DateTime.fromMillis(+profile.from).toFormat('yyyy.LL.dd t')} - по ${profile.to === 'UNLIMITED' || !profile.to ? 'бессрочный' : DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`).join('</br>')
   }
 
   onDeleteSelected() {

@@ -21,6 +21,7 @@ import VisitorPropertyModel from '../../models/visitor-property'
 import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
 import ExpandArrow from '../common/graphic-elements/expand-arrow'
 import CustomDialog from '../common/custom-dialog'
+import AccessProfileDateInput from '../access-profile-date-input'
 
 // TODO: Вынести одинаковую логику и стили для staff и visitor
 export default class Visitor {
@@ -171,7 +172,9 @@ export default class Visitor {
     try {
       this.myAccessProfiles_ = []
       for (const uuid of this.visitor_.access_profiles) {
-        this.myAccessProfiles_.push(await AccessProfileModel.load(uuid))
+        const profile = await AccessProfileModel.load(uuid)
+        await profile.loadUserAccessProfile(this.visitor_.uuid)
+        this.myAccessProfiles_.push(profile)
       }
       m.redraw()
     } catch (err) {
@@ -256,7 +259,7 @@ export default class Visitor {
   }
 
   createProfileInput(selectedProfile, i) {
-    return m('.input-group.mt-2',
+    return m('', [m('.input-group.mt-3.mb-1',
       m('.input-group-prepend',
         m('.input-group-text', 'Профиль доступа')),
       m('select.custom-select', {
@@ -265,10 +268,16 @@ export default class Visitor {
           const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
           const intObj = this.getIntersectingPoints(this.myAccessProfiles_, found)
 
-          if (intObj.profiles.length) {
-            this.showIntersectingPointsDialog(intObj, () => { this.myAccessProfiles_[i] = found })
-          } else {
+          const addProfile = () => {
+            this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+            this.notAddedProfiles_.push(this.myAccessProfiles_[i])
             this.myAccessProfiles_[i] = found
+          }
+
+          if (intObj.profiles.length) {
+            this.showIntersectingPointsDialog(intObj, addProfile)
+          } else {
+            addProfile()
           }
         })
       }, [
@@ -287,7 +296,9 @@ export default class Visitor {
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
         }
-      }, m('i.fas.fa-trash-alt')))
+      }, m('i.fas.fa-trash-alt'))),
+
+    AccessProfileDateInput.createTimeControl(selectedProfile, i)])
   }
 
   createExpandArrow() {
@@ -390,7 +401,7 @@ export default class Visitor {
   }
 
   onSubmit() {
-    this.visitor_.access_profiles = this.myAccessProfiles_.map(({ uuid }) => uuid)
+    this.visitor_.access_profiles = this.myAccessProfiles_.map(({ uuid, from, to }) => ({ uuid, from, to }))
     if (this.editForm_) { this.onSaveVisitor() } else { this.onCreateVisitor() }
   }
 

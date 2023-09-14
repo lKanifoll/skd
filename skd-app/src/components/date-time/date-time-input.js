@@ -16,6 +16,7 @@ export default class DateTimeInput {
 
   oninit(vnode) {
     this.placeholder_ = vnode.attrs.placeholder || ''
+    this.additionalStyle = vnode.attrs.additional_style
     if (!this.placeholder_) { this.dt_ = vnode.attrs.date_time instanceof DateTime ? vnode.attrs.date_time : DateTime.local() }
     switch (vnode.attrs.mode) {
       case 'date': this.Picker_ = DatePicker; this.format_ = 'DDD'; break
@@ -61,7 +62,7 @@ export default class DateTimeInput {
         placeholder: this.placeholder_,
         'data-toggle': 'dropdown',
         readonly: true,
-        style: 'width: 100%;background-color: #fff;'
+        style: `width: 100%;background-color: #fff;${this.additionalStyle}`
       }),
       m('.dropdown-menu.py-0', { type: 'button', onclick: e => e.stopPropagation() }, [
         m(this.Picker_, {

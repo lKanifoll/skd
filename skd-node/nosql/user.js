@@ -12,9 +12,8 @@ const config = require('config')
 const fs = require('fs')
 const yaml = require('js-yaml')
 const AccessTokenModel = require('./access-token')
-const AccessProfileModel = require('./access-profile')
-const { v1: genUuid } = require('uuid')
 const RequestError = require('../util/request-error')
+const UserAccessProfilesManager = require('../util/user-access-profiles-manager')
 const LuaLoader = require('../util/lua-loader')
 const replicator = require('../util/replicator')
 const dbManager = require('../util/redis-manager')
@@ -801,82 +800,6 @@ class UserModel {
     return this.token_
   }
 
-  /*
-  * Get user profiles
-   * @return {string[]} - access uuids
-   */
-  static getUserProfiles(userUuid){
-    return new Promise((resolve, reject) => {
-      db.hgetall(`token:${userUuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting user ${userUuid} profiles: ${err}`))
-        }
-        const result = []
-        for (const key in res){
-          if(key.includes('access_profile')){
-            result.push(res[key])
-          }
-        }
-
-        resolve(result)
-      })
-    })
-  }
-
-  static detachUserProfile(uuid, profileUuid, timerUuid){
-    const multi = db.multi()
-    const tokenKey = `token:${uuid}`
-    const profileKey = `access_profile:${profileUuid}`
-    const userProfileKey = `access_profile:${profileUuid}:user:${uuid}`
-
-    if(this.timers[uuid]){
-      this.timers[uuid].delete(timerUuid)
-    }
-
-    multi.hdel(tokenKey, profileKey)
-    multi.del(userProfileKey)
-
-    return new Promise((resolve, reject) => {
-      multi.exec(err => {
-        if (err){
-          reject(err)
-        }
-        resolve()
-      })
-    })
-  }
-
-  static clearTimers(uuid){
-    if (!this.timers[uuid]) return
-
-    this.timers[uuid].forEach(timer =>{
-      clearTimeout(timer)
-    })
-    delete this.timers[uuid]
-  }
-
-  static async createProfileExpire(profileUuid, uuid){
-    const profileOpt = await AccessProfileModel.readUserAccessProfile(profileUuid, uuid)
-    if(!profileOpt || !profileOpt.to || profileOpt.to === 'UNLIMITED') {
-      return
-    }
-    const expireTime = +profileOpt.to - Date.now()
-    // If expire more then 3 minutes
-    if (expireTime > 3 * 60 * 1000) {
-      return
-    }
-
-    const timerUuid = genUuid()
-    const timer = setTimeout(() => { this.detachUserProfile(uuid, profileUuid, timerUuid) }, expireTime)
-
-    const userTimers = this.timers[uuid]
-    if(!userTimers){
-      this.timers[uuid] = new Map()
-    }
-
-    this.timers[uuid].set(timerUuid, timer)
-  }
-
   static async checkUserProfilesExpire(){
     let id = 0
     for (;;) {
@@ -884,21 +807,13 @@ class UserModel {
 
       for (let i = 0; i < users.length ; i++) {
         const userUuid = users[i].uuid
-        this.updateProfilesExpire(userUuid)
+        UserAccessProfilesManager.updateProfilesExpire(userUuid)
       }
 
       if(!users.length) {
         break
       }
       id++
-    }
-  }
-
-  static async updateProfilesExpire(uuid){
-    this.clearTimers(uuid)
-    const profiles = await this.getUserProfiles(uuid)
-    for (const profile of profiles){
-      await this.createProfileExpire(profile, uuid)
     }
   }
 
@@ -921,6 +836,7 @@ class UserModel {
           if (err) { reject(new Error(`Error creating user ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
+              UserAccessProfilesManager.updateProfilesExpire(this.uuid)
               replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [ dataStr, tokenStr])
                 .catch(err => log.error(`Error sending '${scriptName}' command for replication: ${err.message}`))
               resolve()
@@ -980,6 +896,7 @@ class UserModel {
           if (res) {
             if (res === 'ok') {
               this.token_.update(update.token_)
+              UserAccessProfilesManager.updateProfilesExpire(this.uuid)
               // Check data was modified
               this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
               // Replicate
