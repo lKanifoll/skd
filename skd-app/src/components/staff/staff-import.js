@@ -888,8 +888,8 @@ export default class StaffImport {
                 disposable: false,
                 format: 'card',
                 comment: `Создана при импорте персонала ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
-                active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
-                active_to: DateTime.local().plus({ year: 5 }).toFormat('yyyy-LL-dd'),
+                active_from: DateTime.local().startOf('day').toMillis(),
+                active_to: DateTime.local().plus({ year: 5 }).toMillis(),
               })
               await card.create()
             } else {

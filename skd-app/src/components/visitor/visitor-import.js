@@ -914,6 +914,13 @@ export default class VisitorImport {
     const code = visitor.code
 
     if (code) {
+      const localTimeTo = DateTime.local()
+      if (visitor.identifier_format === 'card') {
+        localTimeTo.plus({ years: 5 })
+      } else {
+        localTimeTo.plus({ days: 1 })
+      }
+
       await IdentifierModel.load(code)
         .catch(async err => {
           if (err.status === 404) {
@@ -924,7 +931,7 @@ export default class VisitorImport {
                 disposable: false,
                 format: visitor.identifier_format,
                 active_from: DateTime.local().startOf('day').toMillis(),
-                active_to: DateTime.local().plus({ days: 1 }).endOf('day').toMillis(),
+                active_to: localTimeTo.endOf('day').toMillis(),
                 comment: `Создан при импорте посетителя ${DateTime.local().toFormat('dd.MM.yyyy в HH:mm')}`,
               })
               await identifier.create()
