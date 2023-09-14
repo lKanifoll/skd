@@ -105,8 +105,19 @@ export default class AccessPointState {
     }))))
   }
 
+  renderGroupingInput() {
+    return m(m('.col-6', m('input', {
+      class: 'form-control mb-4',
+      onchange: m.withAttr('value', value => {
+        this.searchAccessPointByName(value)
+      }),
+      placeholder: 'Поиск по имени точки прохода'
+    })))
+  }
+
   renderFilterPanel() {
-    return m('div', [this.renderFilterByNameInput()])
+    return m('div', [this.renderFilterByNameInput(),
+      m('row', this.renderGroupingInput())])
   }
 
   view() {
