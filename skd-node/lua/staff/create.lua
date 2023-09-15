@@ -55,7 +55,7 @@ for i, v in ipairs(tokenParams.access_profiles) do
   local id = 'access_profile:'..accessProfileUuid
   local userAccessProfile = 'access_profile:'..accessProfileUuid..':user:'..uuid
 
-  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to, 'user_name', staffArgs.surname..' '..staffArgs.name )
+  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to, 'user_name', employeeData.surname..' '..employeeData.name )
   tokenParams[id] = accessProfileUuid
 end
 tokenParams.access_profiles = nil

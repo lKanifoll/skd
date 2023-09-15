@@ -38,7 +38,7 @@ class UserAccessProfileModel {
             if(nameErr){
               reject(new Error(`Error reading access point name ${err}`))
             }
-            resolve({...res, name})
+            resolve({from: +res.from, to: res.to, name})
           })
       }
     })

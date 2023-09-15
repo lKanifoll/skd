@@ -32,7 +32,7 @@ const testEmployee = {
   surname: 'Сидоров',
   banned: true,
   position: 'Инженер',
-  access_profile: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED'} ],
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }, {uuid: genUuid(), from: Date.now(), to: String(Date.now()+ 10 * 1000) }],
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',
@@ -63,7 +63,7 @@ const testEmployee2 = {
   surname: 'Сидоров',
   banned: false,
   position: 'Бухгалтер',
-  access_profile: genUuid(),
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }],
   access_point: '',
   cards: [],
   image_hash: '',
@@ -78,7 +78,7 @@ const modifiedEmployee = {
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
   position: 'Инженер',
-  access_profile: genUuid(),
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }],
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
   image_hash: '',
@@ -179,7 +179,7 @@ describe('staff', () => {
   })
 
   it('should add new employee on /api/v1/staff POST', done => {
-    testEmployee2.access_profile.toUpperCase()
+    //testEmployee2.access_profile.toUpperCase()
     chai.request(server).post('/api/v1/staff').send(testEmployee2).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -188,7 +188,7 @@ describe('staff', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
-      testEmployee2.access_profile.toLowerCase()
+      //testEmployee2.access_profile.toLowerCase()
       done()
     })
   })
@@ -210,6 +210,9 @@ describe('staff', () => {
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
 
+      // Возвращаем uuid привязанных точек и имя профиля чтобы не делать лишних запросов
+      testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+      testEmployee.access_profiles
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -249,6 +252,9 @@ describe('staff', () => {
   it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
 
+      // Возвращаем uuid привязанных точек и имя профиля чтобы не делать лишних запросов
+      testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+      testEmployee2.access_profiles = testEmployee2.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -273,6 +279,8 @@ describe('staff', () => {
       page_size: 10,
       filter: { staff_property_name: 'position', staff_property_value: 'Бухгалтер' }
     }).end((err, res) => {
+      testEmployee2.access_profiles = testEmployee2.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -290,6 +298,8 @@ describe('staff', () => {
 
   it('should search for staff by surname and name on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', name: 'Пет', page_size: 10 }).end((err, res) => {
+      testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -362,9 +372,7 @@ describe('staff', () => {
   })
 
   it('should modify employee on /api/v1/staff/unban/<uuid> PUT', done => {
-    testEmployee.access_profile.toUpperCase()
     chai.request(server).put(`/api/v1/staff/unban/${testEmployee.uuid}`).end((err, res) => {
-      testEmployee.access_profile.toLowerCase()
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -390,6 +398,7 @@ describe('staff', () => {
 
   it('should get employee on /api/v1/staff GET', done => {
     chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
+      modifiedEmployee.access_profiles = modifiedEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
