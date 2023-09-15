@@ -6,11 +6,7 @@
  * @see ScheduleModel
  */
 
-import { DateTime } from 'luxon'
-import m from 'mithril'
 import BasicModel from './basic-model'
-import Util from '../utils/util'
-import AuthService from '../services/auth'
 
 /**
  * @class AccessProfileModel represents access profile
@@ -56,13 +52,8 @@ class AccessProfileModel extends BasicModel {
       this.data_ = {
         ...this.data_,
         name: '',
-        from: DateTime.local().toMillis(),
-        to: 'UNLIMITED',
         access_points: []
       }
-    } else {
-      this.data_.from = DateTime.local().toMillis()
-      this.data_.to = 'UNLIMITED'
     }
   }
 
@@ -75,22 +66,10 @@ class AccessProfileModel extends BasicModel {
   /** @type {AccessProfileModel.AccessPointConfig[]} */
   get access_points() { return this.data_.access_points }
 
-  /** @type {number} */
-  get from() { return +this.data_.from }
-
-  /** @type {number | 'UNLIMITED'} */
-  get to() { return this.data_.to }
-
   // Setters
 
   /** @type {string} */
   set name(value) { this.data_.name = value }
-
-  /** @type {number} */
-  set from(value) { this.data_.from = value.toString() }
-
-  /** @type {number | 'UNLIMITED'} */
-  set to(value) { this.data_.to = value.toString() }
 
   /**
    * Set control schedule on access point
@@ -126,25 +105,6 @@ class AccessProfileModel extends BasicModel {
     } else {
       this.data_.access_points.push({ floors: Object.fromEntries(floors), uuid: pointUuid, schedule_uuid: scheduleUuid })
     }
-  }
-
-  loadUserAccessProfile(userUuid) {
-    return new Promise((resolve, reject) => {
-      m.request({
-        method: 'GET',
-        url: `${this.constructor.API_PATH}/user`,
-        headers: { Authorization: `Bearer ${AuthService.token}` },
-        data: { user_id: userUuid, id: this.uuid },
-        extract: Util.extractor
-      }).then((profile) => {
-        if (profile) {
-          const { from, to } = profile
-          this.data_.from = from
-          this.data_.to = to
-        }
-        resolve()
-      }).catch(reject)
-    })
   }
 
   /**

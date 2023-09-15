@@ -14,6 +14,8 @@ const yaml = require('js-yaml')
 const AccessTokenModel = require('./access-token')
 const RequestError = require('../util/request-error')
 const UserAccessProfilesManager = require('../util/user-access-profiles-manager')
+const UserAccessProfileModel = require('./user-access-profile')
+const AccessProfileModel = require('./access-profile')
 const LuaLoader = require('../util/lua-loader')
 const replicator = require('../util/replicator')
 const dbManager = require('../util/redis-manager')
@@ -116,8 +118,6 @@ class UserModel {
    * @type {number}
    */
   static get SEARCH_CHUNK_SIZE() { return 100 }
-
-  static timers = {}
 
   /**
    * Get user count
@@ -967,6 +967,16 @@ class UserModel {
             resolve()
           })
         })
+      })
+      .then(async () => {
+        const profiles = this.token_.access_profiles
+        for (let i = 0; i < profiles.length; i++) {
+          const uuid = profiles[i]
+          const userProfile = await UserAccessProfileModel.readUserAccessProfile(uuid, this.data_.uuid)
+          const accessPoints = await AccessProfileModel.getAccessPoints(uuid)
+
+          profiles[i] = { uuid, access_points: accessPoints ? Object.keys(accessPoints) : [], ...userProfile }
+        }
       })
   }
 

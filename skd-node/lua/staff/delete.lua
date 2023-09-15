@@ -102,8 +102,9 @@ if old_car_car_number then
   redis.call('lrem', 'staff_by_car_number:'..old_car_car_number, 1, uuid)
 end
 
-for i, profileUuid in ipairs(cjson.decode(ARGV[1])) do
-  local userAccessProfile = 'access_profile:'..profileUuid..':user:'..uuid
+-- Detach profiles
+for i, profile in ipairs(cjson.decode(ARGV[1])) do
+  local userAccessProfile = 'access_profile:'..profile.uuid..':user:'..uuid
   redis.call('del', userAccessProfile)
 end
 

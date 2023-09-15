@@ -244,49 +244,19 @@ class AccessProfileModel extends BasicModelImpl {
   * Read attached access points
   * @private
   */
-  readAccessPoints() {
+  async readAccessPoints() {
+    const res = await AccessProfileModel.getAccessPoints(this.uuid)
+    if (res) { this.access_points_ = res } else { this.access_points_ = {} }
+  }
+
+  static getAccessPoints(uuid){
     return new Promise((resolve, reject) => {
-      db.hgetall(`access_profile_points:${this.uuid}`, (err, res) => {
+      db.hgetall(`access_profile_points:${uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error reading access profile ${this.uuid} attached access points`))
         } else {
-          if (res) { this.access_points_ = res } else { this.access_points_ = {} }
-          resolve()
-        }
-      })
-    })
-  }
-
-  static readUserAccessProfile(uuid, userUuid){
-    return new Promise((resolve, reject) => {
-      db.hgetall(`access_profile:${uuid}:user:${userUuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error reading access profile ${uuid} attached access points`))
-        } else {
           resolve(res)
         }
-      })
-    })
-  }
-
-  /*
-  * Get user profiles
-   * @return {string[]} - access profiles uuids
-   */
-  static getUserProfiles(userUuid){
-    return new Promise((resolve, reject) => {
-      db.hgetall(`token:${userUuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting user ${userUuid} profiles: ${err}`))
-        }
-        const result = []
-        for (const key in res){
-          if(key.includes('access_profile')){
-            result.push(res[key])
-          }
-        }
-
-        resolve(result)
       })
     })
   }

@@ -32,7 +32,7 @@ const testEmployee = {
   surname: 'Сидоров',
   banned: true,
   position: 'Инженер',
-  access_profile: '',
+  access_profile: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED'} ],
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',

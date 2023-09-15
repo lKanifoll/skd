@@ -122,13 +122,13 @@ class AccessTokenModel {
 
     if (!data.access_profiles) {
       this.data_.access_profiles = []
+      // For old access profile
+      if(this.data_.access_profile){
+        this.data_.access_profiles.push(this.data_.access_profile)
+        delete this.data_.access_profile
+      }
       // Convert attached access profiles to profiles array
       Object.keys(this.data_).forEach(key => {
-        // For old access profile
-        if(key === 'access_profile'){
-          this.data_.access_profiles.push(this.data_.access_profile)
-          delete this.data_.access_profile
-        }
         if(key.includes('access_profile:')) {
           this.data_.access_profiles.push(this.data_[key])
           delete this.data_[key]

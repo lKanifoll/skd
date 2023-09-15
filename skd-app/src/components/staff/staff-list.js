@@ -2,7 +2,7 @@ import m from 'mithril'
 import { DateTime } from 'luxon'
 import Util from '../../utils/util'
 import StaffModel from '../../models/staff'
-import AccessProfileModel from '../../models/access-profile'
+import UserAccessProfileModel from '../../models/user-access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
@@ -76,7 +76,7 @@ class StaffList {
       this.page_ = 1
     }
 
-    AccessProfileModel.loadAll()
+    UserAccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
         return StaffPropertiesModel.loadAll()
@@ -90,20 +90,11 @@ class StaffList {
         this.directories_ = directories
         return this.onPageSelected(this.page_)
       })
-      .then(() => this.loadUserProfiles())
       .catch(err => {
         if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
         this.status_.error = `Ошибка при загрузке данных: ${err.message}`
       })
     this.maxShowItems_ = this.onWindowResize()
-  }
-
-  async loadUserProfiles() {
-    for (const user of this.staff_) {
-      const profileUuids = user.access_profiles
-      const profiles = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid))
-      await Promise.all(profiles.map((profile) => profile.loadUserAccessProfile(user.uuid)))
-    }
   }
 
   onWindowResize() {
@@ -236,7 +227,6 @@ class StaffList {
     }
 
     this.updatePages()
-    await this.loadUserProfiles()
     m.redraw()
   }
 
@@ -280,7 +270,6 @@ class StaffList {
       this.startIdx_ = 1
       this.pageOffset_ = 0
       await this.loadStaff(this.page_ + 1)
-      await this.loadUserProfiles()
     } catch (err) {
       if (err.status === 401) { m.route.set('/login', { redirect: '/staff' }); return }
       this.status_.error = `Ошибка поиска: ${err.message}`
@@ -390,22 +379,19 @@ class StaffList {
       this.updatePages()
     }
 
-    await this.loadUserProfiles()
     m.redraw()
   }
 
-  getProfileName(profileUuids) {
-    if (!profileUuids.length) { return m('span', 'не назначен') }
-    const profilesString = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid).name).join(', ')
+  getProfileName(profiles) {
+    if (!profiles.length) { return m('span', 'не назначен') }
+
+    const profilesString = profiles.map(({ name }) => name || 'Удален').join(', ')
     if (profilesString) { return m('span', profilesString) }
     return m('span', 'не существует')
   }
 
-  getProfileAsHtml(employee) {
-    const profileUuids = employee.access_profiles
-    const profiles = profileUuids.map((uuid) => this.profiles_.find(profile => profile.uuid === uuid))
-
-    return profiles.map((profile) => `<b>${profile.name}</b></br>с ${DateTime.fromMillis(+profile.from).toFormat('yyyy.LL.dd t')} - по ${profile.to === 'UNLIMITED' || !profile.to ? 'бессрочный' : DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`).join('</br>')
+  getProfileAsHtml(profiles) {
+    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from).toFormat('yyyy.LL.dd t')} - по ${profile.to === 'UNLIMITED' || !profile.to ? 'бессрочный' : DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`).join('</br>')
   }
 
   onDeleteSelected() {
@@ -694,13 +680,13 @@ class StaffList {
       onupdate: m.route.link,
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
-    obj.access_profile.name = this.getProfileName(employee.access_profiles)
+    const validProfiles = employee.access_profiles.filter(({ uuid }) => uuid)
+    obj.access_profile.name = this.getProfileName(validProfiles)
     obj.access_profile.setAttr = {
       'data-toggle': 'popover',
       'data-html': 'true',
-      'data-content': this.getProfileAsHtml(employee),
+      'data-content': this.getProfileAsHtml(validProfiles),
       'data-trigger': 'hover',
-      container: 'body'
     }
 
     this._tableProps_.forEach(prop => {

@@ -3,7 +3,7 @@ import jquery from 'jquery'
 import listener from '../../services/sse-listener'
 import notification from '../../services/notification'
 import StaffModel from '../../models/staff'
-import AccessProfileModel from '../../models/access-profile'
+import UserAccessProfileModel from '../../models/user-access-profile'
 import AccessPoints from '../../models/access-point-v2/access-point'
 import BiometryModel from '../../models/biometry'
 import ConfirmDialog from '../common/confirm-dialog'
@@ -34,11 +34,12 @@ export default class Employee {
     this.myCards_ = []
     this.myAccessProfiles_ = []
     this.notAddedProfiles_ = []
-    this.selectedProfile_ = new AccessProfileModel()
+    this.selectedProfile_ = new UserAccessProfileModel()
     this.selectedCard_ = null
     this.deleteDialog_ = m('div')
     this.profileAddingDialog = null
     this.pointsMap = new Map()
+    this.allAccessProfiles = []
     this.profiles_ = []
     this.props_ = []
     this.photo_ = null
@@ -123,7 +124,6 @@ export default class Employee {
           this.editForm_ = true
           return this.loadCards()
         })
-        .then(() => this.loadProfiles())
         .catch(err => {
           if (err.status === 404) {
             this.status_.warning = `Сотрудник с идентификатором ${uuid} не существует`
@@ -174,12 +174,14 @@ export default class Employee {
       })
       .then(() => {
         if (this.editForm_) { this.validate() }
-        return AccessProfileModel.loadAll()
+        return UserAccessProfileModel.loadAll()
       })
       .then(profiles => {
-        // const profilesUuids = this.myAccessProfiles_.map((myProfile) => myProfile.uuid)
-        this.notAddedProfiles_ = profiles.filter(profile => !this.employee_.access_profiles.includes(profile.uuid))
-        if (!this.employee_.access_profiles.length) {
+        this.allAccessProfiles = profiles
+        this.myAccessProfiles_ = this.employee_.access_profiles.filter(({ uuid: profileUuid }) => profileUuid).map((data) => new UserAccessProfileModel(data))
+        this.notAddedProfiles_ = profiles.filter(profile => !this.employee_.access_profiles
+          .map(({ uuid: profileUuid }) => profileUuid).includes(profile.uuid))
+        if (!this.myAccessProfiles_.length) {
           this.isProfileClosed_ = false
         }
         if (this.notAddedProfiles_[0]) {
@@ -255,21 +257,6 @@ export default class Employee {
       m.redraw()
     } catch (err) {
       this.status_.error = `Не удалось загрузить данные карт пользователя: ${err.message}`
-      if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
-    }
-  }
-
-  async loadProfiles() {
-    try {
-      this.myAccessProfiles_ = []
-      for (const uuid of this.employee_.access_profiles) {
-        const profile = await AccessProfileModel.load(uuid)
-        await profile.loadUserAccessProfile(this.employee_.uuid)
-        this.myAccessProfiles_.push(profile)
-      }
-      m.redraw()
-    } catch (err) {
-      this.status_.error = `Не удалось загрузить данные профилей пользователя: ${err.message}`
       if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
     }
   }
@@ -802,11 +789,11 @@ export default class Employee {
     return m('button.btn.btn-outline-success', { type: 'submit' }, this.saving_ ? m('.spinner-grow.spinner-grow-sm') : m('i.fa.fa-plus#create_employee_btn'))
   }
 
-  getIntersectingPoints(adddedProfiles, selectedProfile) {
+  getIntersectingPoints(addedProfiles, selectedProfile) {
     const points = []
     const profiles = []
 
-    adddedProfiles.forEach(profile => {
+    addedProfiles.forEach(profile => {
       const intersection = profile.access_points
         .filter(point => selectedProfile.access_points
           .map(({ uuid }) => uuid).includes(point.uuid))
@@ -877,10 +864,16 @@ export default class Employee {
   }
 
   createProfileInput(selectedProfile, i) {
+    if (!selectedProfile.uuid) {
+      return null
+    }
+
+    const isProfileDeleted = !this.allAccessProfiles.find((profile) => profile.uuid === selectedProfile.uuid)
+
     return m('', [m('.input-group.mt-3.mb-1',
       m('.input-group-prepend',
         m('.input-group-text', 'Профиль доступа')),
-      m('select.custom-select', {
+      m(`select.custom-select${isProfileDeleted ? '.is-invalid' : ''}`, {
         id: selectedProfile.uuid,
         oninput: m.withAttr('value', value => {
           const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
@@ -914,9 +907,10 @@ export default class Employee {
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
         }
-      }, m('i.fas.fa-trash-alt'))),
+      }, m('i.fas.fa-trash-alt')),
+      isProfileDeleted && m('.invalid-feedback', 'Профиль удален')),
 
-    AccessProfileDateInput.createTimeControl(selectedProfile, i)
+    !isProfileDeleted && AccessProfileDateInput.createTimeControl(selectedProfile, i),
     ])
   }
 
@@ -973,7 +967,7 @@ export default class Employee {
           this.isProfileClosed_
             ? m('.mb-4', [m(TextInput, {
               name: 'Профиль доступа',
-              model: { text: this.myAccessProfiles_.map(({ name }) => name).join(', ') },
+              model: { text: this.myAccessProfiles_.map(({ name }) => (name || 'Удален')).join(', ') },
               model_prop: 'text',
               disabled: true,
               styles: { color: '#8c8c8c' }

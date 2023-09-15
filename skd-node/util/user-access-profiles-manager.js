@@ -1,14 +1,15 @@
-const AccessProfileModel = require("../nosql/access-profile")
 const { v1: genUuid } = require('uuid')
 const redis = require('redis')
-const config = require("config");
+const config = require("config")
 const db = redis.createClient(config.redis_main)
+const UserAccessProfileModel = require('../nosql/user-access-profile')
+const EventSender = require('./event-sender')
 process.on('SkdClose', () => {
   db.quit()
 })
 
 /**
- * The UserAccessProfilesManager class provides methods for managing .
+ * The UserAccessProfilesManager class provides methods for managing expire of profiles.
  * @class
  */
 class UserAccessProfilesManager {
@@ -22,14 +23,14 @@ class UserAccessProfilesManager {
   */
    static async updateProfilesExpire(uuid){
     this.clearTimers(uuid)
-    const profilesUuids = await AccessProfileModel.getUserProfiles(uuid)
+    const profilesUuids = await UserAccessProfileModel.getUserProfiles(uuid)
     for (const profileUuid of profilesUuids){
       await this.createProfileExpire(profileUuid, uuid)
     }
   }
 
   // Удаляем профиль доступа по таймауту
-  static async detachUserProfile(uuid, profileUuid, timerUuid){
+  static async detachUserProfile(uuid, profileUuid, timerUuid, profileOpt){
     if (!this.timers[uuid]) {
       return
     }
@@ -49,6 +50,14 @@ class UserAccessProfilesManager {
           reject(err)
         }
         resolve()
+        EventSender.sendEvent({
+          object_type: 'access_profile',
+          object_id: profileUuid ,
+          author_id: timerUuid,
+          reason: EventSender.EVENT_TYPE_DELETE,
+          object_name: `Профиль ${profileOpt.name} пользователя ${profileOpt.user_name}`,
+          author_name: 'Автоматическое удаление профилей'
+        })
       })
     })
   }
@@ -64,7 +73,7 @@ class UserAccessProfilesManager {
 
   // Создаем timeouts для профилей с временем действия меньше 3 минут
   static async createProfileExpire(profileUuid, uuid){
-    const profileOpt = await AccessProfileModel.readUserAccessProfile(profileUuid, uuid)
+    const profileOpt = await UserAccessProfileModel.readUserAccessProfile(profileUuid, uuid)
     if(!profileOpt || !profileOpt.to || profileOpt.to === 'UNLIMITED') {
       return
     }
@@ -76,7 +85,7 @@ class UserAccessProfilesManager {
 
     const timerUuid = genUuid()
     const timer = setTimeout(() => {
-      this.detachUserProfile(uuid, profileUuid, timerUuid)
+      this.detachUserProfile(uuid, profileUuid, timerUuid, profileOpt)
     }, expireTime)
 
     const userTimers = this.timers[uuid]

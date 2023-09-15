@@ -105,8 +105,8 @@ for _, column in ipairs(SORTABLE_COLUMNS) do
 end
 
 -- Detach deleted profiles
-for i, profileUuid in ipairs(cjson.decode(ARGV[1])) do
-  local userAccessProfile = 'access_profile:'..profileUuid..':user:'..uuid
+for i, profile in ipairs(cjson.decode(ARGV[1])) do
+  local userAccessProfile = 'access_profile:'..profile.uuid..':user:'..uuid
   redis.call('del', userAccessProfile)
 end
 

@@ -48,6 +48,15 @@ local bioCard = redis.call('hget', 'token:bio:'..uuid, 'card_code')
 local bioCardRemoved = true
 
 local newCards = {}
+
+-- Record staff data
+local args = {}
+local employeeParamets = cjson.decode(ARGV[2])
+for k, v in pairs(employeeParamets) do
+  table.insert(args, k)
+  table.insert(args, v)
+end
+
 for i, v in ipairs(tokenParams.cards) do
   local id = 'card:'..v
 
@@ -104,29 +113,21 @@ for i, v in ipairs(cjson.decode(ARGV[1])) do
 end
 
 for i, v in ipairs(cjson.decode(ARGV[4])) do
-  local id = 'access_profile:'..v
-  local userAccessProfile = 'access_profile:'..v..':user:'..uuid
+  local id = 'access_profile:'..v.uuid
+  local userAccessProfile = 'access_profile:'..id..':user:'..uuid
   redis.call('hdel', tokenKey, id)
   redis.call('del', userAccessProfile)
 end
-
 for i, v in ipairs(tokenParams.access_profiles) do
   local accessProfileUuid = v.uuid
   local id = 'access_profile:'..accessProfileUuid
   tokenParams[id] = accessProfileUuid
 
   local userAccessProfile = 'access_profile:'..accessProfileUuid..':user:'..uuid
-  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to )
+  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to, 'user_name', employeeParamets.surname..' '..employeeParamets.name )
 end
 tokenParams.access_profiles = nil
 
--- Record staff data
-local args = {}
-local employeeParamets = cjson.decode(ARGV[2])
-for k, v in pairs(employeeParamets) do
-  table.insert(args, k)
-  table.insert(args, v)
-end
 
 -- Indexes update
 for _, column in ipairs(SORTABLE_COLUMNS) do

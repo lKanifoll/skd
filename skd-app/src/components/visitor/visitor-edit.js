@@ -2,7 +2,7 @@ import m from 'mithril'
 import jquery from 'jquery'
 import { DateTime } from 'luxon'
 import VisitorModel from '../../models/visitor'
-import AccessProfileModel from '../../models/access-profile'
+import UserAccessProfileModel from '../../models/user-access-profile'
 import ConfirmDialog from '../common/confirm-dialog'
 import AccessPoints from '../../models/access-point-v2/access-point'
 import ImageModel from '../../models/image'
@@ -29,8 +29,9 @@ export default class Visitor {
     this.visitor_ = new VisitorModel()
     this.myAccessProfiles_ = []
     this.notAddedProfiles_ = []
-    this.selectedProfile_ = new AccessProfileModel()
+    this.selectedProfile_ = new UserAccessProfileModel()
     this.pointsMap = new Map()
+    this.allAccessProfiles = []
     this.profileAddingDialog = null
     this.myIdentifier_ = null
     this.deleteDialog_ = m('div')
@@ -65,7 +66,6 @@ export default class Visitor {
           this.editForm_ = true
           return this.loadCode()
         })
-        .then(() => this.loadProfiles())
         .then(() => {
           // Загружаем код в identifier select code container
           if ((this.visitor_.code && (this.visitor_.identifier_format === 'barcode' || this.visitor_.identifier_format === 'qr'))) {
@@ -113,12 +113,14 @@ export default class Visitor {
       })
       .then(() => {
         if (this.editForm_) { this.validate() }
-        return AccessProfileModel.loadAll()
+        return UserAccessProfileModel.loadAll()
       })
       .then(profiles => {
-        // const profilesUuids = this.myAccessProfiles_.map((myProfile) => myProfile.uuid)
-        this.notAddedProfiles_ = profiles.filter(profile => !this.visitor_.access_profiles.includes(profile.uuid))
-        if (!this.visitor_.access_profiles.length) {
+        this.allAccessProfiles = profiles
+        this.notAddedProfiles_ = profiles.filter(profile => !this.visitor_.access_profiles
+          .map(({ uuid: profileUuid }) => profileUuid).includes(profile.uuid))
+        this.myAccessProfiles_ = this.visitor_.access_profiles.filter(({ uuid: profileUuid }) => profileUuid).map((data) => new UserAccessProfileModel(data))
+        if (!this.myAccessProfiles_.length) {
           this.isProfileClosed_ = false
         }
         if (this.notAddedProfiles_[0]) {
@@ -166,21 +168,6 @@ export default class Visitor {
         }
       }
     })
-  }
-
-  async loadProfiles() {
-    try {
-      this.myAccessProfiles_ = []
-      for (const uuid of this.visitor_.access_profiles) {
-        const profile = await AccessProfileModel.load(uuid)
-        await profile.loadUserAccessProfile(this.visitor_.uuid)
-        this.myAccessProfiles_.push(profile)
-      }
-      m.redraw()
-    } catch (err) {
-      this.status_.error = `Не удалось загрузить данные профилей пользователя: ${err.message}`
-      if (err.status === 401) { m.route.set('/login', { redirect: `/employee/${this.employee_.uuid}` }) }
-    }
   }
 
   getIntersectingPoints(addedProfiles, selectedProfile) {
@@ -259,10 +246,16 @@ export default class Visitor {
   }
 
   createProfileInput(selectedProfile, i) {
+    if (!selectedProfile.uuid) {
+      return null
+    }
+
+    const isProfileDeleted = !this.allAccessProfiles.find((profile) => profile.uuid === selectedProfile.uuid)
+
     return m('', [m('.input-group.mt-3.mb-1',
       m('.input-group-prepend',
         m('.input-group-text', 'Профиль доступа')),
-      m('select.custom-select', {
+      m(`select.custom-select${isProfileDeleted ? '.is-invalid' : ''}`, {
         id: selectedProfile.uuid,
         oninput: m.withAttr('value', value => {
           const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
@@ -296,9 +289,10 @@ export default class Visitor {
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
         }
-      }, m('i.fas.fa-trash-alt'))),
+      }, m('i.fas.fa-trash-alt')),
+      isProfileDeleted && m('.invalid-feedback', 'Профиль удален')),
 
-    AccessProfileDateInput.createTimeControl(selectedProfile, i)])
+    !isProfileDeleted && AccessProfileDateInput.createTimeControl(selectedProfile, i)])
   }
 
   createExpandArrow() {
@@ -580,7 +574,7 @@ export default class Visitor {
           this.isProfileClosed_
             ? m('.mb-4', [m(TextInput, {
               name: 'Профиль доступа',
-              model: { text: this.myAccessProfiles_.map(({ name }) => name).join(', ') },
+              model: { text: this.myAccessProfiles_.map(({ name }) => name || 'Удален').join(', ') },
               model_prop: 'text',
               disabled: true,
               styles: { color: '#8c8c8c' }
