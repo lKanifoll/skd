@@ -494,7 +494,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         }
       }
-      if (privileges >= event.access_point_privilege && !this.isCardConfirm(accessPoint, event.card_privilege)) {
+      if (privileges >= event.access_point_privilege && !this.isCardConfirm(accessPoint, privileges) && !this.isButtonConfirm(accessPoint, privileges)) {
         return { access: true, reason: 'ACCESS PROFILE' }
       }
     }
@@ -986,6 +986,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
     (accessPoint.access_with_card_confirmation === 'ALWAYS'
     || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
     || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+  }
+
+  isButtonConfirm(accessPoint, cardPrivilege){
+    return accessPoint.low_privilege_access_confirmation !== 'NEVER' &&
+    (accessPoint.low_privilege_access_confirmation === 'ALWAYS'
+    || accessPoint.low_privilege_access_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
+    || cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation === 'NOT_ENOUGH_PRIVILEGE')
   }
 
   createCardConfirmRequest(accessPoint, event, reply){
