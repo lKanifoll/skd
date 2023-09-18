@@ -977,7 +977,6 @@ class UserModel {
 
           profiles[i] = { uuid, access_points: accessPoints ? Object.keys(accessPoints) : [], ...userProfile }
         }
-        profiles.reverse()
       })
   }
 

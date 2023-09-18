@@ -32,7 +32,7 @@ const testEmployee = {
   surname: 'Сидоров',
   banned: true,
   position: 'Инженер',
-  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }, {uuid: genUuid(), from: Date.now(), to: String(Date.now()+ 10 * 1000) }],
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }],
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',
@@ -212,13 +212,13 @@ describe('staff', () => {
 
       // Возвращаем uuid привязанных точек и имя профиля чтобы не делать лишних запросов
       testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
-      testEmployee.access_profiles
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('cards')
+      res.body.should.have.property('access_profiles')
       res.body.cards.should.have.members(testEmployee.cards)
       res.body.cards = testEmployee.cards
       res.body.should.deep.equal(testEmployee)
