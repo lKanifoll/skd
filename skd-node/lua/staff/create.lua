@@ -4,6 +4,8 @@
 -- Checks employee for existence and if it does not exist - creates new
 -- Expects all KEYS and ARGS as strings
 -- KEYS[1] - employee UUID
+-- KEYS[2] - user type
+-- KEYS[3] - user list
 -- ARGV[1] - employee data as JSON string
 -- ARGV[2] - token data as JSON string
 -- Returns nil if employee already exists, 'ok' if operation succeeded,
@@ -11,7 +13,9 @@
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
-local staffKey = 'staff:'..uuid
+local userType = KEYS[2]
+local userList = KEYS[3]
+local staffKey = userType..':'..uuid
 local tokenKey = 'token:'..uuid
 
 redis.call('select', 0)
@@ -38,6 +42,9 @@ for i, v in ipairs(tokenParams.cards) do
     return { 'error', 'Одна или несколько из предоставленных карт уже подключены к другому пользователю' }
   end
 
+  redis.call('zrem', 'indexes:identifier:user', '0:'..v)
+  redis.call('zadd', 'indexes:identifier:user', 0, employeeData.surname..':'..v)
+
   table.insert(cards, id)
   tokenParams[id] = v
 end
@@ -46,6 +53,13 @@ tokenParams.cards = nil
 -- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }
+end
+
+-- Attach code
+if tokenParams.code ~= nil and tokenParams.code ~= '' then
+  local cardKey = 'card:'..tokenParams.code
+  redis.call('hset', cardKey, 'user_uuid', uuid)
+  redis.call('hset', cardKey, 'user_type', userType)
 end
 
 -- Attach cards
@@ -78,9 +92,10 @@ if tokenParams.car_number ~= nil then
   redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
 end
 
-redis.call('rpush', 'staff_all', uuid)
+
+redis.call('rpush', userList, uuid)
 redis.call('hmset', staffKey, unpack(staffArgs))
 redis.call('hmset', tokenKey, unpack(tokenArgs))
-redis.call('zadd', 'indexes:staff:surname', 0, employeeData.surname..':'..uuid)
+redis.call('zadd', 'indexes:'..userType..':surname', 0, employeeData.surname..':'..uuid)
 
 return 'ok'

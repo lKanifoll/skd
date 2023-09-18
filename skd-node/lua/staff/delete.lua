@@ -2,12 +2,41 @@
 -- DELETE STAFF LUA REDIS EXTENSION                                           --
 --------------------------------------------------------------------------------
 -- Deletes specified employee. All KEYS and ARGV are strings
--- KEYS[1] - employee UUID
+-- KEYS[1] - user UUID
+-- KEYS[2] - user type
+-- KEYS[3] - user list
 -- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
+local split = function (inputstr, sep)
+  if sep == nil then
+          sep = "%s"
+  end
+  local t={}
+  for str in string.gmatch(inputstr, "([^"..sep.."]+)") do
+          table.insert(t, str)
+  end
+  return t
+end
+
+local hgetall = function (key)
+  local bulk = redis.call('HGETALL', key)
+	local result = {}
+	local nextkey
+	for i, v in ipairs(bulk) do
+		if i % 2 == 1 then
+			nextkey = v
+		else
+			result[nextkey] = v
+		end
+	end
+	return result
+end
+
 local uuid = KEYS[1]
-local staffKey = 'staff:'..uuid
+local userType = KEYS[2]
+local userList = KEYS[3]
+local staffKey = userType..':'..uuid
 local tokenKey = 'token:'..uuid
 
 redis.call('select', 0)
@@ -19,8 +48,22 @@ local params = redis.call('hgetall', tokenKey)
 local cards = {}
 for i, v in ipairs(params) do
   if string.find(v, 'card:', 1, true) ~= nil then
+    local surname = redis.call('hget', staffKey, 'surname')
+    local code = split(v, ':')[2]
+    if surname ~= nil and surname ~= false then
+      redis.call('zrem', 'indexes:identifier:user', surname..':'..code)
+    end
+    redis.call('zadd', 'indexes:identifier:user', 0, '0:'..code)
     table.insert(cards, v)
   end
+end
+
+-- Detach identifier code
+local tokenParams = hgetall(tokenKey)
+if tokenParams.code ~= nil then
+  local cardKey = 'card:'..tokenParams.code
+  redis.call('hset', cardKey, 'user_uuid', '')
+  redis.call('hset', cardKey, 'user_type', '')
 end
 
 -- Detach found cards
@@ -59,9 +102,9 @@ if old_car_car_number then
 end
 
 local surname = redis.call('hget', staffKey, 'surname')
-redis.call('zrem', 'indexes:staff:surname', surname..':'..uuid)
+redis.call('zrem', 'indexes:'..userType..':surname', surname..':'..uuid)
 
-redis.call('lrem', 'staff_all', 1, uuid)
+redis.call('lrem', userList, 1, uuid)
 redis.call('del', staffKey, tokenKey, tokenKey..':apb')
 redis.call('del', 'token:bio:'..uuid)
 

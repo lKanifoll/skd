@@ -1,0 +1,46 @@
+get:
+  tags:
+    - alerts
+  description: 'Returns violations'
+  parameters:
+    - in: query
+      name: type
+      type: string
+      enum: [BREAK, HOLD]
+      required: true
+    - in: query
+      name: uuid
+      type: string
+      description: 'Access point uuid'
+      pattern: '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i'
+      required: true
+    - in: query
+      name: cursor
+      type: string
+      description: 'Searching cursor'
+      required: false
+    - in: query
+      name: page_size
+      type: string
+      description: 'Page size of violation events'
+      required: false
+  responses:
+    200:
+      description: 'Successfully returned violations'
+      schema:
+        type: object
+        properties:
+          events:
+            type: array
+            items:
+              $ref: '../../definitions/event/notification-event.yaml'
+          count:
+            type: integer
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: 'Something went wrong. It seems there is a bug on server'
+      schema:
+        $ref: '../../definitions/status.yaml'

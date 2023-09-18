@@ -2,7 +2,7 @@ import m from 'mithril'
 import Util from '../utils/util'
 import AuthService from '../services/auth'
 
-class VpnMember {
+export default class VpnMember {
   constructor(data) {
     this.serial_ = data.serial
     this.address_ = data.address
@@ -28,5 +28,3 @@ class VpnMember {
 
   get serial() { return this.serial_ }
 }
-
-export default VpnMember

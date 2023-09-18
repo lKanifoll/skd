@@ -3,6 +3,7 @@ import m from 'mithril'
 import jquery from 'jquery'
 import AuthService from '../services/auth'
 import RoleManage from '../models/role-manage'
+import AuthUserModel from '../models/auth-user'
 import ToastsMessages from './common/toasts-messages'
 import sse from '../services/sse-listener'
 import ComponentAlerts from './alerts'
@@ -26,30 +27,40 @@ export default class Navigation {
 
     this.sseAlertsJurnal = {}
     this.alertsCounter = '10'
+    this.userSettings = {}
 
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
+    this.sseNotificationHandler = this.sseNotificationHandler.bind(this)
   }
 
   seeSubscribe() {
     sse.subscribe(this.topic, this.sseAlertsHandler)
+    sse.subscribe('notification', this.sseNotificationHandler)
   }
 
   seeUnsubscribe() {
     sse.unsubscribe(this.topic, this.sseAlertsHandler)
+    sse.subscribe('notification', this.sseNotificationHandler)
   }
 
   sseAlertsHandler(event) {
     event = JSON.parse(event)
     if (this.sseAlertsJurnal[event.uuid]) return
     this.addToJurnalAlertEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
-    if (event.type === 'ALERT') this.showAlertAttention(event)
+    if (event.type === 'ALERT') this.showAlertAttention(event.access_point_name)
   }
 
-  showAlertAttention(event) {
+  sseNotificationHandler(event) {
+    event = JSON.parse(event)
+    if (event.source_type !== 'VISITOR' || (event.source_type === 'VISITOR' && this.userSettings.disableVisitorAlerts)) { return }
+    this.showAlertAttention(event.reason)
+  }
+
+  showAlertAttention(text) {
     const attention = document.querySelector('#componentAlertAttention')
     const attentionText = document.querySelector('#componentAlertAttentionPoint')
     if (attention) attention.style.display = 'flex'
-    if (attentionText) attentionText.innerHTML = event.access_point_name
+    if (attentionText) attentionText.innerHTML = text
   }
 
   addToJurnalAlertEvent(uuid) {
@@ -59,12 +70,19 @@ export default class Navigation {
   oninit(vnode) {
     const current_path = vnode.attrs.path
     this.loginExpire_ = AuthService.time_to_expire
+
+    AuthUserModel.findByLogin(AuthService.login).then(user => {
+      this.userSettings.disableVisitorAlerts = user.disable_visitor_alerts === '1'
+    })
+
     if (AuthService.token) {
       this.menus_.mainMenu = new RoleManage().getMainMenu(AuthService.role).map(point => ({
         path: point.path,
         name: point.name,
         hidden: !!point.hidden,
-        realClass: point.path === current_path ? 'nav-item active' : 'nav-item'
+        // realClass: point.path === current_path ? 'nav-item active' : 'nav-item'
+        // eslint-disable-next-line no-nested-ternary
+        realClass: current_path ? (current_path.includes(point.path) ? 'nav-item active' : 'nav-item') : 'nav-item'
       }))
     }
   }

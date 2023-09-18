@@ -14,14 +14,15 @@ export default class SkdBackup extends BasicComponent {
     this.stage_ = ''
     this.events_ = true
     this.staff_ = true
+    this.visitors_ = true
     this.devices_ = true
     this.skd_config_ = true
     this.replace_ = true
-
     this.removed_ = false
   }
 
   oncreate() {
+    super.oncreate()
     this.removed_ = false
   }
 
@@ -50,6 +51,31 @@ export default class SkdBackup extends BasicComponent {
     input.click()
   }
 
+  readRedisRestoreFile() {
+    return new Promise((resolve, reject) => {
+      const input = document.createElement('input')
+      input.type = 'file'
+
+      input.onchange = e => {
+        this.waiting_ = true
+        if (e.target.files != null && e.target.files[0] != null) {
+          this.importRedisRestoreFile(e.target.files[0]).then(() => {
+            resolve()
+          }).catch((err) => {
+            reject(err)
+          })
+        }
+      }
+      input.accept = '.json'
+
+      input.click()
+    })
+  }
+
+  async importRedisRestoreFile(file) {
+    await BackupModel.restoreRedisPost(file)
+  }
+
   async importBackupFile(fileData) {
     try {
       const maxObjectsInPack = await BackupModel.getMaxPackSize()
@@ -57,6 +83,7 @@ export default class SkdBackup extends BasicComponent {
       const importOpt = {}
       if (this.events_) { importOpt.events = true }
       if (this.staff_) { importOpt.staff = true }
+      if (this.visitors_) { importOpt.visitors = true }
       if (this.devices_) { importOpt.devices = true }
       if (this.skd_config_) { importOpt.skd_config = true }
       if (this.replace_) { importOpt.replace = true }
@@ -132,11 +159,11 @@ export default class SkdBackup extends BasicComponent {
         await BackupModel.postPack(postPack, importOpt)
       }
 
-      if (this.staff_) {
+      if (this.staff_ || this.visitors_) {
         // Images
         maxObjectsInPack.images = maxObjectsInPack.images || 20
         postPack = {}
-        for (let i = 0; i < imagesData.length; i += maxObjectsInPack.images) {
+        for (let i = 0; i < imagesData?.length; i += maxObjectsInPack.images) {
           let stop = i + maxObjectsInPack.images
           stop = stop > imagesData.length ? imagesData.length : stop
           postPack.images = imagesData.slice(i, stop)
@@ -172,6 +199,13 @@ export default class SkdBackup extends BasicComponent {
 
     BackupModel.notify(2).catch(err => this.onError(err, 'Ошибка отправки уведомления'))
     this.readImportFile()
+  }
+
+  onRestoreRedis() {
+    this.stage_ = 'Восстановление данных redis'
+    this.status_.clear()
+    this.progress_ = 0
+    return this.readRedisRestoreFile()
   }
 
   saveFile(fileJsonData) {
@@ -229,6 +263,7 @@ export default class SkdBackup extends BasicComponent {
     const backupOpt = {}
     if (this.events_) { backupOpt.events = true }
     if (this.staff_) { backupOpt.staff = true }
+    if (this.visitors_) { backupOpt.visitors = true }
     if (this.devices_) { backupOpt.devices = true }
     if (this.skd_config_) { backupOpt.skd_config = true }
 
@@ -263,11 +298,12 @@ export default class SkdBackup extends BasicComponent {
         m.redraw()
       }
 
-      if (this.staff_) {
+      if (this.staff_ || this.visitors_) {
         // Images
         for (let i = 0; ; ++i) {
           if (this.removed_) { return }
           const pack = await BackupModel.getImagePack(i)
+
           if (!pack.images || !pack.images.length) { break }
 
           this.gluePacks(backupData, pack)
@@ -294,7 +330,7 @@ export default class SkdBackup extends BasicComponent {
   view() {
     return m('.row', m('.col-lg-11.col-xl-6#skd_backup', [
       m('.d-flex.flex-column.flex-md-row.pb-2', [
-        m('span.h1.flex-grow-1', 'Резервирование'),
+        m('span.h1.flex-grow-1', 'Резервирование конфигурации'),
       ]),
 
       m('.dropdown-divider.pb-3'),
@@ -352,6 +388,19 @@ export default class SkdBackup extends BasicComponent {
               }, 'Настройки СКД')
             ]),
           ]),
+          m('.col-md-4.col-6', [
+            m('.custom-control.custom-checkbox.py-2.py-md-0', [
+              m('input.custom-control-input', {
+                type: 'checkbox',
+                checked: this.visitors_,
+                disabled: this.waiting_
+              }),
+              m('label.custom-control-label', {
+                onclick: () => { this.visitors_ = !this.visitors_ },
+                disabled: this.waiting_
+              }, 'Посетители')
+            ]),
+          ]),
         ]),
       ]),
 
@@ -370,7 +419,7 @@ export default class SkdBackup extends BasicComponent {
             m('button.btn.btn-outline-dark.btn-block.mr-2', {
               type: 'button',
               onclick: this.onImport.bind(this),
-              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_ || this.visitors_)
             }, [m('i.fas.fa-file-import.mr-3'), 'Импорт'])),
           m('.custom-control.custom-checkbox', [
             m('input.custom-control-input', {
@@ -384,13 +433,52 @@ export default class SkdBackup extends BasicComponent {
             }, 'Замещение при совпадении')
           ]),
         ]),
-        m('.col-6.pl-0',
+        m('.col-6.pl-0.pb-3',
           m('button.btn.btn-outline-dark.btn-block', {
             type: 'button',
             onclick: this.onExport.bind(this),
-            disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+            disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_ || this.visitors_)
           }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
-      ])
+      ]),
+      m('.d-flex.flex-column.flex-md-row.pb-2.mt-3', [
+        m('span.h1.flex-grow-1', 'Диагностика БД'),
+      ]),
+      m('.dropdown-divider .pb-3'),
+      m('h6.pb-2.mb-3', 'Скачать полный снапшот базы данных:'),
+      m('', [
+        m('.d-flex.align-items-center.mb-2', [
+          m('.col-6.pl-0',
+            m('button.btn.btn-outline-dark.btn-block.mr-2', {
+              type: 'button',
+              onclick: () => {
+                this.waiting_ = true
+                BackupModel.rawRedisGet()
+                  .finally(() => {
+                    this.waiting_ = false
+                  })
+              },
+              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+            }, [m('i.fas.fa-file-download.mr-3'), 'Скачать']))
+        ])
+      ]),
+      m('.dropdown-divider .pb-3'),
+      m('h6.pb-2.mb-3', 'Восстановить данные БД из снапшота:'),
+      m('h6.pb-2.mb-3.text-danger', '(!) это действие полностью удалит все имеющиеся данные в базе и заменит данными из дампа'),
+      m('', [
+        m('.d-flex.align-items-center.mb-2', [
+          m('.col-6.pl-0.pb-3',
+            m('button.btn.btn-outline-danger.btn-block', {
+              type: 'button',
+              onclick: () => {
+                this.onRestoreRedis().finally(() => {
+                  this.waiting_ = false
+                })
+              },
+              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+            }, [m('i.fas.fa-file-upload.mr-3'), 'Восстановить']))
+        ])
+      ]),
+      m('h6.pb-2.mb-3', 'Обратите внимание, что секция "Диагностика БД" должна использоваться только для отладки и устранения проблем с БД. Для создания резервных копий данных используйте "Резервирование конфигурации"'),
     ]))
   }
 }

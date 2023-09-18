@@ -11,7 +11,9 @@ const request = require('request')
 const https = require('https')
 const http = require('http')
 const getopt = require('node-getopt')
+const fs = require('fs')
 const { DateTime } = require('luxon')
+const AlertsJournalCleaner = require('./util/alerts-journal-cleaner')
 
 // Setup timezone
 process.env.TZ_OFFSET = DateTime.local().offset
@@ -88,36 +90,80 @@ const NotificationEventModel = require('./nosql/notification-event')
 const TtExportConfigModel = require('./nosql/tt-export-config')
 const TtReportConfigModel = require('./nosql/tt-report-config')
 const StaffModel = require('./nosql/staff')
+const IdentifierModel = require('./nosql/identifier')
+const VisitorPropertyModel = require('./nosql/visitor-property')
+const StaffPropertyModel = require('./nosql/staff-property')
+const AccessPointModel = require("./nosql/access-point");
 
 // Utility
-const [
-  AuthCheck, Notifier, CertBuilder, CaptchaChecker, PassportBuilder, LuaLoader,
-  SwaggerGenerator, sseEmitter, configurator, replicator, onvifHandler, SwaggerBuilder
-] = [
-  'auth-check', 'notifier', 'cert-builder', 'captcha-checker', 'passport-builder',
-  'lua-loader', 'swagger-generator', 'sse-emitter', 'configurator', 'replicator',
-  'onvif/onvif-handler', 'swagger-builder'
-].map(utilPath => require('./util/' + utilPath))
+const AuthCheck = require('./util/auth-check');
+const Notifier = require('./util/notifier');
+const CertBuilder = require('./util/cert-builder');
+const CaptchaChecker = require('./util/captcha-checker');
+const PassportBuilder = require('./util/passport-builder');
+const LuaLoader = require('./util/lua-loader');
+const SwaggerGenerator = require('./util/swagger-generator');
+const sseEmitter = require('./util/sse-emitter');
+const configurator = require('./util/configurator');
+const replicator = require('./util/replicator');
+const onvifHandler = require('./util/onvif/onvif-handler');
+const SwaggerBuilder = require('./util/swagger-builder');
+const ErrorLogger = require('./util/error-logger');
+const CronScheduler = require('./util/cron-scheduler')
 
 // Routes
-const [
-  info, network, date_time, auth_users, login, certificate_api, extend_session, captcha,
-  firmware_update, licence, serial, commands, controller_search, share_vpn, vpn, staff,
-  cards, devices, access_points, access_profiles, events, schedules, directories,
-  staff_properties, images, device_search, osdp_update, osdp, tt_export, error_codes,
-  user_defined_notifications, access_points_automations, onvif, r3, tmp_access,
-  access_confirmation, request_access, check_access, backup, license_plate_recognition,
-  biometry, biometry_update, osdp_lines_backup, access_control_plan, access_control_plan_image,
-  device_management, alerts
-] = [
-  'info', 'network', 'date_time', 'auth_users', 'login', 'certificate', 'extend_session',
-  'captcha', 'firmware_update', 'licence', 'serial', 'commands', 'controller_search', 'share_vpn',
-  'vpn', 'staff', 'cards', 'devices', 'access_points', 'access_profiles', 'events', 'schedules',
-  'directories', 'staff_properties', 'images', 'device_search', 'osdp_update', 'osdp', 'tt_export',
-  'error_codes', 'user_defined_notifications', 'access_points_automations', 'onvif', 'r3', 'tmp_access',
-  'access_confirmation', 'request_access', 'check_access', 'backup', 'license_plate_recognition', 'biometry',
-  'biometry_update', 'osdp_lines_backup', 'access_control_plan', 'access_control_plan_image', 'device_management', 'alerts'
-].map(apiPath => require('./routes/api/' + apiPath))
+const info = require('./routes/api/info');
+const network = require('./routes/api/network');
+const date_time = require('./routes/api/date_time');
+const auth_users = require('./routes/api/auth_users');
+const login = require('./routes/api/login');
+const certificate_api = require('./routes/api/certificate');
+const extend_session = require('./routes/api/extend_session');
+const captcha = require('./routes/api/captcha');
+const firmware_update = require('./routes/api/firmware_update');
+const licence = require('./routes/api/licence');
+const serial = require('./routes/api/serial');
+const commands = require('./routes/api/commands');
+const controller_search = require('./routes/api/controller_search');
+const share_vpn = require('./routes/api/share_vpn');
+const vpn = require('./routes/api/vpn');
+const staff = require('./routes/api/staff');
+const cards = require('./routes/api/cards');
+const devices = require('./routes/api/devices');
+const access_points = require('./routes/api/access_points');
+const access_profiles = require('./routes/api/access_profiles');
+const events = require('./routes/api/events');
+const schedules = require('./routes/api/schedules');
+const directories = require('./routes/api/directories');
+const staff_properties = require('./routes/api/staff_properties');
+const images = require('./routes/api/images');
+const device_search = require('./routes/api/device_search');
+const osdp_update = require('./routes/api/osdp_update');
+const osdp = require('./routes/api/osdp');
+const tt_export = require('./routes/api/tt_export');
+const error_codes = require('./routes/api/error_codes');
+const user_defined_notifications = require('./routes/api/user_defined_notifications');
+const access_points_automations = require('./routes/api/access_points_automations');
+const onvif = require('./routes/api/onvif');
+const r3 = require('./routes/api/r3');
+const tmp_access = require('./routes/api/tmp_access');
+const access_confirmation = require('./routes/api/access_confirmation');
+const request_access = require('./routes/api/request_access');
+const check_access = require('./routes/api/check_access');
+const backup = require('./routes/api/backup');
+const license_plate_recognition = require('./routes/api/license_plate_recognition');
+const biometry = require('./routes/api/biometry');
+const biometry_update = require('./routes/api/biometry_update');
+const osdp_lines_backup = require('./routes/api/osdp_lines_backup');
+const access_control_plan = require('./routes/api/access_control_plan');
+const access_control_plan_image = require('./routes/api/access_control_plan_image');
+const device_management = require('./routes/api/device_management');
+const alerts = require('./routes/api/alerts');
+const user_defined_event = require('./routes/api/user_defined_event');
+const error_logger = require('./routes/api/error_logger');
+const skd_modules = require('./routes/api/skd_modules');
+const identifiers = require('./routes/api/identifiers');
+const visitors = require('./routes/api/visitors');
 
 const options = [
   ['s', 'swagger-path=ARG', 'path to swagger API definition folder', path.join(__dirname, './swagger/')],
@@ -125,7 +171,7 @@ const options = [
   ['h', 'help', 'display this help']
 ]
 if (process.env.NODE_ENV === 'test') {
-  options.push(['R', 'reporter'],['O', 'reporter-options'])
+  options.push(['R', 'reporter'], ['O', 'reporter-options'])
 }
 const opt = getopt.create(options).bindHelp().parseSystem()
 
@@ -136,6 +182,7 @@ log.info(`Getting swagger definition from ${opt.options['swagger-path']}`)
 SwaggerGenerator.basePath = opt.options['swagger-path']
 
 let swaggerUiMiddleware = swaggerUi.setup({})
+
 function setupSwaggerUi() {
   const url = `${config.https ? 'https' : 'http'}://localhost:${config.port}/api-docs`
 
@@ -145,8 +192,11 @@ function setupSwaggerUi() {
         log.info('Starting api docs UI')
         swaggerUiMiddleware = swaggerUi.setup(yamljs.parse(body))
       } else {
-        if (err) { log.error(`Could not start swagger api-doc UI: ${err}`) }
-        else { log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`) }
+        if (err) {
+          log.error(`Could not start swagger api-doc UI: ${err}`)
+        } else {
+          log.error(`Could not start swagger api-doc UI: responded with ${res.statusCode}`)
+        }
       }
       resolve()
     })
@@ -172,8 +222,12 @@ async function startServer() {
   let mainPassportMiddleware = mainPassport.initialize()
 
   // Generate swagger staff api specification
-  if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged()) || process.env.NODE_ENV === 'test') {
-    await SwaggerGenerator.generateStaff()
+  if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged('staff')) || process.env.NODE_ENV === 'test') {
+    await SwaggerGenerator.generateDefinition('staff')
+  }
+
+  if (opt.options.configure || (await SwaggerGenerator.checkNotExistsAndChanged('visitor')) || process.env.NODE_ENV === 'test') {
+    await SwaggerGenerator.generateDefinition('visitor')
   }
 
   // Schedule events cleanup
@@ -191,6 +245,7 @@ async function startServer() {
   app.use('/api/v1/firmware_update', AuthCheck.checkFunc, firmware_update)
   app.use('/api/v1/osdp_update', AuthCheck.checkFunc, osdp_update)
   app.use('/api/v1/licence', AuthCheck.checkFunc, licence)
+  app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
 
   // Init swagger
   log.info(`Starting swagger middleware initialization`)
@@ -203,8 +258,11 @@ async function startServer() {
     for (let i = 0; i < swaggerCtx[key].length; ++i) {
       app.use((req, res, next) => {
         const func = swaggerCtx[key][i]
-        if (func) { func(req, res, next) }
-        else { next() }
+        if (func) {
+          func(req, res, next)
+        } else {
+          next()
+        }
       })
     }
   })
@@ -221,19 +279,25 @@ async function startServer() {
   app.use('/api/v1/login', CaptchaChecker.check_middleware, login)
   app.use('/api/v1/extend_session', AuthCheck.checkFunc, extend_session)
   app.use('/api/v1/cards', AuthCheck.checkFunc, cards)
+  app.use('/api/v1/identifiers', AuthCheck.checkFunc, identifiers)
   app.use('/api/v1/staff', AuthCheck.checkFunc, staff)
+  app.use('/api/v1/visitors', AuthCheck.checkFunc, visitors)
   app.use('/api/v1/devices', AuthCheck.checkFunc, devices)
   app.use('/api/v1/access_points', AuthCheck.checkFunc, access_points)
   app.use('/api/v1/access_profiles', AuthCheck.checkFunc, access_profiles)
+  app.use('/api/v1/audit_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = AuditEventModel; next() }, user_defined_event)
   app.use('/api/v1/audit_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AuditEventModel; next() }, events)
+  app.use('/api/v1/access_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = AccessEventModel; next() }, user_defined_event)
   app.use('/api/v1/access_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = AccessEventModel; next() }, events)
   app.use('/api/v1/notification_events/user_defined_notifications', AuthCheck.checkFunc, user_defined_notifications)
   app.use('/api/v1/notification_events/error_codes', AuthCheck.checkFunc, error_codes)
+  app.use('/api/v1/notification_events/user_defined', AuthCheck.checkAdminFunc, (req, _res, next) => { req.UserEventModel = NotificationEventModel; next() }, user_defined_event)
   app.use('/api/v1/notification_events', AuthCheck.checkFunc, (req, _res, next) => { req.EventModel = NotificationEventModel; next() }, events)
   app.use('/api/v1/schedules', AuthCheck.checkFunc, schedules)
   app.use('/api/v1/info', AuthCheck.checkFunc, info)
   app.use('/api/v1/directories', AuthCheck.checkFunc, directories)
-  app.use('/api/v1/staff_properties', AuthCheck.checkFunc, staff_properties)
+  app.use('/api/v1/staff_properties', AuthCheck.checkFunc,(req, _res, next) => { req.Model = StaffPropertyModel; next() }, staff_properties)
+  app.use('/api/v1/visitors_properties', AuthCheck.checkFunc,(req, _res, next) => { req.Model = VisitorPropertyModel; next() }, staff_properties)
   app.use('/api/v1/commands', AuthCheck.checkFunc, commands)
   app.use('/api/v1/images', AuthCheck.checkFunc, images)
   app.use('/api/v1/network', AuthCheck.checkFunc, network)
@@ -255,7 +319,6 @@ async function startServer() {
   app.use('/api/v1/tmp_access', AuthCheck.checkFunc, tmp_access)
   app.use('/api/v1/access_confirmation', AuthCheck.checkFunc, access_confirmation)
   app.use('/api/v1/request_access', AuthCheck.checkFunc, request_access)
-  app.use('/api/v1/backup', AuthCheck.checkFunc, backup)
   app.use('/api/v1/license_plate_recognition', AuthCheck.checkFunc, license_plate_recognition)
   app.use('/api/v1/biometry', AuthCheck.checkFunc, biometry)
   app.use('/api/v1/biometry_update', AuthCheck.checkFunc, biometry_update)
@@ -265,17 +328,23 @@ async function startServer() {
   app.use('/api/v1/plan_images', AuthCheck.checkFunc, access_control_plan_image)
   app.use('/api/v1/device_management', AuthCheck.checkFunc, device_management)
   app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
+  app.use('/api/v1/error_logger', AuthCheck.checkFunc, error_logger)
+  app.use('/api/v1/skd_modules', AuthCheck.checkFunc, skd_modules)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))
+
+  // Subscribe on executor, dispatcher and rest error mqqt topics, record logs to db
+  ErrorLogger.init()
+
   // ZKTeco server
   const zserver = require('./util/zkteco/zkteco-push-server')
   app.use(bodyParser.raw({
     inflate: true,
     limit: '100mb',
     type: 'application/push'
-  }));
-  app.use(bodyParser.text({limit: '100mb'}));
+  }))
+  app.use(bodyParser.text({ limit: '100mb' }))
   app.use('/iclock', await zserver.init())
 
   log.info(`Successfully initialized API routes`)
@@ -297,11 +366,40 @@ async function startServer() {
     log.critical(`Error loading LUA scripts to Redis: ${err.message}`)
   }
 
+  AlertsJournalCleaner.clearEvents().catch(err => {
+    log.error(`Error clearing alerts events: ${err}`)
+  })
+
   // Default auth user
   AuthUserModel.createDefault().catch(err => log.error(`Error creating default user: ${err.message}`))
+  AccessPointModel.createDefault().catch(err => log.error(`Error creating default access points schema: ${err.message}`))
 
   // Initializes non-existing indexes for indexes:staff:surname zset
   StaffModel.initSurnameIndexes().catch(err => log.error(`Error init surname indexes: ${err.message}`))
+  IdentifierModel.initIndexes().catch(err => log.error(`Error init indexes: ${err.message}`))
+
+  CronScheduler.run()
+
+  // Boot preconfig
+  if (fs.existsSync(`${__dirname}/config/preconfig/current.json`)) {
+    let manifest = {}
+    try {
+      manifest = JSON.parse(fs.readFileSync(`${__dirname}/config/preconfig/current.json`).toString("utf8"))
+    } catch (err) {
+      log.error(`Preconfig manifest read error: ${err.message}`)
+    }
+    if (manifest.loader) {
+      let loader
+      try {
+        loader = new (require(`${__dirname}/config/preconfig/${manifest.name}/${manifest.loader}`))()
+      } catch (err) {
+        log.error(`Preconfig loader read error: ${err.message}`)
+      }
+      await loader.main(manifest.preconfig).catch(err => {
+        log.error(`Preconfig main execution error: ${err.message}`)
+      })
+    }
+  }
 
   // Onvif HTTP server
   const onvifApp = express()
@@ -391,7 +489,8 @@ async function startServer() {
   process.on('StaffPropsChanged', async () => {
     try {
       log.info(`Starting swagger middleware reinitialization`)
-      await SwaggerGenerator.generateStaff()
+      await SwaggerGenerator.generateDefinition('staff')
+      await SwaggerGenerator.generateDefinition('visitor')
       swaggerCtx = await SwaggerBuilder.build(app, swaggerPath)
       setupSwaggerUi()
       log.info('Swagger reinitialization completed')

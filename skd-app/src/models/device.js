@@ -250,7 +250,7 @@ class DeviceModel extends BasicModel {
       delete this.data_.subdevices
     }
 
-    this.isStr20_ = this.data_.model_name ? this.data_.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1 : false
+    this.isStr20_ = this.data_.model_name ? ((this.data_.model_name.toLocaleLowerCase().indexOf('str1-ap') !== -1) || (this.data_.model_name.toLocaleLowerCase().indexOf('str-1ap') !== -1)) : false
   }
 
   /** @type {string} */
@@ -305,6 +305,9 @@ class DeviceModel extends BasicModel {
 
   /** @type {boolean} */
   set modified(value) { this.modifyed_ = !!value }
+
+  /** @type {string} */
+  set address(value) { this.data_.address = value }
 
   hasSubdevice(address) {
     return this.subdevices_.find(sub => sub.address === address) !== undefined

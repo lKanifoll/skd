@@ -1,0 +1,23 @@
+get:
+  tags:
+    - identifiers
+  parameters:
+  - name: format
+    in: path
+    type: string
+    enum: [qr, barcode]
+  description: Get random identifier code for given format
+  responses:
+    200:
+      description: Successfully got identifier random code
+      schema:
+        type: object
+        required:
+          - code
+        properties:
+          code:
+            type: integer
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

@@ -61,7 +61,7 @@ export default class DateTimeInput {
         placeholder: this.placeholder_,
         'data-toggle': 'dropdown',
         readonly: true,
-        style: 'width: 100%'
+        style: 'width: 100%;background-color: #fff;'
       }),
       m('.dropdown-menu.py-0', { type: 'button', onclick: e => e.stopPropagation() }, [
         m(this.Picker_, {

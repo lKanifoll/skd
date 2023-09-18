@@ -53,6 +53,7 @@ class AccessControlPlanUtils {
 
     points.forEach(point => {
       const tags = point.tags
+
       if (!tags.length) { tags.push('::') }
       tags.forEach(tag => {
         const [, floorNum, buildingName] = tag.split(':')
@@ -85,6 +86,7 @@ class AccessControlPlanUtils {
 
   static addArea(mAreas, areaName, point, tag, type) {
     const area = mAreas.get(areaName)
+    // point = point.point
 
     if (!area) {
       const data = {}

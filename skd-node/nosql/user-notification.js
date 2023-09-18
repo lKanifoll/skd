@@ -180,7 +180,7 @@ class UserNotificationModel {
         db.evalsha(sha, 1, this.uuid, JSON.stringify(this.data_), (err, res) => {
           if (err) { reject(new Error(`Error recording user notification ${this.uuid}: ${err}`)); return }
 
-          if (res !== 'ok') {
+          if (res !== 'ok' && res !== null) {
             return reject(new RequestError(400, res[1]))
           }
 

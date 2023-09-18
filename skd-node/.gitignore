@@ -14,3 +14,4 @@ licence/*
 mocha_report/*
 junit_report/*
 swagger/definitions/staff.yaml
+swagger/definitions/visitor.yaml

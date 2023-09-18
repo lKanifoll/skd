@@ -40,7 +40,7 @@ export default class AccessProfileEdit {
   onAddedPointsChange(mPointsSchedules) {
     this.profile_.clearAccessPoints()
     Object.keys(mPointsSchedules).forEach(uuid => {
-      this.profile_.addAccessPoint(uuid, mPointsSchedules[uuid])
+      this.profile_.addAccessPoint(uuid, mPointsSchedules[uuid].uuid, mPointsSchedules[uuid].floors)
     })
   }
 
@@ -53,7 +53,9 @@ export default class AccessProfileEdit {
     }
 
     // Check non-existent schedules
-    const nonexistent = this.profile_.access_points.some(ap => ap.schedule_uuid !== '' && this.schedules_.find(schedule => schedule.uuid === ap.schedule_uuid) === undefined)
+    const nonexistent = this.profile_.access_points
+      .some(ap => ap.schedule_uuid !== ''
+      && this.schedules_.find(schedule => schedule.uuid === ap.schedule_uuid) === undefined)
     if (nonexistent) { ok = false }
 
     return ok

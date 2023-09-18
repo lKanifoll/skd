@@ -15,7 +15,7 @@ mqtt.on('connect', () => {
 class MqttHandler {
     static get events() {
         return {
-            alerts: AlertsHandler
+            alerts: AlertsHandler,
         }
     }
 

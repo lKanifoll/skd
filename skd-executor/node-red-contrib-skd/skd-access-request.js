@@ -51,6 +51,40 @@ class AccessRequestCreator {
     })
   }
 
+  // Создаем CONFIRM CARD реквест только, если не выбраны другие настройки подтверждения
+  isMultiConfirm(point){
+    let count = 0
+    if (point.low_privilege_access_confirmation && point.low_privilege_access_confirmation !== 'NEVER') {
+      count++
+    }
+    if (point.external_access_confirmation && point.external_access_confirmation !== 'NEVER') {
+      count++
+    }
+    if (point.access_with_card_confirmation && point.access_with_card_confirmation !== 'NEVER') {
+      count++
+    }
+
+    return count > 1
+  }
+
+  isCardConfirm(accessPoint, cardPrivilege, type){
+    return accessPoint.access_with_card_confirmation !== 'NEVER' &&
+    (accessPoint.access_with_card_confirmation === 'ALWAYS'
+    || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
+    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE') 
+    && type === 'CARD READ'
+  }
+
+  isDenyButton(event) {
+    const denyButton = event.access_point.deny_remote_button
+    return denyButton && (event.device_addr === denyButton.device_addr && event.subdev_addr === denyButton.subdev_addr)
+  }
+
+  isConfirmButton(event) {
+    const confirmButton = event.access_point.inside_remote_button
+    return confirmButton && (event.device_addr === confirmButton.device_addr && event.subdev_addr === confirmButton.subdev_addr)
+  }
+
   getAccessDirection(event) {
     const point = event.access_point
     let from = '', to = '', fromSide = ''
@@ -86,6 +120,17 @@ class AccessRequestCreator {
     let reader, button, remote_button
     switch (point.type) {
       case 'single':
+        reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
+        button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
+        remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
+        from = point.terra
+        to = point.terra
+        fromSide = active === reader ? 'a' : 'b'
+        if (active !== reader && active !== button && active !== remote_button) {
+          throw new Error(`Reader and terra mismatch for access point`)
+        }
+        break
+      case 'lift':
         reader = point.reader ? `${point.reader.device_uuid}:${point.reader.subdev_addr}` : ''
         button = point.button ? `${point.button.device_uuid}:${point.button.subdev_addr}` : ''
         remote_button = point.remote_button ? `${point.remote_button.device_uuid}:${point.remote_button.subdev_addr}` : ''
@@ -252,7 +297,14 @@ class AccessRequestCreator {
       return null
     }
 
-    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT'
+    const noButtonConfirm = !event.access_point.low_privilege_access_confirmation || event.access_point.low_privilege_access_confirmation === 'NEVER'
+
+    if(noButtonConfirm && (this.isDenyButton(event) || this.isConfirmButton(event))){
+      this.log_.warn('Confirmation/deny attempts without confirmation ext parameter')
+      return null
+    }
+
+    const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT' || event.type === 'CONFIRM BUTTON PRESSED'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
     let card = ''
@@ -317,11 +369,13 @@ class AccessRequestCreator {
       req_id: requestId,
       timestamp: Date.now(),
       tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
-      reason: buttonEvent ? event.type : 'ACCESS REQUEST',
+      reason: buttonEvent ? event.type : this.isCardConfirm(point, user.privilege, event.type) && !this.isMultiConfirm(point) ? 'CARD CONFIRM' : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
+      user_type: user.type,
       user_name: user.name,
       user_terra: user.terra,
+      identifier_format: user.format,
       card_code: '',
       card_privilege: 0,
       device_uuid: event.device_uuid,
@@ -358,7 +412,10 @@ class AccessRequestCreator {
       case 'card_and_pin':
         accessRequest.card_code = event.card_code
         accessRequest.card_privilege = user.privilege
-        accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        accessRequest.request_timeout = event.access_point.request_timeout || false
+        if (event.type === 'KEY PRESSED') {
+          accessRequest.pin = duressPin ? 'DURESS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
+        }
         break
       case 'card':
       case 'bio':
@@ -378,13 +435,11 @@ class AccessRequestCreator {
       case 'lpr':
         return accessRequest
       case 'multi_factor': {
-        // В случае карта + пин в auth_factors хранится # как фактор пина
-        event.access_point.auth_factors
-        .filter(({ data }) => data !== '#')
-        .forEach(({ data }, index) => {
-          accessRequest.card_code += index ? ' ' + data : data
-        })
+        if (event.type === 'CARD READ') {
+          accessRequest.card_code = event.data
+        }
         accessRequest.auth_factors = event.access_point.auth_factors
+        accessRequest.card_privilege = event.card_privilege || 0
         accessRequest.auth_factors_finaly = event.access_point.auth_factors_finaly || false
         if (event.type === 'KEY PRESSED') {
           accessRequest.pin = duressPin ? 'DURESS' : ambiguousPin ? 'AMBIGUOUS' : pinAccepted ? 'ACCEPTED' : 'REJECTED'
@@ -398,8 +453,13 @@ class AccessRequestCreator {
     }
 
     if (event.type === 'API REQUEST') {
-      accessRequest.card_privilege = event.privilege
+      if(event.card_code) {
+        user = await this.getCardUser(event.card_code)
+      }
+      accessRequest.card_privilege = user.privilege || event.privilege
       accessRequest.api_request_from = event.from_ip
+      accessRequest.card_code = event.card_code || ""
+      accessRequest.reason = 'API REQUEST'
     }
 
     return accessRequest
@@ -482,31 +542,35 @@ class AccessRequestCreator {
     return [uuid, ap]
   }
 
-  /**
+ /**
    * Get card owner
    * @param  {string}  code - card code
    * @return {Promise<object>}      user data
    */
-  async getCardUser(code) {
-    // Get card data
-    let ret = { uuid: '', name: '', privilege: 0 }
-    await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting card data from redis: ${err}`))
-        } else {
-          ret.uuid = res[0] || ''
-          ret.privilege = res[1] || 0
-          ret.privilege = Number.parseInt(ret.privilege, 10)
-          resolve()
-        }
-      })
+ async getCardUser(code) {
+  // Get card data
+  let ret = { uuid: '', name: '', privilege: 0, type: 'staff', format: ''}
+  await new Promise((resolve, reject) => {
+    this.mainDb_.hmget(`card:${code}`, 'user_uuid', 'privilege', 'format', 'user_type', (err, res) => {
+      if (err) {
+        reject(new Error(`Error getting card data from redis: ${err}`))
+      } else {
+        const user_uuid = res[0] || ''
+        const user_type = res[3] || 'staff'
+        ret.uuid = user_uuid
+        ret.type = user_type
+        ret.privilege = res[1] || 0
+        ret.privilege = Number.parseInt(ret.privilege, 10)
+        ret.format = res[2] || ''
+        resolve()
+      }
     })
+  })
 
-    ret = { ...ret, ...await this.readUserData(ret.uuid) }
+  ret = { ...ret, ...await this.readUserData(ret.uuid, ret.type) }
 
-    return ret
-  }
+  return ret
+}
 
   async getPinUsers(pin) {
     const ids = await new Promise((resolve, reject) => {
@@ -569,7 +633,8 @@ class AccessRequestCreator {
     return ret
   }
 
-  readUserData(uuid) {
+
+  readUserData(uuid, type = 'staff') {
     const ret = { name: '', terra: '' }
 
     if (!uuid) {
@@ -581,7 +646,7 @@ class AccessRequestCreator {
 
     return new Promise((resolve, reject) => {
       const multi = this.mainDb_.multi()
-      multi.hmget(`staff:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
+      multi.hmget(`${type}:${uuid}`, 'surname', 'name', 'second_name', (err, res) => {
         if (err) {
           this.log_.error(`Error getting user ${uuid} full name: ${err}`)
         } else {

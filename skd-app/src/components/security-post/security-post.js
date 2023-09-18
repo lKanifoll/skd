@@ -4,11 +4,12 @@ import PointLog from './sp-point-log'
 import AuditEventModel from '../../models/audit-event'
 import AccessEventModel from '../../models/access-event'
 import BasicComponent from '../common/basic-component'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import DropdownInputSearch from '../dropdown-input-search'
 import DISnew from '../dropdown-input-search-new'
 import listener from '../../services/sse-listener'
 import StaffModel from '../../models/staff'
+import VisitorModel from '../../models/visitor'
 import StaffPropertyModel from '../../models/staff-property'
 import ImageModel from '../../models/image'
 import TextInput from '../common/controls/text-input'
@@ -75,7 +76,7 @@ export default class SecurityPost extends BasicComponent {
   }
 
   oninit() {
-    AccessPointsFactory.loadAll()
+    AccessPoints.loadAll()
       .then(points => {
         this.accessPointsList_ = points
       })
@@ -119,12 +120,12 @@ export default class SecurityPost extends BasicComponent {
 
   onupdate() {
     if (this.accessPointFilterCount_ !== this.accessPointFilter_.length) {
-      const uniqPoints = this.accessPointsList_.filter(point => !!point.data_.external_access_confirmation)
+      const uniqPoints = this.accessPointsList_.filter(point => !!point.point.external_access_confirmation)
       const selectUniqPoint = uniqPoints.filter(point => this.accessPointFilter_.filter(selected_point => selected_point.val === point.uuid).length)
       if (selectUniqPoint.length) {
-        this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = true })
+        this.accessPointsList_.forEach(point => { if (point.point.external_access_confirmation) point.disable = true })
       } else {
-        this.accessPointsList_.forEach(point => { if (point.data_.external_access_confirmation) point.disable = false })
+        this.accessPointsList_.forEach(point => { if (point.point.external_access_confirmation) point.disable = false })
       }
       this.accessPointFilterCount_ = this.accessPointFilter_.length
     }
@@ -322,11 +323,12 @@ export default class SecurityPost extends BasicComponent {
     }
   }
 
-  crossEmployeeEvent(user_uuid) {
+  crossEmployeeEvent(user_uuid, user_type) {
     const employee_event = {}
 
     if (user_uuid) {
-      StaffModel.load(user_uuid)
+      const model = user_type === 'visitor' ? VisitorModel : StaffModel
+      model.load(user_uuid)
         .then(employee => {
           employee_event.employee = employee
         }).catch(err => {
@@ -363,7 +365,7 @@ export default class SecurityPost extends BasicComponent {
       if (eventsOfPoint.length > MAX_AUTO_UPDATE_EVENTS) { eventsOfPoint.pop() }
 
       this.last_uuid_ = event.user_uuid
-      const emp = this.crossEmployeeEvent(event.user_uuid)
+      const emp = this.crossEmployeeEvent(event.user_uuid, event.user_type)
       let empEventItem = null
       emp.event = event
 
@@ -418,7 +420,7 @@ export default class SecurityPost extends BasicComponent {
     const auditPoint = this.accessPointFilter_.find(point => point.val === event.object_id)
     if (auditPoint) {
       const point_index = this.accessPointsList_.findIndex(point => point.uuid === auditPoint.val)
-      AccessPointsFactory.loadById(auditPoint.val)
+      AccessPoints.loadByUuid(auditPoint.val)
         .then(point => {
           this.accessPointsList_[point_index].state = point.state
         })
@@ -597,8 +599,8 @@ export default class SecurityPost extends BasicComponent {
       m('.card-body.trend-access', [
         m('.row.align-items-center', m('.col', [
           m('.row', employee_event.event
-            ? this.titleTrend(employee_event.event.access_point_uuid, employee_event.event.from
-              || employee_event.event.terra, employee_event.event.to
+            ? this.titleTrend(employee_event.event.access_point_uuid, this.inputFromA_ || employee_event.event.from
+              || employee_event.event.terra, this.inputFromB_ || employee_event.event.to
               || null)
             : m('.col', m.trust('&nbsp;'))),
         ])),

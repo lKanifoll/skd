@@ -2,7 +2,9 @@
 -- UPDATE STAFF PARAMETERS LUA REDIS EXTENSION                                --
 --------------------------------------------------------------------------------
 -- Record employee data. All KEYS and ARGV are strings
--- KEYS[1] - employee UUID
+-- KEYS[1] - user UUID
+-- KEYS[2] - user type
+-- KEYS[3] - user list
 -- ARGV[1] - old cards array as JSON string
 -- ARGV[2] - employee new parameters
 -- ARGV[3] - token new parameters
@@ -13,7 +15,9 @@
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
-local staffKey = 'staff:'..uuid
+local userType = KEYS[2]
+local userList = KEYS[3]
+local staffKey = userType..':'..uuid
 local tokenKey = 'token:'..uuid
 
 redis.call('select', 0)
@@ -82,12 +86,16 @@ if tokenParams.car_number ~= nil then
   redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
 end
 
+local employeeParamets = cjson.decode(ARGV[2])
+
 -- Detach old cards from token
 for i, v in ipairs(cjson.decode(ARGV[1])) do
   local id = 'card:'..v
   if redis.call('exists', id) == 1 then
     local user = redis.call('hget', id, 'user_uuid')
     if user == '' or user == false or user == uuid then
+      redis.call('zrem', 'indexes:identifier:user', employeeParamets.surname..':'..v)
+      redis.call('zadd', 'indexes:identifier:user', 0, '0:'..v)
       redis.call('hset', id, 'user_uuid', '')
     end
   end
@@ -96,7 +104,6 @@ end
 
 -- Record staff data
 local args = {}
-local employeeParamets = cjson.decode(ARGV[2])
 for k, v in pairs(employeeParamets) do
   table.insert(args, k)
   table.insert(args, v)
@@ -104,15 +111,27 @@ end
 
 -- Surname indexes update
 local surname = redis.call('hget', staffKey, 'surname')
-redis.call('zrem', 'indexes:staff:surname', surname..':'..uuid)
-redis.call('zadd', 'indexes:staff:surname', 0, employeeParamets.surname..':'..uuid)
+redis.call('zrem', 'indexes:'..userType..':surname', surname..':'..uuid)
+redis.call('zadd', 'indexes:'..userType..':surname', 0, employeeParamets.surname..':'..uuid)
 
 redis.call('del', staffKey)
 redis.call('hmset', staffKey, unpack(args))
 
 -- Attach cards to token
-for i, v in ipairs(newCards) do
-  redis.call('hset', v, 'user_uuid', uuid)
+for i, v in ipairs(tokenParams.cards) do
+  local id = 'card:'..v
+  redis.call('hset', id, 'user_uuid', uuid)
+
+  local surname = redis.call('hget', staffKey, 'surname')
+  redis.call('zrem', 'indexes:identifier:user', '0:'..v)
+  redis.call('zadd', 'indexes:identifier:user', 0, surname..':'..v)
+end
+
+-- Attach code
+if tokenParams.code ~= nil and tokenParams.code ~= '' then
+  local cardKey = 'card:'..tokenParams.code
+  redis.call('hset', cardKey, 'user_uuid', uuid)
+  redis.call('hset', cardKey, 'user_type', userType)
 end
 
 -- Create pin link
@@ -140,7 +159,7 @@ end
 redis.call('hmset', tokenKey, unpack(args))
 
 if replica and not exists then
-  redis.call('rpush', 'staff_all', uuid)
+  redis.call('rpush', userList, uuid)
 end
 
 return 'ok'

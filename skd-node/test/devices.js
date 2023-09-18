@@ -68,6 +68,56 @@ const update = {
   }]
 }
 
+const cardReadAction = {
+  "binary_data" : "1000000000000001000101000110011001",
+  "data" : "141516",
+  "device_addr" : "/1/1",
+  "subdev_addr" : "/reader/1",
+  "subdev_type" : "reader",
+  "timestamp" : Date.now(),
+  "type" : "CARD READ"
+}
+
+const inputAction = {
+  "data" : {
+      "error" : "",
+      "state" : false
+  },
+  "device_addr" : "/1/1",
+  "subdev_addr" : "/input/1",
+  "subdev_type" : "input",
+  "timestamp" : Date.now(),
+  "type" : "DISCRETE INPUT EVENT"
+}
+
+const statusAction = {
+  "description" : "Output is active",
+   "device_addr" : "/1/1",
+   "status" : "OK",
+   "subdev_addr" : "/output/1",
+   "timestamp" : Date.now(),
+   "type" : "STATUS"
+}
+
+const statusAction1 = {
+  "description" : "Output is inactive",
+   "device_addr" : "/1/1",
+   "status" : "OK",
+   "subdev_addr" : "/output/1",
+   "timestamp" : Date.now(),
+   "type" : "STATUS"
+}
+
+const cardReadAction1 = {
+  "binary_data" : "1000000000000001000101000110011001",
+  "data" : "141516",
+  "device_addr" : "/1/1",
+  "subdev_addr" : "/reader/1",
+  "subdev_type" : "reader",
+  "timestamp" : 1669807624196,
+  "type" : "CARD READ"
+}
+
 function writeDevice(device) {
   return new Promise((resolve, reject) => {
     const script = fs.readFileSync(path.join(__dirname, '../lua/device/create.lua'), 'utf-8')
@@ -249,6 +299,70 @@ describe('devices', () => {
       res.body.should.have.property('success')
       res.body.success.should.equal(false)
       res.body.should.have.property('message')
+      done()
+    })
+  })
+
+  it('should simulate hardware card read event with wrong timestamp', done => {
+    chai.request(server).post('/api/v1/devices/action').send(cardReadAction).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should simulate hardware input event', done => {
+    chai.request(server).post('/api/v1/devices/action').send(inputAction).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should simulate hardware status event', done => {
+    chai.request(server).post('/api/v1/devices/action').send(statusAction).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should simulate hardware status event ', done => {
+    chai.request(server).post('/api/v1/devices/action').send(statusAction1).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+
+  it('should simulate hardware status event with wrong timestamp', done => {
+    chai.request(server).post('/api/v1/devices/action').send(cardReadAction1).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(400)
+      res.should.json
+      res.body.should.be.a('object')
       done()
     })
   })

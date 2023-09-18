@@ -28,6 +28,19 @@ class AuthUserModel {
     })
   }
 
+  static findByLogin(login) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: `/api/v1/auth_users/${login}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(user => resolve(new AuthUserModel(user)))
+        .catch(err => reject(err))
+    })
+  }
+
   constructor(params) {
     this.data_ = params || {
       login: '',
@@ -57,6 +70,9 @@ class AuthUserModel {
   /** @type {integer} */
   get exp() { return this.data_.exp }
 
+  /** @type {string} */
+  get disable_visitor_alerts() { return this.data_.disable_visitor_alerts }
+
   // Setters
 
   /** @type {string} */
@@ -72,6 +88,9 @@ class AuthUserModel {
 
   /** @type {string} */
   set role(value) { this.data_.role = value }
+
+  /** @type {string} */
+  set disable_visitor_alerts(value) { this.data_.disable_visitor_alerts = value }
 
   /** @type {integer} */
   set exp(value) { this.data_.exp = value }

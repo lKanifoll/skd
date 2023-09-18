@@ -2,7 +2,7 @@ import m from 'mithril'
 import BasicComponent from '../common/basic-component'
 import R3IntegrationModel from '../../models/r3/r3-integration'
 import R3ConnectionModel from '../../models/r3/r3-connection'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import TextInput from '../common/controls/text-input'
 import FileInput from '../common/controls/file-input'
 import SelectInput from '../common/controls/select-input'
@@ -39,7 +39,7 @@ export default class SkdR3 extends BasicComponent {
     R3IntegrationModel.load()
       .then(int => {
         this.integration_ = int
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         this.points_ = points
@@ -326,7 +326,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(TextInput, {
-            name: 'Адрес МС-1 - Канал',
+            name: 'Адрес удаленного сервера',
             model: conn,
             model_prop: 'ms1_address',
             required: true,
@@ -335,7 +335,7 @@ export default class SkdR3 extends BasicComponent {
           }),
 
           m(SelectInput, {
-            name: 'Скорость шины МС-1',
+            name: 'Скорость интерфейса RS-485 R3',
             model: conn,
             model_prop: 'ms1_baud_rate',
             options: BAUDS.map(baud => ({ name: baud, value: baud })),
@@ -348,7 +348,7 @@ export default class SkdR3 extends BasicComponent {
             disabled: !conn.controller,
             model_prop: 'config_file',
             css_class: 'mb-4',
-            name: 'Файл конфигурации МС-1',
+            name: 'Файл со списком зон',
             on_change: this.loadConfigFile.bind(this, conn),
             uploadSameFile: true
           }),

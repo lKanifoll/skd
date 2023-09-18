@@ -1,0 +1,17 @@
+get:
+  tags:
+    - backup
+  summary: Dump Redis data
+  description: Creates a JSON backup of all Redis data across all databases.
+  responses:
+    200:
+      description: Successful operation
+      schema:
+        type: file
+      headers:
+        Content-Type:
+          description: The content type of the backup file
+          type: string
+        Content-Disposition:
+          description: The content disposition of the backup file
+          type: string

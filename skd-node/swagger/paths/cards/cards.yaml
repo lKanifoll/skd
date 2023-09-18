@@ -1,4 +1,5 @@
 get:
+  deprecated: true
   tags:
     - cards
   description: Returns list of cards
@@ -32,16 +33,17 @@ get:
       schema:
         $ref: '../../definitions/status.yaml'
 post:
+  deprecated: true
   tags:
     - cards
   description: Add new card to system
   parameters:
-  - in: body
-    name: card
-    description: Creates new card in database
-    required: true
-    schema:
-      $ref: '../../definitions/card.yaml'
+    - in: body
+      name: card
+      description: Creates new card in database
+      required: true
+      schema:
+        $ref: '../../definitions/card.yaml'
   responses:
     201:
       description: Card has been successfully added

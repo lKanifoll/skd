@@ -1,6 +1,8 @@
 const redis = require('redis')
 const validator = require('validator')
 
+const FROM_BOOLEAN_TO_ENUM_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
+
 const EXT_PARAMS = [
   { name: 'close_timeout', default: 5, type: 'integer' },
   { name: 'remote_close_timeout', default: 5, type: 'integer' },
@@ -25,7 +27,6 @@ const EXT_PARAMS = [
   { name: 'external_access_confirmation', default: false, type: 'boolean' },
   { name: 'turnstile_block_timeout_ms', default: 500, type: 'integer' },
   { name: 'pin_code_additional_privilege', default: 0, type: 'integer' },
-  { name: 'low_privilege_access_confirmation', default: false, type: 'boolean' },
   { name: 'low_privilege_access_confirmation_wait_time', default: 20, type: 'integer' }
 ]
 class AccessPointReader {
@@ -137,6 +138,9 @@ class AccessPointReader {
     const point = await new Promise((resolve, reject) => {
       this.mainDb_.hgetall(`access_point:${uuid}`, (err, res) => {
         if (err) { reject(new Error(`Error reading access point ${uuid} data: ${err}`)); return }
+        if(res && FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation] ) {
+          res.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[res.low_privilege_access_confirmation]
+        }
         resolve(res)
       })
     })
@@ -149,6 +153,15 @@ class AccessPointReader {
     let subdevices = []
     switch(point.type) {
       case 'single': subdevices = ['reader', 'lock', 'button', 'remote_button', 'open_sensor']; break
+      case 'lift':
+        subdevices = ['reader', 'floors'];
+        try {
+          point.floors = JSON.parse(point.floors)
+        } catch (err) {
+          this.log_.error(`Error reading floors ${err}`)
+          return null
+        }
+        break
       case 'double': subdevices = ['side_a_reader', 'side_b_reader', 'remote_button', 'lock', 'open_sensor']; break
       case 'turnstile': subdevices = ['side_a_reader', 'side_b_reader', 'side_a_lock', 'side_b_lock',
                                       'side_a_open_sensor', 'side_b_open_sensor', 'side_a_remote_button',
@@ -189,6 +202,22 @@ class AccessPointReader {
 
   readSubdevicesData(point, subdevices, backup) {
     const multi = this.configDb_.multi()
+    // Если лифт - раскрываем этажи
+    if (subdevices.includes('floors')) {
+      subdevices = subdevices.filter(i => i !== 'floors')
+      Object.values(point.floors).forEach((floor) => {
+        if (floor.button) {
+          const path = `floor:${floor.floor}:${floor.privilege}:${floor.control}:button`
+          point[path] = floor.button
+          subdevices.push(path)
+        }
+        if (floor.busy_indication_relay) {
+          const path = `floor:${floor.floor}:${floor.privilege}:${floor.control}:busy_indication_relay`
+          point[path] = floor.busy_indication_relay
+          subdevices.push(path)
+        }
+      })
+    }
     subdevices.forEach(id => {
       const subdevice = point[id]
       if (!subdevice) { return }
@@ -221,7 +250,26 @@ class AccessPointReader {
     return new Promise((resolve, reject) => {
       multi.exec((err, results) => {
         if (err) { return reject(new Error(`Error getting subdevices data: ${err}`)) }
-
+        // Перезаписываем этажи лифта
+        if (point.floors) {
+          point.floors = {}
+          Object.keys(point).forEach((key) => {
+            if (key.indexOf('floor:') !== -1) {
+              const [,floor, privilege, control, device_type] = key.split(":")
+              if (!point.floors[floor]) {
+                point.floors[floor] = {
+                  privilege: parseInt(privilege),
+                  control: Boolean(control),
+                }
+              }
+              point.floors[floor][device_type] = {
+                device_type,
+                ...Object.assign({}, point[key])
+              }
+              delete point[key]
+            }
+          })
+        }
         for (let i = 0; i < results.length; ++i) {
           if (results[i] instanceof redis.RedisError) {
             return reject(new Error(`Error getting subdevice data: ${results[i]}`))

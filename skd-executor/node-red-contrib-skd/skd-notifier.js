@@ -25,6 +25,17 @@ module.exports = function(RED) {
       const setTime = time => time < 10 ? '0' + time : time
       let alert_data = false
 
+      // Список тревог, которые будут отображаться, как из события ALERT, так и INFO (одна тревога - 2 ключа alert + info)
+      // Можно переделать такую проверку просто на наличие значения в is_alert в NodeRed
+      // Например is_alert: 'access-point' -> событие относится к типу тревог и записывается в журнал
+      // is_alert: '' -> событие относится к типу тревог, но в журнал не записывается
+      const alerts_reasons = {
+        'Взлом точки прохода': true,
+        'Удержание двери на точке прохода': true,
+        'Дверь на точке прохода закрыта': true,
+        'Точка прохода закрыта': true
+      }
+
       const data = {
         uuid: genUuid(),
         timestamp: Date.now(),
@@ -37,7 +48,7 @@ module.exports = function(RED) {
         source: event.source || '', // access_point_uuid
       }
 
-      if (event.is_alert) {
+      if (event.is_alert && alerts_reasons[event.event_reason]) {
         alert_data = {
           ...data,
           access_point_uuid: event.access_point_uuid,

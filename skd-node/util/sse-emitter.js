@@ -1,16 +1,19 @@
-const SseStream = require('ssestream')
+const SseStream = require('./SseStream')
 const mqtt = require('mqtt')
 const intel = require('intel')
 const config = require('config')
 const DeviceModel = require('../nosql/device')
 const SubdeviceModel = require('../nosql/subdevice')
+const AccessPointModel = require('../nosql/access-point')
 
 const log = intel.getLogger('REST.SSE_EMITTER')
 
 const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
+const USER_EVENTS_TOPIC = '/' + config.serial +  '/events/user-events'
 const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
 const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
 const ALERTS = '/' + config.serial + '/events/alerts'
+const FAILURE = '/' + config.serial + '/events/failure'
 
 class SseEmitter {
   constructor() {
@@ -28,6 +31,9 @@ class SseEmitter {
       this.mqttClient_.subscribe(NOTIFICATION_EVENTS_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to notification events: ${err.message}`) }
       }, { qos: 2 })
+      this.mqttClient_.subscribe(USER_EVENTS_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to user events topic: ${err.message}`) }
+      }, { qos: 2 })
       this.mqttClient_.subscribe(REPLICA_RETRY_TOPIC, err => {
         if (err) { return log.error(`Error subscribing to events retry: ${err.message}`) }
       }, { qos: 2 })
@@ -36,6 +42,9 @@ class SseEmitter {
       }, { qos: 2 })
       this.mqttClient_.subscribe(ALERTS, err => {
         if (err) { return log.error(`Error subscribing to ext hook: ${err.message}`) }
+      }, { qos: 2 })
+      this.mqttClient_.subscribe(FAILURE, err => {
+        if (err) { return log.error(`Error subscribing to device status: ${err.message}`) }
       }, { qos: 2 })
     })
 
@@ -64,7 +73,19 @@ class SseEmitter {
         this.clients_.forEach(client => client.write({ event: 'access_confirmation', data: message.toString() }))
       } else if (topic === ALERTS) {
         this.clients_.forEach(client => client.write({ event: 'alerts', data: message.toString() }))
+      } else if (topic === FAILURE) {
+        const msg = JSON.parse(message)
+        if (msg.access_point) {
+          const point = await AccessPointModel.findById(msg.access_point)
+          const devices = await AccessPointModel.readPointDevices(point)
+          msg.is_failure_point = devices.some(device => device.error_status)
+          this.clients_.forEach(client => client.write({ event: 'failure', data: JSON.stringify(msg) }))
+        }
+      } else if (topic === USER_EVENTS_TOPIC) {
+        const event = JSON.parse(message)
+        this.clients_.forEach(client => client.write({ event: event.eventType, data: message.toString() }))
       }
+
       else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
       }

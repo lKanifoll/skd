@@ -4,7 +4,7 @@ import CardForm from '../common/card-form'
 import TextInput from '../common/controls/text-input'
 import LicensePlateRecognitionModel from '../../models/license-plate-recognition'
 import SelectInput from '../common/controls/select-input'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 
 export default class LicensePlateRecognition extends BasicComponent {
   constructor() {
@@ -67,7 +67,7 @@ export default class LicensePlateRecognition extends BasicComponent {
     LicensePlateRecognitionModel.loadAll()
       .then(models => {
         this.models_ = models
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         this.mPoints_.clear()

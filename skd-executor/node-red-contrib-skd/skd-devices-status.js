@@ -52,6 +52,7 @@ module.exports = function(RED) {
     const config = node.context().global.skdConfig
     const LuaLoader = node.context().global.LuaLoader
     const script = LuaLoader.getScriptSha('remove-error-status.lua')
+    const client = mqtt.connect(config.mqtt_server)
 
     const db = redis.createClient(config.redis_config)
     db.on('error', err => log.critical(`Redis error: ${err}`))
@@ -61,27 +62,29 @@ module.exports = function(RED) {
     node.on('input', msg => {
       log.debug(`New device status: ${JSON.stringify(msg.payload)}`)
 
-      const event = { ...msg.payload }
+      const { status, description, subdev_addr, subdevice, subdevice: { access_point } } = { ...msg.payload }
       findDeviceByAddr(db, config.serial, msg.payload.device_addr, log)
         .then(uuid => {
           if (uuid) {
-            return setSubdeviceStatus(db, script, uuid, event.subdev_addr, event.status, event.description)
+            return setSubdeviceStatus(db, script, uuid, subdev_addr, status, description)
           }
         })
         .catch(err => {
           log.error(`Error setting subdevice ${msg.payload.device_addr}:${msg.payload.subdev_addr} status: ${err.message}`)
         })
 
+      if(subdevice.type !== 'tamper' && subdevice.type !== 'link'){
+        const topic = '/' + config.serial + config.failure_events_topic
+        client.publish(topic, JSON.stringify({ subdev_addr, description, access_point}), { qos: 2 })
+      }
       node.send(msg)
     })
 
     // Send devices status request command at startup
-    const client = mqtt.connect(config.mqtt_server)
     client.on('connect', () => {
       client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'STATUS' }), { qos: 2 }, err => {
         if (err) { return log.error(`Error sending devices status request: ${err.message}`) }
         log.debug(`Successfully sent devices status request`)
-        client.end()
       })
     })
     client.on('error', err => {

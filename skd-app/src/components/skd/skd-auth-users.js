@@ -306,6 +306,19 @@ export default class SkdAuthUsers {
         m('.invalid-feedback', 'допустимо не меньше 5 минут')
       ]),
 
+      m('.input-group.d-flex', [
+        m('input.mr-1.mb-2', {
+          id: `${prefix}_alert_checkbox`,
+          type: 'checkbox',
+          checked: user.disable_visitor_alerts === '1',
+          onchange: event => {
+            user.modified = true
+            user.disable_visitor_alerts = event.target.checked ? '1' : '0'
+          }
+        }),
+        m('label.mb-2', { for: `${prefix}_alert_checkbox` }, 'Отключить уведомления о посетителях'),
+      ]),
+
       m('.form-group', button)
     ])
   }

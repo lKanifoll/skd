@@ -10,6 +10,7 @@ const config = require('config')
 const intel = require('intel')
 const { v1: genUuid } = require('uuid')
 const luxon = require('luxon')
+const AccessPointModel = require("../nosql/access-point");
 
 chai.use(chaiHttp)
 
@@ -35,6 +36,21 @@ const genCalendars = (startYear, schedule) => {
 }
 
 const testSinglePoint = {
+  uuid: genUuid(),
+  name: 'Кабинет 1',
+  type: 'single',
+  privilege: 1,
+  state: 'NORMAL',
+  terra: '1 этаж',
+  remote_button: '',
+  reader: ``,
+  button: ``,
+  lock: ``,
+  open_sensor: ``,
+  identification_method: 'card'
+}
+
+const testLiftPoint = {
   uuid: genUuid(),
   name: 'Кабинет 1',
   type: 'single',
@@ -170,6 +186,7 @@ const testBarrierPoint = {
 
 const pointsMap = {
   'single' : testSinglePoint,
+  'lift' : testLiftPoint,
   'double' : testDoublePoint,
   'turnstile' : testTurnstilePoint,
   'turnstile_with_card_box' : testBoxPoint,
@@ -264,7 +281,7 @@ describe('check_access', async () => {
       if (err) {
         throw new Error(`Error flushing redis before testing: ${err}`)
       }
-
+      await AccessPointModel.createDefault()
       for (const [pointName, pointParams] of Object.entries(pointsMap)) { // add points
         await chai.request(server).post(`/api/v1/access_points/${pointName}`).send(pointParams)
       }

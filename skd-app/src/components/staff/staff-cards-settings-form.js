@@ -9,9 +9,11 @@ export default class StaffCardsSettingsForm {
     this.defaultCardSettings = {
       privilege: '1',
       disposable: 'false',
+      format: 'card',
       comment: `Добавлена ${Auth.login} ${DateTime.local().toFormat('yyyy-LL-dd').split('-').reverse()
         .join('-')}`,
-      expire: DateTime.local().plus({ year: 5 }).toFormat('yyyy-LL-dd'),
+      active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
+      active_to: DateTime.local().plus({ year: 5 }).toFormat('yyyy-LL-dd'),
       ext_privileges: []
     }
 
@@ -198,7 +200,8 @@ export default class StaffCardsSettingsForm {
     return m('div', { class: 'staff-cards-settings-form__body' }, [
       this.componentInput({ label: 'Уровень привелегий', attr: 'privilege' }),
       this.componentSelect({ label: 'Тип карты', attr: 'disposable' }),
-      this.componentDate({ label: 'Время действия', attr: 'expire' }),
+      this.componentDate({ label: 'Действует с', attr: 'active_from' }),
+      this.componentDate({ label: 'По', attr: 'active_to' }),
       this.componentInput({ label: 'Описание', attr: 'comment' }),
       this.componentCheckBoxesBody(),
       this.componentCheckBoxSaveSettings()

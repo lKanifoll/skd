@@ -1,0 +1,34 @@
+type: object
+required:
+  - type
+  - controller
+  - reason
+properties:
+  timestamp:
+    type: number
+    format: int64
+    description: Event UNIX timestamp in milliseconds
+  type:
+    type: string
+    enum: [INFO, WARN, ALERT]
+    description: >
+      Тип события (полный список типов и причин доступен по get запросу /notification_events/types):
+        *`INFO` - Информационное сообщение
+        *`WARN` - Предупреждение
+        *`ALERT` - Тревога
+  reason:
+    description: Причина события
+    type: string
+  controller:
+    description: Event producer
+    type: string
+  source_type:
+    description: Event source type
+    type: string
+    enum: [HARDWARE, NETWORK, SERVICE, SECURITY]
+  source:
+    type: string
+    description: Source id
+  error_code:
+    type: integer
+    description: Error code. For ALERT or WARN means which error occurred. For INFO means which error corrected
