@@ -91,15 +91,13 @@ int main(int argc, char** argv)
    */
   Osdp::Link::Reader<trInputBuffer> OsdpLinkLayerReader;
   Osdp::Link::Writer OsdpLinkLayerWriter;
-
+  while(1)
+    {
+      
+    }
   Osdp::BindInput(SerialPortInst, OsdpLinkLayerReader);
-  Osdp::BindOutput(OsdpLinkLayerWriter, SerialPortInst);
 
-  while (RootEntry::Instance()->TaskOn())
-  {
-    auto delay = std::chrono::milliseconds(RootEntry::Instance()->Settings().OsdpRwDelayTimeoutMs + 100);
-    std::this_thread::sleep_for(delay);
-  }
+  Osdp::BindOutput(OsdpLinkLayerWriter, SerialPortInst);
 
   Osdp::Encryption::Common OsdpEncryptionLayer;
   Osdp::Transport::Common OsdpTransportLayer;

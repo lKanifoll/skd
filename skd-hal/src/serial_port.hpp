@@ -165,7 +165,7 @@ private:
     else
     {
       Message(ml::trace, "[%s] Read %zu bytes\n", __PRETTY_FUNCTION__, read_bytes);
-      if (ExternalParserCallback)
+      if(1) //if (ExternalParserCallback)
       {
         try
         {
@@ -177,7 +177,7 @@ private:
             }
             Message(ml::io, mf::no_mark, "\n");
           }
-          ExternalParserCallback(InputArray.data(), read_bytes);
+          //ExternalParserCallback(InputArray.data(), read_bytes);
         }
         catch (std::exception& e)
         {
