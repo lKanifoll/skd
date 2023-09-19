@@ -22,7 +22,7 @@ class AccessProfileDateInput {
         {
           style: 'height: 100%;border: 1px solid #ced4da;padding: 0.21rem 0',
         },
-        AccessProfileDateInput.createDateTimeInput('с', profile, 'from'),
+        this.createDateTimeInput('с', profile, 'from'),
         m('span.mr-1.ml-1', { style: 'cursor: default;' }, '-'),
         m('.input-group.flex-nowrap.d-flex.align-items-center',
           {
@@ -33,10 +33,12 @@ class AccessProfileDateInput {
           },
           profile.to === 'UNLIMITED' || !profile.to
             ? m('.flex-nowrap.d-flex.align-items-center',
-              m('span.ml-1.pl-1.pr-1', { style: 'cursor: default;padding:0.23rem 0;border-right: 1px solid #ced4da;font-size:0.9rem' }, 'по'),
+              m('span.ml-1.pl-1.pr-1', {
+                style: 'cursor: default;padding:0.23rem 0;border-right: 1px solid #ced4da;font-size:0.9rem'
+              }, 'по'),
               m('.ml-3', {
               }, ''))
-            : AccessProfileDateInput.createDateTimeInput('по', profile, 'to'))),
+            : this.createDateTimeInput('по', profile, 'to'))),
 
       profile.to === 'UNLIMITED' || !profile.to
         ? m('button.ml-2', {
