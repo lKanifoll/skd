@@ -1,0 +1,16 @@
+{
+  "tasks": [
+      {
+          "label": "skd-hal: build",
+          "command": "make",
+          "options": {
+              "cwd": "${workspaceRoot}/skd-hal/"
+          },
+          "problemMatcher": [
+              "$gcc"
+          ],
+          "group": "build"
+      }
+  ],
+  "version": "2.0.0"
+}

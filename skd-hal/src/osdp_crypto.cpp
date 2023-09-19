@@ -33,29 +33,30 @@ static void Encrypt(const void* pvKey, const void* pvIcv, const void* pvData, in
   auto data = reinterpret_cast<const uint8_t*>(pvData);
   auto outData = reinterpret_cast<uint8_t*>(pvOutData);
 
-  EVP_CIPHER_CTX ctx;
-  EVP_CIPHER_CTX_init(&ctx);
+  EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+  //EVP_CIPHER_CTX ctx;
+  //EVP_CIPHER_CTX_init(&ctx);
 
   try
   {
     int size;
     const EVP_CIPHER* type = icv ? EVP_aes_128_cbc() : EVP_aes_128_ecb();
-    if (!EVP_EncryptInit_ex(&ctx, type, NULL, key, icv))
+    if (!EVP_EncryptInit_ex(ctx, type, NULL, key, icv))
       OpensslFailed();
-    if (!EVP_CIPHER_CTX_set_padding(&ctx, 0))
+    if (!EVP_CIPHER_CTX_set_padding(ctx, 0))
       OpensslFailed();
-    if (!EVP_EncryptUpdate(&ctx, outData, &size, data, sizeofData))
+    if (!EVP_EncryptUpdate(ctx, outData, &size, data, sizeofData))
       OpensslFailed();
-    if (!EVP_EncryptFinal_ex(&ctx, outData + size, &size))
+    if (!EVP_EncryptFinal_ex(ctx, outData + size, &size))
       OpensslFailed();
   }
   catch (std::exception& e)
   {
-    EVP_CIPHER_CTX_cleanup(&ctx);
+    EVP_CIPHER_CTX_cleanup(ctx);
     throw;
   }
 
-  EVP_CIPHER_CTX_cleanup(&ctx);
+  EVP_CIPHER_CTX_cleanup(ctx);
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -66,29 +67,31 @@ static void Decrypt(const void* pvKey, const void* pvIcv, const void* pvData, in
   auto data = reinterpret_cast<const uint8_t*>(pvData);
   auto outData = reinterpret_cast<uint8_t*>(pvOutData);
 
-  EVP_CIPHER_CTX ctx;
-  EVP_CIPHER_CTX_init(&ctx);
+  EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+
+  //EVP_CIPHER_CTX ctx;
+  //EVP_CIPHER_CTX_init(&ctx);
 
   try
   {
     int size;
     const EVP_CIPHER* type = icv ? EVP_aes_128_cbc() : EVP_aes_128_ecb();
-    if (!EVP_DecryptInit_ex(&ctx, type, NULL, key, icv))
+    if (!EVP_DecryptInit_ex(ctx, type, NULL, key, icv))
       OpensslFailed();
-    if (!EVP_CIPHER_CTX_set_padding(&ctx, 0))
+    if (!EVP_CIPHER_CTX_set_padding(ctx, 0))
       OpensslFailed();
-    if (!EVP_DecryptUpdate(&ctx, outData, &size, data, sizeofData))
+    if (!EVP_DecryptUpdate(ctx, outData, &size, data, sizeofData))
       OpensslFailed();
-    if (!EVP_DecryptFinal_ex(&ctx, outData + size, &size))
+    if (!EVP_DecryptFinal_ex(ctx, outData + size, &size))
       OpensslFailed();
   }
   catch (std::exception& e)
   {
-    EVP_CIPHER_CTX_cleanup(&ctx);
+    EVP_CIPHER_CTX_cleanup(ctx);
     throw;
   }
 
-  EVP_CIPHER_CTX_cleanup(&ctx);
+  EVP_CIPHER_CTX_cleanup(ctx);
 }
 
 //-------------------------------------------------------------------------------------------------
