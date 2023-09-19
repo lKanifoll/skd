@@ -58,7 +58,7 @@ class EventsHandlerImpl extends EventsHandler {
     event.timestamp = event.timestamp ? event.timestamp : new Date().getTime()
     event.tz_offset = event.tz_offset ? event.tz_offset : process.env.TZ_OFFSET
 
-    if (!skipReplication) this.replicateEventToAllControllers(event, type)
+    if (!skipReplication && !event.skipReplication) this.replicateEventToAllControllers(event, type)
 
     if (!event.skip_record_to_redis) return await this.recordEventToRedis(event, type, replaceExistingEvent)
   }
@@ -79,6 +79,10 @@ class EventsHandlerImpl extends EventsHandler {
             delete event[key];
           }
         }
+        if('skipReplication' in event){
+          delete event.skipReplication
+        }
+
         this.journalDb_.evalsha(sha, 2, event.uuid, Date.now(), type, JSON.stringify(event), replaceExistingEvent ? 'r': '', (err, res) => {
           if (err) {
             this.log_.error(`Error creating ${type} event ${event.uuid} (${JSON.stringify(event)}): ${err}`); return resolve(false)

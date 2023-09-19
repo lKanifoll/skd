@@ -58,6 +58,7 @@ class UserAccessProfilesManager {
           object_id: uuid ,
           author_id: timerUuid,
           reason: EventSender.EVENT_TYPE_DELETE,
+          skipReplication: true,
           object_name: `Профиль: "${profileName}" Пользователя: "${userParams.userName}"`,
           author_name: 'Автоматическое удаление профилей'
         })
