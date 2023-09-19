@@ -151,8 +151,8 @@
       "name": "RUBEZH",
       "devices": [
         {
-          "model": 4,
-          "version": 1,
+          "model": 0,
+          "version": 0,
           "name": "OSDP-считыватель STR-RMO-H01",
           "config": {
             "subdevices": []
