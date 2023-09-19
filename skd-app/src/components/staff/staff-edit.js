@@ -895,7 +895,7 @@ export default class Employee {
         [selectedProfile, ...this.notAddedProfiles_].map(profile => m('option', {
           placeholder: 'Выбирете значение',
           key: profile.uuid,
-          selected: profile.uuid === selectedProfile.uuid,
+          selected: profile.uuid === selectedProfile?.uuid,
           value: profile.uuid
         }, profile.name))
       ]),
@@ -906,6 +906,7 @@ export default class Employee {
           event.preventDefault()
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
+          this.selectedProfile_ = this.notAddedProfiles_[0]
         }
       }, m('i.fas.fa-trash-alt')),
       isProfileDeleted && m('.invalid-feedback', 'Профиль удален')),
@@ -919,7 +920,12 @@ export default class Employee {
     return m('label.', {
       type: 'div',
       style: {
-        display: 'flex', justifyContent: 'flex-end', userSelect: 'none', cursor: 'pointer', color: '#8c8c8c',
+        display: 'flex',
+        justifyContent: 'flex-end',
+        userSelect: 'none',
+        cursor: 'pointer',
+        color: '#8c8c8c',
+        'align-items': 'center'
       },
       onclick: () => {
         if (!this.myAccessProfiles_.length) return

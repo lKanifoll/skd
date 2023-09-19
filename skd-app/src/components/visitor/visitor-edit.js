@@ -223,7 +223,7 @@ export default class Visitor {
         this.notAddedProfiles_.map(profile => m('option', {
           key: profile.uuid,
           placeholder: 'Выберете значение',
-          selected: profile.uuid === this.selectedProfile_.uuid,
+          selected: profile.uuid === this.selectedProfile_?.uuid,
           value: profile.uuid,
         }, profile.name))
       ]),
@@ -288,6 +288,7 @@ export default class Visitor {
           event.preventDefault()
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
+          this.selectedProfile_ = this.notAddedProfiles_[0]
         }
       }, m('i.fas.fa-trash-alt')),
       isProfileDeleted && m('.invalid-feedback', 'Профиль удален')),
@@ -300,7 +301,12 @@ export default class Visitor {
     return m('label.', {
       type: 'div',
       style: {
-        display: 'flex', justifyContent: 'flex-end', userSelect: 'none', cursor: 'pointer', color: '#8c8c8c',
+        display: 'flex',
+        justifyContent: 'flex-end',
+        userSelect: 'none',
+        cursor: 'pointer',
+        color: '#8c8c8c',
+        'align-items': 'center'
       },
       onclick: () => {
         if (!this.myAccessProfiles_.length) return
