@@ -30,10 +30,10 @@ class CronScheduler {
   }
 
   async checkVisitorProfileExpire(){
-    await VisitorModel.checkUserProfilesExpire()
+    await VisitorModel.checkUserProfilesExpire().catch(err =>  log.error(`Error checking visitor profile expire: ${err.message}`))
   }
   async checkStaffProfileExpire(){
-    await StaffModel.checkUserProfilesExpire().catch(err =>  log.error(`Error  expired identifiers: ${err.message}`))
+    await StaffModel.checkUserProfilesExpire().catch(err =>  log.error(`Error checking staff profile expire: ${err.message}`))
   }
 
   async checkVisitorScheduleAlert(){

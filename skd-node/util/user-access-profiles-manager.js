@@ -15,6 +15,7 @@ process.on('SkdClose', () => {
 class UserAccessProfilesManager {
   static timers = {}
 
+  // Время в минутах когда создаются таймеры
   static get START_TIMERS_MINUTES() { return 3 }
 
   /*
@@ -30,7 +31,7 @@ class UserAccessProfilesManager {
   }
 
   // Удаляем профиль доступа по таймауту
-  static async detachUserProfile(uuid, profileUuid, timerUuid, profileOpt){
+  static async detachUserProfile(uuid, profileUuid, timerUuid, profileName){
     if (!this.timers[uuid]) {
       return
     }
@@ -44,6 +45,8 @@ class UserAccessProfilesManager {
     multi.hdel(tokenKey, profileKey)
     multi.del(userProfileKey)
 
+    const userParams = await UserAccessProfileModel.readAccessProfileUserParams(profileUuid, uuid)
+
     return new Promise((resolve, reject) => {
       multi.exec(err => {
         if (err){
@@ -51,17 +54,18 @@ class UserAccessProfilesManager {
         }
         resolve()
         EventSender.sendEvent({
-          object_type: 'access_profile',
-          object_id: profileUuid ,
+          object_type: userParams.userType,
+          object_id: uuid ,
           author_id: timerUuid,
           reason: EventSender.EVENT_TYPE_DELETE,
-          object_name: `Профиль ${profileOpt.name} пользователя ${profileOpt.user_name}`,
+          object_name: `Профиль: "${profileName}" Пользователя: "${userParams.userName}"`,
           author_name: 'Автоматическое удаление профилей'
         })
       })
     })
   }
 
+  // Очищаем все таймауты для пользователя
   static clearTimers(uuid){
     if (!this.timers[uuid]) return
 
@@ -85,7 +89,7 @@ class UserAccessProfilesManager {
 
     const timerUuid = genUuid()
     const timer = setTimeout(() => {
-      this.detachUserProfile(uuid, profileUuid, timerUuid, profileOpt)
+      this.detachUserProfile(uuid, profileUuid, timerUuid, profileOpt.name)
     }, expireTime)
 
     const userTimers = this.timers[uuid]

@@ -391,7 +391,7 @@ class StaffList {
   }
 
   getProfileAsHtml(profiles) {
-    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from).toFormat('yyyy.LL.dd t')} - по ${profile.to === 'UNLIMITED' || !profile.to ? 'бессрочный' : DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`).join('</br>')
+    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from).toFormat('yyyy.LL.dd t')} - по ${profile.to === 'UNLIMITED' || !profile.to ? '' : DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`).join('</br>')
   }
 
   onDeleteSelected() {

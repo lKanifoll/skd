@@ -93,7 +93,7 @@ export default class StaffMassEditor extends StatusForm {
               employee.setProperty(f.name, formData[f.name])
           }
         } else {
-          employee.access_profile = formData.access_profile
+          employee.access_profiles = [...employee.access_profiles, { uuid: formData.access_profile, from: Date.now(), to: 'UNLIMITED' }]
         }
       })
 

@@ -35,9 +35,7 @@ class AccessProfileDateInput {
             ? m('.flex-nowrap.d-flex.align-items-center',
               m('span.ml-1.pl-1.pr-1', { style: 'cursor: default;padding:0.23rem 0;border-right: 1px solid #ced4da;font-size:0.9rem' }, 'по'),
               m('.ml-3', {
-                style: 'font-size:0.9rem;color:#8c8c8c',
-
-              }, 'Бессрочный'))
+              }, ''))
             : AccessProfileDateInput.createDateTimeInput('по', profile, 'to'))),
 
       profile.to === 'UNLIMITED' || !profile.to

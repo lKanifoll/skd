@@ -886,7 +886,7 @@ export default class Employee {
           }
 
           if (intObj.profiles.length) {
-            this.showIntersectingPointsDialog(intObj, addProfile)
+            this.showIntersectingPointsDialog(intObj, addProfile, false)
           } else {
             addProfile()
           }
