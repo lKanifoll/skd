@@ -10,8 +10,23 @@
   min-width: 100vw;
   background-color: var(--bg-color);
   font-family: var(--font-family);
+  overflow-x: hidden;
 }
 
 input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0px 1000px white inset;
+}
+
+.app *::-webkit-scrollbar {
+  width: 8px;
+}
+
+.app *::-webkit-scrollbar-track {
+  background: #fff;
+  border-radius: 4px;
+}
+
+.app *::-webkit-scrollbar-thumb {
+  background: #c6c6c6;
+  border-radius: 4px;
 }

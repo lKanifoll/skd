@@ -6,6 +6,8 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos'
 import { ReactComponent as Logo } from '@/shared/assets/login-icon_dark.svg'
 import { buttonWrapper } from './Sidebar.style'
 import { getSidebarItems } from '../model/selectors/getSidebarItems'
+import { useNavigate } from 'react-router-dom'
+import { getRouteMain } from '@/shared/consts/routes'
 
 interface SidebarPropsType {
   isOpen: boolean
@@ -16,15 +18,20 @@ export const Sidebar = (props: SidebarPropsType) => {
   const { isOpen, setIsOpen } = props
   const sidebarItems = getSidebarItems()
   const theme = useTheme()
+  const navigate = useNavigate()
 
   const handleDrawerClose = useCallback(() => {
     setIsOpen(!isOpen)
   }, [isOpen, setIsOpen])
 
+  const onLogoClick = useCallback(() => {
+    navigate(getRouteMain(), { replace: true })
+  }, [])
+
   return (
     <Drawer variant="permanent" isOpen={isOpen}>
-      <DrawerHeader>
-        <Logo />
+      <DrawerHeader sx={{ cursor: 'pointer' }}>
+        <Logo onClick={onLogoClick} />
       </DrawerHeader>
       <Divider />
       <List>

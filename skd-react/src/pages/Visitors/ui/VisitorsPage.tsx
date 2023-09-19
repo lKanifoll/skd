@@ -1,5 +1,5 @@
 const VisitorsPage = () => {
-  return <div>VisitorsPage</div>
+  return <div>Visitors Page</div>
 }
 
 export default VisitorsPage

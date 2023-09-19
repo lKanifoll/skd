@@ -3,8 +3,11 @@ import { AppContent } from './providers/route'
 import { LoginPage } from '@/pages'
 import { ThemeProvider } from '@mui/material'
 import { theme } from '@/shared/consts/theme'
+import { enableMapSet } from 'immer'
 
 import './index.scss'
+
+enableMapSet()
 
 const App = memo(() => {
   const isAuth = localStorage.getItem('auth')

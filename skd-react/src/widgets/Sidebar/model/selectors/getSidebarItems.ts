@@ -1,4 +1,4 @@
-import { getRouteIdentifiers, getRouteLogs, getRouteMain, getRouteVisitors } from "@/shared/consts/routes";
+import { getRouteEmployees, getRouteIdentifiers, getRouteLogs, getRouteVisitors } from "@/shared/consts/routes";
 import PeopleIcon from '@mui/icons-material/People';
 import GroupsIcon from '@mui/icons-material/Groups';
 import BadgeIcon from '@mui/icons-material/Badge';
@@ -9,7 +9,7 @@ import { SidebarItem } from "../types/sidebarItem";
 export const getSidebarItems = (): SidebarItem[] => {
   const sbItems: SidebarItem[] = [
     {
-      route: getRouteMain(),
+      route: getRouteEmployees(),
       Icon: GroupsIcon,
       name: 'Employees',
     },

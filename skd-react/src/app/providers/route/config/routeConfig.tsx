@@ -1,5 +1,14 @@
-import { IdentifiersPage, LoginPage, LogsPage, MainPage, StaffPage, VisitorsPage } from '@/pages'
 import {
+  EmployeesPage,
+  IdentifiersPage,
+  LoginPage,
+  LogsPage,
+  MainPage,
+  StaffPage,
+  VisitorsPage,
+} from '@/pages'
+import {
+  getRouteEmployees,
   getRouteIdentifiers,
   getRouteLogin,
   getRouteLogs,
@@ -27,6 +36,11 @@ export const routeConfig: Record<AppRoutes, AppRouterProps> = {
   visitors: {
     path: getRouteVisitors(),
     element: <VisitorsPage />,
+    authOnly: true,
+  },
+  employees: {
+    path: getRouteEmployees(),
+    element: <EmployeesPage />,
     authOnly: true,
   },
   identifiers: {

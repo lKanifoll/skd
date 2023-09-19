@@ -1,3 +1,5 @@
+import { Theme } from '@mui/material'
+
 export const appContentStyle = {
   layout: () => ({
     display: 'flex',
@@ -9,10 +11,10 @@ export const appContentStyle = {
     width: '100%',
     flexGrow: 1,
   }),
-  content: () => ({
+  content: (theme: Theme) => ({
     position: 'relative',
     flexGrow: 1,
-    p: 3,
+    p: theme.spacing(1, 0, 0, 0),
     width: '100%',
   }),
 }
