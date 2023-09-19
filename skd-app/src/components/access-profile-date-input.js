@@ -45,6 +45,7 @@ class AccessProfileDateInput {
       profile.to === 'UNLIMITED' || !profile.to
         ? m('button.ml-2', {
           class: 'button btn btn-outline-success',
+          style: 'width: 2.5rem',
           onclick: (event) => {
             event.preventDefault()
             profile.to = DateTime.local().plus({ days: 3 }).toMillis().toString()
@@ -53,7 +54,7 @@ class AccessProfileDateInput {
         m('i.fas.fa-plus'))
         : m('button.ml-2', {
           class: 'button btn btn-outline-danger',
-          style: 'width: 46px',
+          style: 'width: 2.9rem',
           onclick: (event) => {
             event.preventDefault()
             profile.to = 'UNLIMITED'

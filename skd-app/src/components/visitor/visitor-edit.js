@@ -252,26 +252,31 @@ export default class Visitor {
 
     const isProfileDeleted = !this.allAccessProfiles.find((profile) => profile.uuid === selectedProfile.uuid)
 
-    return m('', [m('.input-group.mt-3.mb-1',
+    return m('', [m('.input-group.mt-1.mb-1',
       m('.input-group-prepend',
         m('.input-group-text', 'Профиль доступа')),
       m(`select.custom-select${isProfileDeleted ? '.is-invalid' : ''}`, {
         id: selectedProfile.uuid,
         oninput: m.withAttr('value', value => {
           const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
-          const intObj = this.getIntersectingPoints(this.myAccessProfiles_, found)
+          // Нужна ли проверка?
+          // const intObj = this.getIntersectingPoints(this.myAccessProfiles_, found)
 
-          const addProfile = () => {
-            this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
-            this.notAddedProfiles_.push(this.myAccessProfiles_[i])
-            this.myAccessProfiles_[i] = found
-          }
+          // const addProfile = () => {
+          //   this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+          //   this.notAddedProfiles_.push(this.myAccessProfiles_[i])
+          //   this.myAccessProfiles_[i] = found
+          // }
 
-          if (intObj.profiles.length) {
-            this.showIntersectingPointsDialog(intObj, addProfile)
-          } else {
-            addProfile()
-          }
+          // if (intObj.profiles.length) {
+          //   this.showIntersectingPointsDialog(intObj, addProfile)
+          // } else {
+          //   addProfile()
+          // }
+          this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+          this.notAddedProfiles_.push(this.myAccessProfiles_[i])
+          this.myAccessProfiles_[i] = found
+          this.selectedProfile_ = this.notAddedProfiles_[0]
         })
       }, [
         [selectedProfile, ...this.notAddedProfiles_].map(profile => m('option', {
