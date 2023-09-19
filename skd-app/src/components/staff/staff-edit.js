@@ -870,32 +870,38 @@ export default class Employee {
 
     const isProfileDeleted = !this.allAccessProfiles.find((profile) => profile.uuid === selectedProfile.uuid)
 
-    return m('', [m('.input-group.mt-3.mb-1',
+    return m('', [m('.input-group.mt-1.mb-1',
       m('.input-group-prepend',
         m('.input-group-text', 'Профиль доступа')),
       m(`select.custom-select${isProfileDeleted ? '.is-invalid' : ''}`, {
         id: selectedProfile.uuid,
         oninput: m.withAttr('value', value => {
           const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
-          const intObj = this.getIntersectingPoints(this.myAccessProfiles_, found)
+          // Нужна ли проверка?
+          // const intObj = this.getIntersectingPoints(this.myAccessProfiles_, found)
 
-          const addProfile = () => {
-            this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
-            this.notAddedProfiles_.push(this.myAccessProfiles_[i])
-            this.myAccessProfiles_[i] = found
-          }
+          // const addProfile = () => {
+          //   this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+          //   this.notAddedProfiles_.push(this.myAccessProfiles_[i])
+          //   this.myAccessProfiles_[i] = found
+          // }
 
-          if (intObj.profiles.length) {
-            this.showIntersectingPointsDialog(intObj, addProfile, false)
-          } else {
-            addProfile()
-          }
+          // if (intObj.profiles.length) {
+          //   this.showIntersectingPointsDialog(intObj, addProfile, false)
+          // } else {
+          //   addProfile()
+          // }
+
+          this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+          this.notAddedProfiles_.push(this.myAccessProfiles_[i])
+          this.myAccessProfiles_[i] = found
+          this.selectedProfile_ = this.notAddedProfiles_[0]
         })
       }, [
         [selectedProfile, ...this.notAddedProfiles_].map(profile => m('option', {
           placeholder: 'Выбирете значение',
           key: profile.uuid,
-          selected: profile.uuid === selectedProfile.uuid,
+          selected: profile.uuid === selectedProfile?.uuid,
           value: profile.uuid
         }, profile.name))
       ]),
@@ -906,6 +912,7 @@ export default class Employee {
           event.preventDefault()
           this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
           this.notAddedProfiles_.push(selectedProfile)
+          this.selectedProfile_ = this.notAddedProfiles_[0]
         }
       }, m('i.fas.fa-trash-alt')),
       isProfileDeleted && m('.invalid-feedback', 'Профиль удален')),
@@ -919,7 +926,12 @@ export default class Employee {
     return m('label.', {
       type: 'div',
       style: {
-        display: 'flex', justifyContent: 'flex-end', userSelect: 'none', cursor: 'pointer', color: '#8c8c8c',
+        display: 'flex',
+        justifyContent: 'flex-end',
+        userSelect: 'none',
+        cursor: 'pointer',
+        color: '#8c8c8c',
+        'align-items': 'center'
       },
       onclick: () => {
         if (!this.myAccessProfiles_.length) return

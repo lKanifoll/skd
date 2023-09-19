@@ -975,7 +975,11 @@ class UserModel {
           const userProfile = await UserAccessProfileModel.readUserAccessProfile(uuid, this.data_.uuid)
           const accessPoints = await AccessProfileModel.getAccessPoints(uuid)
 
-          profiles[i] = { uuid, access_points: accessPoints ? Object.keys(accessPoints) : [], ...userProfile }
+          profiles[i] = {
+             uuid,
+             access_points: accessPoints ? Object.keys(accessPoints).map((key)=> ({uuid: key, schedule_uuid: accessPoints[key]})) : [],
+             ...userProfile
+            }
         }
       })
   }

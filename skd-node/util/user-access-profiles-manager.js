@@ -53,6 +53,7 @@ class UserAccessProfilesManager {
           reject(err)
         }
         resolve()
+
         EventSender.sendEvent({
           object_type: userParams.userType,
           object_id: uuid ,

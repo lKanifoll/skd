@@ -9,8 +9,10 @@ class AccessProfileDateInput {
       m('span.pl-1.pr-1', { style: 'cursor: default;padding:0.23rem 0;border-right: 1px solid #ced4da;font-size:0.9rem' }, label),
       m(DateTimeInput, {
         date_time: DateTime.fromMillis(+profile[type]),
+        max_date_time: profile.to,
+        min_date_time: profile.from,
         additional_style: 'cursor:pointer;border:none;height:65%;background-color:#e9ecef;font-size:0.9rem;',
-        on_change: dt => { profile[type] = dt.toMillis().toString() }
+        on_change: dt => { profile[type] = dt.set({ seconds: 0 }).toMillis().toString() }
       }))
   }
 
@@ -43,6 +45,7 @@ class AccessProfileDateInput {
       profile.to === 'UNLIMITED' || !profile.to
         ? m('button.ml-2', {
           class: 'button btn btn-outline-success',
+          style: 'width: 2.5rem',
           onclick: (event) => {
             event.preventDefault()
             profile.to = DateTime.local().plus({ days: 3 }).toMillis().toString()
@@ -51,6 +54,7 @@ class AccessProfileDateInput {
         m('i.fas.fa-plus'))
         : m('button.ml-2', {
           class: 'button btn btn-outline-danger',
+          style: 'width: 2.9rem',
           onclick: (event) => {
             event.preventDefault()
             profile.to = 'UNLIMITED'
