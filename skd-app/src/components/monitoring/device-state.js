@@ -3,6 +3,8 @@ import DeviceModel from '../../models/device'
 import AccessPoints from '../../models/access-point-v2/access-point'
 import Status from '../status'
 import Tree from './tree'
+import SelectInput from '../common/controls/select-input'
+import DropdownInputSearch from '../dropdown-input-search'
 
 export default class DeviceState {
   constructor() {
@@ -13,6 +15,9 @@ export default class DeviceState {
     this.status_ = new Status()
     this.treeData = []
     this.initialTreeData = []
+    this.filters = { points: '', status: '' }
+    this.search_points_value = ''
+    this.selectedPoints = []
   }
 
   oninit() {}
@@ -109,18 +114,125 @@ export default class DeviceState {
     }
   }
 
+  renderFilterByAccessPoint() {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (this.selectedPoints.length) {
+      this.treeData = this.treeData.filter(item => item.children.filter(elem => {
+        if (elem.inputs) {
+          elem.inputs = elem.inputs.filter(i => {
+            let result = false
+            for (let j = 0; j < this.selectedPoints.length; j++) {
+              result = i.access_point === this.selectedPoints[j].val
+              if (result) break
+            }
+            return result
+          })
+        }
+        if (elem.outputs) {
+          elem.outputs = elem.outputs.filter(i => {
+            let result = false
+            for (let j = 0; j < this.selectedPoints.length; j++) {
+              result = i.access_point === this.selectedPoints[j].val
+              if (result) break
+            }
+            return result
+          })
+        }
+        if (elem.readers) {
+          elem.readers = elem.readers.filter(i => {
+            let result = false
+            for (let j = 0; j < this.selectedPoints.length; j++) {
+              result = i.access_point === this.selectedPoints[j].val
+              if (result) break
+            }
+            return result
+          })
+        }
+        return elem.inputs.lenght || (elem.outputs && elem.outputs.lenght) || (elem.readers && elem.readers.length)
+      }))
+    }
+  }
+
   renderFilterByNameInput() {
-    return m('.row', (m('.col-6', m('input', {
+    return m('.col-6', m('input', {
       class: 'form-control mb-4',
       onchange: m.withAttr('value', value => {
         this.searchDevicesByName(value)
       }),
       placeholder: 'Поиск по имени оборудования'
-    }))))
+    }))
+  }
+
+  renderFilterByDeviceStatusSelect() {
+    return m('.col-4', m(SelectInput, {
+      model: this.filters,
+      model_prop: 'status',
+      name: 'Фильтр по устройствам',
+      css_class: 'mb-4',
+      options: [{ value: 'ALL', name: 'Все устройства' },
+        { value: 'SUCCESS', name: 'Корректно работающие' },
+        { value: 'ERRORS', name: 'Устройства с ошибками' }]
+    }))
+  }
+
+  renderFilterByAccessPointSelect() {
+    return m('.col-4', m(SelectInput, {
+      model: this.filters,
+      model_prop: 'points',
+      name: 'Фильтр по точкам',
+      css_class: 'mb-4',
+      options: [{ value: 'ALL', name: 'Все устройства' },
+        { value: 'WITH_AP', name: 'С точками прохода' },
+        { value: 'WITHOUT_AP', name: 'Без точек прохода' }]
+    }))
+  }
+
+  createNewDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+      val_cell: prop.val_cell || '',
+      title_cell: prop.title_cell || '',
+      optionsList: prop.optionsList,
+      current_value: this[prop.filterName],
+      search_value: this[prop.search_value],
+      func_mode_: prop.func_mode,
+      input_label_: prop.label,
+      list_name: prop.filterName,
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if (prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+        m.redraw()
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+        this.renderFilterByAccessPoint()
+        m.redraw()
+      },
+      accept_new_values: false,
+    })
+  }
+
+  renderAccessPointSelect() {
+    return m('.col-4', this.createNewDropdownFilter({
+      label: 'Точки прохода',
+      func_mode: 'searchInput, multiselect',
+      optionsList: this.points,
+      val_cell: 'key',
+      title_cell: 'value',
+      filterName: 'selectedPoints',
+      search_value: 'search_points_value',
+    }))
   }
 
   renderFilterPanel() {
-    return m('div', [this.renderFilterByNameInput()])
+    return m('div', [
+      m('.row', this.renderFilterByNameInput()),
+      m('.row', [
+        this.renderFilterByDeviceStatusSelect(),
+        this.renderFilterByAccessPointSelect(),
+        this.filters.points === 'WITH_AP' ? this.renderAccessPointSelect() : null
+      ])])
   }
 
   view() {
