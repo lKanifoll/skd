@@ -235,7 +235,7 @@
             3
           ],
           "name": "Модуль доступа STR-1AP",
-          "dynamic_addr": false,
+          "dynamic_addr": 0,
           "config": {
             "subdevices": [
               {
@@ -305,7 +305,7 @@
             3
           ],
           "name": "Адресный электромагнитный замок STR-АLМ-300P OSDP 12",
-          "dynamic_addr": true,
+          "dynamic_addr": 1,
           "config": {
             "subdevices": [
               {
