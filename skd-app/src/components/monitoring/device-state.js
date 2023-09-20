@@ -117,38 +117,39 @@ export default class DeviceState {
   renderFilterByAccessPoint() {
     this.treeData = this.initialTreeData.map(a => ({ ...a }))
     if (this.selectedPoints.length) {
-      this.treeData = this.treeData.filter(item => item.children.filter(elem => {
-        if (elem.inputs) {
-          elem.inputs = elem.inputs.filter(i => {
-            let result = false
-            for (let j = 0; j < this.selectedPoints.length; j++) {
-              result = i.access_point === this.selectedPoints[j].val
+      this.treeData = this.treeData.filter(item => item.children.filter(child => {
+        child.filter(elem => {
+          let result = false
+          if (elem.inputs) {
+            for (let i = 0; i < elem.inputs.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = elem.inputs[i].access_point === this.selectedPoints[j].val
+                if (result) break
+              }
               if (result) break
             }
-            return result
-          })
-        }
-        if (elem.outputs) {
-          elem.outputs = elem.outputs.filter(i => {
-            let result = false
-            for (let j = 0; j < this.selectedPoints.length; j++) {
-              result = i.access_point === this.selectedPoints[j].val
+          }
+          if (elem.outputs) {
+            for (let i = 0; i < elem.outputs.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = elem.outputs[i].access_point === this.selectedPoints[j].val
+                if (result) break
+              }
               if (result) break
             }
-            return result
-          })
-        }
-        if (elem.readers) {
-          elem.readers = elem.readers.filter(i => {
-            let result = false
-            for (let j = 0; j < this.selectedPoints.length; j++) {
-              result = i.access_point === this.selectedPoints[j].val
+          }
+          if (elem.readers) {
+            for (let i = 0; i < elem.readers.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = elem.readers[i].access_point === this.selectedPoints[j].val
+                if (result) break
+              }
               if (result) break
             }
-            return result
-          })
-        }
-        return elem.inputs.lenght || (elem.outputs && elem.outputs.lenght) || (elem.readers && elem.readers.length)
+          }
+          return result
+        })
+        return child.length
       }))
     }
   }
