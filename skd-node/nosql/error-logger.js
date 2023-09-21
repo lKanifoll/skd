@@ -14,7 +14,7 @@ class ErrorLoggerModel {
     return new Promise((resolve, reject) => {
       db.rpush('log:errors', message, (err) => {
         if (err) {
-          reject(new Error('Error saving error logs'))
+          reject(new Error(`Error saving error logs ${err.message} ${err.stack}`))
         } else {
           resolve()
         }
