@@ -9,6 +9,7 @@ const AccessPointModel = require('../nosql/access-point')
 const log = intel.getLogger('REST.SSE_EMITTER')
 
 const NOTIFICATION_EVENTS_TOPIC = '/' + config.serial + config.notification_events_topic
+const AUDIT_EVENTS_TOPIC = '/' + config.serial + config.audit_events_topic
 const USER_EVENTS_TOPIC = '/' + config.serial +  '/events/user-events'
 const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
 const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
@@ -45,6 +46,9 @@ class SseEmitter {
       }, { qos: 2 })
       this.mqttClient_.subscribe(FAILURE, err => {
         if (err) { return log.error(`Error subscribing to device status: ${err.message}`) }
+      }, { qos: 2 })
+      this.mqttClient_.subscribe(AUDIT_EVENTS_TOPIC, err => {
+        if (err) { return log.error(`Error subscribing to audits events: ${err.message}`) }
       }, { qos: 2 })
     })
 
@@ -84,6 +88,9 @@ class SseEmitter {
       } else if (topic === USER_EVENTS_TOPIC) {
         const event = JSON.parse(message)
         this.clients_.forEach(client => client.write({ event: event.eventType, data: message.toString() }))
+      } else  if (topic === AUDIT_EVENTS_TOPIC) {
+        const event = JSON.parse(message)
+        if (event.skipReplication) this.clients_.forEach(client => client.write({ event: 'audit', data: message.toString() }))
       }
 
       else {

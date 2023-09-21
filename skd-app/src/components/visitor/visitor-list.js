@@ -418,7 +418,7 @@ class VisitorsList {
   }
 
   getProfileAsHtml(profiles) {
-    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from).toFormat('yyyy.LL.dd t')} ${profile.to === 'UNLIMITED' || !profile.to ? '' : `- по ${DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`}`).join('</br>')
+    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from || Date.now()).toFormat('yyyy.LL.dd t')} ${profile.to === 'UNLIMITED' || !profile.to ? '' : `- по ${DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`}`).join('</br>')
   }
 
   onDeleteSelected() {
@@ -703,6 +703,9 @@ class VisitorsList {
     this._tableProps_[2].setAttr = { style: 'min-width: 100px' }
     this._tableProps_[3].setAttr = {
       style: 'max-width: 200px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden'
+    }
+    this._tableProps_[4].setAttr = {
+      style: 'width: 100px'
     }
   }
 

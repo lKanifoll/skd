@@ -11,13 +11,13 @@ class AccessProfileDateInput {
         date_time: DateTime.fromMillis(+profile[type]),
         max_date_time: profile.to,
         min_date_time: profile.from,
-        additional_style: 'cursor:pointer;border:none;height:65%;background-color:#e9ecef;font-size:0.9rem;',
+        additional_style: 'cursor:pointer;border:none;height:65%;background-color:#e9ecef;font-size:0.9rem;padding-bottom:0;padding-top:0',
         on_change: dt => { profile[type] = dt.set({ seconds: 0 }).toMillis().toString() }
       }))
   }
 
   static createTimeControl(profile) {
-    return m('.input-group.mt-1.mb-1.flex-nowrap.align-items-center',
+    return m('.input-group.mt-1.mb-3.flex-nowrap.align-items-center',
       m('.input-group-prepend.d-flex',
         m('.input-group-text', 'Время действия')),
       m('.input-group.flex-nowrap.align-items-center.pr-1',
