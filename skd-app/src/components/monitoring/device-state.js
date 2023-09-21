@@ -157,7 +157,7 @@ export default class DeviceState {
   renderFilterByNameInput() {
     return m('.col-6', m('input', {
       class: 'form-control mb-4',
-      onchange: m.withAttr('value', value => {
+      oninput: m.withAttr('value', value => {
         this.searchDevicesByName(value)
       }),
       placeholder: 'Поиск по имени оборудования'

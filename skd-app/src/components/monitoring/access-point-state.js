@@ -98,7 +98,7 @@ export default class AccessPointState {
   renderFilterByNameInput() {
     return m('.row', (m('.col-6', m('input', {
       class: 'form-control mb-4',
-      onchange: m.withAttr('value', value => {
+      oninput: m.withAttr('value', value => {
         this.searchAccessPointByName(value)
       }),
       placeholder: 'Поиск по имени точки прохода'
