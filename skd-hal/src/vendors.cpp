@@ -144,9 +144,11 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
 
         // Добавляем поле dynamic_addr в device. Если оно отсутствует в devDesc, то присваиваем 0.
         if (devices[i]["dynamic_addr"].isNull()) {
+          Message(ml::error, "dynamic_addr not found in device\n");
           desc["dynamic_addr"] = 0;
         } else {
           desc["dynamic_addr"] = devices[i]["dynamic_addr"];
+          Message(ml::error, "dynamic_addr FOUND! %d\n", devices[i]["dynamic_addr"].asInt());
         }
         
         break;
