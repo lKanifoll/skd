@@ -114,43 +114,40 @@ export default class DeviceState {
     }
   }
 
-  renderFilterByAccessPoint() {
+  filterByAccessPoint() {
     this.treeData = this.initialTreeData.map(a => ({ ...a }))
     if (this.selectedPoints.length) {
-      this.treeData = this.treeData.filter(item => item.children.filter(child => {
-        child.filter(elem => {
+      this.treeData = this.treeData.filter(item => {
+        item.children = item.children.filter(elem => {
           let result = false
           if (elem.inputs) {
             for (let i = 0; i < elem.inputs.length; i++) {
               for (let j = 0; j < this.selectedPoints.length; j++) {
                 result = elem.inputs[i].access_point === this.selectedPoints[j].val
-                if (result) break
+                if (result) return result
               }
-              if (result) break
             }
           }
           if (elem.outputs) {
             for (let i = 0; i < elem.outputs.length; i++) {
               for (let j = 0; j < this.selectedPoints.length; j++) {
                 result = elem.outputs[i].access_point === this.selectedPoints[j].val
-                if (result) break
+                if (result) return result
               }
-              if (result) break
             }
           }
           if (elem.readers) {
             for (let i = 0; i < elem.readers.length; i++) {
               for (let j = 0; j < this.selectedPoints.length; j++) {
                 result = elem.readers[i].access_point === this.selectedPoints[j].val
-                if (result) break
+                if (result) return result
               }
-              if (result) break
             }
           }
           return result
         })
-        return child.length
-      }))
+        return !!item.children.length
+      })
     }
   }
 
@@ -207,7 +204,7 @@ export default class DeviceState {
       },
       on_input_cb_2: value => {
         this[prop.filterName] = value
-        this.renderFilterByAccessPoint()
+        this.filterByAccessPoint()
         m.redraw()
       },
       accept_new_values: false,
