@@ -298,12 +298,17 @@ class AccessPointModel {
   /**
    * Read all subdevises for given point
    * @param {AccessPointModel} - Access point model
+   * @param {boolean} - Include links to devices
    * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
    */
-  static async readPointDevices(point) {
+  static async readPointDevices(point, includeLinks = true) {
     const devicesUuids = point.getDevicesList()
-    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
+    if (includeLinks){
+      const uniqeDevices = new Set(devicesUuids.map(uuid => `${uuid.split(':')[0]}:/link`))
+      devicesUuids.push(...Array.from(uniqeDevices))
+    }
 
+    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
     return Promise.all(promises)
   }
 

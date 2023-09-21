@@ -67,6 +67,7 @@ router.get('/', (_req, res) => {
 
         // Get NTP server and port
         const ntpData = ntpDataBuff.toString()
+        log.verbose(`NTP config`)
         const pos = ntpData.search(/^(NTP=)/m)
         if (pos !== -1) {
           const srv = ntpData.substr(pos + 4).split('\n')[0]
@@ -129,11 +130,16 @@ router.post('/', async (req, res) => {
     configurator.removeHandler(id)
     if (reply.success) {
       try {
+        log.verbose('Actual date time setting start')
         await AccessEventModel.setActualDateTime()
         await AuditEventModel.setActualDateTime()
         await NotificationEventModel.setActualDateTime()
+        log.verbose('Actual date time setting done')
+
       } catch(err) {
         log.error(`Error setting actual date time score ${err}`)
+        res.status(400).json({ success: false, message: err.message})
+        return
       }
 
       process.env.TZ_OFFSET = DateTime.local().setZone(req.body.timezone).offset
@@ -152,6 +158,7 @@ router.post('/', async (req, res) => {
 
   if (req.body.ntp) {
     request.ntp_server = req.body.ntp_server
+    log.verbose(`NTP request to ${req.body.ntp_server}}`)
   } else {
     request.timestamp = req.body.timestamp
   }

@@ -634,7 +634,7 @@ class AccessRequestCreator {
   }
 
 
-  readUserData(uuid, type) {
+  readUserData(uuid, type = 'staff') {
     const ret = { name: '', terra: '' }
 
     if (!uuid) {

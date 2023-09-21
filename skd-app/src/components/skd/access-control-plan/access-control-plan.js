@@ -721,7 +721,7 @@ class AccessControlPlan extends BasicComponent {
     if (this.failurePointID[point.uuid]) {
       notification.addError({
         header: '',
-        body: 'Команда не выполнена по причине отсутствия связи с точкой доступа',
+        body: 'Команда не выполнена по причине неисправности компонентов точки доступа',
         isAutoRemove: true
       })
     } else {
@@ -742,7 +742,7 @@ class AccessControlPlan extends BasicComponent {
       if (this.failurePointID[marker.point.uuid]) {
         notification.addError({
           header: '',
-          body: `Команда не выполнена по причине отсутствия связи с точкой доступа: ${marker.point.name}`,
+          body: `Команда не выполнена по причине неисправности компонентов точки доступа: ${marker.point.name}`,
           isAutoRemove: true
         })
       } else {
@@ -1298,11 +1298,6 @@ class AccessControlPlan extends BasicComponent {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
 
-    if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
-      changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
-      changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
-    }
-
     const optionsArr = Object.keys(changeStateOptions)
 
     let lockDeviceModel
@@ -1328,6 +1323,11 @@ class AccessControlPlan extends BasicComponent {
         break
 
       case 'marker':
+        if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
+          changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
+          changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
+        }
+
         options = isEditable
           ? [
             m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),

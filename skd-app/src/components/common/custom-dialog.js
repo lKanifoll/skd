@@ -101,9 +101,11 @@ class CustomDialog {
     // content.style.animation = 'none'
   }
 
-  handleConfirm(vnode) {
-    (vnode.attrs.confirmCb || (() => {}))()
-    if (this.confirmRedirect_) this.redirect(this.confirmRedirect_)
+  async handleConfirm(vnode) {
+    try {
+      await (vnode.attrs.confirmCb || (() => {}))()
+      if (this.confirmRedirect_) this.redirect(this.confirmRedirect_)
+    } catch (_) { this.close() }
   }
 
   handleCancel(vnode) {
