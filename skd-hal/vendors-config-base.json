@@ -205,7 +205,7 @@
             2
           ],
           "name": "Контроллер STR20-IP (свободно программируемые входы SENS1 и SENS2)",
-          "dynamic_addr": false,
+          "dynamic_addr": 0,
           "config": {
             "subdevices": [
               {

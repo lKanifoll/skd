@@ -94,10 +94,12 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
       {
         { // Checking a device model number
           bool checkModel = false;
+          uint8_t finded_model = 0;
 
           if (devices[i]["model"].isInt())
           {
             checkModel = (devices[i]["model"].asInt() == modelNumber);
+            finded_model = devices[i]["model"].asInt();
           }
           else
           {
@@ -106,6 +108,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
             for (int j = 0; !checkModel && j < array.size(); j++)
             {
               checkModel = (array[j].asInt() == modelNumber);
+              if(checkModel) finded_model = array[j].asInt();
             }
           }
 
@@ -113,14 +116,18 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
           {
             continue;
           }
+          
+          desc["model"] = finded_model;
         }
 
         { // Checking a device version number
           bool checkVersion = false;
+          uint8_t finded_version = 0;
 
           if (devices[i]["version"].isInt())
           {
             checkVersion = (devices[i]["version"].asInt() == modelVersion);
+            finded_version = devices[i]["version"].asInt();
           }
           else
           {
@@ -129,6 +136,7 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
             for (int j = 0; !checkVersion && j < array.size(); j++)
             {
               checkVersion = (array[j].asInt() == modelVersion);
+              if(checkVersion) finded_version = array[j].asInt();
             }
           }
 
@@ -136,19 +144,18 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
           {
             continue;
           }
+
+          desc["version"] = finded_version;
         }
 
         deviceDesc = devices[i]["name"].asString();
         desc["subdevices"] = devices[i]["config"]["subdevices"];
         desc["hw_uuid"] = devices[i]["hw_uuid"];
 
-        // Добавляем поле dynamic_addr в device. Если оно отсутствует в devDesc, то присваиваем 0.
         if (devices[i]["dynamic_addr"].isNull()) {
-          Message(ml::error, "dynamic_addr not found in device\n");
           desc["dynamic_addr"] = 0;
         } else {
           desc["dynamic_addr"] = devices[i]["dynamic_addr"];
-          Message(ml::error, "dynamic_addr FOUND! %d\n", devices[i]["dynamic_addr"].asInt());
         }
         
         break;
