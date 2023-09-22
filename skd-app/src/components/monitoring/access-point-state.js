@@ -3,6 +3,8 @@ import AccessPoints from '../../models/access-point-v2/access-point'
 import DeviceModel from '../../models/device'
 import Status from '../status'
 import Tree from './tree'
+import DropdownInputSearch from '../dropdown-input-search'
+import SelectInput from '../common/controls/select-input'
 
 export default class AccessPointState {
   constructor() {
@@ -12,6 +14,11 @@ export default class AccessPointState {
     this.status_ = new Status()
     this.treeData = []
     this.initialTreeData = []
+    this.terraOptions = [{ key: 'building', value: 'Здание' },
+      { key: 'floor', value: 'Этаж' },
+      { key: 'room', value: 'Зона' }]
+    this.selectedTerra = []
+    this.filters = { status: '' }
   }
 
   oninit() {}
@@ -95,6 +102,48 @@ export default class AccessPointState {
     }
   }
 
+  createNewDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+      val_cell: prop.val_cell || '',
+      title_cell: prop.title_cell || '',
+      optionsList: prop.optionsList,
+      current_value: this[prop.filterName],
+      search_value: this[prop.search_value],
+      func_mode_: prop.func_mode,
+      input_label_: prop.label,
+      list_name: prop.filterName,
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if (prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+        m.redraw()
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+        this.groupingByTerra()
+        m.redraw()
+      },
+      accept_new_values: false,
+    })
+  }
+
+  groupingByTerra() {
+
+  }
+
+  renderFilterByAccessPointSelect() {
+    return m('.col-4', m(SelectInput, {
+      model: this.filters,
+      model_prop: 'status',
+      name: 'Фильтр по точкам',
+      css_class: 'mb-4',
+      options: [{ value: 'ALL', name: 'Все точки' },
+        { value: 'SUCCESS', name: 'Корректно работающие точки' },
+        { value: 'ERRORS', name: 'Точки с ошибками' }]
+    }))
+  }
+
   renderFilterByNameInput() {
     return m('.row', (m('.col-6', m('input', {
       class: 'form-control mb-4',
@@ -106,18 +155,19 @@ export default class AccessPointState {
   }
 
   renderGroupingInput() {
-    return m('.col-6', m('input', {
-      class: 'form-control mb-4',
-      onchange: m.withAttr('value', value => {
-        this.searchAccessPointByName(value)
-      }),
-      placeholder: 'Группировка по'
+    return m('.col-4', this.createNewDropdownFilter({
+      label: 'Группировать по',
+      func_mode: 'multiselect',
+      optionsList: this.terraOptions,
+      val_cell: 'key',
+      title_cell: 'value',
+      filterName: 'selectedTerra',
     }))
   }
 
   renderFilterPanel() {
     return m('div', [this.renderFilterByNameInput(),
-      m('.row', this.renderGroupingInput())])
+      m('.row', this.renderFilterByAccessPointSelect(), this.renderGroupingInput())])
   }
 
   view() {
