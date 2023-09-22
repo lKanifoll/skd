@@ -11,7 +11,7 @@ put:
     name: access_point
     required: true
     schema:
-      $ref: '../../definitions/access-point/access-point-turnstile.yaml'
+      $ref: '../../definitions/access-point/access-point.yaml'
   responses:
     200:
       description: Access point successfully updated

@@ -27,6 +27,7 @@ const R3IntegrationModel = require('./r3-integration')
 const OsdpLinesBackup = require('./osdp-lines-backup')
 const AccessControlPlanModel = require('./access-control-plan')
 const PlanImageModel = require('./access-control-plan-image')
+const SKDModuleModel = require('./skd-module')
 
 const models = [
   CardModel, DirectoryModel, AuthUserModel, DeviceModel,
@@ -34,7 +35,7 @@ const models = [
   VisitorModel, StaffModel, ImageModel, StaffBioModel, UserNotificationModel, AccessPointsAutomationModel,
   TtExportConfigModel, TtReportConfigModel, TmpAccessModel, LicensePlateRecognition,
   Biometry, R3IntegrationModel, OsdpLinesBackup, AccessControlPlanModel, PlanImageModel,
-  VisitorPropertyModel, IdentifierModel
+  VisitorPropertyModel, IdentifierModel, SKDModuleModel
 ]
 
 const eventsModels = [AuditEvent, AccessEvent, NotificationEvent, AlertsEvent]
@@ -44,7 +45,7 @@ const devicesModels = [DeviceModel, AccessPointModel, AccessPointsAutomationMode
 const skdConfigModels = [
   ScheduleModel, AccessProfileModel,
   TtExportConfigModel, TtReportConfigModel, LicensePlateRecognition, Biometry,
-  R3IntegrationModel, OsdpLinesBackup, AuthUserModel, AccessControlPlanModel, PlanImageModel
+  R3IntegrationModel, OsdpLinesBackup, AuthUserModel, AccessControlPlanModel, PlanImageModel, SKDModuleModel
 ]
 
 const STAFF_MODEL_MAP = Object.fromEntries(staffModels.map(model => [model.TYPE, model]))

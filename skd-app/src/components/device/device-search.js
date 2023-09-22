@@ -137,7 +137,8 @@ export default class DeviceSearch {
       }
       command.if1 = this.if1_
 
-      this.if1_.baudrates.length = 0
+      // this.if1_.baudrates.length = 0
+      this.if1_.baudrates = []
       if (this.startBaud1_ > this.stopBaud1_) {
         const tmp = this.startBaud1_
         this.startBaud1_ = this.stopBaud1_
@@ -159,7 +160,8 @@ export default class DeviceSearch {
       }
       command.if2 = this.if2_
 
-      this.if2_.baudrates.length = 0
+      // this.if2_.baudrates.length = 0
+      this.if2_.baudrates = []
       if (this.startBaud2_ > this.stopBaud2_) {
         const tmp = this.startBaud2_
         this.startBaud2_ = this.stopBaud2_

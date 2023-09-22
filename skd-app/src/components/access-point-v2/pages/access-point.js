@@ -15,19 +15,31 @@ export default class AccessPointPage {
     this.apList = []
   }
 
-  oninit() {
-    this.loadAllAP()
-    const pointUuid = m.route.param('point')
-    this.loadPointData(pointUuid)
-    this.loadDevicesInfo()
+  async oninit() {
+    await this.loadAllAP()
+    await this.loadPointData(m.route.param('point'))
+    await this.loadDevicesInfo()
   }
 
   async loadDevicesInfo() {
     this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
     await this.getDevices()
     this.sortDevicesByController(this.devices, this.controllers)
+    if (this.point.type === 'barrier') { await this.getLprDevices() }
     this.render = new FormGenerator(this.scheme, this.point, this.sorted_devices_by_controller, this.terras)
     m.redraw()
+  }
+
+  async getLprDevices() {
+    m.request({
+      method: 'GET',
+      url: '/api/v1/license_plate_recognition',
+      headers: { Authorization: `Bearer ${AuthService.token}` },
+      extract: Util.extractor
+    }).then((data) => {
+      this.sorted_devices_by_controller.lprDevices = data
+      m.redraw()
+    })
   }
 
   async loadPointData(uuid) {
@@ -55,6 +67,7 @@ export default class AccessPointPage {
       .then(data => {
         this.apList = data
         this.getTerras()
+        m.redraw()
       })
   }
 
@@ -116,6 +129,7 @@ export default class AccessPointPage {
     setDevicesByController()
 
     this.sorted_devices_by_controller = result
+    m.redraw()
   }
 
   async getDevices() {
@@ -140,12 +154,16 @@ export default class AccessPointPage {
     })
 
     this.devices = result
+    m.redraw()
   }
 
   renderBackBtn() {
     return m('button', {
       class: 'button btn btn-secondary btn-large mb-2',
-      onclick: () => { m.route.set('/skd/access_points') }
+      onclick: () => {
+        sessionStorage.setItem('prevUrl', window.location.href)
+        m.route.set('/skd/access_points')
+      }
     }, 'К списку точек')
   }
 
@@ -198,6 +216,7 @@ export default class AccessPointPage {
     this.point.uuid = genUuid()
     this.point.name = `Новая точка прохода на основе ${name}`
     this.point.controller = ''
+    delete this.point.self_point
     this.clearPointDevices()
     return new Promise((resolve, reject) => {
       m.request({

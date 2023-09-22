@@ -3,7 +3,9 @@ const intel = require('intel')
 const validator = require('validator')
 const RequestError = require('../../util/request-error')
 const EventSender = require('../../util/event-sender')
+const JsonSchemaValidator = require('../../util/json-schema-validator')
 const AccessPointModel = require('../../nosql/access-point')
+const DeviceModel = require('../../nosql/device')
 
 const EXT_ACCESS_CONFIRMATION_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
 
@@ -123,10 +125,19 @@ router.get('/:uuid', (req, res) => {
   }
 
   AccessPointModel.findById(uuid)
-    .then(point => {
+    .then(async point => {
       if (point) {
         const data = point.json()
         if (data.pin_code) { data.pin_code = '********' }
+        // слой совместимости со старыми версиями
+        if (!Object.prototype.hasOwnProperty.call(data, 'controller')) {
+          const [ device ] = (await AccessPointModel.readPointDevices(point))
+          if (device) {
+            const { controller } = await DeviceModel.findById(device.device)
+            data.controller = controller
+          }
+        }
+        // ****************************************
         res.status(200).json(data)
       } else {
         res.status(404).json({ success: false, message: `Access point with UUID ${req.params.uuid} does not exist` })
@@ -173,7 +184,7 @@ router.post('/:uuid/state/:state', (req, res) => {
 /**
  * Add new access point
  */
-router.post('/:type', (req, res) => {
+router.post('/:type', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.POST`)
 
   const uuid = req.body.uuid.toLowerCase()
@@ -183,7 +194,20 @@ router.post('/:type', (req, res) => {
     return
   }
   req.body.uuid = uuid
-
+  try {
+  const schema = await AccessPointModel.getSchemaByType(req.params.type)
+  const mode = req.body.mode || 'default'
+  const jsonSchema = schema[mode].schema
+  const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+  if (!valid) {
+    log.error(`JSON Schema validation error: ${valid}`)
+    throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  } catch (err) {
+    log.error(`${err.message}`)
+    throw new RequestError(500, err.message)
+  }
+  log.info(`JSON Schema valid`)
   // Devices uuids to lowercase
   for (const param of AccessPointModel.PARAMS_ARE_DEVICES) {
     const value = req.body[param]
@@ -213,8 +237,6 @@ router.post('/:type', (req, res) => {
 router.put('/:type/:uuid', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.${req.params.type}.PUT`)
   if (req.body.type === 'lift') {
-    console.log('Lift is here')
-
     req.body.floors = JSON.stringify(req.body.floors)
 
     // if (req.body.floors_list && typeof(req.body.floors_list) != 'string') req.body.floors_list = req.body.floors_list.join(',')
@@ -249,6 +271,12 @@ router.put('/:type/:uuid', async (req, res) => {
   const mode = req.body.mode || 'default'
   const jsonSchema = schema[mode].schema
   const additionalParams = jsonSchema.properties.additional_params_list.items
+  const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+  if (!valid) {
+    log.error(`JSON Schema validation error: ${valid}`)
+    throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+  }
+  log.info(`JSON Schema valid`)
   AccessPointModel.findById(uuid)
     .then(async (found) => {
       point = found
@@ -260,7 +288,7 @@ router.put('/:type/:uuid', async (req, res) => {
           const devices = await AccessPointModel.readPointDevices(point)
           const isFailurePoint = devices.some(device => device.error_status)
           if(isFailurePoint){
-            throw new RequestError(400, 'Команда не выполнена по причине отсутствия связи с точкой доступа')
+            throw new RequestError(400, 'Команда не выполнена по причине неисправности компонентов точки доступа')
           }
         }
         return point.update(req.body, '',  additionalParams, jsonSchema)
@@ -270,7 +298,7 @@ router.put('/:type/:uuid', async (req, res) => {
     })
     .then(() => {
       log.info(`Successfully updated access point ${req.params.uuid}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user)
+      if (!stateChanged) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_DATA, point, req.user) }
       if (stateChanged) { sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, point, req.user) }
       res.status(200).json({ success: true })
     })

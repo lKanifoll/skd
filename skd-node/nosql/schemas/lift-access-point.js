@@ -44,9 +44,8 @@ class LiftAccessPointSchema {
             controller: {
               type: 'string',
               title: 'Контроллер',
-              enum: [''],
-              enumName: [''],
-              'x-device-type': 'controller'
+              'x-widget': 'select',
+              'x-device': 'controller'
             },
             devices: {
               type: 'object',
@@ -54,8 +53,7 @@ class LiftAccessPointSchema {
               properties: {
                 reader: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Считыватель',
                   'x-device-type': 'reader'
                 },
@@ -81,21 +79,20 @@ class LiftAccessPointSchema {
                 control: {
                   type: 'boolean',
                   title: 'Контроль',
+                  default: true,
                   enum: [true, false],
                   enumName: ['Включен', 'Выключен'],
                 },
                 button: {
                   type: 'string',
-                  title: 'Кнопка этажа',
-                  enum: [''],
-                  enumName: [''],
-                  'x-device-type': 'input'
+                  title: 'Реле этажа',
+                  'x-widget': 'select',
+                  'x-device-type': 'output'
                 },
                 busy_indication_relay: {
                   type: 'string',
                   title: 'Реле индикации',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   'x-device-type': 'output'
                 },
               }
@@ -145,20 +142,6 @@ class LiftAccessPointSchema {
                   'x-block': 'Считыватели'
                 },
                 {
-                  key: 'max_forbidden_attempts',
-                  type: 'number',
-                  title: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)',
-                  default: 0,
-                  'x-block': 'Доступ'
-                },
-                {
-                  key: 'offline_exit',
-                  type: 'boolean',
-                  title: 'Разрешить аварийный выход при потере связи',
-                  default: true,
-                  'x-block': 'Доступ'
-                },
-                {
                   key: 'duress_access_forbidden',
                   type: 'boolean',
                   title: 'Проход под принуждением запрещён',
@@ -204,13 +187,15 @@ class LiftAccessPointSchema {
                   default: 'NEVER',
                   'x-block': 'Доступ'
                 },
-                {
-                  key: 'low_privilege_access_confirmation',
-                  type: 'boolean',
-                  title: 'Разрешать проход с подтверждением при недостаточном уровне привилегий',
-                  default: false,
-                  'x-block': 'Доступ'
-                },
+                // {
+                //   key: 'low_privilege_access_confirmation',
+                //   type: 'string',
+                //   enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
+                //   enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+                //   default: 'NEVER',
+                //   title: 'Проход с подтверждением кнопкой',
+                //   'x-block': 'Доступ'
+                // },
               ]
             },
             additional_params: {

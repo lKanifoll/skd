@@ -3,7 +3,7 @@ const https = require('https');
 const intel = require('intel');
 const NODE_RED_ADMIN_API = 'https://localhost:8000';
 const ROUTER_FLOW_ID = '5f6e06d5.c6dd48';
-const agent = new https.Agent({ rejectUnauthorized: false });
+const agent = new https.Agent({rejectUnauthorized: false});
 const redis = require('redis')
 const config = require("config");
 const db = redis.createClient(config.redis_main)
@@ -37,6 +37,8 @@ class NodeRedFlowManager {
 
   static #username = 'admin'
   static #password = 'abc12345'
+  static #accessToken = null;
+  static #accessTokenExpiresAt = 0;
 
   /**
    * Static method for user authentication.
@@ -46,14 +48,27 @@ class NodeRedFlowManager {
    */
   static async authenticate() {
     try {
+      // Check if the current time is less than the token expiration time and if the token exists
+      if (Date.now() < this.#accessTokenExpiresAt && this.#accessToken) {
+        // If the token is valid, just return it
+        return this.#accessToken;
+      }
+
+      // If the token is expired or doesn't exist, get a new one
       const response = await axios.post(`${NODE_RED_ADMIN_API}/auth/token`, {
         client_id: 'node-red-admin',
         grant_type: 'password',
         scope: '*',
         username: this.#username,
-        password: this.#password
+        password: this.#password,
       }, {httpsAgent: agent});
-      return response.data.access_token;
+
+      // Save the new token and its expiration time
+      this.#accessToken = response.data.access_token;
+
+      // Set the expiration to 1 hour from now
+      this.#accessTokenExpiresAt = Date.now() + 3600 * 1000;
+      return this.#accessToken;
     } catch (err) {
       this.log.error('Authentication error:', err);
       throw err;
@@ -73,7 +88,7 @@ class NodeRedFlowManager {
 
       const config = {
         httpsAgent: agent,
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: {'Authorization': `Bearer ${token}`}
       };
 
       // Get the list of all flows
@@ -98,11 +113,14 @@ class NodeRedFlowManager {
    */
   static async createAndLinkFlow(name, accessPointType, id, flow) {
     try {
+      if (await this.exists(id)) {
+        await this.deleteFlow(id)
+      }
       const token = await this.authenticate();
 
       const config = {
         httpsAgent: agent,
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: {'Authorization': `Bearer ${token}`}
       };
 
       // Create a new link in node for the new flow
@@ -190,7 +208,7 @@ class NodeRedFlowManager {
 
       const config = {
         httpsAgent: agent,
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: {'Authorization': `Bearer ${token}`}
       };
 
       // Get the current router flow
@@ -261,7 +279,7 @@ class NodeRedFlowManager {
 
       const config = {
         httpsAgent: agent,
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: {'Authorization': `Bearer ${token}`}
       };
 
       // Get the list of all flows

@@ -282,13 +282,6 @@ router.post('/biometry/', async (req, res) => {
       return
     }
 
-    if (cardCode === 'virtual_card') {
-      cardCode = await CardModel.createVirtual()
-      const userData = user.json()
-      userData.cards.push(cardCode)
-      await user.update(userData)
-    }
-
     const bioDev = await BiometryModel.findById(biometryId)
     if (!bioDev) {
       res.status(404).json({ success: false, message: `Biometry device ${biometryId} does not exist` })
@@ -303,6 +296,22 @@ router.post('/biometry/', async (req, res) => {
         message: `Устройство биометриии ${bioDev.name} (${biometryId}) не подключено ни к одному контроллеру`
       })
       return
+    }
+
+    const checkImage = bioDev.model.toLowerCase().includes("zkteco") || bioDev.model.toLowerCase().includes("hikvision isapi")
+    if (checkImage) {
+      await ImageModel.findById(user.uuid)
+    }
+    const biouser = await StaffBioModel.findById(user.uuid)
+    if(biouser && biouser.json().card_code) {
+      return res.status(409).json({ success: false, message: 'У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её' })
+    }
+
+    if (cardCode === 'virtual_card') {
+      cardCode = await CardModel.createVirtual()
+      const userData = user.json()
+      userData.cards.push(cardCode)
+      await user.update(userData)
     }
 
     if (cardCode && !(await AccessTokenModel.checkHasCard(userId, cardCode))) {
@@ -468,7 +477,14 @@ router.put('/ban/:uuid', (req, res) => {
 /**
  * Add card code to employee
  */
-router.post('/:user_uuid/biometry_card/:card_code', (req, res) => {
+router.post('/:user_uuid/biometry_card/:card_code', async (req, res) => {
+  const biouser = await StaffBioModel.findById(req.params.user_uuid).catch(err => err)
+  if (biouser instanceof Error){
+    return res.status(500).json({ success: false, message: biouser.message })
+  }
+  if (!biouser) {
+    return res.status(500).json({ success: false, message: 'Пользователь не связан ни с одним биометрическим считывателем' })
+  }
   StaffBioModel.setCardCode(req.params.user_uuid.toLowerCase(), req.params.card_code).then(async () => {
     try {
       // Это нужно для автоматической смены карты в хиках при перещелкивании в карточке сотрудника
@@ -524,6 +540,12 @@ router.put('/:uuid', (req, res) => {
     log.error(`UUID path and body parameters mismatch!, path: ${req.params.uuid}, body: ${req.body.uuid}`)
     res.status(400).json({ success: false, message: 'Неверный запрос' })
     return
+  }
+
+  if(req.body.biometry && req.body.biometry.card_code) {
+    if(!req.body.cards.includes(req.body.biometry.card_code) && req.body.biometry.models.length) {
+      return res.status(500).json({ success: false, message: `Карта связана с биометрией` })
+    }
   }
 
   req.body.access_profile = req.body.access_profile.toLowerCase()
@@ -654,9 +676,21 @@ router.delete('/:user_uuid/biometry/:biometry_model', async (req, res) => {
   try {
     if (biometry_model.toLowerCase().includes("zkteco")) {
       await ZKTecoPushServer.deleteUser(user_uuid)
+      return StaffBioModel.deleteById(user_uuid)
+        .then(() => {
+          res.status(200).json({ success: true, message: 'OK' })
+        }).catch(err => {
+        res.status(err.status || 500).json({ success: false, message: err.message })
+      })
     }
     if (biometry_model.toLowerCase().includes("hikvision isapi")) {
       await HikVisionISAPI.deleteUserFromHikDevices(user_uuid)
+      return StaffBioModel.deleteById(user_uuid)
+        .then(() => {
+          res.status(200).json({ success: true, message: 'OK' })
+        }).catch(err => {
+          res.status(err.status || 500).json({ success: false, message: err.message })
+        })
     }
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message })

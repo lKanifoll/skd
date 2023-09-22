@@ -33,49 +33,42 @@ class BarrierAccessPointSchema {
             controller: {
               type: 'string',
               title: 'Контроллер',
-              enum: [''],
-              enumName: [''],
-              'x-device-type': 'controller'
+              'x-widget': 'select',
+              'x-device': 'controller'
             },
             remote_button: {
               type: 'string',
-              enum: [''],
-              enumName: [''],
+              'x-widget': 'select',
               title: 'Кнопка удаленного открытия',
               'x-device-type': 'input'
             },
             inside_remote_button: {
               type: 'string',
-              enum: [''],
-              enumName: [''],
-              title: 'Кнопка подтвержения',
+              'x-widget': 'select',
+              title: 'Кнопка подтверждения',
               'x-device-type': 'input'
             },
             deny_remote_button: {
               type: 'string',
-              enum: [''],
-              enumName: [''],
+              'x-widget': 'select',
               title: 'Кнопка запрета',
               'x-device-type': 'input'
             },
             up_lock: {
               type: 'string',
-              enum: [''],
-              enumName: [''],
+              'x-widget': 'select',
               title: 'Реле подъема',
               'x-device-type': 'output'
             },
             down_lock: {
               type: 'string',
-              enum: [''],
-              enumName: [''],
+              'x-widget': 'select',
               title: 'Реле опускания',
               'x-device-type': 'output'
             },
             open_sensor: {
               type: 'string',
-              enum: [''],
-              enumName: [''],
+              'x-widget': 'select',
               title: 'Датчик положения двери',
               'x-device-type': 'input'
             },
@@ -90,16 +83,15 @@ class BarrierAccessPointSchema {
                 },
                 side_a_reader: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Считыватель',
                   'x-device-type': 'reader'
                 },
                 side_a_lpr: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
-                  title: 'Устройство распознавания номеров'
+                  'x-widget': 'select',
+                  title: 'Устройство распознавания номеров',
+                  'x-device': 'lpr'
                 },
                 side_a_apb: {
                   type: 'boolean',
@@ -144,16 +136,15 @@ class BarrierAccessPointSchema {
                 },
                 side_b_reader: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
+                  'x-widget': 'select',
                   title: 'Считыватель',
                   'x-device-type': 'reader'
                 },
                 side_b_lpr: {
                   type: 'string',
-                  enum: [''],
-                  enumName: [''],
-                  title: 'Устройство распознавания номеров'
+                  'x-widget': 'select',
+                  title: 'Устройство распознавания номеров',
+                  'x-device': 'lpr'
                 },
                 side_b_apb: {
                   type: 'boolean',
@@ -163,8 +154,26 @@ class BarrierAccessPointSchema {
                 },
                 side_b_identification_method: {
                   type: 'string',
-                  enum: ['card', 'card_and_pin', 'card_or_pin', 'bio', 'multi_factor'],
-                  enumName: ['по идентификатору', 'по идентификатору и пин коду', 'по идентификатору или пин коду', 'по биометрии', 'многофакторная авторизация'],
+                  enum: [
+                    'card',
+                    'card_and_pin',
+                    'card_or_pin',
+                    'lpr',
+                    'lpr_and_card',
+                    'lpr_or_card',
+                    'bio',
+                    'multi_factor'
+                  ],
+                  enumName: [
+                    'по идентификатору',
+                    'по идентификатору и пин коду',
+                    'по идентификатору или пин коду',
+                    'по номеру',
+                    'по номеру и идентификатору',
+                    'по номеру или идентификатору',
+                    'по биометрии',
+                    'многофакторная авторизация'
+                  ],
                   title: 'Метод идентификации'
                 },
               }
@@ -286,6 +295,13 @@ class BarrierAccessPointSchema {
                   'x-block': 'Доступ'
                 },
                 {
+                  key: 'access_multiplicity',
+                  type: 'number',
+                  title: 'Кол-во человек необходимое для прохода',
+                  default: 1,
+                  'x-block': 'Доступ'
+                },
+                {
                   key: 'offline_exit',
                   type: 'boolean',
                   title: 'Разрешить аварийный выход при потере связи',
@@ -340,9 +356,11 @@ class BarrierAccessPointSchema {
                 },
                 {
                   key: 'low_privilege_access_confirmation',
-                  type: 'boolean',
-                  title: 'Разрешать проход с подтверждением при недостаточном уровне привилегий',
-                  default: false,
+                  type: 'string',
+                  enum: ['NEVER', 'ALWAYS', 'ENOUGH_PRIVILEGE', 'NOT_ENOUGH_PRIVILEGE'],
+                  enumName: ['Нет', 'Всегда', 'При достаточном уровне привилегий', 'При недостаточном уровне привилегий'],
+                  default: 'NEVER',
+                  title: 'Проход с подтверждением кнопкой',
                   'x-block': 'Доступ'
                 },
                 {

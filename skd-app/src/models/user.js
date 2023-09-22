@@ -354,7 +354,7 @@ class UserModel {
   set biometry_card_code(value) { if (value) { this.data_.biometry.card_code = value } else { delete this.data_.biometry.card_code } }
 
   /** @type {array} */
-  set biometry_models(value) { this.data_.biometry.models = [value] }
+  set biometry_models(value) { this.data_.biometry.models = value }
 
   /**
    * Get staff property (one of properties defined by user)

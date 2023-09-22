@@ -177,7 +177,7 @@ class AccessProfileModel extends BasicModelImpl {
           if (!res) { reject(new RequestError(409, `Access profile ${this.uuid} already exists`)); return }
 
           if (res === 'ok') {
-            replicator.replicate('access-profile/create.lua', [this.uuid], [dataStr, pointsStr])
+            replicator.replicate('access-profile/create.lua', [this.uuid], [dataStr, pointsStr, floorsStr])
               .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/create.lua': ${err.message}`))
             resolve()
           } else {
@@ -212,7 +212,7 @@ class AccessProfileModel extends BasicModelImpl {
           if (!res) { reject(new RequestError(404, `Access profile ${this.uuid} does not exist`)); return }
 
           if (res === 'ok') {
-            replicator.replicate('access-profile/update.lua', [this.uuid], [dataStr, pointsStr])
+            replicator.replicate('access-profile/update.lua', [this.uuid], [dataStr, pointsStr, floorsStr])
               .catch(err => log.error(`Error replicating ${this.uuid} with 'access-profile/update.lua': ${err.message}`))
             resolve()
           } else {

@@ -9,8 +9,9 @@
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
+local now = KEYS[2]
 local type = ARGV[1]
-local key = type..'_event:'..uuid
+local key = type .. '_event:' .. uuid
 
 redis.call('select', 2)
 if redis.call('exists', key) == 1 then return nil end
@@ -18,16 +19,22 @@ if redis.call('exists', key) == 1 then return nil end
 local params = cjson.decode(ARGV[2])
 
 local args = {}
+local timestamp = params.timestamp
+if tonumber(timestamp) > tonumber(now) then
+  timestamp = now
+  params.timestamp = now
+end
+
 for k, v in pairs(params) do
   table.insert(args, k)
   table.insert(args, v)
 end
 redis.call('hmset', key, unpack(args))
-redis.call('zadd', type, params.timestamp, uuid)
+redis.call('zadd', type, timestamp, uuid)
 
 -- Записываем проходы по типам пользователей в отдельные zset
-if (type == 'access' and params.type == 'EXECUTED' and params.user_type) then
-  redis.call('zadd', params.user_type .. '_' .. type, params.timestamp, uuid)
+if (type == 'access' and params.type == 'EXECUTED' and params.user_type ~= nil) then
+  redis.call('zadd', params.user_type .. '_' .. type, timestamp, uuid)
 end
 
 return 'ok'

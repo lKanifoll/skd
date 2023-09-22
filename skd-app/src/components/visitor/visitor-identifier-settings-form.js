@@ -15,7 +15,7 @@ export default class VisitorsIdentifierSettingsForm {
       comment: `Добавлена ${Auth.login} ${DateTime.local().toFormat('yyyy-LL-dd').split('-').reverse()
         .join('-')}`,
       active_from: DateTime.local().startOf('day').toFormat('yyyy-LL-dd'),
-      active_to: DateTime.local().endOf('day').plus({ day: 1 }).toFormat('yyyy-LL-dd'),
+      active_to: DateTime.local().endOf('day').toFormat('yyyy-LL-dd'),
       no_expire_delete: false,
       ext_privileges: []
     }
@@ -74,7 +74,16 @@ export default class VisitorsIdentifierSettingsForm {
         this.privileges[value].state = true
       })
     }
+
+    const changeFormat = this.format !== vnode.attrs.format
     this.format = vnode.attrs.format
+    if (changeFormat) {
+      if (this.format === 'card') {
+        this.settings.active_to = DateTime.local().endOf('day').plus({ years: 5 }).toFormat('yyyy-LL-dd')
+      } else {
+        this.settings.active_to = DateTime.local().endOf('day').toFormat('yyyy-LL-dd')
+      }
+    }
   }
 
   componentInput(prop) {

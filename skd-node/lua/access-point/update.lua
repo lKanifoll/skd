@@ -5,15 +5,16 @@
 -- ARGV[1] - new parameters
 -- ARGV[2] - attached devices array from update as JSON string
 -- ARGV[3] - now attached devices array as JSON string
--- ARGV[4] - replication flag ('r') to allow creation on update or nil
--- ARGV[5] - arbitration victory flag ('false'-defeat, 'true'-victory)
+-- ARGV[4] - devices list
+-- ARGV[5] - replication flag ('r') to allow creation on update or nil
+-- ARGV[6] - arbitration victory flag ('false'-defeat, 'true'-victory)
 -- Returns nil if access point does not exists, 'ok' if operation succeeded,
 -- 'error' and description in case of error
 --------------------------------------------------------------------------------
 
 local uuid = KEYS[1]
 local key = 'access_point:'..uuid
-local devicesList = (ARGV[5] ~= nil and ARGV[5] ~= '' and ARGV[5] ~= 'true' and ARGV[5] ~= 'false') and cjson.decode(ARGV[5]) or nil
+local devicesList = (ARGV[4] ~= nil and ARGV[4] ~= '' and ARGV[4] ~= 'true' and ARGV[4] ~= 'false') and cjson.decode(ARGV[4]) or nil
 
 local function checkDevice(device)
   local subId = 'device_subdev:'..device
@@ -28,6 +29,54 @@ local function checkDevice(device)
   end
 
   return 'ok'
+end
+
+local function has_value(tab, val)
+  for _, value in ipairs(tab) do
+    if value == val then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Update all access profiles points floors
+local function updateAccessProfilseFloors(params)
+  local floorsParams = cjson.decode(params.floors)
+  local profiles = redis.call('lrange', 'access_profiles_all', 0, -1)
+  local newFloorsUuids = {}
+  local profliesFloorsTable = {}
+  for _, v in ipairs(profiles) do
+    local floorKey = 'access_profile_points:' .. v .. ':floors:' .. uuid
+    table.insert(profliesFloorsTable, floorKey)
+  end
+
+  for key, value in pairs(floorsParams) do
+    table.insert(newFloorsUuids, key)
+    if value.control == true then
+      -- Update if exists
+      for _, floorKey in ipairs(profliesFloorsTable) do
+        if redis.call('hget', floorKey, key) ~= false then
+          redis.call('hset', floorKey, key, value.floor .. ':1')
+        end
+      end
+    else
+      for _, floorKey in ipairs(profliesFloorsTable) do
+        redis.call('hset', floorKey, key, value.floor .. ':0')
+      end
+    end
+  end
+
+  -- Detach deleted floors from all access profiles
+  local oldFloorsPrams = cjson.decode(redis.call('hget', key, 'floors'))
+  for oldKey, _ in pairs(oldFloorsPrams) do
+    if not has_value(newFloorsUuids, oldKey) then
+      for _, floorKey in ipairs(profliesFloorsTable) do
+        redis.call('hdel', floorKey, oldKey)
+      end
+    end
+  end
 end
 
 local function getDevicesList()
@@ -203,6 +252,11 @@ if params.type == 'barrier' then
   end
 end
 
+-- Update all access profiles points floors
+if params.type == 'lift' then
+  updateAccessProfilseFloors(params)
+end
+
 local pin = redis.call('hget', key, 'pin_code')
 redis.call('del', key)
 
@@ -232,27 +286,6 @@ for k, v in pairs(params) do
   end
 end
 redis.call('hmset', key, unpack(args))
-
--- Update all access profiles points floors
-if params.type == 'lift' then
-  local floorsParams = cjson.decode(params.floors)
-  local profiles = redis.call('lrange', 'access_profiles_all', 0, -1)
-  for i, v in ipairs(profiles) do
-    local floorKey =  'access_profile_points:'..v..':floors:'..uuid
-    local floors = redis.call('hgetall', floorKey)
-    for floorV, floorK in pairs(floors) do
-      for key, value in pairs(floorsParams) do
-        if floorK == key then
-          if value.control == true then
-            redis.call('hset', floorKey, floorK, value.floor..':'..'1')
-          else
-            redis.call('hset', floorKey, floorK, value.floor..':'..'0')
-          end
-        end
-      end
-    end
-  end
-end
 
 if replica and not exists then
   redis.call('rpush', 'access_points_all', uuid)

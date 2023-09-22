@@ -8,6 +8,7 @@ const db = redis.createClient(config.redis_main)
 const FlowManager = require('../util/node-red-flow-manager')
 const BasicModelImpl = require("./basic-model-impl")
 const replicator = require('../util/replicator')
+const TaskQueue = require("../util/task-queue");
 db.on('error', err => {
   log.error(`Redis error: ${err}`)
 })
@@ -15,6 +16,8 @@ db.on('error', err => {
 process.on('SkdClose', () => {
   db.quit()
 })
+
+const queue = new TaskQueue(1);
 
 class SKDModule extends BasicModelImpl {
 
@@ -105,44 +108,6 @@ class SKDModule extends BasicModelImpl {
     })
   }
 
-  static checkAndUpdateFlows() {
-    return new Promise((resolve, reject) => {
-      db.lrange('skd_modules_list_all', 0, -1, async (err, redisIds) => {
-        if (err) {
-          reject(err)
-          return
-        }
-
-        try {
-          for (const id of redisIds) {
-            const flowExists = await FlowManager.exists(id)
-            if (!flowExists) {
-              const key = `skd_module:${id}`
-              db.hgetall(key, async (err, result) => {
-                if (err) {
-                  throw err
-                } else {
-                  if (result.access_point) {
-                    result.access_point = JSON.parse(result.access_point)
-                  }
-                  if (result.flow) {
-                    result.flow = JSON.parse(result.flow)
-                  }
-
-                  await FlowManager.createAndLinkFlow(result.name, result.access_point_type, result.id, result.flow)
-                }
-              })
-            }
-          }
-
-          resolve()
-        } catch (error) {
-          reject(error)
-        }
-      })
-    })
-  }
-
   constructor(data) {
     super(data)
     this.id = data.id
@@ -150,7 +115,7 @@ class SKDModule extends BasicModelImpl {
     this.access_point_type = data.access_point_type
     this.version = data.version
     this.access_point = data.access_point
-    this.flow = data.flow
+    this.flow = typeof data.flow === 'string' ? JSON.parse(data.flow) : data.flow
     this.data_ = data
   }
 
@@ -161,14 +126,14 @@ class SKDModule extends BasicModelImpl {
           reject(new Error(`SKD module ${this.id} already exists`))
         } else {
           this.createRedisRecord()
-            .then(() => {
-              return FlowManager.createAndLinkFlow(this.name, this.access_point_type, this.id, this.flow)
+            .then(async () => {
+              return queue.pushTask(() => FlowManager.createAndLinkFlow(this.name, this.access_point_type, this.id, this.flow))
             })
             .then(() => {
 
               const copiedData = { ...this.data_ }
-              copiedData.access_point = JSON.stringify(copiedData.access_point)
-              copiedData.flow = JSON.stringify(copiedData.flow)
+              copiedData.access_point = typeof copiedData.access_point !== 'string' ? JSON.stringify(copiedData.access_point) : copiedData.access_point
+              copiedData.flow = typeof copiedData.flow !== 'string' ? JSON.stringify(copiedData.flow) : copiedData.flow
 
               return replicator.replicate(this.constructor.CREATE_SCRIPT, [this.access_point_type, this.id], [JSON.stringify(copiedData)])
                 .catch(err => this.constructor.log.error(`Replication error for ${this.id} using '${this.constructor.CREATE_SCRIPT}': ${err.message}`))
@@ -212,8 +177,8 @@ class SKDModule extends BasicModelImpl {
         return
       }
       const copiedData = { ...this.data_ }
-      copiedData.access_point = JSON.stringify(copiedData.access_point)
-      copiedData.flow = JSON.stringify(copiedData.flow)
+      copiedData.access_point = typeof copiedData.access_point !== 'string' ? JSON.stringify(copiedData.access_point) : copiedData.access_point
+      copiedData.flow = typeof copiedData.flow !== 'string' ? JSON.stringify(copiedData.flow) : copiedData.flow
       db.evalsha(sha, 2, this.access_point_type, this.id, JSON.stringify(copiedData), (err, res) => {
         if (err) {
           reject(new Error(`Error creating SKD module ${this.id}: ${err}`))

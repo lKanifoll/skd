@@ -51,11 +51,38 @@ class AccessRequestCreator {
     })
   }
 
-  isCardConfirm(accessPoint, cardPrivilege){
+  // Создаем CONFIRM CARD реквест только, если не выбраны другие настройки подтверждения
+  isMultiConfirm(point){
+    let count = 0
+    if (point.low_privilege_access_confirmation && point.low_privilege_access_confirmation !== 'NEVER') {
+      count++
+    }
+    if (point.external_access_confirmation && point.external_access_confirmation !== 'NEVER') {
+      count++
+    }
+    if (point.access_with_card_confirmation && point.access_with_card_confirmation !== 'NEVER') {
+      count++
+    }
+
+    return count > 1
+  }
+
+  isCardConfirm(accessPoint, cardPrivilege, type){
     return accessPoint.access_with_card_confirmation !== 'NEVER' &&
     (accessPoint.access_with_card_confirmation === 'ALWAYS'
     || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
-    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+    || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE') 
+    && type === 'CARD READ'
+  }
+
+  isDenyButton(event) {
+    const denyButton = event.access_point.deny_remote_button
+    return denyButton && (event.device_addr === denyButton.device_addr && event.subdev_addr === denyButton.subdev_addr)
+  }
+
+  isConfirmButton(event) {
+    const confirmButton = event.access_point.inside_remote_button
+    return confirmButton && (event.device_addr === confirmButton.device_addr && event.subdev_addr === confirmButton.subdev_addr)
   }
 
   getAccessDirection(event) {
@@ -270,6 +297,13 @@ class AccessRequestCreator {
       return null
     }
 
+    const noButtonConfirm = !event.access_point.low_privilege_access_confirmation || event.access_point.low_privilege_access_confirmation === 'NEVER'
+
+    if(noButtonConfirm && (this.isDenyButton(event) || this.isConfirmButton(event))){
+      this.log_.warn('Confirmation/deny attempts without confirmation ext parameter')
+      return null
+    }
+
     const buttonEvent = event.type === 'BUTTON PRESSED' || event.type === 'REMOTE BUTTON PRESSED' || event.type === 'DEVICE MANAGEMENT' || event.type === 'CONFIRM BUTTON PRESSED'
     let user = { uuid: '', name: '', terra: '' }
     let pinAccepted = false
@@ -335,7 +369,7 @@ class AccessRequestCreator {
       req_id: requestId,
       timestamp: Date.now(),
       tz_offset: Number.parseInt(process.env.TZ_OFFSET, 10),
-      reason: buttonEvent ? event.type : this.isCardConfirm(point, user.privilege) ? 'CARD CONFIRM' : 'ACCESS REQUEST',
+      reason: buttonEvent ? event.type : this.isCardConfirm(point, user.privilege, event.type) && !this.isMultiConfirm(point) ? 'CARD CONFIRM' : 'ACCESS REQUEST',
       type: 'REQUEST',
       user_uuid: user.uuid,
       user_type: user.type,
@@ -600,7 +634,7 @@ class AccessRequestCreator {
   }
 
 
-  readUserData(uuid, type) {
+  readUserData(uuid, type = 'staff') {
     const ret = { name: '', terra: '' }
 
     if (!uuid) {

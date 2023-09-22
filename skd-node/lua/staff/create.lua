@@ -92,6 +92,7 @@ if tokenParams.car_number ~= nil then
   redis.call('rpush', 'staff_by_car_number:'..tokenParams.car_number, uuid)
 end
 
+
 redis.call('rpush', userList, uuid)
 redis.call('hmset', staffKey, unpack(staffArgs))
 redis.call('hmset', tokenKey, unpack(tokenArgs))

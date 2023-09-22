@@ -10,9 +10,16 @@ const mqtt = require('mqtt')
 const DeviceSearchModel = require('../../../nosql/device-search')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
 const eventsTopic = '/' + config.serial + config.device_search_events
-
+const fs = require('fs')
+const path = require("path");
+/**
+ * Класс для работы с веб-турникетом
+ */
 class WebTurnstile {
-
+  /**
+   * Метод для поиска устройств
+   * @returns {Promise<boolean>} - Возвращает true, если поиск успешно завершен
+   */
   deviceSearch() {
     return new Promise((resolve, reject) => {
       const command = {
@@ -67,6 +74,31 @@ class WebTurnstile {
     })
   }
 
+  /**
+   * Метод для форматирования данных устройства
+   * @param {object} device - Объект устройства
+   * @returns {object} - Отформатированный объект устройства
+   */
+  formatDevice(device) {
+    const deviceType = device.address === '/0' ? 'Контроллер' : 'Модуль доступа';
+    return {
+      address: device.address,
+      uuid: device.uuid,
+      name: `${device.controller}: ${deviceType} ${device.model_name} ${device.address}`,
+      subdevices: device.subdevices.reduce((acc, subdevice) => {
+        acc[subdevice.address] = subdevice.name;
+        return acc;
+      }, {}),
+      baudrate: device.baudrate,
+      newAddress: ""
+    };
+  }
+
+  /**
+   * Главный метод для выполнения предварительной настройки
+   * @param {object} preconfig - Объект предварительной настройки
+   * @returns {Promise<void>} - Возвращает промис без значения
+   */
   async main(preconfig) {
     const selfPoints = await AccessPointModel.readSelfAll(config.serial)
     if (selfPoints.length) {
@@ -82,32 +114,48 @@ class WebTurnstile {
       ACCESS_PROFILE_UUID = genUuid(),
       STAFF_UUID = genUuid(),
       TURNSTILE_NAME = `Турникет ${config.serial}`
-    const restoreData = JSON.parse(
-      JSON.stringify(preconfig)
-        .replace(new RegExp("{CONTROLLER_HW_UUID}", 'g'), CONTROLLER_HW_UUID)
-        .replace(new RegExp("{CONTROLLER_UUID}", 'g'), CONTROLLER_UUID)
-        .replace(new RegExp("{MODULE_HW_UUID}", 'g'), MODULE_HW_UUID)
-        .replace(new RegExp("{MODULE_UUID}", 'g'), MODULE_UUID)
-        .replace(new RegExp("{ACCESS_POINT_UUID}", 'g'), ACCESS_POINT_UUID)
-        .replace(new RegExp("{TURNSTILE_NAME}", 'g'), TURNSTILE_NAME)
-        .replace(new RegExp("{SERIAL}", 'g'), config.serial)
-        .replace(new RegExp("{ACCESS_PROFILE_UUID}", 'g'), ACCESS_PROFILE_UUID)
-        .replace(new RegExp("{STAFF_UUID}", 'g'), STAFF_UUID)
-    )
+    let restoreData = null
+    if (fs.existsSync(`${__dirname}/cachedConfig.json`)) {
+      try {
+        restoreData = JSON.parse(fs.readFileSync(path.join(process.cwd(), './config/preconfig/cachedConfig.json')).toString('utf-8')).preconfig
+      } catch (err) {
+        log.error(`Error reading cached preconfig file ${err.message}`)
+        restoreData = null
+      }
+    }
+    if (restoreData === null) {
+      restoreData = JSON.parse(
+        JSON.stringify(preconfig)
+          .replace(new RegExp("{CONTROLLER_HW_UUID}", 'g'), CONTROLLER_HW_UUID)
+          .replace(new RegExp("{CONTROLLER_UUID}", 'g'), CONTROLLER_UUID)
+          .replace(new RegExp("{MODULE_HW_UUID}", 'g'), MODULE_HW_UUID)
+          .replace(new RegExp("{MODULE_UUID}", 'g'), MODULE_UUID)
+          .replace(new RegExp("{ACCESS_POINT_UUID}", 'g'), ACCESS_POINT_UUID)
+          .replace(new RegExp("{TURNSTILE_NAME}", 'g'), TURNSTILE_NAME)
+          .replace(new RegExp("{SERIAL}", 'g'), config.serial)
+          .replace(new RegExp("{ACCESS_PROFILE_UUID}", 'g'), ACCESS_PROFILE_UUID)
+          .replace(new RegExp("{STAFF_UUID}", 'g'), STAFF_UUID)
+      )
+      const cached = {preconfig: restoreData}
+      fs.writeFileSync(path.join(process.cwd(), './config/preconfig/cachedConfig.json'), JSON.stringify(cached, null, 2))
+    }
     // TODO: Очистка при ошибках
     for (const device of restoreData.devices) {
       if (!addresses.includes(device.address)) {
         try {
-          await new DeviceModel(device).create()
+          await DeviceSearchModel.addFoundDevice(new Date().getTime(), device)
+          await DeviceSearchModel.saveFoundDevice(this.formatDevice(Object.assign({}, device)))
         } catch (err) {
           log.error(`Device create error ${err.message}`)
           return err
         }
       }
     }
+
     for (const accessPoint of restoreData.access_points) {
       try {
         await new AccessPointModel(accessPoint).create()
+        log.debug(`Access point create for turnstile`)
       } catch (err) {
         log.error(`Access point create error ${err.message}`)
         return err
@@ -116,6 +164,7 @@ class WebTurnstile {
     for (const accessProfile of restoreData.access_profiles) {
       try {
         await new AccessProfileModel(accessProfile).create()
+        log.debug(`Access profile create for turnstile`)
       } catch (err) {
         log.error(`Access profile create error ${err.message}`)
         return err
@@ -124,6 +173,7 @@ class WebTurnstile {
     for (const staff of restoreData.staff) {
       try {
         await new StaffModel(staff).create()
+        log.debug(`Staff create for turnstile`)
       } catch (err) {
         log.error(`Staff create error ${err.message}`)
         return err

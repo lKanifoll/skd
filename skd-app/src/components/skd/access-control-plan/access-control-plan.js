@@ -50,10 +50,19 @@ class AccessControlPlan extends BasicComponent {
     this.sPointsNoBuilding_ = new Set()
     /** menu points uuids not to show */
     this.sPointsInUse_ = new Set()
-    this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
-      value,
-      name: AccessPointState.getRuName(value)
-    }))
+    this.pointStateOptions_ = []
+    this.turnstileStateOptions_ = AccessPointState.getEditableStateNames().map(value => {
+      const option = {
+        value,
+        name: AccessPointState.getRuName(value)
+      }
+
+      if (value !== 'UNBLOCKED_SIDE_B' && value !== 'UNBLOCKED_SIDE_A') {
+        this.pointStateOptions_.push(option)
+      }
+
+      return option
+    })
 
     this.scaleCoeff_ = 1
     this.zoomCoeff_ = 1
@@ -712,7 +721,7 @@ class AccessControlPlan extends BasicComponent {
     if (this.failurePointID[point.uuid]) {
       notification.addError({
         header: '',
-        body: 'Команда не выполнена по причине отсутствия связи с точкой доступа',
+        body: 'Команда не выполнена по причине неисправности компонентов точки доступа',
         isAutoRemove: true
       })
     } else {
@@ -733,7 +742,7 @@ class AccessControlPlan extends BasicComponent {
       if (this.failurePointID[marker.point.uuid]) {
         notification.addError({
           header: '',
-          body: `Команда не выполнена по причине отсутствия связи с точкой доступа: ${marker.point.name}`,
+          body: `Команда не выполнена по причине неисправности компонентов точки доступа: ${marker.point.name}`,
           isAutoRemove: true
         })
       } else {
@@ -1148,7 +1157,7 @@ class AccessControlPlan extends BasicComponent {
 
         m('.col-10 ', [
           m(SelectInput, {
-            options: this.pointStateOptions_,
+            options: point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box' ? this.turnstileStateOptions_ : this.pointStateOptions_,
             model: point,
             model_prop: 'state',
             css_style: { borderRadius: '0.25rem' },
@@ -1288,11 +1297,12 @@ class AccessControlPlan extends BasicComponent {
     const changeStateOptions = {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
+
     const optionsArr = Object.keys(changeStateOptions)
 
     let lockDeviceModel
     if (point) {
-      lockDeviceModel = locks.find(lock => lock.id === point.lock)
+      lockDeviceModel = locks.find(lock => lock.id === point.point.lock)
     }
 
     switch (type) {
@@ -1313,6 +1323,11 @@ class AccessControlPlan extends BasicComponent {
         break
 
       case 'marker':
+        if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
+          changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
+          changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
+        }
+
         options = isEditable
           ? [
             m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
@@ -1340,7 +1355,9 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
-                    .then(() => { this.setPointFreeWayState(point.data_.uuid) })
+                    .then(() => {
+                      this.setPointFreeWayState(point.uuid)
+                    })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }

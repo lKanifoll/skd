@@ -1,7 +1,6 @@
 const CronJob = require('cron').CronJob
 const VisitorModel = require('../nosql/visitor')
 const IdentifierModel = require('../nosql/identifier')
-const AuthUserModel = require('../nosql/auth-user')
 const ScheduleModel = require('../nosql/schedule')
 const intel = require('intel')
 
@@ -28,9 +27,6 @@ class CronScheduler {
 
   async checkVisitorScheduleAlert(){
     try {
-      const currentUser = await AuthUserModel.readCurrentUser()
-      if(currentUser?.disable_visitor_alerts === '1') return
-
       let index = 0
       for (;;) {
         const visitors = await VisitorModel.readPage(index, VisitorModel.SEARCH_CHUNK_SIZE)

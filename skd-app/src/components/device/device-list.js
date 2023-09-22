@@ -7,7 +7,7 @@ import OsdpLineBackupModel from '../../models/osdp-line-backup'
 import Status from '../status'
 import AuthService from '../../services/auth'
 import Util from '../../utils/util'
-// import CreateApDialog from './create-ap-dialog'
+import CreateApDialog from './create-ap-dialog'
 import CustomDialog from '../common/custom-dialog'
 import BooleanSelect from '../common/controls/boolean-select'
 import SelectInput from '../common/controls/select-input'
@@ -393,7 +393,7 @@ export default class DeviceList {
           })),
         ])
       }), // subdevices
-      // device.is_str20 ? m('button.btn.btn-link', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2.text-success'), m('span', 'создать точку прохода')) : null,
+      device.is_str20 ? m('button.btn.btn-outline-success.mt-2', { type: 'button', onclick: this.onCreateAccessPoint.bind(this, device) }, m('i.fas.fa-plus.mr-2'), m('span', 'создать точку прохода')) : null,
       m('button.btn.btn-outline-dark.float-right.my-2.mx-1', { onclick: () => { this.selectedDevice_ = null } }, m('i.far.fa-window-minimize')),
       m('button.btn.btn-outline-dark.float-right.my-2', {
         type: 'button',
@@ -406,18 +406,19 @@ export default class DeviceList {
     ]) // div
   }
 
-  // onCreateAccessPoint(device) {
-  //   this.inModal_ = true
-  //   m.mount(document.getElementById('create_ap_dialog'), {
-  //     view: () => m(CreateApDialog, {
-  //       device,
-  //       on_close: point => {
-  //         this.inModal_ = false
-  //         if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
-  //       }
-  //     })
-  //   })
-  // }
+  onCreateAccessPoint(device) {
+    this.inModal_ = true
+    m.mount(document.getElementById('create_ap_dialog'), {
+      view: () => m(CreateApDialog, {
+        device,
+        on_close: point => {
+          this.inModal_ = false
+          if (point) { this.points_.set(point.uuid, point.name); this.onUpdateDevice(device) }
+        },
+        on_update: () => this.onUpdateDevice(device)
+      })
+    })
+  }
 
   createDeviceRow(device) {
     if (this.selectedDevice_ === device.uuid) {
@@ -552,6 +553,22 @@ export default class DeviceList {
     ])
   }
 
+  rendeApCreationMessage(state, message) {
+    return m('div', {
+      class: `alert alert-${state} alert-dismissible fade show mt-2`,
+      role: 'alert',
+      id: `${state}_save_message`,
+      style: 'display: none; position: fixed;right: 10px;bottom: 10px;'
+    }, [message, m('span', {
+      class: 'button close',
+      style: 'cursor: pointer;',
+      onclick: () => {
+        const element = document.getElementById(`${state}_save_message`)
+        if (element) element.style.display = 'none'
+      }
+    }, m('i.fa.fa-times'))])
+  }
+
   view() {
     const cards = []
     if (this.selectedController_) {
@@ -604,7 +621,9 @@ export default class DeviceList {
       this.loading_ ? m('.d-flex.justify-content-center.mb-4', m('.spinner-border', { role: 'status' })) : null,
       cards,
       this.deleteDialog_,
-      m('#create_ap_dialog')
+      m('#create_ap_dialog'),
+      this.rendeApCreationMessage('success', 'Точка прохода успешно создана'),
+      this.rendeApCreationMessage('danger', 'Во время создания точки произошка ошибка')
     ])
   }
 }

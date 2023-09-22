@@ -4,12 +4,15 @@ import Util from '../../../utils/util'
 import AuthService from '../../../services/auth'
 
 export default class FormGenerator {
-  constructor(schema, point, devices, terras) {
+  constructor(schema, point, devices, terras, isAutoConfig = false, context) {
     this.point = point
     this.devices = devices
     this.terras = terras
     this.schema = schema
-    this.usedDevives = []
+    this.usedDevices = []
+    this.usedLprDevices = []
+    this.isAutoConfig = isAutoConfig
+    this.context = context
   }
 
   clearPointDevices() {
@@ -82,8 +85,8 @@ export default class FormGenerator {
   generateHeader() {
     return m('.access-point__header', [
       m('h4.access-point__header-name', this.point.name),
-      this.generateAlgorithmSelect(),
-      this.generateHeaderBtns()
+      this.isAutoConfig ? null : this.generateAlgorithmSelect(),
+      this.isAutoConfig ? this.generateCreateBtn() : this.generateHeaderBtns()
     ])
   }
 
@@ -134,9 +137,9 @@ export default class FormGenerator {
         this.point[key] = value === 'true'
       })
     }, [
-      m('option', { value: true, selected: this.point[key] === true || property.default === true },
+      m('option', { value: true, selected: this.point[key] === true },
         'Да'),
-      m('option', { value: false, selected: this.point[key] === false || property.default === false },
+      m('option', { value: false, selected: this.point[key] === false },
         'Нет')
     ])
   }
@@ -156,13 +159,24 @@ export default class FormGenerator {
           this.save()
         },
       }, m('i.far.fa-save')),
-      m('button.btn.btn-outline-danger', {
+      !this.point.self_point ? m('button.btn.btn-outline-danger', {
         title: 'Удалить',
         onclick: () => {
           this.showConfirmModal('confirm-deletion-modal')
         },
-      }, m('i.fas.fa-trash-alt'))
+      }, m('i.fas.fa-trash-alt')) : null
     ])
+  }
+
+  generateCreateBtn() {
+    return m('.access-point__header-box', [
+      m('button', {
+        class: 'button btn btn-outline-success',
+        onclick: () => {
+          this.context.createNewAccessPoint()
+        },
+        title: 'Создать новую точку'
+      }, m('i.fa.fa-plus'))])
   }
 
   generateDelAddParamsBtn(key, schema) {
@@ -195,7 +209,7 @@ export default class FormGenerator {
           this.point[ext_param] = Number(document.getElementById(ext_param).value)
           break
         case 'boolean':
-          this.point[ext_param] = Boolean(document.getElementById(ext_param).value)
+          this.point[ext_param] = document.getElementById(ext_param).value === 'true'
           break
         default:
           this.point[ext_param] = document.getElementById(ext_param).value
@@ -337,28 +351,19 @@ export default class FormGenerator {
           property.title
         )
 
-        if (property.enum && !property['x-block']) {
+        if ((property.enum && !property['x-block']) || (property['x-widget'] && property['x-widget'] === 'select')) {
           let options = []
           if (property['x-device-type']) {
             switch (property['x-device-type']) {
-              case 'controller':
-                for (const controll in this.devices) {
-                  options.push(m(
-                    'option',
-                    { value: controll, selected: controll === point[key] },
-                    controll
-                  ))
-                }
-                break
               case 'input':
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].input) {
                   this.devices[this.point.controller].input.forEach(item => {
                     if (item.redis_value === point[key]) {
-                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                      if (!this.usedDevices.find(elem => elem === item.redis_value)) { this.usedDevices.push(item.redis_value) }
                     }
                   })
-                  const freeInputs = this.devices[this.point.controller].input.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
-                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
+                  const freeInputs = this.devices[this.point.controller].input.filter(item => (!item.access_point && !this.usedDevices.find(elem => elem === item.redis_value))
+                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevices.find(elem => elem === item.redis_value)))
                   options = freeInputs.map((item) => m(
                     'option',
                     {
@@ -373,11 +378,11 @@ export default class FormGenerator {
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].reader) {
                   this.devices[this.point.controller].reader.forEach(item => {
                     if (item.redis_value === point[key]) {
-                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                      if (!this.usedDevices.find(elem => elem === item.redis_value)) { this.usedDevices.push(item.redis_value) }
                     }
                   })
-                  const freeReader = this.devices[this.point.controller].reader.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
-                    || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
+                  const freeReader = this.devices[this.point.controller].reader.filter(item => (!item.access_point && !this.usedDevices.find(elem => elem === item.redis_value))
+                    || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevices.find(elem => elem === item.redis_value)))
                   options = freeReader.map((item) => m(
                     'option',
                     {
@@ -392,11 +397,11 @@ export default class FormGenerator {
                 if (this.point.controller && this.devices[this.point.controller] && this.devices[this.point.controller].lock) {
                   this.devices[this.point.controller].lock.forEach(item => {
                     if (item.redis_value === point[key]) {
-                      if (!this.usedDevives.find(elem => elem === item.redis_value)) { this.usedDevives.push(item.redis_value) }
+                      if (!this.usedDevices.find(elem => elem === item.redis_value)) { this.usedDevices.push(item.redis_value) }
                     }
                   })
-                  const freeLock = this.devices[this.point.controller].lock.filter(item => (!item.access_point && !this.usedDevives.find(elem => elem === item.redis_value))
-                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevives.find(elem => elem === item.redis_value)))
+                  const freeLock = this.devices[this.point.controller].lock.filter(item => (!item.access_point && !this.usedDevices.find(elem => elem === item.redis_value))
+                  || item.redis_value === point[key] || (item.access_point === this.point.uuid && !this.usedDevices.find(elem => elem === item.redis_value)))
                   options = freeLock.map((item) => m(
                     'option',
                     {
@@ -410,6 +415,44 @@ export default class FormGenerator {
               default:
             }
             options.unshift(m('option', { value: '' }, ''))
+          } else if (property['x-device']) {
+            switch (property['x-device']) {
+              case 'controller':
+                for (const controll in this.devices) {
+                  if (controll !== 'lprDevices') {
+                    options.push(m(
+                      'option',
+                      { value: controll, selected: controll === point[key] },
+                      controll
+                    ))
+                  }
+                }
+                options.unshift(m('option', { value: '' }, ''))
+                break
+              case 'lpr':
+                if (this.devices.lprDevices) {
+                  this.devices.lprDevices.forEach(lpr => {
+                    if (lpr.uuid === point[key]) {
+                      if (!this.usedLprDevices.find(elem => elem === lpr.uuid)) { this.usedLprDevices.push(lpr.uuid) }
+                    }
+                  })
+                  this.devices.lprDevices.forEach(lpr => {
+                    if ((!lpr.link_to_access_point_uuid && !this.usedLprDevices.find(elem => elem === lpr.uuid))
+                      || lpr.uuid === point[key]
+                      || (lpr.link_to_access_point_uuid === point.uuid && !this.usedLprDevices.find(elem => elem === lpr.uuid))) {
+                      options.push(m(
+                        'option',
+                        { value: lpr.uuid, selected: lpr.uuid === point[key] },
+                        lpr.name
+                      ))
+                    }
+                  })
+                  options.unshift(m('option', { value: '' }, ''))
+                }
+                break
+              default:
+                break
+            }
           } else {
             options = property.enum.map((enumValue, index) => m(
               'option',
@@ -423,7 +466,7 @@ export default class FormGenerator {
               name: key,
               id: key,
               class: `access-point__field-select ${key === 'controller' && (!point[key] || point[key] === '') ? 'form-control is-invalid' : ''}`,
-              disabled: property.disabled,
+              disabled: this.isAutoConfig ? false : property.disabled,
               onchange: m.withAttr('value', value => {
                 if (property.type === 'boolean') {
                   point[key] = value === 'true'
@@ -436,19 +479,36 @@ export default class FormGenerator {
                     case 'output':
                       if (value === '') {
                         const equal = elem => elem === oldValue
-                        const index = this.usedDevives.findIndex(equal)
-                        if (index >= 0) { this.usedDevives.splice(index, 1) }
+                        const index = this.usedDevices.findIndex(equal)
+                        if (index >= 0) { this.usedDevices.splice(index, 1) }
                       } else {
                         if (oldValue !== '') {
                           const equal = elem => elem === oldValue
-                          const index = this.usedDevives.findIndex(equal)
-                          if (index >= 0) { this.usedDevives.splice(index, 1) }
+                          const index = this.usedDevices.findIndex(equal)
+                          if (index >= 0) { this.usedDevices.splice(index, 1) }
                         }
-                        this.usedDevives.push(value)
+                        this.usedDevices.push(value)
                       }
                       break
                     default:
                       break
+                  }
+                  if (property['x-device'] === 'lpr') {
+                    if (value === '') {
+                      const equal = elem => elem === oldValue
+                      const index = this.usedLprDevices.findIndex(equal)
+                      if (index >= 0) { this.usedLprDevices.splice(index, 1) }
+                    } else {
+                      if (oldValue !== '') {
+                        const equal = elem => elem === oldValue
+                        const index = this.usedLprDevices.findIndex(equal)
+                        if (index >= 0) { this.usedLprDevices.splice(index, 1) }
+                      }
+                      this.usedLprDevices.push(value)
+                    }
+                  }
+                  if (this.isAutoConfig && key === 'type') {
+                    this.context.onTypeChanged(value)
                   }
                 }
                 m.redraw()
@@ -476,7 +536,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -492,7 +552,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -508,7 +568,7 @@ export default class FormGenerator {
                         value: item,
                         onclick: () => {
                           document.getElementById(`${key}-${index}-input`).value = item
-                          const newTerra = point[key].split(':')
+                          const newTerra = point[key] ? point[key].split(':') : ['']
                           newTerra[index] = item
                           point[key] = newTerra.join(':')
                           document.getElementById(`${key}-${index}-datalist`).style.display = 'none'
@@ -535,14 +595,15 @@ export default class FormGenerator {
                   ),
                   index !== 3 ? m('input.access-point__field-input', {
                     list: '',
+                    type: index === 1 ? 'number' : '',
                     autocomplete: 'off',
                     oninput: m.withAttr('value', value => {
-                      const newTerra = point[key].split(':')
+                      const newTerra = point[key] ? point[key].split(':') : []
                       newTerra[index] = value
                       point[key] = newTerra.join(':')
                     }),
                     onchange: m.withAttr('value', value => {
-                      const newTerra = point[key].split(':')
+                      const newTerra = point[key] ? point[key].split(':') : []
                       newTerra[index] = value
                       point[key] = newTerra.join(':')
                     }),
@@ -570,7 +631,7 @@ export default class FormGenerator {
                       onchange: (event => {
                         const el = event.target
                         const i = el.getAttribute('data-terra-part-index')
-                        const newTerra = point[key].split(':')
+                        const newTerra = point[key] ? point[key].split(':') : ['']
                         newTerra[i] = el.value
                         point[key] = newTerra.join(':')
                       }),
@@ -625,7 +686,7 @@ export default class FormGenerator {
                 name: key,
                 id: key,
                 class: 'access-point__field-select',
-                disabled: property.disabled,
+                disabled: this.isAutoConfig ? false : property.disabled,
                 onchange: m.withAttr('value', value => {
                   point[key] = value
                 })
@@ -642,7 +703,7 @@ export default class FormGenerator {
                 id: key,
                 value: point[key] || property.default,
                 class: 'access-point__field-input',
-                disabled: property.disabled,
+                disabled: this.isAutoConfig ? false : property.disabled,
                 oninput: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
@@ -662,21 +723,35 @@ export default class FormGenerator {
                 type: property.type,
                 name: key,
                 id: key,
-                value: property.type === 'number' ? Number(point[key]) : point[key],
-                class: 'access-point__field-input',
-                disabled: property.disabled,
+                value: point[key],
+                class: `access-point__field-input ${key === 'floor' && !this.isUniqueFloor(Number(point[key])) ? 'form-control is-invalid' : ''}`,
+                disabled: this.isAutoConfig ? false : property.disabled,
                 oninput: (event => {
+                  point[key] = event.target.value
+                }),
+                onchange: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
               }
             )
-            div.push(m('div.access-point__field', label, input))
+            const invalidFloorText = key === 'floor' ? m('.invalid-tooltip', { style: 'left:unset;right:0' }, 'Номер этажа должен быть уникальным') : null
+            div.push(m('div.access-point__field', { style: 'position: relative;' }, label, input, invalidFloorText))
           }
         }
         formElements.push(div)
       }
     } else return null
     return formElements
+  }
+
+  isUniqueFloor(floor) {
+    let count = 0
+    for (const item in this.point.floors) {
+      if (this.point.floors[item].floor === floor) {
+        count++
+      }
+    }
+    return !(count > 1)
   }
 
   renderForm(mode = 'default') {
@@ -692,14 +767,14 @@ export default class FormGenerator {
       if (this.point.type === 'lift') {
         this.addFloorsToScheme(activeSchema, this.point)
       }
-      this.addAdditionalParamsToScheme(activeSchema, this.point)
-      this.generateAdditionalParamsList(activeSchema)
+      if (!this.isAutoConfig) { this.addAdditionalParamsToScheme(activeSchema, this.point) }
+      if (!this.isAutoConfig) { this.generateAdditionalParamsList(activeSchema) }
       return m('div', { class: 'access-point', style: 'display: flex;' },
         [
           this.generateHeader(),
           m('div.access-point__body', this.generateForm(activeSchema, this.point)),
-          this.point.type === 'lift' ? this.generateFloorBtn(activeSchema) : null,
-          this.generateAdditionalParamsBtn()])
+          this.point.type === 'lift' && !this.isAutoConfig ? this.generateFloorBtn(activeSchema) : null,
+          this.isAutoConfig ? null : this.generateAdditionalParamsBtn()])
     } return null
   }
 }
