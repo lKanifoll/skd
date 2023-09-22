@@ -18,6 +18,7 @@ module.exports = {
     "ecmaVersion": 2022
   },
   "rules": {
+    'linebreak-style': 0,
     "no-unused-vars": ["error", { "argsIgnorePattern": "_" }],
     "prefer-const": "error",
     "no-var": "error",

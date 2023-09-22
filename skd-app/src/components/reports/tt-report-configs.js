@@ -1,7 +1,7 @@
 import m from 'mithril'
 import StaffPropertyModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import TtReportConfigModel from '../../models/tt-report-config'
 import TtReportConfigCard from './tt-report-config-card'
 import BasicComponent from '../common/basic-component'
@@ -26,7 +26,7 @@ export default class TtReportTemplates extends BasicComponent {
       })
       .then(dirs => {
         this.dirs_ = dirs
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         points.forEach(point => point.tags.forEach(tag => {

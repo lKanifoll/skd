@@ -38,6 +38,22 @@
 /staff_properties/{name}:
   $ref: './staff/staff_properties-name.yaml'
 
+# Visitors
+/visitors:
+  $ref: './visitors/visitors.yaml'
+/visitors/count:
+  $ref: './visitors/visitors-count.yaml'
+/visitors/{uuid}:
+  $ref: './visitors/visitors-uuid.yaml'
+/visitors/sort:
+  $ref: './visitors/visitors-sort.yaml'
+/visitors/multisearch:
+  $ref: './visitors/visitors-multisearch.yaml'
+/visitors_properties:
+  $ref: './visitors/visitors_properties.yaml'
+/visitors_properties/{name}:
+  $ref: './visitors/visitors_properties-name.yaml'
+
 # Cards
 /cards:
   $ref: './cards/cards.yaml'
@@ -49,6 +65,22 @@
   $ref: './cards/cards-ext_privileges.yaml'
 /cards/{code}:
   $ref: './cards/cards-code.yaml'
+
+# Identifiers
+/identifiers:
+  $ref: './identifiers/identifiers.yaml'
+/identifiers/search:
+  $ref: './identifiers/identifiers-search.yaml'
+/identifiers/count:
+  $ref: './identifiers/identifiers-count.yaml'
+/identifiers/ext_privileges:
+  $ref: './identifiers/identifiers-ext_privileges.yaml'
+/identifiers/generate:
+  $ref: './identifiers/identifiers-generate.yaml'
+/identifiers/{code}:
+  $ref: './identifiers/identifiers-code.yaml'
+/identifiers/sort:
+  $ref: './identifiers/identifiers-sort.yaml'
 
 # Devices
 /devices:
@@ -67,6 +99,8 @@
   $ref: './devices/devices-find.yaml'
 /devices/{uuid}:
   $ref: './devices/devices-uuid.yaml'
+/devices/action:
+  $ref: './devices/devices-action.yaml'
 /device_search/status:
   $ref: './devices/device_search-status.yaml'
 /device_search:
@@ -77,10 +111,16 @@
 # Access points
 /access_points:
   $ref: './access_points/access_points.yaml'
+/access_points/self:
+  $ref: './access_points/access_points.yaml'
 /access_points/single:
   $ref: './access_points/access_points-single.yaml'
 /access_points/single/{uuid}:
   $ref: './access_points/access_points-single-uuid.yaml'
+/access_points/lift:
+  $ref: './access_points/access_points-lift.yaml'
+/access_points/lift/{uuid}:
+  $ref: './access_points/access_points-lift-uuid.yaml'
 /access_points/double:
   $ref: './access_points/access_points-double.yaml'
 /access_points/double/{uuid}:
@@ -109,6 +149,8 @@
   $ref: './access_points/access_points-uuid-state.yaml'
 /access_points/{uuid}:
   $ref: './access_points/access_points-uuid.yaml'
+/access_points/schema/{type}:
+  $ref: './access_points/access_points_schema-type.yaml'
 /access_points_automations:
   $ref: './access_points/access_points_automations.yaml'
 /access_points_automations/{uuid}:
@@ -341,3 +383,11 @@
   $ref: './device_management/send_event.yaml'
 /device_management/send_pass_event:
   $ref: './device_management/send_pass_event.yaml'
+
+/error_logger:
+  $ref: './error_logger.yaml'
+# SKD Modules
+/skd_modules:
+  $ref: './skd_modules.yaml'
+/skd_modules/{id}:
+  $ref: './skd_module.yaml'

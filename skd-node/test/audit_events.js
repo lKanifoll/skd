@@ -50,8 +50,8 @@ const testEvent2 = {
 }
 
 const testEvent3 = {
-  "reason": "string",
-  "type": "MODIFY",
+  "reason": "CREATE",
+  "type": "ACCESS",
   "object_type": "staff",
   "object_id": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "object_name": "Сидоров Иван Петрович",
@@ -62,8 +62,8 @@ const testEvent3 = {
 }
 
 const testEvent4 = {
-  "reason": "string",
-  "type": "MODIFY",
+  "reason": "CREATE",
+  "type": "ACCESS",
   "object_type": "staff",
   "object_id": "ccfa32d0-17fb-11e9-8e6c-17e0493cbd93",
   "object_name": "Сидоров Иван Петрович",

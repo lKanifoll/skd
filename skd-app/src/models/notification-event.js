@@ -39,6 +39,7 @@ class NotificationEventModel extends EventModel {
       case 'NETWORK': this.subsystem_ = 'Сетевая служба'; this.author_ = this.source; break
       case 'SERVICE': this.author_ = this.source; this.subsystem_ = 'Сервис СКУД'; break
       case 'SECURITY': this.author_ = 'Точка прохода на контроллере'; break
+      case 'VISITOR': this.author_ = m('a', { href: `/visitor/${this.source.split(':')[1]}`, oncreate: m.route.link }, this.source.split(':')[0]); break
       default: this.author_ = m('a', { href: '/skd/cluster', oncreate: m.route.link }, `Контроллер ${this.data_.controller}`)
     }
   }
@@ -78,7 +79,7 @@ class NotificationEventModel extends EventModel {
     const ret = {
       time_string: 'Время:',
       date_string: 'Дата:',
-      author_link: 'Подсистема:',
+      author_link: this.source_type === 'VISITOR' ? 'Посетитель:' : 'Подсистема:',
       controller_link: 'Контроллер:'
     }
 

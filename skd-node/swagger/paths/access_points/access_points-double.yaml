@@ -8,7 +8,7 @@ post:
     description: Creates new double-side access point
     required: true
     schema:
-      $ref: '../../definitions/access-point/access-point-double.yaml'
+      $ref: '../../definitions/access-point/access-point.yaml'
   responses:
     201:
       description: Access point successfully created

@@ -55,12 +55,14 @@ class EventModel {
    * Get events count occured in time interval (clears cache)
    * @param  {Date} from - time to get events from (inclusive)
    * @param  {Date} [to] - time to get events to (inclusive)
+   * @param  {'staff' | 'visitor'| undefined} userType - type of user: staff or visitor
    * @return {Promise<number>}      promise with events count
    */
-  static count(from, to) {
+  static count(from, to, userType) {
     return new Promise((resolve, reject) => {
       const req = { from: from.getTime() }
       if (to) { req.to = to.getTime() }
+      if (userType) { req.user_type = userType }
       m.request({
         method: 'GET',
         url: `/api/v1/${this.TYPE}_events/count`,
@@ -156,12 +158,20 @@ class EventModel {
 
   constructor(data) {
     this.data_ = data
-    this.dateTime_ = new Date(Number.parseInt(this.data_.timestamp, 10))
+    const timestamp = Number.parseInt(this.data_.timestamp, 10)
+    this.isIncorrectDateTime = timestamp > Date.now()
+
+    this.dateTime_ = new Date(timestamp)
     this.dateTimeString_ = this.dateTime_.toLocaleString()
 
     const dt = DateTime.fromMillis(this.dateTime_.getTime())
     this.dateString_ = dt.toFormat('dd.MM.yyyy')
     this.timeString_ = dt.toFormat('HH:mm:ss')
+    if (this.isIncorrectDateTime) {
+      this.timeString_ = `${this.timeString_} (Некорректное время)`
+      this.dateString_ = `${this.dateString_} (Некорректая дата)`
+    }
+
     if (this.data_.tz_offset !== undefined && this.data_.tz_offset !== dt.offset) {
       this.dateString_ += ` (локальная: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('dd.MM.yyyy')})`
       this.timeString_ += ` (локальное: ${dt.setZone(FixedOffsetZone.instance(this.data_.tz_offset)).toFormat('HH:mm:ss')})`
@@ -208,6 +218,9 @@ class EventModel {
 
   /** @type {string} */
   get event_type() { return this.data_.type }
+
+  /** @type {string} */
+  get is_incorrect_date_time() { return this.isIncorrectDateTime }
 
   json() { return this.data_ }
 }

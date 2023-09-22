@@ -7,7 +7,7 @@ import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
-import StaffFloatingImage from './staff-floating-image'
+import FloatingImage from '../floating-image'
 
 const MAX_PAGES = 7
 const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
@@ -136,7 +136,7 @@ class StaffList {
       if (page === 1 || this.staffCount_ === 0) { await this.loadStaffCount() }
 
       this.pages_[page] = this.directionId_
-        ? await StaffModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], this.maxShowItems_)
+        ? await StaffModel.loadSortedPage(page, SORTING_DIRECTIONS[this.directionId_], 'surname', this.maxShowItems_)
         : await StaffModel.loadPage(page, this.maxShowItems_)
 
       this.loading_ = false
@@ -150,28 +150,6 @@ class StaffList {
     }
 
     this.updatePages()
-  }
-
-  async initSorting(page) {
-    if (this.searchMode_) {
-      await this.onStartSearch()
-    } else {
-      this.pages_ = []
-      this.prev_ = []
-      this.next_ = []
-      await this.loadStaff(page)
-      this.staff_ = this.pages_[page].slice(0)
-
-      if (this.page_ > 1) {
-        await this.loadStaff(this.page_ - 1)
-        this.prev_ = this.pages_[this.page_ - 1].slice(0)
-      }
-
-      if (this.page_ < this.pagesCount_) {
-        await this.loadStaff(this.page_ + 1)
-        this.next_ = this.pages_[this.page_ + 1].slice(0)
-      }
-    }
   }
 
   updatePages() {
@@ -399,8 +377,8 @@ class StaffList {
   getProfileName(profileUuid) {
     if (!profileUuid) { return m('span', 'не назначен') }
     const found = this.profiles_.find(profile => profile.uuid === profileUuid)
-    if (found) { return m('span.text-success', found.name) }
-    return m('span.text-danger', 'не существует')
+    if (found) { return m('span', found.name) }
+    return m('span', 'не существует')
   }
 
   onDeleteSelected() {
@@ -486,9 +464,12 @@ class StaffList {
 
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
+        const search = { surname, name, filter: {} }
         if (this.filterProp_) {
-          search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+          search.filter[this.filterProp_.name] = this.filterValue_
+        }
+        if (this.filterProp2_) {
+          search.filter[this.filterProp2_.name] = this.filterValue2_
         }
         m.route.set('/staff/export', { search })
         return
@@ -518,14 +499,19 @@ class StaffList {
   onEdit() {
     const forceCheckedLength = Object.keys(this.forceChecked).length
     if (this.allChecked_ && !forceCheckedLength) {
+      if (this.staffCount_ === 0) { return }
       if (this.searchMode_) {
         const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
+        const search = { surname, name, filter: {} }
+        if (this.filterProp_) {
+          search.filter[this.filterProp_.name] = this.filterValue_
+        }
+        if (this.filterProp2_) {
+          search.filter[this.filterProp2_.name] = this.filterValue2_
+        }
         m.route.set('/staff/editor', { search })
         return
       }
-
       m.route.set('/staff/editor')
       return
     }
@@ -542,13 +528,6 @@ class StaffList {
     }
 
     if (!staff.length) {
-      if (this.searchMode_) {
-        const [surname, name] = this.search_.trim().split(' ')
-        const search = { surname, name }
-        if (this.filterProp_) search.filter = { staff_property_name: this.filterProp_.name, staff_property_value: this.filterValue_ }
-        m.route.set('/staff/editor', { search })
-        return
-      }
       return
     }
 
@@ -578,7 +557,7 @@ class StaffList {
         style: {
           position, top, right, width, height
         }
-      }, m(StaffFloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
+      }, m(FloatingImage, { employee: this.floatingEmployee_, skipAnimation: this.imageSkipAnimation_ }))
     ]
   }
 
@@ -651,7 +630,7 @@ class StaffList {
             localStorage.setItem('sortId', ++this.directionId_)
           }
 
-          await this.initSorting(this.page_)
+          await this.onStartSearch()
         }
       },
       { name: 'access_profile', display_name: 'Профиль доступа' }

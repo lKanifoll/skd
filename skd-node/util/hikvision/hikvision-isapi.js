@@ -8,6 +8,7 @@ const StaffModel = require("../../nosql/staff")
 const ImageModel = require('../../nosql/image')
 const StaffBioModel = require("../../nosql/staff-bio")
 const crypto = require("crypto")
+const CardModel = require("../../nosql/card")
 const sseEmitter = require('../../util/sse-emitter')
 const mqtt = require("mqtt")
 const {v1: genUuid} = require('uuid')
@@ -505,12 +506,19 @@ class HikVisionISAPI extends EventEmitter {
     if (!this.selfDevices.length) {
       return
     }
-    const ping = await this.testConnection().catch(e => e)
-    if (ping instanceof Error) {
-      return Promise.reject(ping)
-    }
+
     if (!card_code) {
       return Promise.reject(Error('Card code is undefined'))
+    }
+
+    const ping = await this.testConnection().catch(e => e)
+    if (ping instanceof Error) {
+      // Rollback
+      const card = await CardModel.findById(card_code)
+      if (card) {
+        await card.delete()
+      }
+      return Promise.reject(ping)
     }
 
     const user = await StaffModel.findById(user_uuid).catch(e => e)
@@ -564,12 +572,12 @@ class HikVisionISAPI extends EventEmitter {
           uuid: user.uuid,
           "Hikvision ISAPI": card_code
         }).create()
-        await StaffBioModel.setCardCode(user.uuid, card_code)
       } else {
         await biometryExists.update(Object.assign(biometryExists.json(), {
           "Hikvision ISAPI": card_code
         }))
       }
+      await StaffBioModel.setCardCode(user.uuid, card_code)
     } catch (err) {
       return Promise.reject(err)
     }

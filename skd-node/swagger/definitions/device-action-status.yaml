@@ -1,0 +1,22 @@
+type: object
+required:
+  - description
+  - timestamp
+  - type
+properties:
+  description:
+    type: "string"
+    enum: [
+      "Output is active",
+      "Output is inactive"
+    ]
+  device_addr: string
+  subdev_addr: string
+  status:
+    type: string
+    enum: ["OK"]
+  timestamp:
+    type: integer
+  type:
+    type: string
+    enum: ["STATUS"]

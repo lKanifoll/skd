@@ -62,6 +62,13 @@ before firmware build:
   stage: before_triggers
   variables:
     GIT_DEPTH: 1
+  only:
+    - master
+    - develop
+    - test
+    - prerelease
+    - hotfixes
+    - ci-test
   script: |
     ALLOWED_BRANCHES="
       master
@@ -69,9 +76,6 @@ before firmware build:
       test
       prerelease
       hotfixes
-      ra
-      dn
-      bvv
       ci-test
     "
 

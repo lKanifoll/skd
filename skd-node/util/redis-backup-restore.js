@@ -1,5 +1,6 @@
 const JSONStream = require('JSONStream');
-
+const intel = require('intel')
+const log = intel.getLogger('UTIL.REDIS_BACKUP_RESTORE')
 /**
  * A class to backup and restore Redis databases.
  */
@@ -127,7 +128,7 @@ class RedisBackupRestore {
         break;
 
       case 'list':
-        value = await this.getList(key); // Используйте новый метод getList()
+        value = await this.getList(key);
         break;
 
       case 'zset':
@@ -138,7 +139,7 @@ class RedisBackupRestore {
         return null;
     }
 
-    return {type, key, value, db}; // добавьте db
+    return {type, key, value, db};
   }
 
   /**
@@ -146,12 +147,12 @@ class RedisBackupRestore {
    * @returns {AsyncGenerator<Object>} - An async generator that yields key data objects.
    */
   async* iterateKeys() {
-    for (let db = 0; db <= 15; db++) {
+    for (let db = 0; db <= 14; db++) {
       const keys = await this.getKeys(db);
       if (!keys.length) continue;
 
       for (const key of keys) {
-        const dump = await this.dumpKey(key, db); // передайте db
+        const dump = await this.dumpKey(key, db);
         if (dump) {
           yield dump;
         }
@@ -171,15 +172,18 @@ class RedisBackupRestore {
     response.write('[\n');
 
     let first = true;
-    for await (const dump of this.iterateKeys()) {
-      if (!first) {
-        response.write(',\n');
-      } else {
-        first = false;
+    try {
+      for await (const dump of this.iterateKeys()) {
+        if (!first) {
+          response.write(',\n');
+        } else {
+          first = false;
+        }
+        response.write(JSON.stringify(dump, null, 2));
       }
-      response.write(JSON.stringify(dump, null, 2));
+    } catch (err) {
+      log.error(`Redis backup error: ${err.message}`)
     }
-
     response.write('\n]');
     response.end();
   }
@@ -214,7 +218,7 @@ class RedisBackupRestore {
         await this.restoreSortedSet(key, value);
         break;
       default:
-        console.warn(`Unknown data type: ${type}`);
+        log.info(`Unknown data type: ${type}`);
     }
   }
 
@@ -225,7 +229,7 @@ class RedisBackupRestore {
    */
   async restore(request) {
     try {
-      await this.flushAll(); // Очистка всех баз данных перед восстановлением
+      await this.flushAll();
     } catch (error) {
       return Promise.reject(error);
     }

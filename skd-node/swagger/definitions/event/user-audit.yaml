@@ -1,13 +1,13 @@
 type: object
 required:
-- timestamp
-- type
-- reason
-- object_type
-- object_id
-- object_name
-- author_id
-- author_name
+  - timestamp
+  - type
+  - reason
+  - object_type
+  - object_id
+  - object_name
+  - author_id
+  - author_name
 properties:
   uuid:
     type: string
@@ -19,12 +19,35 @@ properties:
     description: Event UNIX timestamp in milliseconds
   type:
     type: string
-    minLength: 1
-    description: Audit event type
+    enum: [DATA, ACCESS, EXECUTE_TOKEN]
+    description: >
+      Тип события (полный список типов и причин доступен по get запросу /audit_events/types):
+        *`DATA` - Тип для работы с данными
+        *`ACCESS` - Права доступа объекта
+        *`EXECUTE_TOKEN` - Тип для входа в систему
   reason:
     type: string
-    minLength: 1
-    description: Audit event type reason
+    enum:
+      [
+        CREATE,
+        DELETE,
+        MODIFY_DATA,
+        MODIFY_TOKEN,
+        INTERNAL_MODDIFY_DATA,
+        INTERNAL_MODIFY_TOKEN,
+        EXECUTE_TOKEN_ACCEPTED,
+        EXECUTE_TOKEN_REJECTED,
+      ]
+    description: >
+      Причина события (полный список типов и причин доступен по get запросу /audit_events/types):
+        *`CREATE` - Объект создан
+        *`DELETE` - Объект удалён
+        *`MODIFY_DATA` - Данные объекта изменены пользователем
+        *`MODIFY_TOKEN` - Права доступа объекта изменены пользователем
+        *`INTERNAL_MODDIFY_DATA` - Данные объекта изменены системой
+        *`INTERNAL_MODIFY_TOKEN` - Права доступа объекта изменены системой
+        *`EXECUTE_TOKEN_ACCEPTED` - Пользователь успешно вошёл в систему
+        *`EXECUTE_TOKEN_REJECTED` - Неудачная попытка входа в систему
   object_type:
     type: string
     minLength: 1

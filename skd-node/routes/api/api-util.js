@@ -81,11 +81,12 @@ class ApiUtil {
 
   /**
    * Create GET middleware to get all models
-   * @param  {function}  DataModel         - model class
+   * @param  {function}  model         - model class
    * @return {function}                    router middleware function
    */
-  static defaultModelsGet(DataModel) {
-    return (_req, res) => {
+  static defaultModelsGet(model) {
+    return (req, res) => {
+      const DataModel = model || req.Model
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.GET')
 
       DataModel.readAll()
@@ -125,8 +126,9 @@ class ApiUtil {
    * @param  {function}  DataModel         - model class
    * @return {function}                    router middleware function
    */
-  static defaultModelGet(DataModel) {
+  static defaultModelGet(model) {
     return (req, res) => {
+      const DataModel = model || req.Model
       const id = req.params.id
       const log = intel.getLogger('REST.API.' + DataModel.LOGGER_NAME + '.GET.' + id)
 

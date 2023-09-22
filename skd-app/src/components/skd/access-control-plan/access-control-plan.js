@@ -3,7 +3,7 @@ import notification from '../../../services/notification'
 import sse from '../../../services/sse-listener'
 import NotificationEventModel from '../../../models/notification-event'
 import BasicComponent from '../../common/basic-component'
-import AccessPointsFactory from '../../../models/access-point/access-points-factory'
+import AccessPoints from '../../../models/access-point-v2/access-point'
 import AccessControlPlanUtils from './utils'
 import AccessPointState from './access-point-state'
 import AccessControlPlanModel from '../../../models/access-control-plan/access-control-plan'
@@ -50,10 +50,19 @@ class AccessControlPlan extends BasicComponent {
     this.sPointsNoBuilding_ = new Set()
     /** menu points uuids not to show */
     this.sPointsInUse_ = new Set()
-    this.pointStateOptions_ = AccessPointState.getEditableStateNames().map(value => ({
-      value,
-      name: AccessPointState.getRuName(value)
-    }))
+    this.pointStateOptions_ = []
+    this.turnstileStateOptions_ = AccessPointState.getEditableStateNames().map(value => {
+      const option = {
+        value,
+        name: AccessPointState.getRuName(value)
+      }
+
+      if (value !== 'UNBLOCKED_SIDE_B' && value !== 'UNBLOCKED_SIDE_A') {
+        this.pointStateOptions_.push(option)
+      }
+
+      return option
+    })
 
     this.scaleCoeff_ = 1
     this.zoomCoeff_ = 1
@@ -91,15 +100,21 @@ class AccessControlPlan extends BasicComponent {
     this.canvasElem_ = null
 
     this.accessPointID = {}
+    this.failurePointID = {}
+    this.reconnectPointID = {}
     this.points_free_way_state = {}
 
     this.handleResize_ = () => { this.onResize() }
     this.handleSSE_ = (data) => { this.onSSE(data) }
     this.sseAlertsHandler = this.sseAlertsHandler.bind(this)
     this.sseHardwareHandler = this.sseHardwareHandler.bind(this)
+    this.sseFailureHandler = this.sseFailureHandler.bind(this)
   }
 
-  onupdate() { this.checkAlertStatus() }
+  onupdate() {
+    this.checkAlertStatus()
+    this.checkFailureStatus()
+  }
 
   oninit() {
     this.isLoading_ = true
@@ -110,6 +125,7 @@ class AccessControlPlan extends BasicComponent {
     sse.subscribe(NotificationEventModel.TYPE, this.handleSSE_)
     sse.subscribe('alerts', this.sseAlertsHandler)
     sse.subscribe('hardware', this.sseHardwareHandler)
+    sse.subscribe('failure', this.sseFailureHandler)
   }
 
   oncreate() {
@@ -135,6 +151,12 @@ class AccessControlPlan extends BasicComponent {
       })
 
     this.getAccessPointsWithAlertState()
+    AccessPoints.loadAllFailurePoints()
+      .then(failurePoints => {
+        failurePoints.forEach(({ uuid }) => {
+          this.failurePointID[uuid] = true
+        })
+      })
   }
 
   onremove() {
@@ -153,6 +175,34 @@ class AccessControlPlan extends BasicComponent {
     event = JSON.parse(event)
     if (event.type === 'ALERT') this.accessPointID[event.access_point_uuid] = true
     if (event.type === 'INFO') this.accessPointID[event.access_point_uuid] = false
+  }
+
+  sseFailureHandler(event) {
+    event = JSON.parse(event)
+    if (this.failurePointID[event.access_point]) {
+      this.reconnectPointID[event.access_point] = false
+    } else {
+      this.reconnectPointID[event.access_point] = true
+    }
+
+    this.failurePointID[event.access_point] = event.is_failure_point
+  }
+
+  checkFailureStatus() {
+    for (const id in this.failurePointID) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      if (this.failurePointID[id]) {
+        el.classList.add('access-control-plan-point_failure-state')
+        el.classList.remove('access-control-plan-point_reconnect-state')
+      } else {
+        if (this.reconnectPointID[id]) return
+
+        el.classList.remove('access-control-plan-point_failure-state')
+        el.classList.add('access-control-plan-point_reconnect-state')
+        delete this.failurePointID[id]
+      }
+    }
   }
 
   checkAlertStatus() {
@@ -233,7 +283,7 @@ class AccessControlPlan extends BasicComponent {
         this.mMarkers_ = planModel.mMarkers
         this.buildingName_ = planModel.building || AccessControlPlanUtils.getNoBuildingName()
         this.floorName_ = planModel.floor || AccessControlPlanUtils.getNoFloorName()
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         const mMarkers = this.mMarkers_
@@ -647,7 +697,6 @@ class AccessControlPlan extends BasicComponent {
     const planModel = this.planModel_
     const marker = planModel.getMarker(pointUuid)
     const drag = this.drag_
-
     if (this.setMarkerCoords(marker, clickEvent, drag.data.pointerOffset)) {
       planModel.save()
         .catch(err => { this.onError(err) })
@@ -669,23 +718,38 @@ class AccessControlPlan extends BasicComponent {
   }
 
   onChangePointState(point, newState) {
-    point.state = newState
-    point.save()
-      .catch(err => { this.onError(err) })
-    const canvas = this.canvasElem_
-    this.drawCanvasPlan(canvas)
-    this.closeContextMenu()
+    if (this.failurePointID[point.uuid]) {
+      notification.addError({
+        header: '',
+        body: 'Команда не выполнена по причине неисправности компонентов точки доступа',
+        isAutoRemove: true
+      })
+    } else {
+      point.state = newState
+      point.save()
+        .catch(err => { this.onError(err) })
+      const canvas = this.canvasElem_
+      this.drawCanvasPlan(canvas)
+      this.closeContextMenu()
+    }
   }
 
   async onChangeAllPointState(newState) {
     const mMarkers = this.mMarkers_
 
     this.closeContextMenu()
-
     for (const [, marker] of mMarkers) {
-      marker.point.state = newState
-      await marker.point.save()
-        .catch(err => { this.onError(err) })
+      if (this.failurePointID[marker.point.uuid]) {
+        notification.addError({
+          header: '',
+          body: `Команда не выполнена по причине неисправности компонентов точки доступа: ${marker.point.name}`,
+          isAutoRemove: true
+        })
+      } else {
+        marker.point.state = newState
+        await marker.point.save()
+          .catch(err => { this.onError(err) })
+      }
     }
     this.updatePlan()
   }
@@ -845,6 +909,8 @@ class AccessControlPlan extends BasicComponent {
       },
       [
         m('div', { class: 'access-control-plan-point__alert' }),
+        m('div', { class: 'access-control-plan-point__failure' }),
+        m('div', { class: 'access-control-plan-point__reconnect' }),
         m(
           '.card.border-dark.z-index-100.w-100.h-100.px-2.py-1',
           { style: { backgroundColor: `rgba(${AccessPointState.getStateColorRGB(point.state).join(',')}, .15)` } },
@@ -1010,13 +1076,14 @@ class AccessControlPlan extends BasicComponent {
       style: { maxHeight: '75vh' }
     }, [
       m('.card-body', [
-        [...mFloors].map(([floorName]) => {
-          const list = []
-          if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
-          if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
-          if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
-          return this.createFloorAccordion(floorName, list)
-        })
+        [...mFloors].sort(([floorNameA], [floorNameB]) => floorNameB.split(' ')[1] - floorNameA.split(' ')[1])
+          .map(([floorName]) => {
+            const list = []
+            if (sCurrentPoints.size) { list.push(this.createFloorPointsList(sCurrentPoints)) }
+            if (sCurrentPointsNoFloor.size) { list.push(this.createFloorPointsList(sCurrentPointsNoFloor)) }
+            if (sPointsNoBuilding.size) { list.push(this.createFloorPointsList(sPointsNoBuilding)) }
+            return this.createFloorAccordion(floorName, list)
+          })
       ])
     ])
   }
@@ -1090,7 +1157,7 @@ class AccessControlPlan extends BasicComponent {
 
         m('.col-10 ', [
           m(SelectInput, {
-            options: this.pointStateOptions_,
+            options: point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box' ? this.turnstileStateOptions_ : this.pointStateOptions_,
             model: point,
             model_prop: 'state',
             css_style: { borderRadius: '0.25rem' },
@@ -1230,11 +1297,12 @@ class AccessControlPlan extends BasicComponent {
     const changeStateOptions = {
       NORMAL: 'Поставить на дежурство', GUARDED: 'Поставить на охрану', BLOCKED: 'Заблокировать', BLOCKED_SIDE_A: 'Заблокировать сторону А', BLOCKED_SIDE_B: 'Заблокировать сторону B', UNBLOCKED: 'Разблокировать'
     }
+
     const optionsArr = Object.keys(changeStateOptions)
 
     let lockDeviceModel
     if (point) {
-      lockDeviceModel = locks.find(lock => lock.id === point.lock)
+      lockDeviceModel = locks.find(lock => lock.id === point.point.lock)
     }
 
     switch (type) {
@@ -1255,6 +1323,11 @@ class AccessControlPlan extends BasicComponent {
         break
 
       case 'marker':
+        if (point.point.type === 'turnstile' || point.point.type === 'turnstile_with_card_box') {
+          changeStateOptions.UNBLOCKED_SIDE_A = 'Разблокировать сторону А'
+          changeStateOptions.UNBLOCKED_SIDE_B = 'Разблокировать сторону B'
+        }
+
         options = isEditable
           ? [
             m(optStyle, { onclick: this.onMarkerDelete.bind(this, point.uuid) }, 'Удалить маркер'),
@@ -1282,7 +1355,9 @@ class AccessControlPlan extends BasicComponent {
                     subdev_addr: lockDeviceModel.address,
                     controller: lockDeviceModel.device.controller
                   })
-                    .then(() => { this.setPointFreeWayState(point.data_.uuid) })
+                    .then(() => {
+                      this.setPointFreeWayState(point.uuid)
+                    })
                     .catch(this.onError)
                   this.closeContextMenu()
                 }

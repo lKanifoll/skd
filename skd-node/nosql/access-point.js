@@ -18,15 +18,18 @@ const configurator = require('../util/configurator')
 const Notifier = require('../util/notifier')
 const dbManager = require('../util/redis-manager')
 const EventSender = require('../util/event-sender')
-
+const SubdeviceModel = require('./subdevice')
 const log = intel.getLogger('REST.MODEL.ACCESS_POINT')
 const db = dbManager.createConnection(config.redis_main, log)
+const schemas = require('./schemas/index')
 
 replicator.on('accessPointsListChanged', () => {
-  configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
+  configurator.sendRequest({type: 'RELOAD HAL ACCESS POINTS LIST'})
 })
 
-const EXT_PARAMS_SECTIONS = [ 'Время ожидания', 'Считыватели', 'Датчики', 'Доступ' ]
+const EXT_PARAMS_SECTIONS = ['Время ожидания', 'Считыватели', 'Датчики', 'Доступ']
+
+const FROM_BOOLEAN_TO_ENUM_MAP = { '0': 'NEVER' , '1': 'NOT_ENOUGH_PRIVILEGE'}
 
 // Set extended parameters defaults and description
 const EXT_PARAMS = [
@@ -42,8 +45,8 @@ const EXT_PARAMS = [
   { sectionID: 0, name: 'access_multiplicity_timeout_sec', type:'integer', default_value: 3, description: 'Максимальное время ожидания множественного прохода, сек.' },
   { sectionID: 0, name: 'external_access_confirmation_timeout_sec', type: 'integer', default_value: 3, description: 'Максимальное время ожидания подтверждения прохода внешней системой, сек.' },
   { sectionID: 0, name: 'low_privilege_access_confirmation_wait_time', type: 'integer', default_value: 20, description: 'Максимальное время ожидания подтверждения прохода кнопкой подтверждения, сек' },
-  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 500, description: 'Время ожидания перед блокировкой турникета, мс.' },
-  { sectionID: 0, name: 'low_privilege_access_confirmation', type: 'boolean', default_value: false, description: 'Разрешать проход с подтверждением при недостаточном уровне привилегий' },
+  { sectionID: 0, name: 'turnstile_block_timeout_ms', type: 'integer', default_value: 0, description: 'Время ожидания перед блокировкой турникета, мс.' },
+  { sectionID: 0, name: 'access_with_card_confirmation_timeout', type: 'integer', default_value: 3, description: 'Максимальное время ожидания прохода с подтверждением картой, сек.' },
 
   // Считыватели
   { sectionID: 1, name: 'reader_activation_sound', type: 'boolean', default_value: true, description: 'Звуковая индикация срабатывания считывателя' },
@@ -59,15 +62,17 @@ const EXT_PARAMS = [
   { sectionID: 3, name: 'max_forbidden_attempts', type: 'integer', default_value: 0, description: 'Количество неудачных попыток входа подряд до блокировки (0 - не ограничено)' },
   { sectionID: 3, name: 'disposable_forbidden_on_side_a', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны A запрещён' },
   { sectionID: 3, name: 'disposable_forbidden_on_side_b', type: 'boolean', default_value: false, description: 'Проход по разовым картам со стороны B запрещён' },
-  { sectionID: 3, name: 'offline_exit', type: 'boolean', default_value: false, description: 'Разрешить аварийный выход при потере связи' },
+  { sectionID: 3, name: 'offline_exit', type: 'boolean', default_value: true, description: 'Разрешить аварийный выход при потере связи' },
   { sectionID: 3, name: 'offline_exit_from_side_a', type: 'boolean', default_value: false, description: 'Аварийный выход со стороны A' },
   { sectionID: 3, name: 'duress_access_forbidden', type: 'boolean', default_value: false, description: 'Проход под принуждением запрещён' },
   { sectionID: 3, name: 'access_multiplicity', type: 'integer', default_value: 1, description: 'Кол-во человек необходимое для прохода' },
-  { sectionID: 3, name: 'external_access_confirmation', type: 'boolean', default_value: false, description: 'Подтверждение прохода внешней системой' },
+  { sectionID: 3, name: 'external_access_confirmation', type: 'enum', default_value: 'NEVER', default_label: 'Нет', values: [{value: 'NEVER' , label: 'Нет'}, {value: 'ALWAYS' , label: 'Всегда'}, {value: 'ENOUGH_PRIVILEGE' , label: 'При достаточном уровне привилегий'}, {value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' } ] , description: 'Подтверждение прохода внешней системой' },
   { sectionID: 3, name: 'confirm_access_after_external_timeout', type: 'boolean', default_value: false, description: 'Разрешать доступ после истечения времени ожидания внешнего подтверждения' },
   { sectionID: 3, name: 'pin_code_additional_privilege', type: 'integer', default_value: 0, description: 'Величина добавочного уровня привилегий пин кода' },
   { sectionID: 3, name: 'on_guard_automation_point', type: 'boolean', default_value: false, description: 'Точка прохода используется для автопостановки на охрану личной точки сотрудника' },
-  { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' }
+  { sectionID: 3, name: 'on_guard_automation_entrance_is_b', type: 'boolean', default_value: false, description: 'Сторона В используется как вход для определения автопостановки на охрану' },
+  { sectionID: 3, name: 'access_with_card_confirmation', type: 'enum', default_value: 'NEVER', default_label: 'Нет', values: [{value: 'NEVER' , label: 'Нет'}, {value: 'ALWAYS' , label: 'Всегда'}, {value: 'ENOUGH_PRIVILEGE' , label: 'При достаточном уровне привилегий'}, {value: 'NOT_ENOUGH_PRIVILEGE', label: 'При недостаточном уровне привилегий' } ] , description: 'Проход с подтверждением картой' },
+  { sectionID: 3, name: 'low_privilege_access_confirmation', type: 'enum', default_value: 'NEVER', description: 'Проход с подтверждением кнопкой' },
 
   // Не используемые настройки (возможно и не нужные совсем)
   // { name: 'unclosed_sound_indication_timeout', type: 'integer', default_value: 0, description: 'Время оповещения о не закрытой двери, сек.' },
@@ -81,6 +86,8 @@ const STATE_DSC = {
   'BLOCKED': 'заблокирована',
   'BLOCKED_SIDE_A':'заблокирована сторона А',
   'BLOCKED_SIDE_B':'заблокирована сторона B',
+  'UNBLOCKED_SIDE_A':'разблокирована сторона А',
+  'UNBLOCKED_SIDE_B':'разблокирована сторона B',
   'UNBLOCKED':'разблокирована',
   'GUARDED':'на охране'
 }
@@ -205,6 +212,39 @@ class AccessPointModel {
   }
 
   /**
+   * Read all self access points from database
+   * @param  {string=} serial - serial of controller for results filtering
+   * @return {Promise<AccessPointModel.AccessPointParameters[]>} - promise with array of access points or error
+   */
+  static async readSelfAll(serial) {
+    try {
+      const accessPoints = await this.readAll()
+      const selfPoints = []
+      for (const point of accessPoints) {
+        const key = `access_point_self:${point.data_.uuid}`
+        const selfPoint = await new Promise((resolve, reject) => {
+          db.hgetall(key, (err, result) => {
+            if (err) {
+              reject(new Error(`Error getting ${key} from db: ${err}`))
+            }
+            resolve(result)
+          })
+        })
+        if (selfPoint !== null) {
+          if (serial) {
+            if (serial === selfPoint.controller) {
+              selfPoints.push(point)
+            }
+          } else selfPoints.push(point)
+        }
+      }
+      return selfPoints
+    } catch (err) {
+      return Promise.reject(err)
+    }
+  }
+
+  /**
    * Read list of access points
    * @param  {string[]} points - access points UUIDs list
    * @return {Promise<AccessPointModel[]>}       promise with read models array
@@ -249,20 +289,132 @@ class AccessPointModel {
    */
   static filterPointsByAlertState(points) {
     const result = []
-    points.forEach(point => { if(point.data_?.alert_state) result.push(point) })
+    points.forEach(point => {
+      if (point.data_?.alert_state) result.push(point)
+    })
     return result
   }
 
   /**
-   * Constructs new access point from AccessPointParameters. Parameters can have
-   * devices array or multiple device:<UUID> fields. In second case device fields
-   * will be converted to devices array
-   * @param {AccessPointModel.AccessPointParameters} data - access point parameters
+   * Read all subdevises for given point
+   * @param {AccessPointModel} - Access point model
+   * @param {boolean} - Include links to devices
+   * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
    */
-  constructor(data) {
+  static async readPointDevices(point, includeLinks = true) {
+    const devicesUuids = point.getDevicesList()
+    if (includeLinks){
+      const uniqeDevices = new Set(devicesUuids.map(uuid => `${uuid.split(':')[0]}:/link`))
+      devicesUuids.push(...Array.from(uniqeDevices))
+    }
+
+    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
+    return Promise.all(promises)
+  }
+
+  /**
+   * Get all access points with failure devices
+   * @return {AccessPointModel[]} - access points which includes devices with error_satus
+   */
+  static async filterPointsByFailureState(points) {
+    const devices = await Promise.all(points.map((point) => AccessPointModel.readPointDevices(point))).catch(err => {
+      throw err
+    })
+    return points.filter((_, i) => devices[i].some(device => device.error_status))
+  }
+
+  /**
+   * Creates default schemas of access points
+   * @return {Promise} empty promise
+   */
+  static createDefault() {
+    const promises = []
+    for (const key in schemas) {
+      const element = schemas[key]
+      const promise = new Promise((resolve, reject) => {
+        db.set(`access_points_schema:${key}`, JSON.stringify(element.schemas), function(err, reply) {
+          if (err) {
+            reject(err)
+          } else {
+            resolve(reply)
+          }
+        })
+      })
+      promises.push(promise)
+    }
+    return Promise.all(promises)
+  }
+
+  /**
+   * Получает схему для данного типа точки доступа из Redis.
+   * @param {string} type - Тип точки доступа (например, "single", "double", и т.д.).
+   * @returns {Promise<Object>} Промис, который разрешается объектом JSON схемы для данного типа точки доступа.
+   * @throws {Error} Если происходит ошибка при чтении из Redis.
+   */
+  static async getSchemaByType(type) {
+    const mainSchema = await new Promise((resolve, reject) => {
+      db.get(`access_points_schema:${type}`, function(err, reply) {
+        if (err) {
+          reject(err)
+        } else {
+          const schema = JSON.parse(reply)
+          resolve(schema)
+        }
+      })
+    })
+
+    // Получить список модулей
+    const moduleIds = await new Promise((resolve, reject) => {
+      db.lrange(`skd_modules_list:${type}`, 0, -1, (err, reply) => {
+        if (err) {
+          reject(err)
+        } else {
+          resolve(reply)
+        }
+      })
+    })
+
+    // Проверить каждый модуль и добавить его схему в основную схему
+    for (const id of moduleIds) {
+      const moduleData = await new Promise((resolve, reject) => {
+        db.hget(`skd_module:${id}`, 'access_point', (err, reply) => {
+          if (err) {
+            reject(err)
+          } else {
+            const module = JSON.parse(reply)
+            resolve(module)
+          }
+        })
+      })
+
+      mainSchema[moduleData.id] = moduleData
+    }
+
+    return mainSchema
+  }
+
+  /**
+   * Constructs new access point from AccessPointParameters.
+   * @param {AccessPointModel.AccessPointParameters} data - access point parameters
+   * @param {Object[]} extParams - additional extended parameters
+   * @param {Object} schema - access point schema
+   */
+  constructor(data, extParams, schema = {}) {
     this.data_ = data
     this.data_.state = data.state || 'NORMAL'
-
+    this.schema = schema
+    if(!extParams) {
+      this.extParams = EXT_PARAMS
+    } else {
+      // Convert and handle extended parameters
+      this.extParams = extParams.map(param => ({
+        name: param.key,
+        type: ['string', 'boolean'].includes(param.type) ? param.type : 'integer',
+        default_value: param.default,
+        description: param.title,
+        sectionID: EXT_PARAMS_SECTIONS.indexOf(param['x-block'])
+      }))
+    }
     if ('side_a_apb' in this.data_) {
       this.data_.side_a_apb = !!this.data_.side_a_apb
     }
@@ -270,9 +422,17 @@ class AccessPointModel {
       this.data_.side_b_apb = !!this.data_.side_b_apb
     }
     this.data_.privilege = Number.parseInt(this.data_.privilege, 10)
+    if (data.floors) {
+      try {
+        // TODO: @lazarevia обрати внимание тут какая-то борода, то объект, то строка
+        this.data_.floors = typeof data.floors !== "string" ? JSON.stringify(data.floors) : data.floors
+      } catch (err) {
+        log.error(`Error parse access point floors ${err}`)
+      }
+    }
 
     // Handle extended parameters
-    EXT_PARAMS.forEach(param => {
+    this.extParams.forEach(param => {
       const value = this.data_[param.name]
       if (value !== undefined) {
         switch (param.type) {
@@ -313,13 +473,55 @@ class AccessPointModel {
   }
 
   /**
+   * Get all floors devices in lift as list
+   * @return {string[]} devices list
+   */
+  getFloorsDevicesList(data) {
+    const floors_devices = []
+    const devices = { 'busy_indication_relay': true, 'button': true } // Список устройств на этаже
+    const floors = typeof data.floors === "object" ? data.floors : JSON.parse(data.floors || "{}")
+    for (const uuid in floors) {
+      const floor = floors[uuid]
+      for (const key in floor) {
+        if(devices[key] && floor[key]) floors_devices.push(floor[key])
+      }
+    }
+    return floors_devices
+  }
+
+  /**
+   * Recursively get all devices from the schema
+   * @param {Object} obj - object to search for devices
+   * @return {string[]} devices list
+   */
+  getDevicesFromSchema(obj = this.schema) {
+    let devices = [];
+    for (const key in obj) {
+      if (obj[key] && typeof obj[key] === 'object') {
+        if (obj[key]['x-device-type'] && obj[key]['x-device-type'] !== 'controller') {
+          devices.push(key);
+        } else {
+          devices = devices.concat(this.getDevicesFromSchema(obj[key]));
+        }
+      }
+    }
+    return devices;
+  }
+
+  /**
    * Get all devices as ids list
    * @return {string[]} devices list
    */
   getDevicesList() {
     const devices = []
     const data = this.data_
-    switch (this.data_.type) {
+
+    const schemaDevices = this.getDevicesFromSchema()
+    if(schemaDevices.length){
+      return schemaDevices.map(device => this.data_[device]).filter(dev => !!dev)
+    }
+
+    switch (data.type) {
       case 'single':
         devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
         break
@@ -342,8 +544,10 @@ class AccessPointModel {
         break
       case 'barrier':
         devices.push(data.side_a_reader, data.side_b_reader, data.up_lock, data.down_lock, data.side_a_sensor,
-                     data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button
-        )
+                     data.side_b_sensor, data.remote_button, data.open_sensor, data.inside_remote_button, data.deny_remote_button)
+        break
+      case 'lift':
+        devices.push(data.reader, data.side_inner_open_sensor, data.access_confirmed_relay, ...this.getFloorsDevicesList(data))
         break
     }
 
@@ -358,7 +562,7 @@ class AccessPointModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/create.lua')
       // Handle ext params
-      EXT_PARAMS.forEach(param => {
+      this.extParams.forEach(param => {
         const value = this.data_[param.name]
         if (value !== undefined && param.type === 'boolean') {
           this.data_[param.name] = value ? '1' : '0'
@@ -392,16 +596,18 @@ class AccessPointModel {
    * Update access point data
    * @param  {AccessPointModel.AccessPointParameters} data - updated parameters
    * @param  {string} [source]                             - update source
+   * @param extParams
+   * @param schema
    * @return {Promise}                                     empty promise or error
    */
-  async update(data, source) {
+  async update(data, source, extParams, schema) {
     data.rev_id = Number.parseInt(this.data_.rev_id, 10) + 1
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('access-point/update.lua')
       if (sha) {
-        const update = new AccessPointModel(data)
+        const update = new AccessPointModel(data, extParams, schema)
         // Handle ext params
-        EXT_PARAMS.forEach(param => {
+        this.extParams.forEach(param => {
           const value = data[param.name]
           if (value !== undefined && param.type === 'boolean') {
             data[param.name] = value ? '1' : '0'
@@ -410,7 +616,10 @@ class AccessPointModel {
 
         const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
-        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, (err, res) => {
+        // Pass the devices list if schema is defined, otherwise pass nil
+        const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : "[]"
+
+        db.evalsha(sha, 1, this.uuid, dataStr, devListStr, oldDevListStr, devicesListStr, (err, res) => {
           if (err) { reject(new Error(`Error updating access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
@@ -419,7 +628,7 @@ class AccessPointModel {
                 Notifier.notify(Notifier.WARN, `Точка прохода "${data.name}" переведена в режим "${STATE_DSC[data.state]}"`, Notifier.SRC_SERVICE, 'REST API сервер')
               }
               this.data_ = data
-              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr])
+              replicator.replicate('access-point/update.lua', [this.uuid], [dataStr, devListStr, oldDevListStr, devicesListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/update.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid, source)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
@@ -446,18 +655,20 @@ class AccessPointModel {
       const sha = LuaLoader.getScriptSha('access-point/delete.lua')
       if (sha) {
         const devices = this.getDevicesList()
+        const devListStr = JSON.stringify(devices)
+
         log.info(`Clearing devices: ${JSON.stringify(devices)}`)
-        db.evalsha(sha, 1, this.uuid, (err, res) => {
+        db.evalsha(sha, 1, this.uuid, devListStr, (err, res) => {
           if (err) { reject(new Error(`Error deleting access point ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
-              replicator.replicate('access-point/delete.lua', [this.uuid], [])
+              replicator.replicate('access-point/delete.lua', [this.uuid], [devListStr])
                 .catch(err => log.error(`Error replicating "${this.uuid}" with 'access-point/delete.lua': ${err.message}`))
               replicator.onAccessPointUpdate(this.uuid)
               configurator.sendRequest({ type: 'RELOAD HAL ACCESS POINTS LIST' })
               resolve()
             } else {
-              reject(new RequestError(400, res[1]))
+              reject(new RequestError(400, res))
             }
           } else {
             reject(new RequestError(409, `Access point ${this.uuid} already exists`))
@@ -475,6 +686,13 @@ class AccessPointModel {
    */
   json() {
     const ret = { ...this.data_ }
+    if(ret.floors) ret.floors = JSON.parse(ret.floors)
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation] ) {
+      ret.external_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.external_access_confirmation]
+    }
+    if(FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation] ) {
+      ret.low_privilege_access_confirmation = FROM_BOOLEAN_TO_ENUM_MAP[ret.low_privilege_access_confirmation]
+    }
     delete ret.rev_id
     return ret
   }

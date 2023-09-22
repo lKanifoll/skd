@@ -1,0 +1,84 @@
+get:
+  tags:
+    - visitors
+  description: Returns visitor by uuid
+  parameters:
+    - name: uuid
+      in: path
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully returned visitor by uuid
+      schema:
+        $ref: '../../definitions/visitor.yaml#/visitor'
+    404:
+      description: Specified visitor was no found
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Invalid UUID
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+put:
+  tags:
+    - visitors
+  description: Edit visitor data
+  parameters:
+    - name: uuid
+      in: path
+      required: true
+      type: string
+    - in: body
+      name: staff
+      required: true
+      schema:
+        $ref: '../../definitions/visitor.yaml#/visitor'
+  responses:
+    200:
+      description: Successfully edited visitor
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified visitor does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'
+
+delete:
+  tags:
+    - visitors
+  description: Delete specified visitor
+  parameters:
+    - name: uuid
+      in: path
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successfully deleted visitor
+      schema:
+        $ref: '../../definitions/status.yaml'
+    400:
+      description: Bad request parameters
+      schema:
+        $ref: '../../definitions/status.yaml'
+    404:
+      description: Specified visitor does not exist
+      schema:
+        $ref: '../../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../../definitions/status.yaml'

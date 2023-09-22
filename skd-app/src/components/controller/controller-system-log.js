@@ -1,6 +1,8 @@
 import m from 'mithril'
 import { DateTime } from 'luxon'
 import listener from '../../services/sse-listener'
+import AuthService from '../../services/auth'
+import Util from '../../utils/util'
 import Status from '../status'
 
 export default class ControllerSystemLog {
@@ -86,6 +88,35 @@ export default class ControllerSystemLog {
     window.setImmediate(() => { URL.revokeObjectURL(url) })
   }
 
+  loadErrorLogs() {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'GET',
+        url: '/api/v1/error_logger',
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor
+      })
+        .then(logs => {
+          resolve(logs)
+        })
+        .catch(err => {
+          reject(err)
+        })
+    })
+  }
+
+  async onSaveErrorLog() {
+    const logs = await this.loadErrorLogs()
+    const file = new Blob(logs.reverse().map(log => `${log}\r\n`), { type: 'text/html' })
+    const a = document.getElementById('save_log_to_file')
+    const url = URL.createObjectURL(file)
+    a.setAttribute('href', url)
+    const date = DateTime.local()
+    a.setAttribute('download', `error_log__${date.toFormat('dd_MM_yyyy')}.txt`)
+    a.click()
+    window.setImmediate(() => { URL.revokeObjectURL(url) })
+  }
+
   view() {
     return m('.row', m('.col-12#system_log', [
       m('#system_log_status'),
@@ -109,14 +140,35 @@ export default class ControllerSystemLog {
                   m('option', { value: 2, selected: this.level_ === 2 }, 'Ошибки и предупреждения')
                 ]),
               ]),
-              m('.col-2.col-lg-auto', [this.listening_
-                ? m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
-                : m('button.btn.btn-outline-success.w-100.h-100', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off'))])
+              m('.col-2.col-lg-auto', { style: 'display: flex;align-items: center;' }, [
+                // this.listening_
+                //   ? m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { listener.unsubscribe('log', this.cb_); this.listening_ = false } }, m('i.fa.fa-power-off'))
+                //   : m('button.btn.btn-outline-success.w-100.h-100', { onclick: () => { listener.subscribe('log', this.cb_); this.listening_ = true } }, m('i.fa.fa-power-off')),
+                m('.custom-control.custom-switch', [
+                  m('input', {
+                    type: 'checkbox',
+                    class: 'custom-control-input',
+                    id: 'auto_update_check',
+                    checked: this.listening_,
+                    onclick: (event) => {
+                      if (event.target.checked) {
+                        listener.subscribe('log', this.cb_)
+                        this.listening_ = true
+                      } else {
+                        listener.unsubscribe('log', this.cb_)
+                        this.listening_ = false
+                      }
+                    }
+                  }),
+                  m('label.custom-control-label', { for: 'auto_update_check' }, 'Автообновление'),
+                ])
+              ])
             ]),
           ]),
           // Control buttons
           m('a#save_log_to_file', { style: 'display: none' }),
           m('.col-10.col-md-auto', m('button.btn.btn-outline-dark.w-100.h-100', { onclick: () => { this.onSaveLog() } }, m('i.fa.fa-download'))),
+          m('.col-10.col-md-auto', m('button.btn.btn-outline-dark.w-100.h-100', { onclick: () => { this.onSaveErrorLog() } }, 'Cкачать журнал ошибок сервера')),
           m('.col-2.col-md-auto', m('button.btn.btn-outline-danger.w-100.h-100', { onclick: () => { this.logs_ = [] } }, m('i.fas.fa-trash-alt')))
         ])
       ]),

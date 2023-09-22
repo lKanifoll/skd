@@ -76,6 +76,12 @@ if params.type == 'barrier' then
   if params.side_b_lpr ~= nil and params.side_a_lpr ~= params.side_b_lpr then redis.call('set', 'access_point_by_lpr:'..params.side_b_lpr, uuid) end
 end
 
+if params.self_point ~= nil then
+    local self_point = {}
+    redis.call('hmset', 'access_point_self:'..uuid, 'controller', params.self_point)
+    redis.call('rpush', 'access_point_self_all', uuid)
+    args['self_point'] = nil
+end
 redis.call('rpush', 'access_points_all', uuid)
 redis.call('hmset', key, unpack(args))
 

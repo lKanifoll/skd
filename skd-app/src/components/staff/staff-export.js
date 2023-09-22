@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import JSZip from 'jszip'
 import StaffPropertiesModel from '../../models/staff-property'
 import AccessProfileModel from '../../models/access-profile'
-import AccessPointsFactory from '../../models/access-point/access-points-factory'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import StaffModel from '../../models/staff'
 import ImageModel from '../../models/image'
 import Status from '../status'
@@ -35,8 +35,6 @@ export default class StaffExport {
     }
     this.imageNames = []
     this.zip_ = new JSZip()
-    // TODO хоспаде, да переделай на статический метод
-    this.util_ = new Util()
   }
 
   oncreate() {
@@ -58,7 +56,7 @@ export default class StaffExport {
       .then(profiles => {
         this.profiles_ = profiles
         m.redraw()
-        return AccessPointsFactory.loadAll()
+        return AccessPoints.loadAll()
       })
       .then(points => {
         this.points_ = points
@@ -77,7 +75,7 @@ export default class StaffExport {
     if (this.exportList_) {
       this.exportCount_ = this.exportList_.length
     } else if (this.exportSearch_) {
-      const search = await StaffModel.search(this.exportSearch_)
+      const search = await StaffModel.multiSearch(this.exportSearch_)
       this.exportCount_ = search.count
     } else {
       this.exportCount_ = await StaffModel.count()
@@ -100,7 +98,7 @@ export default class StaffExport {
       }
     } else if (this.exportSearch_) {
       if (page > 1 && this.exportSearch_.cursor === 0) { return [] }
-      const search = await StaffModel.search(this.exportSearch_)
+      const search = await StaffModel.multiSearch(this.exportSearch_)
       this.exportSearch_.cursor = search.cursor
       staff = search.staff
     } else {
@@ -148,7 +146,7 @@ export default class StaffExport {
   genHeader() {
     const header = ['uuid']
     this.props_.forEach(prop => header.push(prop.name))
-    header.push('access_profile', 'cards', 'access_point')
+    header.push('access_profile', 'pin', 'cards', 'car_number', 'access_point')
     // Если экспорт с фото добавляем дополнительное поле
     if (this.areImagesOnExport_) header.push('image_file')
     return header
@@ -243,11 +241,11 @@ export default class StaffExport {
 
       const fileName = `staff_export_${DateTime.local().toFormat('dd.MM.yyyy__HH:mm')}`
       const ext = this.format_ === 'JSON' ? '.json' : '.csv'
-      this.util_.triggerDownloadFile(file, fileName + ext)
+      Util.triggerDownloadFile(file, fileName + ext)
 
       if (this.areImagesOnExport_) {
         const zipImages = await this.zip_.generateAsync({ type: 'blob' })
-        this.util_.triggerDownloadFile(zipImages, 'images.zip')
+        Util.triggerDownloadFile(zipImages, 'images.zip')
         // clear jszip files
         this.zip_ = new JSZip()
         this.imageNames = []

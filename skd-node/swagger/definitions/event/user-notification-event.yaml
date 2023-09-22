@@ -17,7 +17,7 @@ properties:
         *`WARN` - Предупреждение
         *`ALERT` - Тревога
   reason:
-    description: Event description
+    description: Причина события
     type: string
   controller:
     description: Event producer

@@ -11,6 +11,7 @@ let passport = require('passport')
 const managerRights = [
   '/api/v1/cards',
   '/api/v1/staff',
+  '/api/v1/visitors',
   '/api/v1/access_points',
   '/api/v1/access_profiles',
   '/api/v1/audit_events',
@@ -27,6 +28,7 @@ const managerRights = [
   '/api/v1/tt_export',
   '/api/v1/tt_report',
   '/api/v1/access_confirmation',
+  '/api/v1/tmp_access',
   '/sse'
 ]
 
@@ -51,6 +53,7 @@ const installerRights = [
   '/api/v1/r3',
   '/api/v1/share_vpn',
   '/api/v1/vpn',
+  '/api/v1/backup',
   '/api/v1/license_plate_recognition'
 ]
 
@@ -143,7 +146,7 @@ class AuthCheck {
    */
   static get checkFunc() { return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser }
 
-  static get checkAdminFunc() { return checkAdmin}
+  static get checkAdminFunc() { return checkAdmin }
 
   static set passport(value) { passport = value }
 

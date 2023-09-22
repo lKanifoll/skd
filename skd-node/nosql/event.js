@@ -130,6 +130,10 @@ class EventModel {
     return Util.zscore(db, this.TYPE, from, to, limit, this.TYPE)
   }
 
+  static async userCount(from, to, userType) {
+    return Util.zcount(db, `${userType}_${this.TYPE}`, from, to, this.TYPE)
+  }
+
   /**
    * Count events UUIDs happened in specified time interval
    * @param  {number|string} from - UTC unix timestamp in milliseconds to search from (inclusive) or '+/-inf'
@@ -149,7 +153,7 @@ class EventModel {
     return new Promise((resolve, reject) => {
       const sha = LuaLoader.getScriptSha('event/create.lua')
       if (sha) {
-        db.evalsha(sha, 1, event.uuid, this.TYPE, JSON.stringify(event), (err, res) => {
+        db.evalsha(sha, 2, event.uuid, Date.now(), this.TYPE, JSON.stringify(event), (err, res) => {
           if (err) { return reject(new Error(`Error recording ${this.TYPE} event ${this.uuid}: ${err}`)) }
           if (!res) { return reject(new RequestError(409, `${this.TYPE} event ${event.uuid} already exists`)) }
           resolve()
@@ -158,6 +162,43 @@ class EventModel {
         reject(new Error(`'event/create.lua' sha1 was not found`))
       }
     })
+  }
+
+  /**
+   * Устаналиваем Date.now() событиям c некорректной датой или временем (События у которых timestamp > Date.now() )
+   * @return {Promise} empty promise on success
+   */
+  static async setActualDateTime() {
+    const now = Date.now()
+
+    for (;;) {
+      const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
+      log.verbose(`Getting incorrect ${this.TYPE} events count: ${ids.length}`)
+      const models = await this.readList(ids)
+
+      // -100 ms чтобы исключить событие из цикла
+      await Promise.all(models.map(({ uuid }) =>  {
+        const multi = db.multi()
+        multi.zadd(this.TYPE, now - 100, uuid)
+        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now - 100)
+
+        return new Promise((resolve, reject) => {
+          multi.exec(err => {
+            if (err) {
+              reject(`Error setting actual date for ${this.TYPE} event ${uuid}: ${err}`)
+            }
+            log.verbose(`Setting event ${this.TYPE} events count: ${ids.length}`)
+            resolve()
+          })
+        })
+      }))
+
+
+      if(!ids.length){
+        log.verbose(`Stop setting ${this.TYPE} events`)
+        break
+      }
+    }
   }
 
   /**
@@ -233,6 +274,13 @@ class EventModel {
 
   /** @type {string} */
   get type() { return this.data_.type }
+
+  /**
+  *
+  *  Type of access user
+  *  @type {'visitor' | 'staff'}
+  */
+  get user_type() { return this.data_.user_type }
 
   /**
    * Delete event from db

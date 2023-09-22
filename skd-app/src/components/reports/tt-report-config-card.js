@@ -10,6 +10,7 @@ import DateTimeInput from '../date-time/date-time-input'
 import DurationInput from '../date-time/duration-input'
 import TextInput from '../common/controls/text-input'
 import SelectInput from '../common/controls/select-input'
+// import NumberInput from '../common/controls/number-input'
 
 const PERIODS = [
   { id: 'prev_day', name: 'За вчера' }, { id: 'day', name: 'За сегодня' },
@@ -64,8 +65,20 @@ export default class TtReportConfigCard {
 
   onSave() {
     this.proccess_ = 'onSave'
+    if (this.config_.use_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+      if (this.config_.inner_zones.length === 0) {
+        document.getElementById(`inner_select${this.config_.uuid}`).focus()
+      } if (this.config_.outer_zones.length === 0) {
+        document.getElementById(`outer_select${this.config_.uuid}`).focus()
+      }
 
+      this.proccess_ = null
+      return
+    }
     this.config_.save()
+      .then(() => {
+
+      })
       .catch(err => {
         this.onError(err, 'Ошибка при сохранении конфигурации')
       })
@@ -89,9 +102,29 @@ export default class TtReportConfigCard {
   }
 
   onCreate() {
+    if (this.config_.use_zones && (this.config_.outer_zones.length === 0 || this.config_.inner_zones.length === 0)) {
+      if (this.config_.inner_zones.length === 0) {
+        document.getElementById(`inner_select${this.config_.uuid}`).focus()
+      } if (this.config_.outer_zones.length === 0) {
+        document.getElementById(`outer_select${this.config_.uuid}`).focus()
+      }
+
+      this.proccess_ = null
+      return
+    }
     this.config_.create()
       .then(() => this.onCreated_(this.config_))
       .catch(err => this.onError(err, 'Ошибка при добавлении новой конфигурации'))
+  }
+
+  calcutateWorkEnd() {
+    const start = DateTime.fromFormat(this.config_.work_start_time, 'HH:mm')
+    const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+    let end = start.plus(dayLength)
+    if (this.config_.lunch_calc_day_end) {
+      end = end.plus({ minutes: this.config_.lunch_break })
+    }
+    this.config_.work_end_time = end.toFormat('HH:mm')
   }
 
   view() {
@@ -141,35 +174,118 @@ export default class TtReportConfigCard {
           m(DateTimeInput, {
             mode: 'time',
             date_time: DateTime.fromFormat(this.config_.work_start_time, 'HH:mm'),
-            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm') }
+            on_change: dt => { this.config_.work_start_time = dt.toFormat('HH:mm'); this.calcutateWorkEnd() }
           })
         ]),
-
-        // Work end
-        m('.input-group.mb-1', [
-          m('.input-group-prepend', m('.input-group-text', 'Окончание рабочего дня')),
-          m(DateTimeInput, {
-            mode: 'time',
-            date_time: DateTime.fromFormat(this.config_.work_end_time, 'HH:mm'),
-            on_change: dt => { this.config_.work_end_time = dt.toFormat('HH:mm') }
-          })
-        ]),
-
         // Work day length
         m('.input-group.mb-1', [
           m('.input-group-prepend', m('.input-group-text', 'Длительность рабочего дня')),
           m(DurationInput, {
             duration: Duration.fromObject({ minutes: this.config_.work_day_length_min }),
-            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes') }
+            on_change: duration => { this.config_.work_day_length_min = duration.as('minutes'); this.calcutateWorkEnd() }
           })
         ]),
-
-        m('h5.card-title.mt-4', 'Определение входа/выхода'),
+        m('.input-group.mb-1', [
+          m('.input-group-prepend', m('.input-group-text', 'Длительность обеденного перерыва')),
+          m('input.form-control ', {
+            type: 'number',
+            min: 30,
+            max: 120,
+            model: this.config_,
+            model_prop: 'lunch_break',
+            value: this.config_.lunch_break,
+            placeholder: 'мин',
+            onchange: this.calcutateWorkEnd.bind(this),
+            oninput: evt => { this.config_.lunch_break = evt.target.value },
+            required: this.config_.lunch_break_mode,
+            class: this.config_.lunch_break_mode && !this.config_.lunch_break ? 'is-invalid' : ''
+          })]),
+        m('.input-group.mb-1', [m('input.mr-1', {
+          model: this.config_,
+          model_prop: 'lunch_calc_day_end',
+          type: 'checkbox',
+          checked: this.config_.lunch_calc_day_end,
+          id: `lunch_calc_day_end_${this.config_.uuid}`,
+          onchange: event => {
+            if (event.target.checked) {
+              this.config_.lunch_calc_day_end = true
+            } else {
+              this.config_.lunch_calc_day_end = false
+            }
+            this.calcutateWorkEnd()
+          }
+        }),
+        m('label', {
+          for: `lunch_calc_day_end_${this.config_.uuid}`,
+          style: 'margin-bottom: 0;'
+        },
+        'Учитывать обед в расчете конца рабочего дня')]),
+        // Work end
+        // m('.input-group.mb-1', [
+        //   m('.input-group-prepend', m('.input-group-text', 'Окончание рабочего дня')),
+        // m(DateTimeInput, {
+        //   mode: 'time',
+        //   date_time: DateTime.fromFormat(this.config_.work_end_time, 'HH:mm'),
+        //   on_change: dt => { this.config_.work_end_time = dt.toFormat('HH:mm') }
+        // })
+        // ]),
+        m(TextInput, {
+          model: this.config_,
+          model_prop: 'work_end_time',
+          css_class: 'mb-1',
+          name: 'Окончание рабочего дня',
+          disabled: true
+        }),
+        m('h5.card-title.mt-4', ['Определение входа/выхода ',
+          this.config_.use_zones && (this.config_.outer_zones.length !== 0 || this.config_.inner_zones.length !== 0) ? m('button.btn.btn-light.mb-1.ml-1', {
+            type: 'button',
+            title: 'Поменять местами зоны',
+            onclick: () => {
+              const tempOut = this.config_.outer_zones.slice()
+              const tempIn = this.config_.inner_zones.slice()
+              this.config_.outer_zones.splice(0, this.config_.outer_zones.length)
+              this.config_.outer_zones.push(...tempIn)
+              this.config_.inner_zones.splice(0, this.config_.inner_zones.length)
+              this.config_.inner_zones.push(...tempOut)
+            }
+          }, m('i.fas.fa-exchange-alt')) : null]),
+        m('.input-group.mb-3', [m('input.mr-1', {
+          model: this.config_,
+          model_prop: 'use_zones',
+          type: 'checkbox',
+          checked: this.config_.use_zones,
+          id: `use_zones_${this.config_.uuid}`,
+          disabled: this.config_.count_time_mode,
+          onchange: event => {
+            if (event.target.checked) {
+              this.config_.use_zones = true
+            } else {
+              this.config_.use_zones = false
+            }
+          }
+        }),
+        m('label', {
+          for: `use_zones_${this.config_.uuid}`,
+          style: `margin-bottom: 0; ${this.config_.count_time_mode ? 'color: #6c757d;' : ''}`
+        },
+        'Учитывать зоны')]),
 
         // Select outer zones
-        m('.mb-2', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.outer_zones, label: 'Внешние зоны' })),
+        this.config_.use_zones ? m('.mb-2', m(ZonesSelect, {
+          items: this.config_.unused_terras,
+          selected_items: this.config_.outer_zones,
+          label: 'Внешние зоны',
+          validate: this.config_.use_zones,
+          id: `outer_select${this.config_.uuid}`
+        })) : null,
         // Select inner zones
-        m('.mb-4', m(ZonesSelect, { items: this.config_.unused_terras, selected_items: this.config_.inner_zones, label: 'Внутренние зоны' })),
+        this.config_.use_zones ? m('.mb-4', m(ZonesSelect, {
+          items: this.config_.unused_terras,
+          selected_items: this.config_.inner_zones,
+          label: 'Внутренние зоны',
+          validate: this.config_.use_zones,
+          id: `inner_select${this.config_.uuid}`
+        })) : null,
 
         // Staff filter
         m('h5.card-title', 'Фильтровать по персоналу'),
@@ -180,6 +296,42 @@ export default class TtReportConfigCard {
           on_error: this.onError.bind(this),
           on_change: filter => { this.config_.staff_filter = filter }
         }),
+
+        m('h5.card-title.mt-4', 'Настройка расчетов'),
+        m('.switch', [
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
+            model_prop: 'count_time_mode',
+            type: 'checkbox',
+            checked: this.config_.count_time_mode,
+            id: `pairs_count_${this.config_.uuid}`,
+            onchange: event => {
+              if (event.target.checked) {
+                this.config_.count_time_mode = true
+                this.config_.use_zones = true
+              } else {
+                this.config_.count_time_mode = false
+              }
+            }
+          }),
+          m('label', { for: `pairs_count_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать проходы в течении дня')]),
+
+          m('.input-group.mb-1', [m('input.mr-1', {
+            model: this.config_,
+            model_prop: 'lunch_break_mode',
+            type: 'checkbox',
+            checked: this.config_.lunch_break_mode,
+            id: `lunch_break_toggle_${this.config_.uuid}`,
+            onchange: event => {
+              if (event.target.checked) {
+                this.config_.lunch_break_mode = true
+              } else {
+                this.config_.lunch_break_mode = false
+              }
+            }
+          }),
+          m('label', { for: `lunch_break_toggle_${this.config_.uuid}`, style: 'margin-bottom: 0' }, 'Учитывать перерыв на обед')]),
+        ]),
 
         !this.createForm_
           ? m('button.btn.btn-outline-success.btn-block.mt-4', {

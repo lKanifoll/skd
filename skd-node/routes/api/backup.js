@@ -11,6 +11,7 @@ const Notifier = require(path.join(__dirname, '../../util/notifier'))
 const replicator = require(path.join(__dirname, '../../util/replicator'))
 const LuaLoader = require(path.join(__dirname, '../../util/lua-loader'))
 const StaffModel = require(path.join(__dirname, '../../nosql/staff'))
+const VisitorModel = require(path.join(__dirname, '../../nosql/visitor'))
 const ImageModel = require(path.join(__dirname, '../../nosql/image'))
 const RedisBackupRestore = require('../../util/redis-backup-restore')
 const fs = require('fs')
@@ -53,14 +54,15 @@ async function getImagesBackupData(currentPack = 0) {
   const packData = {}
   const startObject = currentPack * MAX_IMAGES_IN_PACK
   const staffCount = await StaffModel.count()
+  const visitorsCount = await VisitorModel.count()
   const blockSize = 500
-  const blocks = Math.ceil(staffCount / blockSize)
+  const blocks = Math.ceil((staffCount + visitorsCount) / blockSize)
   let currentObject = 0
   const modelIds = []
 
   for (let i = 0; i < blocks; ++i) {
     const ids = await new Promise((resolve, reject) => {
-      db.evalsha(sha, 2, i * blockSize, blockSize, (err, res) => {
+    db.evalsha(sha, 2, i * blockSize, blockSize, (err, res) => {
         if (err) {
           reject(new Error(`Error listing images: ${err.message}`))
         } else {
