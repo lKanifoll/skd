@@ -778,7 +778,8 @@
             "d4de1eb1.5a478",
             "28ef09db84dc5317",
             "894ac57f4e50886d",
-            "7a1b9f6a2eb22bbc"
+            "7a1b9f6a2eb22bbc",
+            "1cc413f6f071e07f"
         ],
         "x": 3395,
         "y": 180,
@@ -22166,6 +22167,7 @@
         "type": "link out",
         "z": "98ce7fe1.ae944",
         "name": "Отправить команды",
+        "mode": "link",
         "links": [
             "29f7d7f3.65b8b8"
         ],
@@ -22195,7 +22197,8 @@
         "wires": [
             [
                 "e7f6a81b.3bfd48",
-                "2cb69520.8fe51a"
+                "2cb69520.8fe51a",
+                "3060871c24ba1cb8"
             ]
         ]
     },
@@ -22795,6 +22798,38 @@
                 "5f203e18.74bf9"
             ]
         ]
+    },
+    {
+        "id": "3060871c24ba1cb8",
+        "type": "function",
+        "z": "98ce7fe1.ae944",
+        "name": " Разблокировка неконтролируемых этажей",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst commands = []\nObject.values(point.floors).forEach((floor) => {\n    if (!floor.control) {\n        // Реле кнопок\n        commands.push({\n            device_addr: floor.button.device_addr,\n            subdev_addr: floor.button.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: false\n            }\n        })\n        // Реле индикации\n        commands.push({\n            device_addr: floor.busy_indication_relay.device_addr,\n            subdev_addr: floor.busy_indication_relay.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: false,\n            }\n        })\n    }\n})\n\nmsg.payload.commands = commands\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 670,
+        "y": 800,
+        "wires": [
+            [
+                "1cc413f6f071e07f"
+            ]
+        ]
+    },
+    {
+        "id": "1cc413f6f071e07f",
+        "type": "link out",
+        "z": "98ce7fe1.ae944",
+        "name": "link out 3",
+        "mode": "link",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 905,
+        "y": 800,
+        "wires": []
     },
     {
         "id": "d26cb5c5.c0f778",

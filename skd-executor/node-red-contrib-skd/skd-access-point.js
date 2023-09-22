@@ -183,7 +183,6 @@ class AccessPointReader {
 
     const backup = await this.getCtlBackup()
     await this.readSubdevicesData(point, subdevices, backup)
-
     if (point.controller !== this.serial_ && backup.controllers.some(item => item === point.controller)) {
       point.controller = this.serial_
     }
@@ -219,9 +218,6 @@ class AccessPointReader {
       })
     }
     subdevices.forEach(id => {
-      if(id === "floors") {
-
-      }
       const subdevice = point[id]
       if (!subdevice) { return }
 
@@ -262,7 +258,7 @@ class AccessPointReader {
               if (!point.floors[floor]) {
                 point.floors[floor] = {
                   privilege: parseInt(privilege),
-                  control: Boolean(control),
+                  control: Boolean(control === 'true'),
                 }
               }
               point.floors[floor][device_type] = {
