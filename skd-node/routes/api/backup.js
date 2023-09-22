@@ -212,7 +212,7 @@ async function calculateBackupObjects(models) {
         continue
       }
 
-      if (key === 'audit' || key === 'access' || key === 'notification' | key === 'alerts') {
+      if (key === 'audit' || key === 'access' || key === 'notification') {
         multi.select(config.redis_journal.db)
         multi.zcount(key, '-inf', '+inf')
       } else if (key === 'devices') {
