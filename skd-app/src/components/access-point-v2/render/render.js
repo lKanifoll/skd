@@ -44,7 +44,7 @@ export default class FormGenerator {
   }
 
   async save() {
-    if (this.point.controller === '' || this.initialController !== this.point.controller) {
+    if (this.point.controller === '' || (!!this.initialController && this.initialController !== this.point.controller)) {
       this.clearPointDevices()
       if (this.point.type === 'lift') {
         this.clearAllFloorsDevices()
