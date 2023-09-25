@@ -53,13 +53,17 @@ export default class AccessPointState {
 
   makePointsMap(points) {
     points.forEach(item => {
+      const terraInfo = item.point.terra ? item.point.terra.split(':') : ['']
       this.treeData.push({
         label: item.name,
         state: 'n',
         uuid: item.uuid,
         inputs: this.getSensors('input', item.point),
         outputs: this.getSensors('output', item.point),
-        readers: this.getSensors('reader', item.point)
+        readers: this.getSensors('reader', item.point),
+        room: terraInfo[0] ? terraInfo[0] : '',
+        floor: terraInfo[1] ? terraInfo[1] : '',
+        building: terraInfo[2] ? terraInfo[2] : ''
       })
     })
     this.initialTreeData = this.treeData.map(a => ({ ...a }))
@@ -129,7 +133,8 @@ export default class AccessPointState {
   }
 
   groupingByTerra() {
-
+    this.treeData = Object.groupBy(this.initialTreeData, ({ room }) => room)
+    console.log(this.treeData)
   }
 
   renderFilterByAccessPointSelect() {
