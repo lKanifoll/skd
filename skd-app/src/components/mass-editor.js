@@ -4,12 +4,14 @@ import Form from './common/mass-editor/form'
 import ProgressBarControl from './common/mass-editor/progress-bar-control'
 import StatusForm from './common/mass-editor/status-form'
 import AccessProfileModel from '../models/access-profile'
+import UserAccessProfileModel from '../models/user-access-profile'
 import DirectoryModel from '../models/directory'
 import TextControl from './common/mass-editor/text-control'
 import SelectControl from './common/mass-editor/select-control'
 import DropDownControl from './common/mass-editor/dropdown-control'
 import Log from './common/log/log'
 import LogAccordion from './common/log/log-accordion/view'
+import DateInput from './access-profile-date-input'
 
 export default class StaffMassEditor extends StatusForm {
   constructor(Model, PropertyModel) {
@@ -23,6 +25,8 @@ export default class StaffMassEditor extends StatusForm {
     this.props = null
     this.propsWarning = null
     this.accessProfiles = null
+    this.newProfile = new UserAccessProfileModel()
+    this.addProfile = false
 
     this.formOptions = {
       title: 'Редактирование',
@@ -75,6 +79,8 @@ export default class StaffMassEditor extends StatusForm {
   }
 
   updateEmployeeByFormData(employee, formData) {
+    const result_update = { result: true, errProp: [], msg: '' }
+
     this.formOptions.fields
       .filter(f => f.checked)
       .forEach(f => {
@@ -93,11 +99,23 @@ export default class StaffMassEditor extends StatusForm {
               employee.setProperty(f.name, formData[f.name])
           }
         } else {
-          employee.access_profiles = [...employee.access_profiles, { uuid: formData.access_profile, from: Date.now(), to: 'UNLIMITED' }]
+          const profileIndex = employee.access_profiles.findIndex(({ uuid }) => uuid === formData.access_profile)
+          const addProfile = f.second.value
+          const { res, msg } = this.checkProfiles(profileIndex, addProfile)
+
+          if (res) {
+            employee.access_profiles = this.getNewProfiles(
+              employee.access_profiles,
+              formData.access_profile,
+              addProfile,
+              profileIndex
+            )
+          } else {
+            result_update.result = res
+            result_update.errProp.push({ msg, display_name: '' })
+          }
         }
       })
-
-    const result_update = { result: true, errProp: [], msg: '' }
 
     this.formOptions.fields
       .filter(f => !f.checked)
@@ -124,6 +142,33 @@ export default class StaffMassEditor extends StatusForm {
       case 'directory_entry': return DropDownControl
       default: return TextControl
     }
+  }
+
+  checkProfiles(profileIndex, addProfile) {
+    const profileAdded = profileIndex !== -1
+
+    if (addProfile) {
+      return profileAdded
+        ? { res: false, msg: 'Не удалось добавить: Профиль доступа уже добавлен' }
+        : { res: true }
+    }
+
+    return profileAdded
+      ? { res: true }
+      : { res: false, msg: 'Не удалось заменить: Профиль доступа не добавлен' }
+  }
+
+  getNewProfiles(accessProfiles, profileUuid, addProfile, profileIndex) {
+    const newProfile = { uuid: profileUuid, from: this.newProfile.from, to: this.newProfile.to }
+
+    if (addProfile) {
+      return [...accessProfiles, newProfile]
+    }
+
+    const copyProfiles = [...accessProfiles]
+    copyProfiles[profileIndex] = newProfile
+
+    return copyProfiles
   }
 
   getFieldByProperty(prop) {
@@ -230,6 +275,12 @@ export default class StaffMassEditor extends StatusForm {
         titleField: 'name',
         keyField: 'uuid',
         emptyValue: ''
+      },
+      {
+        control: DateInput,
+        controlData: this.newProfile,
+        options: ['Добавить', 'Заменить'],
+        value: this.addProfile
       }))
 
       this.updateFormDataByEmployee(this.formOptions.formData, null)
@@ -348,7 +399,7 @@ export default class StaffMassEditor extends StatusForm {
   }
 
   view() {
-    return m('#staff_mass_editor', [
+    return m('#staff_mass_editor.w-100', [
       m('#staff_mass_editor_status'),
       m('.row', [
         m('.col-12.col-lg-8.col-xl-6.mb-3.mb-lg-0', [
