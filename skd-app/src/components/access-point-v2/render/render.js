@@ -13,6 +13,7 @@ export default class FormGenerator {
     this.usedLprDevices = []
     this.isAutoConfig = isAutoConfig
     this.context = context
+    this.initialController = point.controller
   }
 
   clearPointDevices() {
@@ -43,7 +44,7 @@ export default class FormGenerator {
   }
 
   async save() {
-    if (this.point.controller === '') {
+    if (this.point.controller === '' || (!!this.initialController && this.initialController !== this.point.controller)) {
       this.clearPointDevices()
       if (this.point.type === 'lift') {
         this.clearAllFloorsDevices()
@@ -62,6 +63,7 @@ export default class FormGenerator {
           element.style.display = 'block'
           setTimeout(() => { element.style.display = 'none' }, 5000)
         }
+        this.initialController = this.point.controller
       })
     } catch (err) {
       const element = document.getElementById('error_save_message')
