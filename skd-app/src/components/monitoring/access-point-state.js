@@ -133,8 +133,15 @@ export default class AccessPointState {
   }
 
   groupingByTerra() {
-    this.treeData = Object.groupBy(this.initialTreeData, ({ room }) => room)
-    console.log(this.treeData)
+    if (this.selectedTerra.length) {
+      const group = Object.groupBy(this.initialTreeData, ({ room }) => room)
+      this.treeData = []
+      for (const key in group) {
+        this.treeData.push({ label: key, children: group[key] })
+      }
+    } else {
+      this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    }
   }
 
   renderFilterByAccessPointSelect() {
