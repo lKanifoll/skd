@@ -24,6 +24,7 @@ const SwaggerGenerator = require('../util/swagger-generator');
 const log = intel.getLogger('REST.MODEL.USER')
 const db = dbManager.createConnection(config.redis_main, log)
 
+const ACCESS_PROFILES_LIMITATION = 5
 const props = {
   staff: {},
   visitor: {},
@@ -829,6 +830,11 @@ class UserModel {
     return new Promise((resolve, reject) => {
       const scriptName = `${this.constructor.TYPE}/create.lua`
       const sha = LuaLoader.getScriptSha(scriptName)
+      const accessProfiles = this.token_.json().access_profiles
+      if(accessProfiles.length > ACCESS_PROFILES_LIMITATION ) {
+        return reject(new RequestError(409, `Access profiles limitation ${ACCESS_PROFILES_LIMITATION}, sended: ${accessProfiles.length}`))
+      }
+
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
@@ -885,6 +891,11 @@ class UserModel {
       const scriptName = `${this.constructor.TYPE}/update.lua`
       const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
+        const accessProfiles = update.token_.json().access_profiles
+        if(accessProfiles.length > ACCESS_PROFILES_LIMITATION ){
+          return reject(new RequestError(409, `Access profiles limitation ${ACCESS_PROFILES_LIMITATION}, sended: ${accessProfiles.length}`))
+        }
+
         update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
         const tokenProfilesStr = JSON.stringify(this.token_.access_profiles)

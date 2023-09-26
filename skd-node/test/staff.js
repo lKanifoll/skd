@@ -88,7 +88,7 @@ const modifiedEmployee = {
 }
 
 const profiles = []
-for (let i = 0; i < 100; i++) {
+for (let i = 0; i < 5; i++) {
   profiles.push({ uuid: genUuid(), name: `Профиль ${i}`, rev_id: 0 })
 }
 

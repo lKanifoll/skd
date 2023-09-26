@@ -101,7 +101,7 @@ export default class StaffMassEditor extends StatusForm {
         } else {
           const profileIndex = employee.access_profiles.findIndex(({ uuid }) => uuid === formData.access_profile)
           const addProfile = f.second.value
-          const { res, msg } = this.checkProfiles(profileIndex, addProfile)
+          const { res, msg } = this.checkProfiles(profileIndex, addProfile, employee.access_profiles.length)
 
           if (res) {
             employee.access_profiles = this.getNewProfiles(
@@ -144,10 +144,14 @@ export default class StaffMassEditor extends StatusForm {
     }
   }
 
-  checkProfiles(profileIndex, addProfile) {
+  checkProfiles(profileIndex, addProfile, profilesLength) {
     const profileAdded = profileIndex !== -1
 
     if (addProfile) {
+      if (profilesLength === 5) {
+        return { res: false, msg: 'Не удалось добавить: Ограничение на количество профилей доступа: 5' }
+      }
+
       return profileAdded
         ? { res: false, msg: 'Не удалось добавить: Профиль доступа уже добавлен' }
         : { res: true }
