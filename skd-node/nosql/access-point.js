@@ -518,9 +518,10 @@ class AccessPointModel {
 
     const schemaDevices = this.getDevicesFromSchema()
     if(schemaDevices.length){
-      return schemaDevices.map(device => this.data_[device]).filter(dev => !!dev)
+      return Array.from(new Set([...schemaDevices.map(device => this.data_[device]).filter(dev => !!dev), ...this.getFloorsDevicesList(data)]))
     }
 
+    // TODO: Мертвый код???
     switch (data.type) {
       case 'single':
         devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
@@ -614,7 +615,8 @@ class AccessPointModel {
           }
         })
 
-        const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
+        const dataStr = JSON.stringify(data);
+        const devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
         // Pass the devices list if schema is defined, otherwise pass nil
         const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : "[]"
