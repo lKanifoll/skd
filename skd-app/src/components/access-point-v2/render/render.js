@@ -509,6 +509,14 @@ export default class FormGenerator {
                       this.usedLprDevices.push(value)
                     }
                   }
+                  if (property['x-device'] === 'controller') {
+                    if (!!this.initialController && this.initialController !== this.point.controller) {
+                      this.clearPointDevices()
+                      if (this.point.type === 'lift') {
+                        this.clearAllFloorsDevices()
+                      }
+                    }
+                  }
                   if (this.isAutoConfig && key === 'type') {
                     this.context.onTypeChanged(value)
                   }
