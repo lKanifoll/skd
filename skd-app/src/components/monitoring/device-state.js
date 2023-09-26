@@ -64,12 +64,13 @@ export default class DeviceState {
   }
 
   makeDeviceMap(devices) {
-    devices.forEach(item => {
+    devices.forEach((item, index) => {
       if (item.data_.serial_num !== '0') {
         this.treeData.push({
           label: `${item.data_.name} (${item.data_.serial_num})`,
           serial_num: item.data_.serial_num,
-          state: 'n',
+          // eslint-disable-next-line no-nested-ternary
+          state: index === 0 ? 'n' : (index === 2 ? 'W' : 'S'),
           children: [{
             label: 'Датчики',
             inputs: this.addAccessPointNames(item.subdevices_)
@@ -148,6 +149,16 @@ export default class DeviceState {
         })
         return !!item.children.length
       })
+    }
+  }
+
+  filterByStatus() {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (this.filters.status === 'SUCCESS') {
+      this.treeData = this.treeData.filter(item => item.state === 'S')
+    }
+    if (this.filters.status === 'ERRORS') {
+      this.treeData = this.treeData.filter(item => item.state === 'W')
     }
   }
 
