@@ -180,7 +180,8 @@ export default class DeviceState {
       css_class: 'mb-4',
       options: [{ value: 'ALL', name: 'Все устройства' },
         { value: 'SUCCESS', name: 'Корректно работающие' },
-        { value: 'ERRORS', name: 'Устройства с ошибками' }]
+        { value: 'ERRORS', name: 'Устройства с ошибками' }],
+      onchange: this.filterByStatus()
     }))
   }
 
