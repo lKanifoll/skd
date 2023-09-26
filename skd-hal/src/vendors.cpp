@@ -151,7 +151,8 @@ Json::Value OsdpIdParser::MakeDeviceDescription(const unsigned char* osdp_PDID)
         deviceDesc = devices[i]["name"].asString();
         desc["subdevices"] = devices[i]["config"]["subdevices"];
         desc["hw_uuid"] = devices[i]["hw_uuid"];
-
+        desc["type"] = devices[i]["type"];
+        
         if (devices[i]["dynamic_addr"].isNull()) {
           desc["dynamic_addr"] = 0;
         } else {
