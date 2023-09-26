@@ -10,8 +10,10 @@ const intel = require('intel')
 const fs = require('fs')
 const yaml = require('js-yaml')
 const { v1: genUuid } = require('uuid')
+const deepEqualInAnyOrder = require('deep-equal-in-any-order')
 
 chai.use(chaiHttp)
+chai.use(deepEqualInAnyOrder)
 const should = chai.should()
 
 const db = redis.createClient(config.redis_main)
