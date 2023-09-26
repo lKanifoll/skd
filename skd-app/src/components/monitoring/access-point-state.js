@@ -15,8 +15,7 @@ export default class AccessPointState {
     this.treeData = []
     this.initialTreeData = []
     this.terraOptions = [{ key: 'building', value: 'Здание' },
-      { key: 'floor', value: 'Этаж' },
-      { key: 'room', value: 'Зона' }]
+      { key: 'floor', value: 'Этаж' }]
     this.selectedTerra = []
     this.filters = { status: '' }
   }
@@ -134,10 +133,23 @@ export default class AccessPointState {
 
   groupingByTerra() {
     if (this.selectedTerra.length) {
-      const group = this.groupBy(this.initialTreeData, this.selectedTerra[0].val)
-      this.treeData = []
-      for (const key in group) {
-        this.treeData.push({ label: key || `Не указано - ${this.selectedTerra[0].title}`, children: group[key] })
+      if (this.selectedTerra.length === 1) {
+        const group = this.groupBy(this.initialTreeData, this.selectedTerra[0].val)
+        this.treeData = []
+        for (const key in group) {
+          this.treeData.push({ label: key || `Не указано - ${this.selectedTerra[0].title}`, children: group[key] })
+        }
+      } else {
+        const group = this.groupBy(this.initialTreeData, 'building')
+        this.treeData = []
+        for (const key in group) {
+          const subGroup = this.groupBy(group[key], 'floor')
+          const temp = []
+          for (const k in subGroup) {
+            temp.push({ label: k || 'Не указано - этаж', children: subGroup[k] })
+          }
+          this.treeData.push({ label: key || 'Не указано - здание', children: temp })
+        }
       }
     } else {
       this.treeData = this.initialTreeData.map(a => ({ ...a }))
