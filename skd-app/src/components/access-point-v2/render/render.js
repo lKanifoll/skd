@@ -44,7 +44,7 @@ export default class FormGenerator {
   }
 
   async save() {
-    if (this.point.controller === '' || (!!this.initialController && this.initialController !== this.point.controller)) {
+    if (this.point.controller === '') {
       this.clearPointDevices()
       if (this.point.type === 'lift') {
         this.clearAllFloorsDevices()
@@ -507,6 +507,14 @@ export default class FormGenerator {
                         if (index >= 0) { this.usedLprDevices.splice(index, 1) }
                       }
                       this.usedLprDevices.push(value)
+                    }
+                  }
+                  if (property['x-device'] === 'controller') {
+                    if (!!this.initialController && this.initialController !== this.point.controller) {
+                      this.clearPointDevices()
+                      if (this.point.type === 'lift') {
+                        this.clearAllFloorsDevices()
+                      }
                     }
                   }
                   if (this.isAutoConfig && key === 'type') {
