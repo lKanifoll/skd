@@ -8,7 +8,7 @@ class MantrapAccessPointSchema {
           title: 'ТП шлюз',
           type: 'object',
           properties: {
-            point: {
+            state: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
               enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
@@ -392,7 +392,7 @@ class MantrapAccessPointSchema {
           title: 'ТП шлюз',
           type: 'object',
           properties: {
-            point: {
+            state: {
               type: 'string',
               enum: ['NORMAL', 'BLOCKED', 'BLOCKED_SIDE_A', 'BLOCKED_SIDE_B', 'UNBLOCKED', 'GUARDED'],
               enumName: ['Дежурный', 'Заблокирована', 'Заблокирована со стороны А', 'Заблокирована со стороны B', 'Разблокирована', 'На охране'],
