@@ -29,6 +29,8 @@ const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
+const SENSOR_STATE_UPDATE_TOPIC = `/${config.serial}${config.sensor_state_update_topic}`
+const SENSOR_STATE_UPDATE_REPLICA = `${SENSOR_STATE_UPDATE_TOPIC}/replica`
 
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''
@@ -342,6 +344,11 @@ class Replicator extends EventEmitter {
     }
   }
 
+  // Send update state to sse emitter
+  handleSensorStateUpdateReplica(data){
+    this.client_.publish(SENSOR_STATE_UPDATE_REPLICA, data, { qos: 2 })
+  }
+
   /**
    * Handle vpn remove replication command
    * @param  {string} serial - controller to remove
@@ -499,6 +506,8 @@ class Replicator extends EventEmitter {
           NodeRedFlowManager.deleteFlow(cmd.keys[1]).catch(err => log.error(`Error deleting flow: ${err.message}`))
         } else if (cmd.script === 'device/update.lua') {
           this.onDevicesUpdate()
+        } else if (cmd.script === 'monitoring/update-sensor-state.lua') {
+          this.handleSensorStateUpdateReplica(cmd.keys[0])
         }
 
         const reply = {
