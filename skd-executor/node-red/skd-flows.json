@@ -555,7 +555,7 @@
         "y": 560,
         "wires": [
             [
-                "09540a3dcbf01f72"
+                "336054989c4058d0"
             ]
         ]
     },
@@ -2317,8 +2317,8 @@
         "wires": []
     },
     {
-        "id": "09540a3dcbf01f72",
-        "type": "skd-sensor-state-updated",
+        "id": "336054989c4058d0",
+        "type": "skd-sensor-state-updater",
         "z": "29c6be2a.8703a2",
         "name": "Обновление состояния датчиков",
         "x": 1080,

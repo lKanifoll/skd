@@ -22,5 +22,5 @@ module.exports = function(RED) {
     })
   }
 
-  RED.nodes.registerType('skd-sensor-state-updated', sensorUpdater)
+  RED.nodes.registerType('skd-sensor-state-updater', sensorUpdater)
 }

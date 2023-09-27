@@ -31,7 +31,7 @@
       "skd-ap-spec-code": "skd-ap-spec-code.js",
       "sdk-r3-integration": "skd-r3-integration.js",
       "skd-payload-logger": "skd-payload-logger.js",
-      "skd-sensor-state-updated": "skd-sensor-state-updated.js"
+      "skd-sensor-state-updater": "skd-sensor-state-updater.js"
     }
   },
   "dependencies": {
