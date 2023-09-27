@@ -14,6 +14,7 @@ const REPLICA_RETRY_TOPIC = config.events_replica + '/' + config.serial
 const EXT_HOOK_REQ_TOPIC = '/' + config.serial + config.ext_hook_req_topic
 const ALERTS = '/' + config.serial + '/events/alerts'
 const FAILURE = '/' + config.serial + '/events/failure'
+const SENSOR_STATE_UPDATE = `/${config.serial}${config.sensor_state_update_topic}`
 
 class SseEmitter {
   constructor() {
@@ -45,6 +46,9 @@ class SseEmitter {
       }, { qos: 2 })
       this.mqttClient_.subscribe(FAILURE, err => {
         if (err) { return log.error(`Error subscribing to device status: ${err.message}`) }
+      }, { qos: 2 })
+      this.mqttClient_.subscribe(SENSOR_STATE_UPDATE, err => {
+        if (err) { return log.error(`Error subscribing to sensor state update: ${err.message}`) }
       }, { qos: 2 })
     })
 
@@ -84,7 +88,9 @@ class SseEmitter {
       } else if (topic === USER_EVENTS_TOPIC) {
         const event = JSON.parse(message)
         this.clients_.forEach(client => client.write({ event: event.eventType, data: message.toString() }))
-      }
+      } else if (topic === SENSOR_STATE_UPDATE) {
+        this.clients_.forEach(client => client.write({ event: 'sensor_state_update', data: message.toString() }))
+       }
 
       else {
         this.clients_.forEach(client => client.write({ event: 'log', data: message.toString() }))
