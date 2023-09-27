@@ -123,7 +123,7 @@ export default class Tree {
         }, [m('span', { style: 'margin-right:1rem;' }, isExpanded ? m('i.fas.fa-chevron-down') : m('i.fas.fa-chevron-right')),
           elem.state ? this.getState(elem.state) : null,
           m('span', { style: 'margin-left:1rem;' }, elem.label),
-          this.mode === 'point' ? m('a', {
+          this.mode === 'point' && elem.state ? m('a', {
             href: `#!/skd/access_points?point=${elem.uuid}`,
             style: 'margin-left:1rem;font-size:1rem;',
             title: 'Перейти к настройкам точки прохода'
