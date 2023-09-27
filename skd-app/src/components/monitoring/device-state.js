@@ -181,7 +181,7 @@ export default class DeviceState {
       options: [{ value: 'ALL', name: 'Все устройства' },
         { value: 'SUCCESS', name: 'Корректно работающие' },
         { value: 'ERRORS', name: 'Устройства с ошибками' }],
-      onchange: this.filterByStatus()
+      onchange: this.filterByStatus.bind(this)
     }))
   }
 
