@@ -5,6 +5,7 @@ import Status from '../status'
 import Tree from './tree'
 import SelectInput from '../common/controls/select-input'
 import DropdownInputSearch from '../dropdown-input-search'
+import sse from '../../services/sse-listener'
 
 export default class DeviceState {
   constructor() {
@@ -18,17 +19,42 @@ export default class DeviceState {
     this.filters = { points: '', status: '' }
     this.search_points_value = ''
     this.selectedPoints = []
+    this.sseSensorJurnal = {}
   }
 
   oninit() {}
 
   oncreate() {
     this.loadData()
+    this.sseSubscribe()
+  }
+
+  onremove() {
+    this.sseUnsubscribe()
   }
 
   onupdate() {
     this.tree = new Tree(this.treeData)
     m.redraw()
+  }
+
+  sseSubscribe() {
+    sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+  }
+
+  sseUnsubscribe() {
+    sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+  }
+
+  sseSensorHandler(event) {
+    event = JSON.parse(event)
+    if (this.sseSensorJurnal[event.uuid]) return
+    this.addToJurnalSensorEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    // console.log(event)
+  }
+
+  addToJurnalSensorEvent(uuid) {
+    this.sseSensorJurnal[uuid] = true
   }
 
   loadData() {
@@ -70,7 +96,7 @@ export default class DeviceState {
           label: `${item.data_.name} (${item.data_.serial_num})`,
           serial_num: item.data_.serial_num,
           // eslint-disable-next-line no-nested-ternary
-          state: index === 0 ? 'n' : (index === 2 ? 'W' : 'S'),
+          state: index === 0 ? 'n' : (index === 2 ? 'W' : 'S'), // TODO real status
           children: [{
             label: 'Датчики',
             inputs: this.addAccessPointNames(item.subdevices_)
