@@ -288,7 +288,7 @@ router.put('/:type/:uuid', async (req, res) => {
           const devices = await AccessPointModel.readPointDevices(point)
           const isFailurePoint = devices.some(device => device.error_status)
           if(isFailurePoint){
-            throw new RequestError(400, 'Команда не выполнена по причине отсутствия связи с точкой доступа')
+            throw new RequestError(400, 'Команда не выполнена по причине неисправности компонентов точки доступа')
           }
         }
         return point.update(req.body, '',  additionalParams, jsonSchema)

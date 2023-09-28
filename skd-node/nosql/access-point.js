@@ -298,12 +298,17 @@ class AccessPointModel {
   /**
    * Read all subdevises for given point
    * @param {AccessPointModel} - Access point model
+   * @param {boolean} - Include links to devices
    * @return {Promise<SubdeviceModel|null[]>} - promise with subdevice or null array
    */
-  static async readPointDevices(point) {
+  static async readPointDevices(point, includeLinks = true) {
     const devicesUuids = point.getDevicesList()
-    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
+    if (includeLinks){
+      const uniqeDevices = new Set(devicesUuids.map(uuid => `${uuid.split(':')[0]}:/link`))
+      devicesUuids.push(...Array.from(uniqeDevices))
+    }
 
+    const promises = devicesUuids.map(deviceUuid => SubdeviceModel.findByAddr(...deviceUuid.split(':')))
     return Promise.all(promises)
   }
 
@@ -513,9 +518,10 @@ class AccessPointModel {
 
     const schemaDevices = this.getDevicesFromSchema()
     if(schemaDevices.length){
-      return schemaDevices.map(device => this.data_[device]).filter(dev => !!dev)
+      return Array.from(new Set([...schemaDevices.map(device => this.data_[device]).filter(dev => !!dev), ...this.getFloorsDevicesList(data)]))
     }
 
+    // TODO: Мертвый код???
     switch (data.type) {
       case 'single':
         devices.push(data.reader, data.button, data.lock, data.open_sensor, data.remote_button)
@@ -609,7 +615,8 @@ class AccessPointModel {
           }
         })
 
-        const dataStr = JSON.stringify(data), devListStr = JSON.stringify(update.getDevicesList())
+        const dataStr = JSON.stringify(data);
+        const devListStr = JSON.stringify(update.getDevicesList())
         const oldDevListStr = JSON.stringify(this.getDevicesList())
         // Pass the devices list if schema is defined, otherwise pass nil
         const devicesListStr = schema ? JSON.stringify(update.getDevicesFromSchema()) : "[]"

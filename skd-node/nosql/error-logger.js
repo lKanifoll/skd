@@ -12,9 +12,10 @@ class ErrorLoggerModel {
 
   static write(message){
     return new Promise((resolve, reject) => {
-      db.rpush('log:errors', message, (err) => {
+
+      message.includes('ERROR') && db.rpush('log:errors', message, (err) => {
         if (err) {
-          reject(new Error('Error saving error logs'))
+          reject(new Error(`Error saving error logs ${err.message} ${err.stack}`))
         } else {
           resolve()
         }
@@ -26,7 +27,7 @@ class ErrorLoggerModel {
     return new Promise((resolve, reject) => {
       db.del('log:errors', err => {
         if (err) {
-          reject(new Error('Error clearing logs'))
+          reject(new Error(`Error clearing logs ${err.message} ${err.stack}`))
         } else {
           resolve()
         }
@@ -38,7 +39,7 @@ class ErrorLoggerModel {
     return new Promise((resolve, reject) => {
        db.lrange('log:errors', 0, -1, (err, res) => {
         if (err) {
-          reject(new Error(`Error saving log`))
+          reject(new Error(`Error saving log ${err.message} ${err.stack}`))
         } else {
           resolve(res)
         }

@@ -494,7 +494,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
           }
         }
       }
-      if (privileges >= event.access_point_privilege && !this.isCardConfirm(accessPoint, event.card_privilege)) {
+      if (privileges >= event.access_point_privilege && !this.isCardConfirm(accessPoint, privileges) && !this.isButtonConfirm(accessPoint, privileges)) {
         return { access: true, reason: 'ACCESS PROFILE' }
       }
     }
@@ -839,6 +839,22 @@ class AccessEventsHandler extends EventsHandlerImpl {
   }
 
    /**
+   * Reset current user territory on executed event to outer zone
+   * @param {string} uuid  - user UUID
+   */
+   resetUserTerra(uuid) {
+    return new Promise((resolve, reject) => {
+      this.mainDb_.del(`token:${uuid}:apb`, err => {
+        if (err) {
+          reject(new Error(`Error resetting user ${uuid} current territory: ${err}`))
+        } else {
+          resolve()
+        }
+      })
+    })
+  }
+
+   /**
    * Read visitor access field
    * @param {string} uuid      - visitor UUID
    */
@@ -920,15 +936,20 @@ class AccessEventsHandler extends EventsHandlerImpl {
     const event = cmd.event
     // Update user APB data
     if (event.type === 'EXECUTED') {
-      const sha = LuaLoader.getScriptSha('apb-merge.lua')
-      if (sha) {
-        this.mainDb_.evalsha(sha, 1, event.user_uuid, event.to, event.timestamp, err => {
-          if (err) {
-            this.log_.error(`Error merging user terra: ${err}`)
-          }
-        })
+      const isOuterZone = event.to.split(':')[3] === 'Внешняя'
+      if (isOuterZone) {
+        await this.resetUserTerra(event.user_uuid)
       } else {
-        this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+        const sha = LuaLoader.getScriptSha('apb-merge.lua')
+        if (sha) {
+          this.mainDb_.evalsha(sha, 1, event.user_uuid, event.to, event.timestamp, err => {
+            if (err) {
+              this.log_.error(`Error merging user terra: ${err}`)
+            }
+          })
+        } else {
+          this.log_.error(`Error merging APB data: 'apb-merge.lua' script not loaded`)
+        }
       }
 
       if (event.user_type === 'visitor') {
@@ -986,6 +1007,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
     (accessPoint.access_with_card_confirmation === 'ALWAYS'
     || accessPoint.access_with_card_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
     || cardPrivilege < accessPoint.privilege && accessPoint.access_with_card_confirmation === 'NOT_ENOUGH_PRIVILEGE')
+  }
+
+  isButtonConfirm(accessPoint, cardPrivilege){
+    return accessPoint.low_privilege_access_confirmation !== 'NEVER' &&
+    (accessPoint.low_privilege_access_confirmation === 'ALWAYS'
+    || accessPoint.low_privilege_access_confirmation === 'ENOUGH_PRIVILEGE' && cardPrivilege >= accessPoint.privilege
+    || cardPrivilege < accessPoint.privilege && accessPoint.low_privilege_access_confirmation === 'NOT_ENOUGH_PRIVILEGE')
   }
 
   createCardConfirmRequest(accessPoint, event, reply){
@@ -1475,7 +1503,12 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     if (event.type === 'EXECUTED') {
-      await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+      const isOuterZone = event.to.split(':')[3] === 'Внешняя'
+      if (isOuterZone) {
+        await this.resetUserTerra(event.user_uuid)
+      } else {
+        await this.setUserTerra(event.user_uuid, event.to, event.timestamp, event.access_point_uuid)
+      }
       if (event.user_type === 'visitor') {
         const res = await this.readVisitorAccess(event.user_uuid)
         if (!res) {

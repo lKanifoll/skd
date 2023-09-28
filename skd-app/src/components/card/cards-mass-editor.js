@@ -7,7 +7,7 @@ import TextControl from '../common/mass-editor/text-control'
 import SelectControl from '../common/mass-editor/select-control'
 import ExpireControl from '../common/mass-editor/expire-control'
 import ChecklistControl from '../common/mass-editor/checklist-control'
-import CardModel from '../../models/card'
+import IdentifierModel from '../../models/identifier'
 import ProgressInfo from '../../models/progress-info'
 
 export default class CardsMassEditor extends StatusForm {
@@ -23,14 +23,14 @@ export default class CardsMassEditor extends StatusForm {
       fields: [
         new Field('privilege', 'Уровень привилегий', TextControl, { pattern: /^\d+$/, errorText: 'Введите целое число' }),
         new Field('type', 'Тип карты', SelectControl, { values: ['Многоразовая', 'Разовая'] }),
-        new Field('expire', 'Время действия', ExpireControl),
+        new Field('active_to', 'Время действия', ExpireControl),
         new Field('comment', 'Описание', TextControl)
       ],
       formData: {
         code: '1',
         privilege: 1,
         type: 0,
-        expire: '',
+        active_to: '',
         comment: '',
         ext_privileges: []
       },
@@ -59,8 +59,8 @@ export default class CardsMassEditor extends StatusForm {
         case 'type':
           card.disposable = !!+formData.type
           break
-        case 'expire':
-          card.expire = +formData.expire
+        case 'active_to':
+          card.active_to = +formData.active_to
           break
         case 'comment':
           card.comment = formData.comment
@@ -77,7 +77,7 @@ export default class CardsMassEditor extends StatusForm {
     let i = 0
     for (const code of this.cardCodes) {
       try {
-        const card = await CardModel.load(code)
+        const card = await IdentifierModel.load(code)
         this.setCardDataByFormData(card)
         await card.save()
         this.progressOptions.progress = Math.round((++i * 100) / this.cardCodes.length)
@@ -94,7 +94,7 @@ export default class CardsMassEditor extends StatusForm {
     let i = 0
     do {
       try {
-        res = await CardModel.search(this.searchQuery, res.cursor)
+        res = await IdentifierModel.search(this.searchQuery, res.cursor)
       } catch (err) {
         this.status.error = `Ошибка во время поиска карт: ${err.message}`
         return
@@ -107,7 +107,7 @@ export default class CardsMassEditor extends StatusForm {
     let cards = []
     for (let page = 1, i = 0; ; ++page) {
       try {
-        cards = await CardModel.loadPage(page)
+        cards = await IdentifierModel.loadPage(page)
       } catch (err) {
         this.status.error = `Ошибка при загрузке карт: ${err.message}`
         return
@@ -139,13 +139,13 @@ export default class CardsMassEditor extends StatusForm {
     this.searchQuery = m.route.param('search_query')
 
     try {
-      await CardModel.loadDescriptions()
+      await IdentifierModel.loadDescriptions()
     } catch (err) {
       this.status_.error = `Ошибка при загрузке списка доп. привилегий: ${err.message}`
     }
 
     this.formOptions.fields.push(new Field('ext_privileges', 'Доп.привилегии', ChecklistControl, {
-      values: CardModel.EXT_PRIVILEGES
+      values: IdentifierModel.EXT_PRIVILEGES
     }))
 
     try {
@@ -155,12 +155,12 @@ export default class CardsMassEditor extends StatusForm {
         this.stopFormLoading()
       } else if (this.searchQuery) {
         let search = null
-        search = await CardModel.search(this.searchQuery)
+        search = await IdentifierModel.search(this.searchQuery)
         this.cardsCount_ = search.count || 0
         this.formOptions.title += ` (найдено карт: ${this.cardsCount_})`
         this.stopFormLoading()
       } else {
-        this.cardsCount_ = await CardModel.count()
+        this.cardsCount_ = await IdentifierModel.count()
         this.cardsCount_ = this.cardsCount_ || 0
         this.formOptions.title += ` (выбрано карт: ${this.cardsCount_})`
         this.stopFormLoading()

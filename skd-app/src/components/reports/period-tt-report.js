@@ -431,7 +431,11 @@ export default class PeriodTtReport {
                 } else {
                   dayData.isWithoutPair = true
                 }
-                const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+              }
+              const dayLength = Duration.fromObject({ minutes: this.config_.work_day_length_min })
+              if (this.config_.lunch_break_mode && dayData.durationWithPairs) {
+                dayData.hasViolationsWithPairs = dayData.durationWithPairs.minus({ minutes: this.config_.lunch_break }) < dayLength
+              } else {
                 dayData.hasViolationsWithPairs = dayData.durationWithPairs < dayLength
               }
               if (dayData.pairsPassages[0]) {

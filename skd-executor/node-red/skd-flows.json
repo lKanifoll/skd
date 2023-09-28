@@ -778,7 +778,8 @@
             "d4de1eb1.5a478",
             "28ef09db84dc5317",
             "894ac57f4e50886d",
-            "7a1b9f6a2eb22bbc"
+            "7a1b9f6a2eb22bbc",
+            "1cc413f6f071e07f"
         ],
         "x": 3395,
         "y": 180,
@@ -2355,7 +2356,8 @@
                 "471e7cdc.c35e64",
                 "8234986c.35c5f8",
                 "22d04b9.42903b4",
-                "bc318499.7a16a8"
+                "bc318499.7a16a8",
+                "5cd51e37da745a19"
             ]
         ]
     },
@@ -2821,7 +2823,7 @@
         "type": "function",
         "z": "42a6776b.1a15e8",
         "name": "Обработка событий карта / кнопка",
-        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\nconst TIME = point.low_privilege_access_confirmation_wait_time || 20\nconst skipRequest = (point.low_privilege_access_confirmation === 'ENOUGH_PRIVILEGE' && msg.payload.card_privilege < point.privilege ||\n     point.low_privilege_access_confirmation === 'NOT_ENOUGH_PRIVILEGE' && msg.payload.card_privilege >= point.privilege)\n// 1.1 - Пропускаем при достаточном количестве привелегий\nif (skipRequest) return msg\n\n// 1.2 - Если это событие кнопки, то при наличии запроса на проход, отправляем поток дальше\nif (msg.payload.type === 'CONFIRM BUTTON PRESSED' || msg.payload.type === 'REMOTE BUTTON PRESSED') {\n    // Отрабатываем только для кнопок подтверждения или запрета\n    if(isDenyButton(msg) || isConfirmButton(msg)){\n        if(global.get('current_user_access_request:' + point.uuid)) {\n            const user = global.get('current_user_access_request:' + point.uuid)\n            // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n            if (!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n            // Добавляем в response данные пользователя для записи в логе журнала событий\n            request.uuid = user.uuid\n            request.user_uuid = user.user_uuid\n            request.user_name = user.user_name\n            request.card_code = user.card_code\n            request.from_side = user.from_side\n            request.from = user.from\n            request.to = user.to\n            // Кнопка запрета\n            if(isDenyButton(msg)){\n                request.user_notify = 'BY SECURITY'\n            }\n            return msg\n        }\n    // Для остальных кнопок работаем как работали\n    } else return msg\n    // Для кнопок дальше не идем, запрос не создаем\n    return\n}\n\nif(msg.payload.type === 'CAR NUMBER READ'){\n    return msg\n}\n\nif(msg.payload.type === 'CARD READ'){\n    // 1.3 - Проверяем на наличие запроса, что чей-то запрос не стоит в ожидании на подтверждение кнопкой доступа\n    if(isNewUserRequest()) {\n        createCurrentUserRequest()\n    }\n    return msg\n}\n\nfunction isNewUserRequest() {\n    if(!global.get('current_user_access_request:' + point.uuid)) return true\n}\n\nfunction createCurrentUserRequest() {\n    const user = { ...request } // В request хранятся все поля о пользователе\n    user.clearCurrentUserRequest = setTimeout(() => { \n        const user = global.get('current_user_access_request:' + point.uuid)\n        // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n        if (!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n        // Добавляем в response данные пользователя для записи в логе журнала событий\n        request.uuid = user.uuid\n        request.user_uuid = user.user_uuid\n        request.user_name = user.user_name\n        request.card_code = user.card_code\n        request.from_side = user.from_side\n        request.reason = 'REQUEST TIMEOUT'\n        request.from = user.from\n        request.to = user.to\n        node.send(msg)\n    }, TIME * 1000)\n    global.set('current_user_access_request:' + point.uuid, user)\n}\n\nfunction isDenyButton(msg){\n    const payload = msg.payload\n    const denyButton = msg.payload.access_point.deny_remote_button || false\n    return denyButton && (payload.device_addr === denyButton.device_addr && payload.subdev_addr === denyButton.subdev_addr)\n}\n\nfunction isConfirmButton(msg){\n    const payload = msg.payload\n    const confirmButton = msg.payload.access_point.inside_remote_button || false\n    return confirmButton && (payload.device_addr === confirmButton.device_addr && payload.subdev_addr === confirmButton.subdev_addr)\n}\n",
+        "func": "const point = msg.payload.access_point\nconst request = msg.payload.access_request\nconst TIME = point.low_privilege_access_confirmation_wait_time || 20\nconst skipRequest = (point.low_privilege_access_confirmation === 'ENOUGH_PRIVILEGE' && msg.payload.card_privilege < point.privilege ||\n     point.low_privilege_access_confirmation === 'NOT_ENOUGH_PRIVILEGE' && msg.payload.card_privilege >= point.privilege)\n// 1.1 - Пропускаем при достаточном количестве привелегий\nif (skipRequest) return msg\n\n// 1.2 - Если это событие кнопки, то при наличии запроса на проход, отправляем поток дальше\nif (msg.payload.type === 'CONFIRM BUTTON PRESSED' || msg.payload.type === 'REMOTE BUTTON PRESSED') {\n    // Отрабатываем только для кнопок подтверждения или запрета\n    if(isDenyButton(msg) || isConfirmButton(msg)){\n        if(global.get('current_user_access_request:' + point.uuid)) {\n            const user = global.get('current_user_access_request:' + point.uuid)\n            // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n            if (!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n            // Добавляем в response данные пользователя для записи в логе журнала событий\n            request.uuid = user.uuid\n            request.user_uuid = user.user_uuid\n            request.user_name = user.user_name\n            request.card_code = user.card_code\n            request.from_side = user.from_side\n            request.from = user.from\n            request.to = user.to\n            // Кнопка запрета\n            if(isDenyButton(msg)){\n                request.user_notify = 'BY SECURITY'\n            }\n            \n            return msg\n        }\n    // Для остальных кнопок работаем как работали\n    } else return msg\n    // Для кнопок дальше не идем, запрос не создаем\n    return\n}\n\nif(msg.payload.type === 'CAR NUMBER READ'){\n    return msg\n}\n\nif(msg.payload.type === 'CARD READ'){\n    // 1.3 - Проверяем на наличие запроса, что чей-то запрос не стоит в ожидании на подтверждение кнопкой доступа\n    if(isNewUserRequest()) {\n        createCurrentUserRequest()\n    }\n    return msg\n}\n\nfunction isNewUserRequest() {\n    if(!global.get('current_user_access_request:' + point.uuid)) return true\n}\n\nfunction createCurrentUserRequest() {\n    const user = { ...request } // В request хранятся все поля о пользователе\n    user.clearCurrentUserRequest = setTimeout(() => { \n        const user = global.get('current_user_access_request:' + point.uuid)\n        // Проверяем на наличие пользователя и флага разрешения прохода по кнопке при недостатке привелегий\n        if (!user || !msg.payload.access_point.low_privilege_access_confirmation) return\n        // Добавляем в response данные пользователя для записи в логе журнала событий\n        request.uuid = user.uuid\n        request.user_uuid = user.user_uuid\n        request.user_name = user.user_name\n        request.card_code = user.card_code\n        request.from_side = user.from_side\n        request.reason = 'REQUEST TIMEOUT'\n        request.from = user.from\n        request.to = user.to\n        node.send(msg)\n    }, TIME * 1000)\n    global.set('current_user_access_request:' + point.uuid, user)\n}\n\nfunction isDenyButton(msg){\n    const payload = msg.payload\n    const denyButton = msg.payload.access_point.deny_remote_button || false\n    return denyButton && (payload.device_addr === denyButton.device_addr && payload.subdev_addr === denyButton.subdev_addr)\n}\n\nfunction isConfirmButton(msg){\n    const payload = msg.payload\n    const confirmButton = msg.payload.access_point.inside_remote_button || false\n    return confirmButton && (payload.device_addr === confirmButton.device_addr && payload.subdev_addr === confirmButton.subdev_addr)\n}\n",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -2932,6 +2934,31 @@
         "wires": [
             [
                 "f2ad1d05.dfd9a"
+            ]
+        ]
+    },
+    {
+        "id": "5cd51e37da745a19",
+        "type": "switch",
+        "z": "42a6776b.1a15e8",
+        "name": "Подтверждение кнопкой",
+        "property": "payload.type",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "CONFIRM BUTTON PRESSED",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 2180,
+        "y": 500,
+        "wires": [
+            [
+                "12683885.1db1a7"
             ]
         ]
     },
@@ -22095,7 +22122,7 @@
         "type": "function",
         "z": "98ce7fe1.ae944",
         "name": "Разблокировка реле этажей и индикация",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    if (floor.privilege >= msg.payload.card_privilege){\n        // Реле кнопок\n        commands.push({\n            req_id,\n            device_addr: floor.button.device_addr,\n            subdev_addr: floor.button.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n        // Реле индикации\n        commands.push({\n            req_id,\n            device_addr: floor.busy_indication_relay.device_addr,\n            subdev_addr: floor.busy_indication_relay.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n    }\n})\n\nmsg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: msg.payload.access_point.uuid,\n    timestamp: Date.now(),\n}\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    if (\n        floor.control \n        && floor.privilege <= msg.payload.card_privilege \n        && event.access_response.floors.includes(floor.uuid)\n        ){\n        // Реле кнопок\n        commands.push({\n            req_id,\n            device_addr: floor.button.device_addr,\n            subdev_addr: floor.button.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n        // Реле индикации\n        commands.push({\n            req_id,\n            device_addr: floor.busy_indication_relay.device_addr,\n            subdev_addr: floor.busy_indication_relay.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n    }\n})\n\nmsg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: msg.payload.access_point.uuid,\n    timestamp: Date.now(),\n}\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -22153,6 +22180,7 @@
         "type": "link out",
         "z": "98ce7fe1.ae944",
         "name": "Отправить команды",
+        "mode": "link",
         "links": [
             "29f7d7f3.65b8b8"
         ],
@@ -22182,7 +22210,8 @@
         "wires": [
             [
                 "e7f6a81b.3bfd48",
-                "2cb69520.8fe51a"
+                "2cb69520.8fe51a",
+                "3060871c24ba1cb8"
             ]
         ]
     },
@@ -22782,6 +22811,38 @@
                 "5f203e18.74bf9"
             ]
         ]
+    },
+    {
+        "id": "3060871c24ba1cb8",
+        "type": "function",
+        "z": "98ce7fe1.ae944",
+        "name": " Разблокировка неконтролируемых этажей",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst commands = []\nObject.values(point.floors).forEach((floor) => {\n    if (!floor.control) {\n        // Реле кнопок\n        commands.push({\n            device_addr: floor.button.device_addr,\n            subdev_addr: floor.button.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: false\n            }\n        })\n        // Реле индикации\n        commands.push({\n            device_addr: floor.busy_indication_relay.device_addr,\n            subdev_addr: floor.busy_indication_relay.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: false,\n            }\n        })\n    }\n})\n\nmsg.payload.commands = commands\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 670,
+        "y": 800,
+        "wires": [
+            [
+                "1cc413f6f071e07f"
+            ]
+        ]
+    },
+    {
+        "id": "1cc413f6f071e07f",
+        "type": "link out",
+        "z": "98ce7fe1.ae944",
+        "name": "link out 3",
+        "mode": "link",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 905,
+        "y": 800,
+        "wires": []
     },
     {
         "id": "d26cb5c5.c0f778",

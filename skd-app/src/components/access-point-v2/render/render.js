@@ -13,6 +13,7 @@ export default class FormGenerator {
     this.usedLprDevices = []
     this.isAutoConfig = isAutoConfig
     this.context = context
+    this.initialController = point.controller
   }
 
   clearPointDevices() {
@@ -62,6 +63,7 @@ export default class FormGenerator {
           element.style.display = 'block'
           setTimeout(() => { element.style.display = 'none' }, 5000)
         }
+        this.initialController = this.point.controller
       })
     } catch (err) {
       const element = document.getElementById('error_save_message')
@@ -507,6 +509,14 @@ export default class FormGenerator {
                       this.usedLprDevices.push(value)
                     }
                   }
+                  if (property['x-device'] === 'controller') {
+                    if (!!this.initialController && this.initialController !== this.point.controller) {
+                      this.clearPointDevices()
+                      if (this.point.type === 'lift') {
+                        this.clearAllFloorsDevices()
+                      }
+                    }
+                  }
                   if (this.isAutoConfig && key === 'type') {
                     this.context.onTypeChanged(value)
                   }
@@ -723,9 +733,12 @@ export default class FormGenerator {
                 type: property.type,
                 name: key,
                 id: key,
-                value: property.type === 'number' ? Number(point[key]) : point[key],
+                value: point[key],
                 class: `access-point__field-input ${key === 'floor' && !this.isUniqueFloor(Number(point[key])) ? 'form-control is-invalid' : ''}`,
                 disabled: this.isAutoConfig ? false : property.disabled,
+                oninput: (event => {
+                  point[key] = event.target.value
+                }),
                 onchange: (event => {
                   point[key] = property.type === 'number' ? Number(event.target.value) : event.target.value
                 })
