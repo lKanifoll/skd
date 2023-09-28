@@ -21,6 +21,10 @@ export default class AccessPointPage {
     await this.loadDevicesInfo()
   }
 
+  onupdate() {
+    m.redraw()
+  }
+
   async loadDevicesInfo() {
     this.controllers = await VpnMember.loadAll().then(data => data.members.map(member => member.serial)).catch(() => [])
     await this.getDevices()
