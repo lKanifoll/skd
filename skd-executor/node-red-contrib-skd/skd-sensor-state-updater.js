@@ -11,8 +11,8 @@ module.exports = function(RED) {
     const topic = `/${controller}${config.sensor_state_update_topic}`
 
     node.on('input', msg => {
-      const { device_addr, subdev_addr, data: { state }, subdevice: { type } } = msg.payload
-      const message = { device_addr, subdev_addr, state, controller, type }
+      const { device_addr, subdev_addr, data: { state }, subdevice: { type: subdev_type }, type } = msg.payload
+      const message = { device_addr, subdev_addr, state, controller, subdev_type, type }
 
       log.debug(`Update sensor state ${JSON.stringify(message)}`)
 

@@ -51,12 +51,13 @@ class SubdeviceModel {
      * @property {boolean} is_in_use    - subdevice is_in_use
      * @property {string}  state        - subdevice state
      * @property {string}  actual_state - subdevice actual state for sensors
+     * @property {string}  status       - subdevice status OK - no breaking, otherwise there
      * @property {string}  error_status - subdevice error_status
      * @property {string}  access_point - access point UUID of which subdevice is a part of
      */
 
     /**
-     * Update actual state of sensors (inputs and outputs)
+     * Update actual state of sensors
      * @param  {string}  data - string with update data
      * @return {Promise} - empty promise
      */

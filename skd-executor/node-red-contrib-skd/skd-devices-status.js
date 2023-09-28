@@ -64,7 +64,7 @@ module.exports = function(RED) {
     node.on('input', msg => {
       log.debug(`New device status: ${JSON.stringify(msg.payload)}`)
 
-      const {device_addr, status, description, subdev_addr, subdevice: { access_point, type } } = { ...msg.payload }
+      const {device_addr, status, description, subdev_addr, subdevice: { access_point, type: subdev_type }, type } = { ...msg.payload }
       findDeviceByAddr(db, controller, device_addr, log)
         .then(uuid => {
           if (uuid) {
@@ -75,15 +75,14 @@ module.exports = function(RED) {
           log.error(`Error setting subdevice ${device_addr}:${msg.payload.subdev_addr} status: ${err.message}`)
         })
 
-      if(type !== 'tamper' && type !== 'link'){
+      if(subdev_type !== 'tamper' && subdev_type !== 'link'){
         const topic = '/' + controller + config.failure_events_topic
         client.publish(topic, JSON.stringify({ subdev_addr, description, access_point}), { qos: 2 })
       }
 
-      if(type === 'reader'){
-        const message = { device_addr, subdev_addr, state: status === 'OK', controller, type }
-        client.publish(updateStateTopic, JSON.stringify(message), { qos: 2 })
-      }
+      const message = { device_addr, subdev_addr, status, controller, subdev_type, type }
+      log.debug(`New device status: ${JSON.stringify(message)}`)
+      client.publish(updateStateTopic, JSON.stringify(message), { qos: 2 })
 
       node.send(msg)
     })
