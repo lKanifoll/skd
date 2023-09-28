@@ -53,6 +53,8 @@ module.exports = function(RED) {
     const LuaLoader = node.context().global.LuaLoader
     const script = LuaLoader.getScriptSha('remove-error-status.lua')
     const client = mqtt.connect(config.mqtt_server)
+    const controller = config.serial
+    const updateStateTopic = `/${controller}${config.sensor_state_update_topic}`
 
     const db = redis.createClient(config.redis_config)
     db.on('error', err => log.critical(`Redis error: ${err}`))
@@ -62,21 +64,27 @@ module.exports = function(RED) {
     node.on('input', msg => {
       log.debug(`New device status: ${JSON.stringify(msg.payload)}`)
 
-      const { status, description, subdev_addr, subdevice, subdevice: { access_point } } = { ...msg.payload }
-      findDeviceByAddr(db, config.serial, msg.payload.device_addr, log)
+      const {device_addr, status, description, subdev_addr, subdevice: { access_point, type } } = { ...msg.payload }
+      findDeviceByAddr(db, controller, device_addr, log)
         .then(uuid => {
           if (uuid) {
             return setSubdeviceStatus(db, script, uuid, subdev_addr, status, description)
           }
         })
         .catch(err => {
-          log.error(`Error setting subdevice ${msg.payload.device_addr}:${msg.payload.subdev_addr} status: ${err.message}`)
+          log.error(`Error setting subdevice ${device_addr}:${msg.payload.subdev_addr} status: ${err.message}`)
         })
 
-      if(subdevice.type !== 'tamper' && subdevice.type !== 'link'){
-        const topic = '/' + config.serial + config.failure_events_topic
+      if(type !== 'tamper' && type !== 'link'){
+        const topic = '/' + controller + config.failure_events_topic
         client.publish(topic, JSON.stringify({ subdev_addr, description, access_point}), { qos: 2 })
       }
+
+      if(type === 'reader'){
+        const message = { device_addr, subdev_addr, state: status === 'OK', controller, type }
+        client.publish(updateStateTopic, JSON.stringify(message), { qos: 2 })
+      }
+
       node.send(msg)
     })
 
