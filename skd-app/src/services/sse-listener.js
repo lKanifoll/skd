@@ -15,7 +15,8 @@ class SseListener {
       connect: [],
       error: [],
       biometry_update: [],
-      staff_biometry: []
+      staff_biometry: [],
+      sensor_state_update: []
     }
     this.source_ = null
   }
@@ -38,6 +39,8 @@ class SseListener {
 
   handleStaffBiometry(event) { this.subscribers_.staff_biometry.forEach(cb => cb(event.data)) }
 
+  handleSensors(event) { this.subscribers_.sensor_state_update.forEach(cb => cb(event.data)) }
+
   subscribe(path, cb) {
     if (this.source_ === null) {
       this.source_ = new EventSourcePolyfill('/sse', { headers: { Authorization: `Bearer ${AuthService.token}` } })
@@ -50,6 +53,7 @@ class SseListener {
       this.source_.addEventListener('alerts', event => this.handleAlerts(event))
       this.source_.addEventListener('failure', event => this.handleFailure(event))
       this.source_.addEventListener('hardware', event => this.handleHardware(event))
+      this.source_.addEventListener('sensor_state_update', event => this.handleSensors(event))
       this.source_.onerror = () => {
         this.subscribers_.error.forEach(subCb => subCb(new Error('Разрыв соединения')))
       }
