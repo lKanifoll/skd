@@ -49,12 +49,52 @@ export default class DeviceState {
   sseSensorHandler(event) {
     event = JSON.parse(event)
     if (this.sseSensorJurnal[event.uuid]) return
-    this.addToJurnalSensorEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
-    // console.log(event)
+    // this.addToJurnalSensorEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    this.updateSubdevStateByAddress(event)
   }
 
   addToJurnalSensorEvent(uuid) {
     this.sseSensorJurnal[uuid] = true
+  }
+
+  updateSubdevStateByAddress(event) {
+    this.treeData.forEach(controller => {
+      if (controller.serial_num === event.controller) {
+        if (event.device_addr === '/0') {
+          const index = controller.children[0].inputs.findIndex(input => input.address === event.subdev_addr)
+          if (index >= 0) {
+            controller.children[0].inputs[index].actual_state = `${event.state}`
+          }
+        } else {
+          const devIndex = controller.children.findIndex(device => device.address === event.device_addr)
+          if (devIndex >= 0) {
+            let index = -1
+            switch (event.subdev_type) {
+              case 'input':
+                index = controller.children[devIndex].inputs.findIndex(input => input.address === event.subdev_addr)
+                if (index >= 0) {
+                  controller.children[devIndex].inputs[index].actual_state = `${event.state}`
+                }
+                break
+              // case 'output':
+                // index = controller.children[devIndex].outputs.findIndex(input => input.address === event.subdev_addr)
+                // if (index >= 0) {
+                //   controller.children[devIndex].outputs[index].actual_state = `${event.state}`
+                // }
+                // break
+              // case 'reader':
+              //   index = controller.children[devIndex].readers.findIndex(input => input.address === event.subdev_addr)
+              //   if (index >= 0) {
+              //     controller.children[devIndex].readers[index].actual_state = `${event.state}`
+              //   }
+              //   break
+              default:
+            }
+          }
+        }
+      }
+      return false
+    })
   }
 
   loadData() {

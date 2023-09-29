@@ -111,6 +111,9 @@ class SubdeviceModel {
   /** @type {string} */
   set notification(value) { this.data_.notification = value }
 
+  /** @type {string} */
+  set actual_state(value) { this.data_.actual_state = value }
+
   /**
    * In supplied array of subdevices find subdevice with the same address and type
    * @param  {SubdeviceModel[]} subdevices - array of subdevices to search in
