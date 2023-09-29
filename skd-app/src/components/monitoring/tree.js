@@ -96,7 +96,8 @@ export default class Tree {
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
         this.mode === 'point' ? m('td', item.address) : null,
-        m('td', item.access_point ? 'запитан' : this.getState('n/a')),
+        // eslint-disable-next-line no-nested-ternary
+        m('td', item.access_point ? (item.actual_state === 'true' ? this.getState('power') : this.getState('non_power')) : this.getState('n/a')),
       ])))] : m('tr', m('td', { colspan: 3, style: 'text-align:center' }, 'Нет реле для отображения')))
     ])
   }

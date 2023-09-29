@@ -48,8 +48,8 @@ export default class DeviceState {
 
   sseSensorHandler(event) {
     event = JSON.parse(event)
-    if (this.sseSensorJurnal[event.uuid]) return
-    // this.addToJurnalSensorEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    // if (this.sseSensorJurnal[event.uuid]) return
+    // this.addToJurnalSensorEvent(event.uuid)
     this.updateSubdevStateByAddress(event)
   }
 
@@ -76,12 +76,12 @@ export default class DeviceState {
                   controller.children[devIndex].inputs[index].actual_state = `${event.state}`
                 }
                 break
-              // case 'output':
-                // index = controller.children[devIndex].outputs.findIndex(input => input.address === event.subdev_addr)
-                // if (index >= 0) {
-                //   controller.children[devIndex].outputs[index].actual_state = `${event.state}`
-                // }
-                // break
+              case 'lock':
+                index = controller.children[devIndex].outputs.findIndex(input => input.address === event.subdev_addr)
+                if (index >= 0) {
+                  controller.children[devIndex].outputs[index].actual_state = `${event.state}`
+                }
+                break
               // case 'reader':
               //   index = controller.children[devIndex].readers.findIndex(input => input.address === event.subdev_addr)
               //   if (index >= 0) {
