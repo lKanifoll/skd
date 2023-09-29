@@ -94,6 +94,9 @@ class SubdeviceModel {
   /** @type {string} */
   get is_in_use() { return this.data_.is_in_use }
 
+  /** @type {string} */
+  get actual_state() { return this.data_.actual_state }
+
   // Setters
 
   /** @type {string} */
