@@ -10,7 +10,6 @@ export const getRouteLogs = () => '/logs'
 
 export const AppRouteByPathPattern: Record<string, AppRoutes> = {
   [getRouteMain()]: 'main',
-  [getRouteLogin()]: 'login',
   [getRouteStaff()]: 'staff',
   [getRouteVisitors()]: 'visitors',
   [getRouteEmployees()]: 'employees',

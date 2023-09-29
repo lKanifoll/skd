@@ -13,7 +13,7 @@ export const LinkButton = (props: LinkButtonPropsType) => {
     console.log(to)
 
     redirect(to || '#')
-  }, [])
+  }, [to])
 
   return <Button {...other} component={ReactRouterLink} onClick={onClick} />
 }

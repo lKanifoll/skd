@@ -7,10 +7,6 @@ export const loginPageStyle = {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  button: {
-    mt: 3,
-    mb: 2,
-  },
   footer: (theme: Theme) => ({
     display: 'flex',
     position: 'fixed',

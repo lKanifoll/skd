@@ -12,12 +12,16 @@ export const useEmployeesStore = create(
       set((state) => {
         state.employees.set(employee.uuid, employee)
       }),
-    removeEmployee: () =>
+    removeEmployee: () => {
       get().selected.forEach((key) =>
         set((state) => {
           state.employees.delete(key)
         })
-      ),
+      )
+      set((state) => {
+        state.selected.clear()
+      })
+    },
     addSelected: (id) => {
       set((state) => {
         state.selected.add(id)
@@ -25,8 +29,6 @@ export const useEmployeesStore = create(
     },
     removeSelected: (id) => {
       set((state) => {
-        console.log('here')
-
         state.selected.delete(id)
       })
     },

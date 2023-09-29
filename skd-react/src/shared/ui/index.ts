@@ -5,6 +5,8 @@ import { AppBar } from './AppBar'
 import { Link, LinkButton } from './Link'
 import { List, ListItem, ListItemIcon, ListItemText } from './List'
 import { Table } from './Table'
+import { TextFieldController } from './Text'
+import { Typography } from './Typography'
 
 export {
   Input,
@@ -19,4 +21,6 @@ export {
   ListItemIcon,
   ListItemText,
   Table,
+  TextFieldController,
+  Typography,
 }

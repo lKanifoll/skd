@@ -5,14 +5,11 @@
         // "jest": true
     },
     "extends": [
-        "airbnb-typescript",
-        "airbnb/hooks",
+        "plugin:react-hooks/recommended",
         "eslint:recommended",
         "plugin:react/recommended",
         "plugin:react/jsx-runtime",
-        "plugin:react-hooks/recommended",
         "plugin:@typescript-eslint/recommended",
-        // "plugin:jest/recommended",
         "plugin:prettier/recommended",
         "prettier"
     ],
@@ -24,8 +21,7 @@
         "ecmaVersion": "latest",
         "sourceType": "module"
     },
-    "plugins": [ "react", "@typescript-eslint" ],
-    // "plugins": [ "react", "@typescript-eslint", "jest" ],
+    "plugins": [ "react-refresh", "react", "@typescript-eslint" ],
     "rules": {
         "no-alert": "warn",
         "no-console": "warn",
@@ -39,6 +35,9 @@
         ],
         "react/prop-types": "off",
         "@typescript-eslint/no-unused-vars": ["warn"],
-        "react/display-name": "off"
+        "@typescript-eslint/ban-ts-comment": ["warn"],
+        "react/display-name": "off",
+        "react-hooks/rules-of-hooks": "error",
+        "react-hooks/exhaustive-deps": "warn"
     }
 }
