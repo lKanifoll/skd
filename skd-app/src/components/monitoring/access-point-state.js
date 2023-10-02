@@ -5,6 +5,7 @@ import Status from '../status'
 import Tree from './tree'
 import DropdownInputSearch from '../dropdown-input-search'
 import SelectInput from '../common/controls/select-input'
+import sse from '../../services/sse-listener'
 
 export default class AccessPointState {
   constructor() {
@@ -18,6 +19,7 @@ export default class AccessPointState {
       { key: 'floor', value: 'Этаж' }]
     this.selectedTerra = []
     this.filters = { status: '' }
+    this.sseSensorJurnal = {}
   }
 
   oninit() {}
@@ -29,6 +31,67 @@ export default class AccessPointState {
 
   oncreate() {
     this.loadData()
+    this.sseSubscribe()
+  }
+
+  onremove() {
+    this.sseUnsubscribe()
+  }
+
+  sseSubscribe() {
+    sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+  }
+
+  sseUnsubscribe() {
+    sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+  }
+
+  sseSensorHandler(event) {
+    event = JSON.parse(event)
+    // if (this.sseSensorJurnal[event.uuid]) return
+    // this.addToJurnalSensorEvent(event.uuid)
+    this.updateSubdevStateByAddress(event)
+  }
+
+  addToJurnalSensorEvent(uuid) {
+    this.sseSensorJurnal[uuid] = true
+  }
+
+  updateSubdevStateByAddress(event) {
+    const updateState = point => {
+      let index = -1
+      switch (event.subdev_type) {
+        case 'input':
+          index = point.inputs.findIndex(input => input.sub_dev_full_addr === `${event.device_addr}${event.subdev_addr}`)
+          if (index >= 0) {
+            point.inputs[index].actual_state = `${event.state}`
+          }
+          break
+        case 'lock':
+          index = point.outputs.findIndex(input => input.sub_dev_full_addr === `${event.device_addr}${event.subdev_addr}`)
+          if (index >= 0) {
+            point.outputs[index].actual_state = `${event.state}`
+          }
+          break
+        // case 'reader':
+        //   index = point.readers.findIndex(input => input.sub_dev_full_addr === `${event.device_addr}${event.subdev_addr}`)
+        //   if (index >= 0) {
+        //     point.readers[index].actual_state = `${event.state}`
+        //   }
+        //   break
+        default:
+      }
+      return false
+    }
+    if (this.selectedTerra.length === 0) {
+      this.treeData.forEach(elem => updateState(elem))
+    }
+    if (this.selectedTerra.length === 1) {
+      this.treeData.forEach(elem => elem.children.forEach(item => updateState(item)))
+    }
+    if (this.selectedTerra.length === 2) {
+      this.treeData.forEach(elem => elem.children.forEach(item => item.children.forEach(i => updateState(i))))
+    }
   }
 
   loadData() {
@@ -80,7 +143,10 @@ export default class AccessPointState {
         result.push({
           id: point[key],
           address: dev.address,
-          name: this.getSensorName(dev, address)
+          name: this.getSensorName(dev, address),
+          sub_dev_full_addr: `${dev.address}${address}`,
+          actual_state: this.getSensorActualState(dev, address),
+          access_point: point.uuid
         })
       }
     }
@@ -96,6 +162,11 @@ export default class AccessPointState {
   getSensorName(device, address) {
     const index = device.subdevices_.findIndex(item => item.address === address)
     return device.subdevices_[index].name
+  }
+
+  getSensorActualState(device, address) {
+    const index = device.subdevices_.findIndex(item => item.address === address)
+    return device.subdevices_[index].actual_state
   }
 
   searchAccessPointByName(value) {

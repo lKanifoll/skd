@@ -94,6 +94,9 @@ class SubdeviceModel {
   /** @type {string} */
   get is_in_use() { return this.data_.is_in_use }
 
+  /** @type {string} */
+  get actual_state() { return this.data_.actual_state }
+
   // Setters
 
   /** @type {string} */
@@ -107,6 +110,9 @@ class SubdeviceModel {
 
   /** @type {string} */
   set notification(value) { this.data_.notification = value }
+
+  /** @type {string} */
+  set actual_state(value) { this.data_.actual_state = value }
 
   /**
    * In supplied array of subdevices find subdevice with the same address and type
