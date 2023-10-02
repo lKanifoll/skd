@@ -129,14 +129,18 @@ export default class DeviceState {
     })
   }
 
+  getLinkSensor(item) {
+    return item.subdevices_.filter(i => i.data_.type === 'link')[0]
+  }
+
   makeDeviceMap(devices) {
-    devices.forEach((item, index) => {
+    devices.forEach((item,) => {
       if (item.data_.serial_num !== '0') {
         this.treeData.push({
           label: `${item.data_.name} (${item.data_.serial_num})`,
           serial_num: item.data_.serial_num,
           // eslint-disable-next-line no-nested-ternary
-          state: index === 0 ? 'n' : (index === 2 ? 'W' : 'S'), // TODO real status
+          state: this.getLinkSensor(item).error_status ? 'E' : 'S',
           children: [{
             label: 'Датчики',
             inputs: this.addAccessPointNames(item.subdevices_)
@@ -147,9 +151,12 @@ export default class DeviceState {
     devices.forEach(item => {
       if (item.data_.serial_num === '0') {
         const index = this.treeData.findIndex(i => i.serial_num === item.controller)
+        // eslint-disable-next-line no-nested-ternary
+        this.treeData[index].state = this.treeData[index].state === 'E' ? 'E' : (this.getLinkSensor(item).error_status ? 'W' : 'S')
         this.treeData[index].children.push({
           label: item.data_.name,
-          state: 'n',
+          // eslint-disable-next-line no-nested-ternary
+          state: this.treeData[index].state === 'E' ? 'n' : (this.getLinkSensor(item).error_status ? 'E' : 'S'),
           model: `${item.model_name} ${item.data_.sw_ver}`,
           address: item.address,
           inputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'input' || i.data_.type === 'link' || i.data_.type === 'tamper')),
@@ -259,8 +266,46 @@ export default class DeviceState {
       css_class: 'mb-4',
       options: [{ value: 'ALL', name: 'Все устройства' },
         { value: 'WITH_AP', name: 'С точками прохода' },
-        { value: 'WITHOUT_AP', name: 'Без точек прохода' }]
+        { value: 'WITHOUT_AP', name: 'Без точек прохода' }],
+      onchange: this.filterByHaveAccessPoint.bind(this)
     }))
+  }
+
+  filterByHaveAccessPoint() {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (this.filters.points === 'WITHOUT_AP') {
+      this.treeData = this.treeData.filter(item => {
+        item.children = item.children.filter(elem => {
+          let result = false
+          if (elem.inputs) {
+            for (let i = 0; i < elem.inputs.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = !elem.inputs[i].access_point
+                if (result) return result
+              }
+            }
+          }
+          if (elem.outputs) {
+            for (let i = 0; i < elem.outputs.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = !elem.outputs[i].access_point
+                if (result) return result
+              }
+            }
+          }
+          if (elem.readers) {
+            for (let i = 0; i < elem.readers.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = !elem.readers[i].access_point
+                if (result) return result
+              }
+            }
+          }
+          return result
+        })
+        return !!item.children.length
+      })
+    }
   }
 
   createNewDropdownFilter(prop) {
