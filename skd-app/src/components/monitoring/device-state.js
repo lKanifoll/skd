@@ -59,6 +59,22 @@ export default class DeviceState {
 
   updateSubdevStateByAddress(event) {
     this.treeData.forEach(controller => {
+      if (event.subdev_type === 'link') {
+        if (controller.serial_num === event.controller) {
+          if (event.device_addr === '/0') {
+            controller.state = event.status === 'OK' ? 'S' : 'E'
+            if (controller.state === 'E') {
+              controller.children.forEach((e, i) => { if (i !== 0) e.state = 'n' })
+            }
+          } else {
+            const devIndex = controller.children.findIndex(device => device.address === event.device_addr)
+            controller.children[devIndex].state = event.status === 'OK' ? 'S' : 'E'
+            if (controller.state === 'E') {
+              controller.children[devIndex].state = 'n'
+            }
+          }
+        }
+      }
       if (controller.serial_num === event.controller) {
         if (event.device_addr === '/0') {
           const index = controller.children[0].inputs.findIndex(input => input.address === event.subdev_addr)
@@ -95,6 +111,20 @@ export default class DeviceState {
       }
       return false
     })
+    if (event.subdev_type === 'link') {
+      // TODO на основе модулей обновить статус контроллера
+      this.treeData.forEach(controller => {
+        controller.children.every((e, i) => {
+          if (i !== 0) {
+            if (e.state === 'E') {
+              controller.state = 'W'
+              return false
+            } if (controller.state !== 'E') { controller.state = 'S' }
+          }
+          return true
+        })
+      })
+    }
   }
 
   loadData() {
@@ -140,7 +170,7 @@ export default class DeviceState {
           label: `${item.data_.name} (${item.data_.serial_num})`,
           serial_num: item.data_.serial_num,
           // eslint-disable-next-line no-nested-ternary
-          state: this.getLinkSensor(item).error_status ? 'E' : 'S',
+          state: this.getLinkSensor(item).status === 'OK' ? 'S' : 'E',
           children: [{
             label: 'Датчики',
             inputs: this.addAccessPointNames(item.subdevices_)
@@ -152,11 +182,11 @@ export default class DeviceState {
       if (item.data_.serial_num === '0') {
         const index = this.treeData.findIndex(i => i.serial_num === item.controller)
         // eslint-disable-next-line no-nested-ternary
-        this.treeData[index].state = this.treeData[index].state === 'E' ? 'E' : (this.getLinkSensor(item).error_status ? 'W' : 'S')
+        this.treeData[index].state = this.treeData[index].state === 'E' ? 'E' : (this.getLinkSensor(item).status === 'OK' ? 'S' : 'W')
         this.treeData[index].children.push({
           label: item.data_.name,
           // eslint-disable-next-line no-nested-ternary
-          state: this.treeData[index].state === 'E' ? 'n' : (this.getLinkSensor(item).error_status ? 'E' : 'S'),
+          state: this.treeData[index].state === 'E' ? 'n' : (this.getLinkSensor(item).status === 'OK' ? 'S' : 'E'),
           model: `${item.model_name} ${item.data_.sw_ver}`,
           address: item.address,
           inputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'input' || i.data_.type === 'link' || i.data_.type === 'tamper')),
