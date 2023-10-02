@@ -5,10 +5,11 @@ const mqtt = require('mqtt')
 const config = require('config')
 const SwaggerGenerator = require(path.join(__dirname, '../../util/swagger-generator'))
 
-function sendTestFlashCommand() {
+function sendTestFlashCommand(serial) {
   const client = mqtt.connect(config.mqtt_server)
   client.on('connect', () => {
-    client.publish('/' + config.serial + config.hardware_commands_topic, JSON.stringify({ type: 'TEST FLASH' }), { qos: 2 }, () => {
+    const topic = `/${serial || config.serial}${config.hardware_commands_topic}`
+    client.publish(topic, JSON.stringify({ type: 'TEST FLASH' }), { qos: 2 }, () => {
       client.end()
     })
   })
@@ -50,7 +51,7 @@ router.post('/:command', (req, res) => {
         })
       return
     case 'TEST_FLASH':
-      sendTestFlashCommand()
+      sendTestFlashCommand(req.query.serial)
       break
     case 'REBOOT':
       sendRebootCommand()

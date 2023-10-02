@@ -8,6 +8,10 @@ post:
     type: string
     enum: [APPLY_STAFF_PROPERTIES, TEST_FLASH, REBOOT, RESTART_REST_API, CLEAR_CONFIG]
     required: true
+  - in: query
+    name: serial
+    type: string
+    required: false
   responses:
     200:
       description: Command accepted
