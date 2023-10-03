@@ -166,6 +166,14 @@ router.post('/:uuid/state/:state', async (req, res) => {
     if (!point) {
       throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)
     }
+    const schema = await AccessPointModel.getSchemaByType(point.type)
+    const mode = req.body.mode || 'default'
+    const jsonSchema = schema[mode].schema
+    const valid = JsonSchemaValidator.validateAndFilterData(req.body, jsonSchema)
+    if (!valid) {
+      log.error(`JSON Schema validation error: ${valid}`)
+      throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+    }
 
     const data = { ...point.json() }
     data.state = req.params.state
