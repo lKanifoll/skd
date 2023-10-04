@@ -27,7 +27,27 @@ export default class Form {
         (this.error) ? m('.text-center.text-danger', this.error) : null,
         (this.loading)
           ? m('.text-center', m('.spinner-grow.text-success.m-5'))
-          : this.fields.map(f => m(f.controlClass, { field: f, fieldObject: this.formData, isSelectable: this.isFieldsSelectable })),
+          : this.fields.map(f => (
+            m('',
+              [m(f.controlClass, { field: f, fieldObject: this.formData, isSelectable: this.isFieldsSelectable }),
+                f.checked && f?.second?.control && (
+                  m('', m('.input-group', [
+                    m('.input-group-prepend', [
+                      m('span.input-group-text', 'Действие'),
+                    ]),
+                    m('select.custom-select', {
+                      onchange: e => {
+                        f.second.value = e.target.value === 'Добавить'
+                      }
+                    }, [
+                      f.second.options.map(option => m('option', {
+                        value: option,
+                        selected: true
+                      }, option))
+                    ])
+                  ]),
+                  f.second.control.createTimeControl(f.second.controlData))),
+              ]))),
         m('button.btn.btn-outline-success.btn-block', {
           type: 'submit',
           disabled: this.loading

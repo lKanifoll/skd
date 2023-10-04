@@ -351,8 +351,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
+    const personalAccessPoint = await new Promise((resolve, reject) => {
+      this.mainDb_.hget(`token:${event.user_uuid}`, 'access_point', (err, res) => {
         if (err) {
           reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`))
         } else {
@@ -381,50 +381,10 @@ class AccessEventsHandler extends EventsHandlerImpl {
       return { access: true, reason: 'ACCESS POINT' }
     }
 
-    const profilePoints = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
-        } else {
-          resolve(res)
-        }
-      })
-    })
+    const accessObj = await this.checkProfilesAccess(event)
 
-    let hasTmpAccess = false
-    let tmpAccessCached = false
-    if (!profileUuid) {
-      this.log_.warn(`No access profile for user ${event.user_uuid}`)
-      hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-      tmpAccessCached = true
-      if (!hasTmpAccess) {
-        return { access: false, reason: 'NO PROFILE' }
-      }
-    }
-
-    if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
-      this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
-      if (!tmpAccessCached) {
-        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        tmpAccessCached = true
-      }
-      if (!hasTmpAccess) {
-        return { access: false, reason: 'NOT IN PROFILE' }
-      }
-    }
-
-    if (profilePoints) {
-      const scheduleUuid = profilePoints[event.access_point_uuid]
-      if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
-        this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
-        const inSchedule = await this.checkInSchedule(scheduleUuid)
-        if (!inSchedule) {
-          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-          if (!hasTmpAccess) {
-            return { access: false, reason: 'NOT IN SCHEDULE' }
-          }
-        }
-      }
+    if (!accessObj.access) {
+      return accessObj
     }
 
     const apbTimeout = accessPoint.apb_cancel_timeout ? Number.parseInt(accessPoint.apb_cancel_timeout, 10) * 60000 : 1800000
@@ -511,6 +471,121 @@ class AccessEventsHandler extends EventsHandlerImpl {
         delete this.hookCtx_[key]
       }
     })
+  }
+
+   /**
+   * Get user profiles
+   * @return {string[]} - access uuids
+   */
+  getUserProfiles(userUuid){
+    return new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`token:${userUuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error getting user ${userUuid} profiles: ${err}`))
+        }
+        const result = []
+        for (let key in res){
+          if(key.includes('access_profile')){
+            result.push(res[key])
+          }
+        }
+
+        resolve(result)
+      })
+    })
+  }
+
+ /**
+   * Check profiles access
+   * @param  {AccessRequest} event - access event
+   * @return {Promise<{access: boolean, reason: string}>} - access object
+   */
+  async checkProfilesAccess(event) {
+    const profilesUuids = await this.getUserProfiles(event.user_uuid)
+    const profilesLength = profilesUuids.length
+
+    if (!profilesLength) {
+      this.log_.warn(`No access profiles for user ${event.user_uuid}`)
+      const hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+      if (hasTmpAccess) {
+        return { access: true, reason: 'TEMPORARY ACCESS' }
+      }
+    }
+
+    let accessObj = { access: false, reason: 'NO PROFILE' }
+    for (let i = 0; i < profilesLength; i++) {
+      const res = await this.checkProfileAccess(profilesUuids[i], event)
+      // Если есть доступ в любом из профилей - останавливаем проверку и пропускаем
+      if (res.access) {
+        accessObj = res
+        break
+      } else {
+        accessObj = res
+      }
+    }
+
+    return accessObj
+  }
+
+  /**
+   * Check profile access
+   * @param  {string} profileUuid - access profile uuid
+   * @param  {AccessRequest} event - access event
+   * @return {Promise<{access: boolean, reason: string}>} - access object
+   */
+  async checkProfileAccess(profileUuid, event) {
+    const tmpAccess = { hasTmpAccess: false, tmpAccessCached: false }
+    this.log_.verbose(`Getting access profile ${profileUuid} access points`)
+    const profilePoints = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+
+    if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
+      this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
+      if (!tmpAccess.tmpAccessCached) {
+        tmpAccess.hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+        tmpAccess.tmpAccessCached = true
+      }
+      if (!tmpAccess.hasTmpAccess) {
+        return { access: false, reason: 'NOT IN PROFILE' }
+      }
+    }
+
+    const userProfile = await new Promise((resolve, reject) => {
+      this.mainDb_.hgetall(`access_profile:${profileUuid}:user:${event.user_uuid}`, (err, res) => {
+        if (err) {
+          reject(new Error(`Error reading access profile ${profileUuid} attached access points`))
+        } else {
+          resolve(res)
+        }
+      })
+    })
+
+    if (Date.now() < +userProfile.from) {
+      return { access: false, reason: 'NOT IN SCHEDULE' }
+    }
+
+    if (profilePoints) {
+      const scheduleUuid = profilePoints[event.access_point_uuid]
+      if (scheduleUuid && !tmpAccess.tmpAccessCached && !tmpAccess.hasTmpAccess) {
+        this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
+        const inSchedule = await this.checkInSchedule(scheduleUuid)
+        if (!inSchedule) {
+          tmpAccess.hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
+          if (!tmpAccess.hasTmpAccess) {
+            return { access: false, reason: 'NOT IN SCHEDULE' }
+          }
+        }
+      }
+    }
+
+    return { access: true, reason: tmpAccess.hasTmpAccess ? 'TEMPORARY ACCESS' : 'ACCESS PROFILE' }
   }
 
   /**
@@ -679,8 +754,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
     }
 
     this.log_.verbose(`Getting user ${event.user_uuid} access permissions`)
-    const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
-      this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
+    const personalAccessPoint = await new Promise((resolve, reject) => {
+      this.mainDb_.hget(`token:${event.user_uuid}`, 'access_point', (err, res) => {
         if (err) {
           reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`))
         } else {
@@ -707,17 +782,6 @@ class AccessEventsHandler extends EventsHandlerImpl {
     if (personalAccessPoint && personalAccessPoint === event.access_point_uuid) {
       this.log_.info(`Access by private access point ${event.access_point_uuid}`)
       return { access: true, reason: 'ACCESS POINT' }
-    }
-
-    let hasTmpAccess = false
-    let tmpAccessCached = false
-    if (!profileUuid) {
-      this.log_.warn(`No access profile for user ${event.user_uuid}`)
-      hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-      tmpAccessCached = true
-      if (!hasTmpAccess) {
-        return { access: false, reason: 'NO PROFILE' }
-      }
     }
 
     // Checking card has privilege to pass this access point
@@ -776,47 +840,13 @@ class AccessEventsHandler extends EventsHandlerImpl {
       }
     }
 
-    this.log_.verbose(`Getting access profile ${profileUuid} access points`)
-    const profilePoints = await new Promise((resolve, reject) => {
-      this.mainDb_.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
-        if (err) {
-          reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
-        } else {
-          resolve(res)
-        }
-      })
-    })
-
-    if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
-      this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
-      if (!tmpAccessCached) {
-        hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-        tmpAccessCached = true
-      }
-      if (!hasTmpAccess) {
-        return { access: false, reason: 'NOT IN PROFILE' }
-      }
-    }
-
-    if (profilePoints) {
-      const scheduleUuid = profilePoints[event.access_point_uuid]
-      if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
-        this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
-        const inSchedule = await this.checkInSchedule(scheduleUuid)
-        if (!inSchedule) {
-          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-          if (!hasTmpAccess) {
-            return { access: false, reason: 'NOT IN SCHEDULE' }
-          }
-        }
-      }
-    }
+    const accessObj = await this.checkProfilesAccess(event)
 
     if (event.pin === 'DURESS') {
       return { access: accessPoint.duress_access_forbidden !== '1', reason: 'DURESS PIN CODE' }
     }
 
-    return { access: true, reason: hasTmpAccess ? 'TEMPORARY ACCESS' : 'ACCESS PROFILE' }
+    return accessObj
   }
 
   /**
@@ -1068,8 +1098,8 @@ class AccessEventsHandler extends EventsHandlerImpl {
       && accessPoint.access_with_card_confirmation
       && accessPoint.access_with_card_confirmation !== 'NEVER'
     ) {
-      const [profileUuid, personalAccessPoint] = await new Promise((resolve, reject) => {
-        this.mainDb_.hmget(`token:${event.user_uuid}`, 'access_profile', 'access_point', (err, res) => {
+      const personalAccessPoint = await new Promise((resolve, reject) => {
+        this.mainDb_.hget(`token:${event.user_uuid}`, 'access_point', (err, res) => {
           if (err) {
             reject(new Error(`Error getting user ${event.user_uuid} profile: ${err}`))
           } else {
@@ -1081,53 +1111,11 @@ class AccessEventsHandler extends EventsHandlerImpl {
       const isPersonalPointAccess = personalAccessPoint && personalAccessPoint === event.access_point_uuid
 
       if (!isPersonalPointAccess) {
-        const profilePoints = await new Promise((resolve, reject) => {
-          this.mainDb_.hgetall(`access_profile_points:${profileUuid}`, (err, res) => {
-            if (err) {
-              reject(new Error(`Error getting profile ${profileUuid} access points: ${err}`))
-            } else {
-              resolve(res)
-            }
-          })
-        })
+        const accessObj = await this.checkProfilesAccess(event)
 
-        let hasTmpAccess = false
-        let tmpAccessCached = false
-        if (!profileUuid) {
-          this.log_.warn(`No access profile for user ${event.user_uuid}`)
-          hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-          tmpAccessCached = true
-          if (!hasTmpAccess) {
-            this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'NO PROFILE')
-            return true
-          }
-        }
-
-        if (!profilePoints || !(event.access_point_uuid in profilePoints)) {
-          this.log_.warn(`Access point ${event.access_point_uuid} (${event.access_point_name}) not in profile ${profileUuid}`)
-          if (!tmpAccessCached ) {
-            hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-            tmpAccessCached = true
-          }
-          if (!hasTmpAccess) {
-            this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'NOT IN PROFILE')
-            return true
-          }
-        }
-
-        if (profilePoints) {
-          const scheduleUuid = profilePoints[event.access_point_uuid]
-          if (scheduleUuid && !tmpAccessCached && !hasTmpAccess) {
-            this.log_.verbose(`Checking schedule ${scheduleUuid} permission for user ${event.user_uuid}`)
-            const inSchedule = await this.checkInSchedule(scheduleUuid)
-            if (!inSchedule) {
-              hasTmpAccess = await this.checkTmpAccess(event.user_uuid, event.access_point_uuid)
-              if (!hasTmpAccess) {
-                this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', 'NOT IN SCHEDULE')
-                return true
-              }
-            }
-          }
+        if (!accessObj.access) {
+          this.handleCardConfirmHook(accessPoint.uuid, cardCode, 'FORBIDDEN', accessObj.reason)
+          return true
         }
       }
 

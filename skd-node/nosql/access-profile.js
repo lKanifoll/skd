@@ -244,14 +244,18 @@ class AccessProfileModel extends BasicModelImpl {
   * Read attached access points
   * @private
   */
-  readAccessPoints() {
+  async readAccessPoints() {
+    const res = await AccessProfileModel.getAccessPoints(this.uuid)
+    if (res) { this.access_points_ = res } else { this.access_points_ = {} }
+  }
+
+  static getAccessPoints(uuid){
     return new Promise((resolve, reject) => {
-      db.hgetall(`access_profile_points:${this.uuid}`, (err, res) => {
+      db.hgetall(`access_profile_points:${uuid}`, (err, res) => {
         if (err) {
           reject(new Error(`Error reading access profile ${this.uuid} attached access points`))
         } else {
-          if (res) { this.access_points_ = res } else { this.access_points_ = {} }
-          resolve()
+          resolve(res)
         }
       })
     })

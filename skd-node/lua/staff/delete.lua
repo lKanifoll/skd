@@ -5,6 +5,7 @@
 -- KEYS[1] - user UUID
 -- KEYS[2] - user type
 -- KEYS[3] - user list
+-- ARGV[1] - access profiles to detach
 -- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
@@ -99,6 +100,12 @@ end
 local old_car_car_number = redis.call('hget', tokenKey, 'car_number')
 if old_car_car_number then
   redis.call('lrem', 'staff_by_car_number:'..old_car_car_number, 1, uuid)
+end
+
+-- Detach profiles
+for i, profile in ipairs(cjson.decode(ARGV[1])) do
+  local userAccessProfile = 'access_profile:'..profile.uuid..':user:'..uuid
+  redis.call('del', userAccessProfile)
 end
 
 local surname = redis.call('hget', staffKey, 'surname')

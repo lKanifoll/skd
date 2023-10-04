@@ -14,7 +14,7 @@ const VISITOR_INTERNAL_REQUIRED = [
 ]
 
 const STAFF_INTERNAL_REQUIRED = [
-  'uuid', 'access_point', 'cards', 'access_profile', 'pin'
+  'uuid', 'access_point', 'cards', 'access_profiles', 'pin'
 ]
 
 const VISITOR_INTERNAL = {
@@ -55,10 +55,16 @@ const VISITOR_INTERNAL = {
     type: 'string',
     description: 'identifier code'
   },
-  access_profile: {
-    type: 'string',
-    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
-    description: "User's access profile"
+  access_profiles: {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        uuid: { type: 'string' },
+        from: { type: 'integer'},
+        to:   { type: 'string'}  }
+    },
+    description: 'User\'s access profiles list'
   },
   car_number: {
     type: 'string',
@@ -85,10 +91,16 @@ const STAFF_INTERNAL = {
     description: 'Employee cards codes list'
   },
 
-  access_profile: {
-    type: 'string',
-    pattern: '/^$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[089ab][0-9a-f]{3}-[0-9a-f]{12}$/i',
-    description: 'User\'s access profile'
+  access_profiles: {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: {
+        uuid: { type: 'string' },
+        from: { type: 'integer'},
+        to:   { type: 'string'} }
+    },
+    description: 'User\'s access profiles list'
   },
 
   pin: {

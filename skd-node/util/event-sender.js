@@ -48,7 +48,7 @@ class EventSender {
    * @property {string} author_id     - event author id
    * @property {string} author_name   - event author name
    * @property {string} author_type   - event author type
-   */
+   * @property {boolean} skipReplication   - if true skip replication to other controllers
 
   /**
    * @readonly
