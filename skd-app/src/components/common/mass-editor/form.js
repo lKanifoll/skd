@@ -32,7 +32,9 @@ export default class Form {
               [m(f.controlClass, { field: f, fieldObject: this.formData, isSelectable: this.isFieldsSelectable }),
                 f.checked && f?.second?.control && (
                   m('', m('.input-group', [
-                    m('span.input-group-text', 'Действие'),
+                    m('.input-group-prepend', [
+                      m('span.input-group-text', 'Действие'),
+                    ]),
                     m('select.custom-select', {
                       onchange: e => {
                         f.second.value = e.target.value === 'Добавить'
