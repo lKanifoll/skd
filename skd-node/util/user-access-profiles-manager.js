@@ -52,7 +52,6 @@ class UserAccessProfilesManager {
         if (err){
           reject(err)
         }
-        resolve()
 
         EventSender.sendEvent({
           object_type: userParams.userType,
@@ -63,6 +62,8 @@ class UserAccessProfilesManager {
           object_name: `Профиль: "${profileName}" Пользователя: "${userParams.userName}"`,
           author_name: 'Автоматическое удаление профилей'
         })
+
+        resolve()
       })
     })
   }
