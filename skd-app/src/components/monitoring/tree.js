@@ -43,11 +43,11 @@ export default class Tree {
         color = 'danger'
         break
       case 'power':
-        text = 'Запитан'
+        text = 'Включено'
         color = 'success'
         break
       case 'non_power':
-        text = 'Не запитан'
+        text = 'Выключено'
         color = 'danger'
         break
       default:
@@ -74,9 +74,9 @@ export default class Tree {
         m(`td.${item.access_point ? '' : 'text-muted'}`, item.name),
         this.mode === 'device' ? m('td', m('a', { href: `#!/skd/access_points?point=${item.access_point}` }, item.access_point_name)) : null,
         this.mode === 'point' ? m('td', item.address) : null,
-        m('td', item.access_point ? this.getState('n/a') : this.getState('n/a')),
+        m('td', item.access_point ? this.getState(`normal_${item.normal_state}`) : this.getState('n/a')),
         // eslint-disable-next-line no-nested-ternary
-        m('td', item.access_point ? (item.actual_state === 'true' ? this.getState('normal_true') : this.getState('actual_false')) : this.getState('n/a')),
+        m('td', item.access_point ? (item.actual_state === item.normal_state ? this.getState(`normal_${item.normal_state}`) : this.getState('actual_false')) : this.getState('n/a')),
       ]) : null))] : m('tr', m('td', { colspan: 4, style: 'text-align:center' }, 'Нет датчиков для отображения')))
     ])
   }

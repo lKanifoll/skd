@@ -131,7 +131,11 @@ export default class DeviceState {
     this.loading_ = true
     AccessPoints.loadAll()
       .then(points => {
-        this.points = points.map(point => ({ key: point.uuid, value: point.name }))
+        this.points = points
+        this.points.forEach(point => {
+          point.key = point.uuid
+          point.value = point.name
+        })
         return DeviceModel.loadAll()
       })
       .then(devices => {
@@ -154,7 +158,20 @@ export default class DeviceState {
     return devices.map(dev => {
       if (dev.access_point) {
         const result = this.points.filter(point => point.key === dev.access_point)
-        if (result.length) { dev.access_point_name = result[0].value }
+        if (result.length) {
+          dev.access_point_name = result[0].value
+          dev.normal_state = 'false'
+          const regExp = /[a-zA-Z0-9-]*:/
+          if ((result[0].point.open_sensor && dev.address === result[0].point.open_sensor.replace(regExp, ''))
+            || (result[0].point.side_a_open_sensor && dev.address === result[0].point.side_a_open_sensor.replace(regExp, ''))
+            || (result[0].point.side_b_open_sensor && dev.address === result[0].point.side_b_open_sensor.replace(regExp, ''))) {
+            if (result[0].point.open_sensor_nc === false) {
+              dev.normal_state = 'false'
+            } else {
+              dev.normal_state = 'true'
+            }
+          }
+        }
       } return dev
     })
   }
