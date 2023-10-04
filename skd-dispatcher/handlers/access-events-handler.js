@@ -1203,7 +1203,7 @@ class AccessEventsHandler extends EventsHandlerImpl {
             return resolve([])
           }
           const floors = Object.keys(res).filter((floor) => {
-            return res[floor].split(":")[1] >= event.card_privilege
+            return res[floor].split(":")[1] <= event.card_privilege
           })
           resolve(floors)
         }
