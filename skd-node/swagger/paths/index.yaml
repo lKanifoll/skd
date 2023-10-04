@@ -9,8 +9,6 @@
   $ref: './staff/staff-biometry-status.yaml'
 /staff/{uuid}/biometry:
   $ref: './staff/staff-uuid-biometry.yaml'
-/staff/{uuid}/biometry/:
-  $ref: './staff/staff-uuid-biometry.yaml'
 /staff/{uuid}/biometry/{biometry_model}:
   $ref: './staff/staff-uuid-biometry-model.yaml'
 /staff/banned:

@@ -1,0 +1,279 @@
+import m from 'mithril'
+import DeviceModel from '../../models/device'
+import AccessPoints from '../../models/access-point-v2/access-point'
+import Status from '../status'
+import Tree from './tree'
+import SelectInput from '../common/controls/select-input'
+import DropdownInputSearch from '../dropdown-input-search'
+import sse from '../../services/sse-listener'
+
+export default class DeviceState {
+  constructor() {
+    this.devices = []
+    this.loading = false
+    this.points = []
+    this.tree = new Tree()
+    this.status_ = new Status()
+    this.treeData = []
+    this.initialTreeData = []
+    this.filters = { points: '', status: '' }
+    this.search_points_value = ''
+    this.selectedPoints = []
+    this.sseSensorJurnal = {}
+  }
+
+  oninit() {}
+
+  oncreate() {
+    this.loadData()
+    this.sseSubscribe()
+  }
+
+  onremove() {
+    this.sseUnsubscribe()
+  }
+
+  onupdate() {
+    this.tree = new Tree(this.treeData)
+    m.redraw()
+  }
+
+  sseSubscribe() {
+    sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+  }
+
+  sseUnsubscribe() {
+    sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+  }
+
+  sseSensorHandler(event) {
+    event = JSON.parse(event)
+    if (this.sseSensorJurnal[event.uuid]) return
+    this.addToJurnalSensorEvent(event.uuid) // Что бы избежать срабатывания одного события дважды
+    // console.log(event)
+  }
+
+  addToJurnalSensorEvent(uuid) {
+    this.sseSensorJurnal[uuid] = true
+  }
+
+  loadData() {
+    this.loading_ = true
+    AccessPoints.loadAll()
+      .then(points => {
+        this.points = points.map(point => ({ key: point.uuid, value: point.name }))
+        return DeviceModel.loadAll()
+      })
+      .then(devices => {
+        this.devices = devices
+        if (!this.devices.length) {
+          this.status_.success = 'Нет подключённых устройств'
+        }
+        this.makeDeviceMap(this.devices)
+        this.tree = new Tree(this.treeData)
+        this.loading = false
+      })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login'); return }
+        this.status_.error = `Не удалось загрузить данные: ${err.message}`
+        this.loading = false
+      })
+  }
+
+  addAccessPointNames(devices) {
+    return devices.map(dev => {
+      if (dev.access_point) {
+        const result = this.points.filter(point => point.key === dev.access_point)
+        if (result.length) { dev.access_point_name = result[0].value }
+      } return dev
+    })
+  }
+
+  makeDeviceMap(devices) {
+    devices.forEach((item, index) => {
+      if (item.data_.serial_num !== '0') {
+        this.treeData.push({
+          label: `${item.data_.name} (${item.data_.serial_num})`,
+          serial_num: item.data_.serial_num,
+          // eslint-disable-next-line no-nested-ternary
+          state: index === 0 ? 'n' : (index === 2 ? 'W' : 'S'), // TODO real status
+          children: [{
+            label: 'Датчики',
+            inputs: this.addAccessPointNames(item.subdevices_)
+          }]
+        })
+      }
+    })
+    devices.forEach(item => {
+      if (item.data_.serial_num === '0') {
+        const index = this.treeData.findIndex(i => i.serial_num === item.controller)
+        this.treeData[index].children.push({
+          label: item.data_.name,
+          state: 'n',
+          model: `${item.model_name} ${item.data_.sw_ver}`,
+          address: item.address,
+          inputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'input' || i.data_.type === 'link' || i.data_.type === 'tamper')),
+          outputs: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'lock')),
+          readers: this.addAccessPointNames(item.subdevices_.filter(i => i.data_.type === 'reader'))
+        })
+      }
+    })
+    this.initialTreeData = this.treeData.map(a => ({ ...a }))
+  }
+
+  searchDevicesByName(value) {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (value) {
+      // first level seach
+      this.treeData = this.treeData.filter(item => item.label.toLowerCase().includes(value.toLowerCase()))
+      // second level search
+      if (this.treeData.length === 0) {
+        this.treeData = this.initialTreeData.map(a => ({ ...a }))
+        this.treeData = this.treeData.filter(item => {
+          if (item.children) {
+            const subItem = item.children.filter(elem => elem.label.toLowerCase().includes(value.toLowerCase()))
+            item.children = subItem
+            return !!subItem.length
+          }
+          return false
+        })
+      }
+    }
+  }
+
+  filterByAccessPoint() {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (this.selectedPoints.length) {
+      this.treeData = this.treeData.filter(item => {
+        item.children = item.children.filter(elem => {
+          let result = false
+          if (elem.inputs) {
+            for (let i = 0; i < elem.inputs.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = elem.inputs[i].access_point === this.selectedPoints[j].val
+                if (result) return result
+              }
+            }
+          }
+          if (elem.outputs) {
+            for (let i = 0; i < elem.outputs.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = elem.outputs[i].access_point === this.selectedPoints[j].val
+                if (result) return result
+              }
+            }
+          }
+          if (elem.readers) {
+            for (let i = 0; i < elem.readers.length; i++) {
+              for (let j = 0; j < this.selectedPoints.length; j++) {
+                result = elem.readers[i].access_point === this.selectedPoints[j].val
+                if (result) return result
+              }
+            }
+          }
+          return result
+        })
+        return !!item.children.length
+      })
+    }
+  }
+
+  filterByStatus() {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (this.filters.status === 'SUCCESS') {
+      this.treeData = this.treeData.filter(item => item.state === 'S')
+    }
+    if (this.filters.status === 'ERRORS') {
+      this.treeData = this.treeData.filter(item => item.state === 'W')
+    }
+  }
+
+  renderFilterByNameInput() {
+    return m('.col-6', m('input', {
+      class: 'form-control mb-4',
+      oninput: m.withAttr('value', value => {
+        this.searchDevicesByName(value)
+      }),
+      placeholder: 'Поиск по имени оборудования'
+    }))
+  }
+
+  renderFilterByDeviceStatusSelect() {
+    return m('.col-4', m(SelectInput, {
+      model: this.filters,
+      model_prop: 'status',
+      name: 'Фильтр по устройствам',
+      css_class: 'mb-4',
+      options: [{ value: 'ALL', name: 'Все устройства' },
+        { value: 'SUCCESS', name: 'Корректно работающие' },
+        { value: 'ERRORS', name: 'Устройства с ошибками' }],
+      onchange: this.filterByStatus.bind(this)
+    }))
+  }
+
+  renderFilterByAccessPointSelect() {
+    return m('.col-4', m(SelectInput, {
+      model: this.filters,
+      model_prop: 'points',
+      name: 'Фильтр по точкам',
+      css_class: 'mb-4',
+      options: [{ value: 'ALL', name: 'Все устройства' },
+        { value: 'WITH_AP', name: 'С точками прохода' },
+        { value: 'WITHOUT_AP', name: 'Без точек прохода' }]
+    }))
+  }
+
+  createNewDropdownFilter(prop) {
+    return m(DropdownInputSearch, {
+      val_cell: prop.val_cell || '',
+      title_cell: prop.title_cell || '',
+      optionsList: prop.optionsList,
+      current_value: this[prop.filterName],
+      search_value: this[prop.search_value],
+      func_mode_: prop.func_mode,
+      input_label_: prop.label,
+      list_name: prop.filterName,
+      on_input_cb: value => {
+        this[prop.search_value] = value
+        if (prop.funcSearch && this[prop.search_value]) {
+          this[prop.funcSearch]()
+        }
+        m.redraw()
+      },
+      on_input_cb_2: value => {
+        this[prop.filterName] = value
+        this.filterByAccessPoint()
+        m.redraw()
+      },
+      accept_new_values: false,
+    })
+  }
+
+  renderAccessPointSelect() {
+    return m('.col-4', this.createNewDropdownFilter({
+      label: 'Точки прохода',
+      func_mode: 'searchInput, multiselect',
+      optionsList: this.points,
+      val_cell: 'key',
+      title_cell: 'value',
+      filterName: 'selectedPoints',
+      search_value: 'search_points_value',
+    }))
+  }
+
+  renderFilterPanel() {
+    return m('div', [
+      m('.row', this.renderFilterByNameInput()),
+      m('.row', [
+        this.renderFilterByDeviceStatusSelect(),
+        this.renderFilterByAccessPointSelect(),
+        this.filters.points === 'WITH_AP' ? this.renderAccessPointSelect() : null
+      ])])
+  }
+
+  view() {
+    return m('monitoring', [m('h1', 'Состояние оборудования'),
+      this.renderFilterPanel(),
+      this.tree.getTree()])
+  }
+}

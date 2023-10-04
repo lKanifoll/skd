@@ -402,6 +402,7 @@ router.post('/virtual', async (req, res) => {
   if (addresses.includes(device.address)) {
     device.address = addAddress(addresses)
   }
+  device.name = `${device.name} ${device.address}`
   try {
     await DeviceSearchModel.addFoundDevice(new Date().getTime(), device)
     res.status(200).json({ success: true, message: 'OK' })

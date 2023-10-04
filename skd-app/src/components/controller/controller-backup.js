@@ -440,45 +440,45 @@ export default class SkdBackup extends BasicComponent {
             disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_ || this.visitors_)
           }, [m('i.fas.fa-file-export.mr-3'), 'Экспорт']))
       ]),
-      m('.d-flex.flex-column.flex-md-row.pb-2.mt-3', [
-        m('span.h1.flex-grow-1', 'Диагностика БД'),
-      ]),
-      m('.dropdown-divider .pb-3'),
-      m('h6.pb-2.mb-3', 'Скачать полный снапшот базы данных:'),
-      m('', [
-        m('.d-flex.align-items-center.mb-2', [
-          m('.col-6.pl-0',
-            m('button.btn.btn-outline-dark.btn-block.mr-2', {
-              type: 'button',
-              onclick: () => {
-                this.waiting_ = true
-                BackupModel.rawRedisGet()
-                  .finally(() => {
-                    this.waiting_ = false
-                  })
-              },
-              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-            }, [m('i.fas.fa-file-download.mr-3'), 'Скачать']))
-        ])
-      ]),
-      m('.dropdown-divider .pb-3'),
-      m('h6.pb-2.mb-3', 'Восстановить данные БД из снапшота:'),
-      m('h6.pb-2.mb-3.text-danger', '(!) это действие полностью удалит все имеющиеся данные в базе и заменит данными из дампа'),
-      m('', [
-        m('.d-flex.align-items-center.mb-2', [
-          m('.col-6.pl-0.pb-3',
-            m('button.btn.btn-outline-danger.btn-block', {
-              type: 'button',
-              onclick: () => {
-                this.onRestoreRedis().finally(() => {
-                  this.waiting_ = false
-                })
-              },
-              disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
-            }, [m('i.fas.fa-file-upload.mr-3'), 'Восстановить']))
-        ])
-      ]),
-      m('h6.pb-2.mb-3', 'Обратите внимание, что секция "Диагностика БД" должна использоваться только для отладки и устранения проблем с БД. Для создания резервных копий данных используйте "Резервирование конфигурации"'),
+      // m('.d-flex.flex-column.flex-md-row.pb-2.mt-3', [
+      //   m('span.h1.flex-grow-1', 'Диагностика БД'),
+      // ]),
+      // m('.dropdown-divider .pb-3'),
+      // m('h6.pb-2.mb-3', 'Скачать полный снапшот базы данных:'),
+      // m('', [
+      //   m('.d-flex.align-items-center.mb-2', [
+      //     m('.col-6.pl-0',
+      //       m('button.btn.btn-outline-dark.btn-block.mr-2', {
+      //         type: 'button',
+      //         onclick: () => {
+      //           this.waiting_ = true
+      //           BackupModel.rawRedisGet()
+      //             .finally(() => {
+      //               this.waiting_ = false
+      //             })
+      //         },
+      //         disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+      //       }, [m('i.fas.fa-file-download.mr-3'), 'Скачать']))
+      //   ])
+      // ]),
+      // m('.dropdown-divider .pb-3'),
+      // m('h6.pb-2.mb-3', 'Восстановить данные БД из снапшота:'),
+      // m('h6.pb-2.mb-3.text-danger', '(!) это действие полностью удалит все имеющиеся данные в базе и заменит данными из дампа'),
+      // m('', [
+      //   m('.d-flex.align-items-center.mb-2', [
+      //     m('.col-6.pl-0.pb-3',
+      //       m('button.btn.btn-outline-danger.btn-block', {
+      //         type: 'button',
+      //         onclick: () => {
+      //           this.onRestoreRedis().finally(() => {
+      //             this.waiting_ = false
+      //           })
+      //         },
+      //         disabled: this.waiting_ || !(this.events_ || this.staff_ || this.devices_ || this.skd_config_)
+      //       }, [m('i.fas.fa-file-upload.mr-3'), 'Восстановить']))
+      //   ])
+      // ]),
+      // m('h6.pb-2.mb-3', 'Обратите внимание, что секция "Диагностика БД" должна использоваться только для отладки и устранения проблем с БД. Для создания резервных копий данных используйте "Резервирование конфигурации"'),
     ]))
   }
 }

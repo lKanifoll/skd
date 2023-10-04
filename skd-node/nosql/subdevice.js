@@ -8,10 +8,36 @@ const intel = require('intel')
 const redis = require('redis')
 const config = require('config')
 const Util = require('./util')
+const mqtt = require('mqtt')
+const LuaLoader = require('../util/lua-loader')
+const replicator = require('../util/replicator')
+
+const SENSOR_STATE_UPDATE_TOPIC = `/${config.serial}${config.sensor_state_update_topic}`
+const UPDATE_SENSOR_SCRIPT = 'monitoring/update-sensor-state.lua'
 
 const log = intel.getLogger('REST.MODEL.DEVICE')
 const db = redis.createClient(config.redis_config)
 db.on('error', err => log.critical(`Redis error: ${err}`))
+
+const client = mqtt.connect(config.mqtt_server)
+client.on('connect', () => {
+  client.subscribe(SENSOR_STATE_UPDATE_TOPIC, err => {
+    if (err) { log.error(`Error subscribing to topic "${SENSOR_STATE_UPDATE_TOPIC}": ${err}`) }
+    log.info(`Successfully subscribed to  "${SENSOR_STATE_UPDATE_TOPIC}"`)
+  }, { qos: 2 })
+})
+
+client.on('message', async (_, message) => {
+  const msg = message.toString()
+  await SubdeviceModel.updateSensorState(msg).catch(err => {
+    log.error(`Error on updating sensor state ${err}`)
+  })
+})
+
+process.on('SkdClose', () => {
+  client.end()
+  db.quit()
+})
 
 class SubdeviceModel {
     /**
@@ -24,9 +50,38 @@ class SubdeviceModel {
      * @property {string}  notification - subdevice notification
      * @property {boolean} is_in_use    - subdevice is_in_use
      * @property {string}  state        - subdevice state
+     * @property {string}  actual_state - subdevice actual state for sensors
      * @property {string}  error_status - subdevice error_status
      * @property {string}  access_point - access point UUID of which subdevice is a part of
      */
+
+    /**
+     * Update actual state of sensors (inputs and outputs)
+     * @param  {string}  data - string with update data
+     * @return {Promise} - empty promise
+     */
+    static async updateSensorState(data){
+      return new Promise((resolve, reject)=>{
+        const sha = LuaLoader.getScriptSha(UPDATE_SENSOR_SCRIPT)
+          if (!sha) {
+           throw reject(new Error(`${UPDATE_SENSOR_SCRIPT} script is not present in db`))
+          }
+
+         db.evalsha(sha, 1, data, (err, res) => {
+          if (err) {
+            throw reject(new Error(`Error on executing ${UPDATE_SENSOR_SCRIPT}`))
+          }
+
+          if (res === 'ok') {
+            replicator.replicate(UPDATE_SENSOR_SCRIPT, [data], [])
+              .catch(err =>
+                log.error(`Error sending '${UPDATE_SENSOR_SCRIPT}' command for replication: ${err.message}`))
+          }
+
+          resolve()
+         })
+      })
+    }
 
     /**
      * Read all subdevices of specified device

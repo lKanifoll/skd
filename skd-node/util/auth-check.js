@@ -7,6 +7,8 @@
 
 const StaffModel = require('../nosql/staff')
 let passport = require('passport')
+const jwt = require('jsonwebtoken');
+const CertBuilder = require('../util/cert-builder');
 
 const managerRights = [
   '/api/v1/cards',
@@ -58,12 +60,15 @@ const installerRights = [
 ]
 
 const roles = {
-  'manager' : managerRights,
-  'installer' : installerRights,
+  'manager': managerRights,
+  'installer': installerRights,
 }
 
 function checkError(user, req, res) {
-  if (!user) { res.status(401).json({ success: false, message: 'Unauthorized' }); return true }
+  if (!user) {
+    res.status(401).json({success: false, message: 'Unauthorized'});
+    return true
+  }
   switch (user.role) {
     case 'user':
       // TODO: ввести нормальные исключения (файл authorization)
@@ -79,13 +84,13 @@ function checkError(user, req, res) {
       break
     case 'manager':
       if (req.method !== 'GET' && roles[user.role].every(url => req.baseUrl.indexOf(url) === -1)) {
-        res.status(403).json({ success: false, message: 'Forbidden' })
+        res.status(403).json({success: false, message: 'Forbidden'})
         return true
       }
       break
     case 'installer':
       if (roles[user.role].every(url => req.baseUrl.indexOf(url) === -1)) {
-        res.status(403).json({ success: false, message: 'Forbidden' })
+        res.status(403).json({success: false, message: 'Forbidden'})
         return true
       }
       break
@@ -95,44 +100,63 @@ function checkError(user, req, res) {
 }
 
 function testCheckUser(req, res, next) {
-  passport.authenticate('jwt', { session: false }, (err, user) => {
-    if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
-    user = { login: 'test-user', role: process.env.USER_ROLE }
-    if (process.env.USER_ROLE && checkError(user, req, res)) { return }
+  passport.authenticate('jwt', {session: false}, (err, user) => {
+    if (err) {
+      res.status(err.status || 500).json({success: false, message: err.message});
+      return
+    }
+    user = {login: 'test-user', role: process.env.USER_ROLE}
+    if (process.env.USER_ROLE && checkError(user, req, res)) {
+      return
+    }
     req.user = user
     next()
   })(req, res, next)
 }
 
 function checkUser(req, res, next) {
-  passport.authenticate('jwt', { session: false }, (err, user) => {
+  const authHeader = req.headers.authorization;
 
-    if (err) { res.status(err.status || 500).json({ success: false, message: err.message }); return }
-    if (checkError(user, req, res)) { return }
+  if (!authHeader) {
+    return res.status(401).json({success: false, message: 'No token provided'});
+  }
 
-    user.data_.staff = {}
-    if(!user.data_.user) { req.user = user; next(); return }
+  const token = authHeader.split(' ')[1];
 
-    StaffModel.findById(user.data_.user).then(staff => {
-      user.data_.staff = staff.data_
-      req.user = user
-      next()
-    })
-    .catch(() => { req.user = user; next() })
+  jwt.verify(token, CertBuilder.secret, (err, user) => {
+    if (err) {
+      return res.status(403).json({success: false, message: 'Invalid token'});
+    }
 
-  })(req, res, next)
+    if (checkError(user, req, res)) {
+      return;
+    }
+
+    user.staff = {};
+    if (!user.user) {
+      req.user = user;
+      next();
+      return;
+    }
+
+    StaffModel.findById(user.user).then(staff => {
+      user.data_.staff = staff.data_;
+      req.user = user;
+      next();
+    }).catch(() => {
+      req.user = user;
+      next();
+    });
+  });
 }
 
 function checkAdmin(req, res, next) {
-  passport.authenticate('jwt', { session: false }, (err, user) => {
-    if (user.role !== 'admin') {
-      res.status(403).json({ success: false, message: 'Forbidden' });
-      return
+  checkUser(req, res, () => {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({success: false, message: 'Forbidden'});
     }
-
-  })(req, res, next)
-
-  checkUser(req, res, next)
+    next();
+  });
 }
 
 /**
@@ -144,13 +168,21 @@ class AuthCheck {
    * Generate role checking function
    * @return {function}      role checker function
    */
-  static get checkFunc() { return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser }
+  static get checkFunc() {
+    return process.env.NODE_ENV === 'test' ? testCheckUser : checkUser
+  }
 
-  static get checkAdminFunc() { return checkAdmin }
+  static get checkAdminFunc() {
+    return checkAdmin
+  }
 
-  static set passport(value) { passport = value }
+  static set passport(value) {
+    passport = value
+  }
 
-  static get roles() { return roles }
+  static get roles() {
+    return roles
+  }
 }
 
 module.exports = AuthCheck

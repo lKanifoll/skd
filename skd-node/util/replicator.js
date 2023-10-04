@@ -30,6 +30,8 @@ const myResTopic = config.replica_res + '/' + config.serial
 const retryTopic = config.replica_cmd + '/' + config.serial
 const vpnMembersTopic = '/' + config.serial + config.vpn_members_update
 const apUpdateTopic = '/' + config.serial + config.access_point_state_topic
+const SENSOR_STATE_UPDATE_TOPIC = `/${config.serial}${config.sensor_state_update_topic}`
+const SENSOR_STATE_UPDATE_REPLICA = `${SENSOR_STATE_UPDATE_TOPIC}/replica`
 
 const vpnMembers = [config.serial]
 let vpnMembersHash = ''
@@ -200,7 +202,9 @@ class Replicator extends EventEmitter {
    * @param  {string} [source] - update source
    */
   onAccessPointUpdate(uuid, source) {
-    if (uuid && this.client_) { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
+    // Проверка source !== 'alerts', чтобы не запускать в skd-app-state-listener флоу с type: 'ACCESS POINT STATE CHANGED', который обнуляет состояние точки
+    // Событие alerts не меняет ничего в точке, кроме свойства alert_state, которое никак не влияет на логику во флоу (Node Red)
+    if (uuid && this.client_ && source !== 'alerts') { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
     this.emit('accessPointsListChanged')
   }
 
@@ -343,6 +347,11 @@ class Replicator extends EventEmitter {
     }
   }
 
+  // Send update state to sse emitter
+  handleSensorStateUpdateReplica(data){
+    this.client_.publish(SENSOR_STATE_UPDATE_REPLICA, data, { qos: 2 })
+  }
+
   /**
    * Handle vpn remove replication command
    * @param  {string} serial - controller to remove
@@ -440,6 +449,7 @@ class Replicator extends EventEmitter {
       args.push('r') // replication flag
       args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
+        console.log('const sha = LuaLoader.getScriptSha(cmd.script)')
         if (err) {
           this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify({
             req_id: cmd.req_id,
@@ -503,6 +513,8 @@ class Replicator extends EventEmitter {
         } else if (cmd.script === 'staff/update.lua' || cmd.script === 'staff/create.lua'
         || cmd.script === 'visitor/update.lua' || cmd.script === 'visitor/create.lua') {
           UserAccessProfilesManager.updateProfilesExpire(cmd.keys[0])
+        } else if (cmd.script === 'monitoring/update-sensor-state.lua') {
+          this.handleSensorStateUpdateReplica(cmd.keys[0])
         }
 
         const reply = {
