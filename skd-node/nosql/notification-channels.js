@@ -10,6 +10,8 @@ const intel = require('intel')
 const BasicModelImpl = require('./basic-model-impl')
 //const LuaLoader = require('../util/lua-loader')
 //const replicator = require('../util/replicator')
+const TelegramChannel = require('../util/channels/telegram')
+const Basic = require('../util/channels/basic')
 const dbManager = require('../util/redis-manager')
 
 const log = intel.getLogger('REST.MODEL.DIRECTORY')
@@ -35,6 +37,8 @@ class NotificationChannelsModel extends BasicModelImpl {
    * @readonly
    */
   static get DB() { return db }
+
+  static get CHUNK_SIZE() { return 50 }
 
   /**
    * Audit events object type
@@ -111,6 +115,11 @@ class NotificationChannelsModel extends BasicModelImpl {
    * @return {Promise} empty promise
    */
   async create() {
+    const { token, controller, type, id } = this
+    const channel = new TelegramChannel({ token, controller, type, id })
+    this.botName = (await channel.getBotName()).name
+    Basic.channels.set(id, channel)
+
     await super.create()
   }
 
@@ -120,6 +129,11 @@ class NotificationChannelsModel extends BasicModelImpl {
    * @return {Promise} empty promise
    */
    async update(update) {
+    const channel = Basic.channels.get(this.id)
+    const { token, controller } = update
+    channel.update({ token, controller })
+    update.botName = (await channel.getBotName()).name
+
     await super.update(update)
   }
 
@@ -128,8 +142,30 @@ class NotificationChannelsModel extends BasicModelImpl {
    * Rejects if model with same id already exists
    * @return {Promise} empty promise
    */
-   async delete() {
+  async delete() {
+    const channel = Basic.channels.get(this.id)
+    channel.stopPolling()
+    Basic.channels.delete(this.id)
+
     await super.delete()
+  }
+
+  static async init(){
+    let id = 1
+    for (;;) {
+      const models = await this.readPage(id, this.CHUNK_SIZE)
+
+      for (let i = 0; i < models.length ; i++) {
+        const { token, controller, type, id } = models[i]
+        const channel = new TelegramChannel({ token, controller, type, id })
+        Basic.channels.set(id, channel)
+      }
+
+      if(!models.length) {
+        break
+      }
+      id++
+    }
   }
 
   /**
@@ -169,5 +205,7 @@ class NotificationChannelsModel extends BasicModelImpl {
 
   set token(value) { this.data_.token = value }
 }
+
+NotificationChannelsModel.init()
 
 module.exports = NotificationChannelsModel

@@ -133,6 +133,18 @@ class BasicModelImpl {
   }
 
   /**
+   * Read page of models
+   * @param  {number}  id - page id
+   * @param  {number}  size - page size
+   * @return {Promise<BasicModelImpl[]>}      promise with read models array
+   */
+  static async readPage(id, size) {
+    const models = await Util.readModelsPage(this.DB, id, size, this.LIST_KEY, this.DB_NAMESPACE, this, this.MODEL_DESCRIPTION)
+    if (models.length && models[0].onRead) { await Promise.all(models.map(model => model.onRead())) }
+    return models
+  }
+
+  /**
    * Find model by id
    * @param  {string|number} id - user login
    * @return {Promise<BasicModelImpl|null>}       promise with found model instance or null
