@@ -237,7 +237,7 @@ private:
     packet.Header().ADDR = Address;
     packet.Header().CTRL.CRC = 1;
     packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_SEC_RESET)};
-    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+    //packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
 
     SendCommand(packet);    
     return true;

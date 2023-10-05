@@ -279,7 +279,10 @@ protected:
     }
 
     if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET))
+    {
+      Message(ml::warning, "------------ Clear R_MAC\n");
       State.Client[addr].R_MAC.clear();
+    }
 
     const std::string& S_ENC = State.Client[addr].S_ENC;
     const std::string& S_MAC1 = State.Client[addr].S_MAC1;

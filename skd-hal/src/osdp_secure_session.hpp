@@ -201,8 +201,10 @@ protected:
       return;
 
     if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET))
+    {
       State.Client[addr].State = 6;
-      
+      Message(ml::warning, "------------ RESET SEC STATE\n");
+    }
     auto& ConnState = State.Client[addr].State;
     auto& ConnTryCounter = State.Client[addr].TryCounter;
 
