@@ -162,6 +162,7 @@ const alerts = require('./routes/api/alerts');
 const user_defined_event = require('./routes/api/user_defined_event');
 const error_logger = require('./routes/api/error_logger');
 const skd_modules = require('./routes/api/skd_modules');
+const notification_channels = require('./routes/api/notification_channels');
 const identifiers = require('./routes/api/identifiers');
 const visitors = require('./routes/api/visitors');
 
@@ -330,6 +331,7 @@ async function startServer() {
   app.use('/api/v1/alerts', AuthCheck.checkFunc, alerts)
   app.use('/api/v1/error_logger', AuthCheck.checkFunc, error_logger)
   app.use('/api/v1/skd_modules', AuthCheck.checkFunc, skd_modules)
+  app.use('/api/v1/notification_channels', AuthCheck.checkFunc, notification_channels)
 
   // SSE
   app.use('/sse', AuthCheck.checkFunc, (req, res) => sseEmitter.onConnection(req, res))

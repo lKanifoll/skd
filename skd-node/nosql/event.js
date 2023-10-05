@@ -80,6 +80,20 @@ class EventModel {
     return search
   }
 
+  static get DESCRIPTION_MAP(){
+    const dscr = this.EVENTS_DESCRIPTION
+    const map = new Map()
+    dscr.forEach(item => {
+      const { type, reason, description } = item
+      if(!map.has(type)){
+        map.set(type, new Map())
+      }
+      map.get(type).set(reason, description)
+    })
+
+    return map
+  }
+
   /**
    * @typedef EventModel.SearchResults
    * @type {object}

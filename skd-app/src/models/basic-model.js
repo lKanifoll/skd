@@ -107,6 +107,9 @@ class BasicModel {
   /** @type {string} */
   get name() { return this.data_.uuid }
 
+  /** @type {string} */
+  set name(value) { this.data_.name = value }
+
   /** @type {boolean} */
   get valid() { return true }
 

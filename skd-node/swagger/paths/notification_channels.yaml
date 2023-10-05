@@ -1,0 +1,75 @@
+get:
+  tags:
+    - Notification Channels
+  description: Returns list of Notification Channels
+  responses:
+    200:
+      description: Successfully returned all installed Notification Channels
+      schema:
+        type: array
+        items:
+          $ref: '../definitions/notification_channel.yaml'
+    400:
+      description: Invalid request
+      schema:
+        $ref: '../definitions/status.yaml'
+    500:
+      description: Something went wrong. It seems there is a bug on server
+      schema:
+        $ref: '../definitions/status.yaml'
+
+post:
+  tags:
+    - Notification Channels
+  summary: Upload new SDK Module
+  description: Upload new SDK Module
+  consumes:
+    - application/json
+  parameters:
+    - in: body
+      name: body
+      description: JSON containing the new SDK Module
+      required: true
+      schema:
+        $ref: '../definitions/notification_channel.yaml'
+  responses:
+    200:
+      description: Successful operation
+    400:
+      description: Invalid JSON file
+delete:
+  tags:
+    - Notification Channels
+  summary: Delete Skd Module
+  description: Delete Skd Module
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+  responses:
+    200:
+      description: Successful operation
+    400:
+      description: Bad request
+put:
+  tags:
+    - Notification Channels
+  summary: Delete Skd Module
+  description: Delete Skd Module
+  parameters:
+    - in: path
+      name: id
+      required: true
+      type: string
+    - in: body
+      name: body
+      description: JSON containing the new SDK Module
+      required: true
+      schema:
+        $ref: '../definitions/notification_channel.yaml'
+  responses:
+    200:
+      description: Successful operation
+    400:
+      description: Bad request

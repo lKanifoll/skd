@@ -45,6 +45,21 @@ class NotificationEventModel extends EventModel {
     ]
   }
 
+  static get DESCRIPTION_MAP(){
+    const dscr = this.ERROR_CODES
+    const map = new Map()
+    dscr.forEach(item => {
+      const { source_type, code, description } = item
+      if(!map.has(source_type)){
+        map.set(source_type, new Map())
+      }
+      map.get(source_type).set(code, description)
+    })
+
+    return map
+  }
+
+
   constructor(data) {
     if (data.error_code) { data.error_code = Number.parseInt(data.error_code, 10) }
     super(data)

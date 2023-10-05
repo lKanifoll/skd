@@ -28,6 +28,7 @@ import SkdVisitorsProps from '../components/skd/skd-visitors-props'
 // import AccessPointList from '../components/access-point-v2/access-point-list'
 import AccessPointList from '../components/access-point-v2/pages/access-point-list'
 import SkdNotifications from '../components/skd/skd-notifications'
+import SkdNotification from '../components/skd/skd-notification'
 import AccessPointsAutomation from '../components/skd/skd-ap-automations'
 import SkdR3 from '../components/skd/skd-r3'
 import LicensePlateRecognition from '../components/skd/license-plate-recognition'
@@ -194,8 +195,9 @@ const roleMenu = {
         { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
         { path: 'device_list', name: 'Карта устройств', component: DeviceList },
         { path: 'osdp_lines_backup', name: 'Резервирование OSDP линий', component: OsdpLinesBackup },
-        { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
+        { path: 'notifications', name: 'Предупреждения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
+        { path: 'notification', name: 'Оповещение', component: SkdNotification },
         { path: 'skd_modules', name: 'Алгоритмы СКУД', component: SkdModules },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'directories', name: 'Справочники', component: SkdDirectories },
@@ -325,8 +327,9 @@ const roleMenu = {
       submenu: [
         { path: 'cluster', name: 'Управление кластером', component: [SkdVpn, 'br', SkdControllerSearch] },
         { path: 'device_list', name: 'Карта устройств', component: DeviceList },
-        { path: 'notifications', name: 'Оповещения и тревоги', component: SkdNotifications },
+        { path: 'notifications', name: 'Предупреждения и тревоги', component: SkdNotifications },
         { path: 'access_points', name: 'Точки прохода', component: AccessPointList },
+        { path: 'notification', name: 'Оповещение', component: SkdNotification },
         { path: 'access_points_automations', name: 'Автоматизация', component: AccessPointsAutomation },
         { path: 'r3', name: 'Интеграция с R3', component: SkdR3 }
       ]

@@ -393,3 +393,9 @@ access_profiles/user:
   $ref: './skd_modules.yaml'
 /skd_modules/{id}:
   $ref: './skd_module.yaml'
+
+# Notification channels
+/notification_channels/{id}:
+  $ref: './notification_channels.yaml'
+/notification_channels:
+  $ref: './notification_channels.yaml'
