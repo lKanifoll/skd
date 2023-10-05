@@ -124,6 +124,7 @@ protected:
             if (CmdSwitchToBootloader())
             {
               Message(ml::debug, "CmdSwitchToBootloader complete\n");
+              CmdResetSecureSession();
               std::this_thread::sleep_for(std::chrono::milliseconds(3000));
             }
             else
@@ -134,10 +135,10 @@ protected:
             Status.Progress += 5;
 
             // Reset secure session
-            if(CmdResetSecureSession())
-            {
-              Message(ml::debug, "CmdResetSecureSession complete\n");
-            }
+            //if(CmdResetSecureSession())
+            //{
+            //  Message(ml::debug, "CmdResetSecureSession complete\n");
+            //}
 
             Status.Stage = "Checking the bootloader version"_locale;
 
