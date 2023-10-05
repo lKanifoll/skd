@@ -33,6 +33,7 @@ import ShareVpnView from './views/share-vpn'
 import ReportsView from './views/reports'
 import AddressMapViewerView from './views/access-control-plan-viewer/address-map-viewer'
 import AccessControlPlanViewerView from './views/access-control-plan-viewer/access-control-plan-viewer'
+import MonitoringView from './views/monitoring'
 
 m.route(document.body, '/', {
   '/': HomePageView,
@@ -67,5 +68,7 @@ m.route(document.body, '/', {
   '/reports': ReportsView,
   '/reports/:submenu': ReportsView,
   '/access_control_plan_viewer': AddressMapViewerView,
-  '/access_control_plan_viewer/:uuid': AccessControlPlanViewerView
+  '/access_control_plan_viewer/:uuid': AccessControlPlanViewerView,
+  '/monitoring': MonitoringView,
+  '/monitoring/:submenu': MonitoringView,
 })

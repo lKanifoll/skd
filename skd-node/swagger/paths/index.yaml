@@ -9,8 +9,6 @@
   $ref: './staff/staff-biometry-status.yaml'
 /staff/{uuid}/biometry:
   $ref: './staff/staff-uuid-biometry.yaml'
-/staff/{uuid}/biometry/:
-  $ref: './staff/staff-uuid-biometry.yaml'
 /staff/{uuid}/biometry/{biometry_model}:
   $ref: './staff/staff-uuid-biometry-model.yaml'
 /staff/banned:
@@ -103,6 +101,8 @@
   $ref: './devices/devices-action.yaml'
 /device_search/status:
   $ref: './devices/device_search-status.yaml'
+/device_search/virtual:
+  $ref: './devices/device_search-virtual.yaml'
 /device_search:
   $ref: './devices/device_search.yaml'
 /device_search/save:
@@ -165,6 +165,8 @@
   $ref: './schedules.yaml'
 /schedules/{uuid}:
   $ref: './schedules-uuid.yaml'
+access_profiles/user:
+  $ref: './access_profiles-user.yaml'
 
 # Events
 /audit_events/:

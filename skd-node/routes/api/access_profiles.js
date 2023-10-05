@@ -1,7 +1,6 @@
 const router = require('express').Router()
-const path = require('path')
-const AccessProfileModel = require(path.join(__dirname, '../../nosql/access-profile'))
-const ApiUtil = require(path.join(__dirname, './api-util'))
+const AccessProfileModel = require('../../nosql/access-profile')
+const ApiUtil = require('./api-util')
 
 function uuidAdapter(req, _res, next) {
   req.body.access_points.forEach(item => {

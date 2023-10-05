@@ -50,6 +50,16 @@ for i, v in ipairs(tokenParams.cards) do
 end
 tokenParams.cards = nil
 
+for i, v in ipairs(tokenParams.access_profiles) do
+  local accessProfileUuid = v.uuid
+  local id = 'access_profile:'..accessProfileUuid
+  local userAccessProfile = 'access_profile:'..accessProfileUuid..':user:'..uuid
+
+  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to, 'user_name', employeeData.surname..' '..employeeData.name, 'user_type', userType )
+  tokenParams[id] = accessProfileUuid
+end
+tokenParams.access_profiles = nil
+
 -- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }

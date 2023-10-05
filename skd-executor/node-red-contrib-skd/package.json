@@ -30,7 +30,8 @@
       "skd-ap-tmp-blocker": "skd-ap-tmp-blocker.js",
       "skd-ap-spec-code": "skd-ap-spec-code.js",
       "sdk-r3-integration": "skd-r3-integration.js",
-      "skd-payload-logger": "skd-payload-logger.js"
+      "skd-payload-logger": "skd-payload-logger.js",
+      "skd-sensor-state-updater": "skd-sensor-state-updater.js"
     }
   },
   "dependencies": {

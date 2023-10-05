@@ -238,7 +238,7 @@ class UserModel {
       name: null,
       second_name: '',
       surname: null,
-      access_profile: '',
+      access_profiles: [],
       access_point: '',
       cards: [],
       pin: '',
@@ -271,7 +271,7 @@ class UserModel {
   get full_name() { return `${this.data_.surname} ${this.data_.name} ${this.data_.second_name}` }
 
   /** @type {string} */
-  get access_profile() { return this.data_.access_profile }
+  get access_profiles() { return this.data_.access_profiles }
 
   /** @type {string} */
   get access_point() { return this.data_.access_point }
@@ -329,7 +329,7 @@ class UserModel {
   set full_name(newFullName) { [this.data_.surname, this.data_.name, this.data_.second_name] = newFullName.split(' ') }
 
   /** @type {string} */
-  set access_profile(newProfile) { this.data_.access_profile = newProfile }
+  set access_profiles(newProfiles) { this.data_.access_profiles = newProfiles }
 
   /** @type {string} */
   set access_point(value) { this.data_.access_point = value }

@@ -183,7 +183,6 @@ class AccessPointReader {
 
     const backup = await this.getCtlBackup()
     await this.readSubdevicesData(point, subdevices, backup)
-
     if (point.controller !== this.serial_ && backup.controllers.some(item => item === point.controller)) {
       point.controller = this.serial_
     }
@@ -205,15 +204,15 @@ class AccessPointReader {
     // Если лифт - раскрываем этажи
     if (subdevices.includes('floors')) {
       subdevices = subdevices.filter(i => i !== 'floors')
-      Object.values(point.floors).forEach((floor) => {
-        if (floor.button) {
-          const path = `floor:${floor.floor}:${floor.privilege}:${floor.control}:button`
-          point[path] = floor.button
+      Object.keys(point.floors).forEach((key) => {
+        if (point.floors[key].button) {
+          const path = `${key}:floor:${point.floors[key].floor}:${point.floors[key].privilege}:${point.floors[key].control}:button`
+          point[path] = point.floors[key].button
           subdevices.push(path)
         }
-        if (floor.busy_indication_relay) {
-          const path = `floor:${floor.floor}:${floor.privilege}:${floor.control}:busy_indication_relay`
-          point[path] = floor.busy_indication_relay
+        if (point.floors[key].busy_indication_relay) {
+          const path = `${key}:floor:${point.floors[key].floor}:${point.floors[key].privilege}:${point.floors[key].control}:busy_indication_relay`
+          point[path] = point.floors[key].busy_indication_relay
           subdevices.push(path)
         }
       })
@@ -255,11 +254,12 @@ class AccessPointReader {
           point.floors = {}
           Object.keys(point).forEach((key) => {
             if (key.indexOf('floor:') !== -1) {
-              const [,floor, privilege, control, device_type] = key.split(":")
+              const [uuid,,floor, privilege, control, device_type] = key.split(":")
               if (!point.floors[floor]) {
                 point.floors[floor] = {
+                  uuid,
                   privilege: parseInt(privilege),
-                  control: Boolean(control),
+                  control: Boolean(control === 'true'),
                 }
               }
               point.floors[floor][device_type] = {

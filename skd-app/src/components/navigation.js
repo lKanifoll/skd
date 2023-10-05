@@ -82,7 +82,8 @@ export default class Navigation {
         hidden: !!point.hidden,
         // realClass: point.path === current_path ? 'nav-item active' : 'nav-item'
         // eslint-disable-next-line no-nested-ternary
-        realClass: current_path ? (current_path.includes(point.path) ? 'nav-item active' : 'nav-item') : 'nav-item'
+        realClass: current_path ? (current_path.includes(point.path) ? 'nav-item active' : 'nav-item') : 'nav-item',
+        icon: point.icon ? point.icon : 'i'
       }))
     }
   }
@@ -201,16 +202,20 @@ export default class Navigation {
         m('ul.navbar-nav.mr-auto', this.menus_.mainMenu.map(menu => {
           if (menu.hidden) { return null }
 
-          return m('li', { class: menu.realClass }, m('a.nav-link', {
+          return m('li', {
+            class: menu.realClass,
+            style: menu.path === 'controller' ? 'position:absolute;right:20px;font-size:x-large;line-height: initial;' : ''
+          }, m('a.nav-link', {
             href: `/${menu.path}`,
             oncreate: m.route.link,
-            onclick: checkCanLeave
-          }, menu.name))
+            onclick: checkCanLeave,
+            title: menu.path === 'controller' ? menu.name : ''
+          }, menu.path === 'controller' ? m(menu.icon) : [menu.name, m(menu.icon)]))
         })),
 
         // Logout
         AuthService.token
-          ? m('.dropdown.dropleft#user_dropdown', [
+          ? m('.dropdown.dropleft#user_dropdown', { style: 'margin-right: 40px;' }, [
             m('button.btn.btn-link.btn-sm.text-white.dropdown-toggle', {
               type: 'button',
               id: 'userMenu',

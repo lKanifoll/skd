@@ -2,9 +2,9 @@ import m from 'mithril'
 import jquery from 'jquery'
 import { DateTime } from 'luxon'
 import VisitorModel from '../../models/visitor'
-import AccessProfileModel from '../../models/access-profile'
+import UserAccessProfileModel from '../../models/user-access-profile'
 import ConfirmDialog from '../common/confirm-dialog'
-import SelectByName from '../select-by-name'
+import AccessPoints from '../../models/access-point-v2/access-point'
 import ImageModel from '../../models/image'
 import ComponentPhotoPicker from '../photo-picker'
 import QrBarCode from '../qr-bar-code'
@@ -19,11 +19,20 @@ import TextInput from '../common/controls/text-input'
 import PrintButton from '../print-button'
 import VisitorPropertyModel from '../../models/visitor-property'
 import VisitorsIdentifierSettingsForm from './visitor-identifier-settings-form'
+import ExpandArrow from '../common/graphic-elements/expand-arrow'
+import CustomDialog from '../common/custom-dialog'
+import AccessProfileDateInput from '../access-profile-date-input'
 
 // TODO: Вынести одинаковую логику и стили для staff и visitor
 export default class Visitor {
   constructor() {
     this.visitor_ = new VisitorModel()
+    this.myAccessProfiles_ = []
+    this.notAddedProfiles_ = []
+    this.selectedProfile_ = new UserAccessProfileModel()
+    this.pointsMap = new Map()
+    this.allAccessProfiles = []
+    this.profileAddingDialog = null
     this.myIdentifier_ = null
     this.deleteDialog_ = m('div')
     this.profiles_ = []
@@ -32,6 +41,7 @@ export default class Visitor {
     this.photo_ = null
     this.status_ = new Status()
     this.editForm_ = false
+    this.isProfileClosed_ = true
 
     this.saving_ = false
     this.operationSuccess_ = false
@@ -103,6 +113,23 @@ export default class Visitor {
       })
       .then(() => {
         if (this.editForm_) { this.validate() }
+        return UserAccessProfileModel.loadAll()
+      })
+      .then(profiles => {
+        this.allAccessProfiles = profiles
+        this.notAddedProfiles_ = profiles.filter(profile => !this.visitor_.access_profiles
+          .map(({ uuid: profileUuid }) => profileUuid).includes(profile.uuid))
+        this.myAccessProfiles_ = this.visitor_.access_profiles.filter(({ uuid: profileUuid }) => profileUuid).map((data) => new UserAccessProfileModel(data))
+        if (!this.myAccessProfiles_.length) {
+          this.isProfileClosed_ = false
+        }
+        if (this.notAddedProfiles_[0]) {
+          this.selectedProfile_ = this.notAddedProfiles_[0]
+        }
+        return AccessPoints.loadAll()
+      })
+      .then(points => {
+        points.forEach(point => { this.pointsMap.set(point.uuid, point.name) })
       })
       .catch(err => {
         if (err.status === 401) { m.route.set('/login'); return }
@@ -141,6 +168,171 @@ export default class Visitor {
         }
       }
     })
+  }
+
+  getIntersectingPoints(addedProfiles, selectedProfile) {
+    const points = []
+    const profiles = []
+
+    addedProfiles.forEach(profile => {
+      const intersection = profile.access_points
+        .filter(point => selectedProfile.access_points
+          .map(({ uuid }) => uuid).includes(point.uuid))
+      if (intersection.length) {
+        profiles.push(selectedProfile, profile)
+      }
+
+      points.push(...intersection.map(({ uuid }) => this.pointsMap.get(uuid)))
+    })
+
+    return {
+      points: [...new Set(points)],
+      profiles: [...new Set(profiles.map(({ name }) => name))]
+    }
+  }
+
+  showIntersectingPointsDialog(intObj, confirmFn) {
+    this.profileAddingDialog = m(CustomDialog, {
+      header: `Добавление профиля "${this.selectedProfile_.name}"`,
+      body: m('', [m('', 'Пересечение точек прохода:'), m('b', intObj.points.join(', ')), m('', 'В назначенных профилях:'), m('b', intObj.profiles.join(', '))]),
+      confirmBtnText: 'Добавить',
+      confirmCb: () => {
+        confirmFn()
+        this.profileAddingDialog = null
+      },
+      cancelCb: () => { this.profileAddingDialog = null },
+    })
+  }
+
+  addProfile() {
+    this.myAccessProfiles_.push(this.selectedProfile_)
+    this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== this.selectedProfile_.uuid)
+    this.selectedProfile_ = this.notAddedProfiles_[0]
+  }
+
+  createProfileAddInput() {
+    return m('.input-group.mt-2.mb-4',
+      m('.input-group-prepend',
+        m('.input-group-text', 'Профиль доступа')),
+      m('select.custom-select', {
+        oninput: m.withAttr('value', value => {
+          const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
+          this.selectedProfile_ = found
+        })
+      }, [
+        this.notAddedProfiles_.map(profile => m('option', {
+          key: profile.uuid,
+          placeholder: 'Выберете значение',
+          selected: profile.uuid === this.selectedProfile_?.uuid,
+          value: profile.uuid,
+        }, profile.name))
+      ]),
+
+      m('button.ml-2', {
+        class: 'button btn btn-outline-success',
+        onclick: event => {
+          event.preventDefault()
+          if (!this.selectedProfile_ || !this.notAddedProfiles_.length || this.myAccessProfiles_.length >= 5) return
+
+          const intObj = this.getIntersectingPoints(this.myAccessProfiles_, this.selectedProfile_)
+
+          if (intObj.profiles.length) {
+            this.showIntersectingPointsDialog(intObj, () => { this.addProfile() })
+          } else {
+            this.addProfile()
+          }
+        }
+      }, m('i.fas.fa-plus')))
+  }
+
+  createProfileInput(selectedProfile, i) {
+    if (!selectedProfile.uuid) {
+      return null
+    }
+
+    const isProfileDeleted = !this.allAccessProfiles.find((profile) => profile.uuid === selectedProfile.uuid)
+
+    return m('', [m('.input-group.mt-1.mb-1',
+      m('.input-group-prepend',
+        m('.input-group-text', 'Профиль доступа')),
+      m(`select.custom-select${isProfileDeleted ? '.is-invalid' : ''}`, {
+        id: selectedProfile.uuid,
+        oninput: m.withAttr('value', value => {
+          const found = this.notAddedProfiles_.find(({ uuid }) => uuid === value)
+          // Нужна ли проверка?
+          // const intObj = this.getIntersectingPoints(this.myAccessProfiles_, found)
+
+          // const addProfile = () => {
+          //   this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+          //   this.notAddedProfiles_.push(this.myAccessProfiles_[i])
+          //   this.myAccessProfiles_[i] = found
+          // }
+
+          // if (intObj.profiles.length) {
+          //   this.showIntersectingPointsDialog(intObj, addProfile)
+          // } else {
+          //   addProfile()
+          // }
+          this.notAddedProfiles_ = this.notAddedProfiles_.filter(({ uuid }) => uuid !== found.uuid)
+          this.notAddedProfiles_.push(this.myAccessProfiles_[i])
+          this.myAccessProfiles_[i] = found
+          this.selectedProfile_ = this.notAddedProfiles_[0]
+        })
+      }, [
+        [selectedProfile, ...this.notAddedProfiles_].map(profile => m('option', {
+          placeholder: 'Выбирете значение',
+          key: profile.uuid,
+          selected: profile.uuid === selectedProfile.uuid,
+          value: profile.uuid
+        }, profile.name))
+      ]),
+
+      m('button.ml-2', {
+        class: 'btn btn-outline-danger',
+        onclick: event => {
+          event.preventDefault()
+          this.myAccessProfiles_ = this.myAccessProfiles_.filter(({ uuid }) => uuid !== selectedProfile.uuid)
+          this.notAddedProfiles_.push(selectedProfile)
+          this.selectedProfile_ = this.notAddedProfiles_[0]
+        }
+      }, m('i.fas.fa-trash-alt')),
+      isProfileDeleted && m('.invalid-feedback', 'Профиль удален')),
+
+    !isProfileDeleted && AccessProfileDateInput.createTimeControl(selectedProfile, i)])
+  }
+
+  createExpandArrow() {
+    const isProfileClosed = this.isProfileClosed_
+    return m('label.', {
+      type: 'div',
+      style: {
+        display: 'flex',
+        justifyContent: 'flex-end',
+        userSelect: 'none',
+        cursor: 'pointer',
+        color: '#8c8c8c',
+        'align-items': 'center'
+      },
+      onclick: () => {
+        if (!this.myAccessProfiles_.length) return
+        this.isProfileClosed_ = !this.isProfileClosed_
+      },
+      title: isProfileClosed ? 'Свернуть' : 'Развернуть'
+    }, ['Настройки доступа',
+      m(ExpandArrow, {
+        isExpanded: isProfileClosed,
+        icon: '.fas.fa-chevron-',
+        openName: 'down',
+        closeName: 'up',
+        style: {
+          width: '16px',
+          height: '16px',
+          verticalAlign: 'middle',
+          textAlign: 'center',
+          marginLeft: '5px'
+        }
+      })
+    ])
   }
 
   createImage(image) {
@@ -214,6 +406,7 @@ export default class Visitor {
   }
 
   onSubmit() {
+    this.visitor_.access_profiles = this.myAccessProfiles_.map(({ uuid, from, to }) => ({ uuid, from, to }))
     if (this.editForm_) { this.onSaveVisitor() } else { this.onCreateVisitor() }
   }
 
@@ -388,26 +581,18 @@ export default class Visitor {
 
           this.props_.map(prop => this.createPropInput(prop)),
 
-          // Access profiles select
-          m('.input-group.mt-4.mb-2', m(SelectByName, {
-            Model: AccessProfileModel,
-            on_select_cb: profile => {
-              if (profile) {
-                this.visitor_.access_profile = profile.uuid
-              } else {
-                this.visitor_.access_profile = ''
-              }
-            },
-            on_error_cb: err => {
-              if (err.status === 401) {
-                m.route.set('/login')
-                return
-              }
-              this.status_.error = `Ошибка при загрузке данных: ${err.message}`
-            },
-            selected_uuid: this.visitor_.access_profile,
-            label: 'Профиль доступа'
-          })),
+          this.createExpandArrow(),
+          this.isProfileClosed_
+            ? m('.mb-4', [m(TextInput, {
+              name: 'Профиль доступа',
+              model: { text: this.myAccessProfiles_.map(({ name }) => name || 'Удален').join(', ') },
+              model_prop: 'text',
+              disabled: true,
+              styles: { color: '#8c8c8c' }
+            })])
+            : m('', [
+              this.myAccessProfiles_.map((profile, i) => this.createProfileInput(profile, i)),
+              this.createProfileAddInput()]),
 
           // Company
           m('.mb-2', [
@@ -630,7 +815,8 @@ export default class Visitor {
           format: this.visitor_.identifier_format,
           settings: this.myIdentifier_ && this.myIdentifier_.settings,
           type: 'edit',
-        })
+        }),
+        this.profileAddingDialog,
       ]), // row
     ])
   }

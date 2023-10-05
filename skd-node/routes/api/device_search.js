@@ -7,6 +7,7 @@ const DeviceSearchModel = require('../../nosql/device-search')
 const EventSender = require('../../util/event-sender')
 const DeviceModel = require('../../nosql/device')
 const configurator = require('../../util/configurator')
+const { v1: genUuid } = require("uuid")
 
 const log = intel.getLogger('REST.API.DEVICE_SEARCH')
 const cmdTopic = '/' + config.serial + config.device_search_cmd
@@ -119,6 +120,29 @@ client.on('message', async (_topic, message) => {
 process.on('SkdClose', () => {
   client.end()
 })
+
+function addAddress(addresses) {
+  const sortedAddresses = addresses.sort();
+
+  const line1Devices = sortedAddresses.filter(address => address.startsWith('/1/')).map(address => parseInt(address.split('/')[2]));
+  const line2Devices = sortedAddresses.filter(address => address.startsWith('/2/')).map(address => parseInt(address.split('/')[2]));
+
+  const nextLine1Device = Math.max(...line1Devices) + 1;
+  const nextLine2Device = Math.max(...line2Devices) + 1;
+
+  // Проверяем, есть ли место на первой линии
+  if (line1Devices.length < 30) {
+    return '/1/' + nextLine1Device;
+  }
+  // Если на первой линии нет места, проверяем вторую линию
+  else if (line2Devices.length < 30) {
+    return '/2/' + nextLine2Device;
+  }
+  // Если на обеих линиях нет места, выдаем ошибку
+  else {
+    throw new Error('No space available on either line');
+  }
+}
 
 /**
  * Get last or current search results
@@ -280,6 +304,112 @@ router.post('/save', (req, res) => {
       log.error(`Error saving device ${address}: ${err.message}`)
       res.status(err.status).json({ success: false, message: err.message })
     })
+})
+
+
+router.post('/virtual', async (req, res) => {
+  const device = {
+    "hw_uuid": genUuid(),
+    "controller": config.serial,
+    "name": `${config.serial}: виртуальный STR1-AP`,
+    "vendor": "Виртуальный RUBEZH, STR1-AP",
+    "sw_ver": "0.34.3",
+    "vendor_name": "RUBEZH",
+    "oui_code": "4256787",
+    "model_name": "STR1-AP",
+    "address": "/1/1",
+    "baudrate": 115200,
+    "uuid": genUuid(),
+    "serial_num": "0",
+    "virtual": 1,
+    "subdevices": [
+      {
+        "type": "reader",
+        "name": "READER 1",
+        "address": "/reader/0",
+        "access_point": ""
+      },
+      {
+        "type": "reader",
+        "name": "READER 2",
+        "address": "/reader/1",
+        "access_point": ""
+      },
+      {
+        "type": "lock",
+        "name": "K 1",
+        "address": "/output/0",
+        "access_point": ""
+      },
+      {
+        "type": "lock",
+        "name": "K 2",
+        "address": "/output/1",
+        "access_point": ""
+      },
+      {
+        "type": "input",
+        "name": "SENS 1",
+        "address": "/input/0",
+        "access_point": ""
+      },
+      {
+        "type": "input",
+        "name": "EXIT 1",
+        "address": "/input/1",
+        "access_point": ""
+      },
+      {
+        "type": "input",
+        "name": "DOOR 1",
+        "address": "/input/2",
+        "access_point": ""
+      },
+      {
+        "type": "input",
+        "name": "SENS 2",
+        "address": "/input/3",
+        "access_point": ""
+      },
+      {
+        "type": "input",
+        "name": "EXIT 2",
+        "address": "/input/4",
+        "access_point": ""
+      },
+      {
+        "type": "input",
+        "name": "DOOR 2",
+        "address": "/input/5",
+        "access_point": ""
+      },
+      {
+        "type": "tamper",
+        "name": "Tamper",
+        "address": "/tamper",
+        "access_point": ""
+      },
+      {
+        "type": "link",
+        "name": "Link",
+        "address": "/link",
+        "access_point": ""
+      }
+    ],
+    "rev_id": "0"
+  }
+  const addresses = (await DeviceModel.findByController(config.serial)).map(device => device.address)
+  if (addresses.includes(device.address)) {
+    device.address = addAddress(addresses)
+  }
+  device.name = `${device.name} ${device.address}`
+  try {
+    await DeviceSearchModel.addFoundDevice(new Date().getTime(), device)
+    res.status(200).json({ success: true, message: 'OK' })
+  } catch (err) {
+    log.error(`Device create error ${err.message}`)
+    res.status(500).json({ success: false, message: err.message })
+  }
 })
 
 module.exports = router

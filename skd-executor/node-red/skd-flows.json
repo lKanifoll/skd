@@ -551,11 +551,11 @@
         "type": "skd-access-point",
         "z": "29c6be2a.8703a2",
         "name": "Прочитать конфигурацию точки прохода",
-        "x": 780,
-        "y": 600,
+        "x": 750,
+        "y": 560,
         "wires": [
             [
-                "2c778cc9.ae1844"
+                "336054989c4058d0"
             ]
         ]
     },
@@ -778,7 +778,8 @@
             "d4de1eb1.5a478",
             "28ef09db84dc5317",
             "894ac57f4e50886d",
-            "7a1b9f6a2eb22bbc"
+            "7a1b9f6a2eb22bbc",
+            "1cc413f6f071e07f"
         ],
         "x": 3395,
         "y": 180,
@@ -841,7 +842,7 @@
         "type": "function",
         "z": "29c6be2a.8703a2",
         "name": "Определить метод идентификации",
-        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nlet method = 'card_and_pin'\nconst active = `${event.device_uuid}:${event.subdev_addr}`\nswitch (point.type) {\n    case 'single': method = point.identification_method; break\n    case 'double': \n    case 'turnstile':\n    case 'barrier':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'turnstile_with_card_box':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'mantrap':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active) {\n            method = point.side_inner_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n                   `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active ) {\n            method = point.side_b_identification_method\n        }\n        break\n}\n\nmsg.payload.identification_method = method\nreturn msg;",
+        "func": "const event = msg.payload\nconst point = event.access_point\nif (!point) { return msg }\n\nlet method = 'card_and_pin'\nconst active = `${event.device_uuid}:${event.subdev_addr}`\nswitch (point.type) {\n    case 'lift':\n    case 'single': method = point.identification_method; break\n    case 'double':\n    case 'turnstile':\n    case 'barrier':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'turnstile_with_card_box':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n            `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n    case 'mantrap':\n        if (`${point.side_a_reader.device_uuid}:${point.side_a_reader.subdev_addr}` === active) {\n            method = point.side_a_identification_method\n        } else if (`${point.side_inner_reader.device_uuid}:${point.side_inner_reader.subdev_addr}` === active) {\n            method = point.side_inner_identification_method\n        } else if (`${point.side_b_reader.device_uuid}:${point.side_b_reader.subdev_addr}` === active ||\n            `${point.side_b_card_box_reader.device_uuid}:${point.side_b_card_box_reader.subdev_addr}` === active) {\n            method = point.side_b_identification_method\n        }\n        break\n}\n\nmsg.payload.identification_method = method\nreturn msg;",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -994,8 +995,8 @@
         "links": [
             "d6d97ed1.75d6e"
         ],
-        "x": 1535,
-        "y": 680,
+        "x": 1815,
+        "y": 660,
         "wires": []
     },
     {
@@ -1025,8 +1026,8 @@
         "checkall": "true",
         "repair": false,
         "outputs": 3,
-        "x": 1320,
-        "y": 680,
+        "x": 1540,
+        "y": 660,
         "wires": [
             [
                 "5d553479.a041ec"
@@ -1050,8 +1051,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1040,
-        "y": 600,
+        "x": 1300,
+        "y": 560,
         "wires": [
             [
                 "fca0f0b2.4a979",
@@ -2197,8 +2198,8 @@
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 1480,
-        "y": 560,
+        "x": 1570,
+        "y": 540,
         "wires": [
             [
                 "450ca828.c8ed78"
@@ -2318,6 +2319,19 @@
         "x": 1395,
         "y": 1440,
         "wires": []
+    },
+    {
+        "id": "336054989c4058d0",
+        "type": "skd-sensor-state-updater",
+        "z": "29c6be2a.8703a2",
+        "name": "Обновление состояния датчиков",
+        "x": 1080,
+        "y": 560,
+        "wires": [
+            [
+                "2c778cc9.ae1844"
+            ]
+        ]
     },
     {
         "id": "c3a0f920.9a09c8",
@@ -22111,7 +22125,7 @@
         "type": "function",
         "z": "98ce7fe1.ae944",
         "name": "Разблокировка реле этажей и индикация",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout*1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout*1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    if (floor.privilege >= msg.payload.card_privilege){\n        // Реле кнопок\n        commands.push({\n            req_id,\n            device_addr: floor.button.device_addr,\n            subdev_addr: floor.button.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n        // Реле индикации\n        commands.push({\n            req_id,\n            device_addr: floor.busy_indication_relay.device_addr,\n            subdev_addr: floor.busy_indication_relay.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n    }\n})\n\nmsg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: msg.payload.access_point.uuid,\n    timestamp: Date.now(),\n}\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst req_id = msg.payload.access_response ?\n    msg.payload.access_response.req_id :\n    undefined\n\nconst commands = []\nmsg.payload.after_hold = point.ctx.hold\nmsg.delay = point.close_timeout * 1000 + 1000\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\npoint.ctx.close_ts = Date.now() + point.close_timeout * 1000\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nlet privilege = msg.payload.card_privilege || 1\n\nif (msg.payload.identification_method === 'card_and_pin' || msg.payload.identification_method === 'card_or_pin') {\n    privilege += point.pin_code_additional_privilege || 0\n}\n\nmsg.payload.privilege = privilege\n\nObject.values(point.floors).forEach((floor) => {\n    if (\n        floor.control\n        && floor.privilege <= privilege\n        && event.access_response.floors.includes(floor.uuid)\n    ) {\n        // Реле кнопок\n        floor.button && commands.push({\n            req_id,\n            device_addr: floor.button.device_addr,\n            subdev_addr: floor.button.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n        // Реле индикации\n        floor.busy_indication_relay && commands.push({\n            req_id,\n            device_addr: floor.busy_indication_relay.device_addr,\n            subdev_addr: floor.busy_indication_relay.subdev_addr,\n            type: 'OUT CONTROL',\n            data: {\n                state: true,\n                temporary: true,\n                time: point.close_timeout * 1000,\n            }\n        })\n    }\n})\n\nmsg.payload.access_execution = {\n    type: 'EXECUTED',\n    access_point_uuid: msg.payload.access_point.uuid,\n    timestamp: Date.now(),\n}\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -22169,6 +22183,7 @@
         "type": "link out",
         "z": "98ce7fe1.ae944",
         "name": "Отправить команды",
+        "mode": "link",
         "links": [
             "29f7d7f3.65b8b8"
         ],
@@ -22198,7 +22213,8 @@
         "wires": [
             [
                 "e7f6a81b.3bfd48",
-                "2cb69520.8fe51a"
+                "2cb69520.8fe51a",
+                "3060871c24ba1cb8"
             ]
         ]
     },
@@ -22207,7 +22223,7 @@
         "type": "function",
         "z": "98ce7fe1.ae944",
         "name": "Открыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\ndelete point.ctx.close_ts\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    // Реле кнопок\n    commands.push({\n        device_addr: floor.button.device_addr,\n        subdev_addr: floor.button.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: true\n        }\n    })\n    // Реле индикации\n    commands.push({\n        device_addr: floor.busy_indication_relay.device_addr,\n        subdev_addr: floor.busy_indication_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: true\n        }\n    })\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\npoint.ctx = flow.get('ap_ctx:' + point.uuid)\ndelete point.ctx.close_ts\npoint.ctx.state = 'OPEN'\npoint.ctx.hold = false\nflow.set('ap_ctx:' + point.uuid, point.ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    // Реле кнопок\n    floor.button && commands.push({\n        device_addr: floor.button.device_addr,\n        subdev_addr: floor.button.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: true\n        }\n    })\n    // Реле индикации\n    floor.busy_indication_relay && commands.push({\n        device_addr: floor.busy_indication_relay.device_addr,\n        subdev_addr: floor.busy_indication_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: true\n        }\n    })\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -22226,7 +22242,7 @@
         "type": "function",
         "z": "98ce7fe1.ae944",
         "name": "Закрыть замок",
-        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\nctx.hold = false\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    // Реле кнопок\n    commands.push({\n        device_addr: floor.button.device_addr,\n        subdev_addr: floor.button.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false\n        }\n    })\n    // Реле индикации\n    commands.push({\n        device_addr: floor.busy_indication_relay.device_addr,\n        subdev_addr: floor.busy_indication_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: false\n        }\n    })\n})\n\nmsg.payload.commands = commands\nreturn msg",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\n\nconst commands = []\n\nconst ctx = flow.get('ap_ctx:' + msg.payload.access_point.uuid)\ndelete ctx.close_ts\nctx.state = 'CLOSED'\nctx.hold = false\nctx.access_responses.length = 0\nflow.set('ap_ctx:' + msg.payload.access_point_uuid, ctx)\n\nObject.values(point.floors).forEach((floor) => {\n    // Реле кнопок\n    floor.button && commands.push({\n        device_addr: floor.button.device_addr,\n        subdev_addr: floor.button.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: !floor.control\n        }\n    })\n    // Реле индикации\n    floor.busy_indication_relay && commands.push({\n        device_addr: floor.busy_indication_relay.device_addr,\n        subdev_addr: floor.busy_indication_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: !floor.control\n        }\n    })\n})\n\nmsg.payload.commands = commands\nreturn msg",
         "outputs": 1,
         "noerr": 0,
         "initialize": "",
@@ -22798,6 +22814,38 @@
                 "5f203e18.74bf9"
             ]
         ]
+    },
+    {
+        "id": "3060871c24ba1cb8",
+        "type": "function",
+        "z": "98ce7fe1.ae944",
+        "name": " Разблокировка неконтролируемых этажей",
+        "func": "const event = msg.payload\nconst point = msg.payload.access_point\nconst commands = []\nObject.values(point.floors).forEach((floor) => {\n    // Реле кнопок\n    floor.button && commands.push({\n        device_addr: floor.button.device_addr,\n        subdev_addr: floor.button.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: !floor.control,\n            temporary: false\n        }\n    })\n    // Реле индикации\n    floor.busy_indication_relay && commands.push({\n        device_addr: floor.busy_indication_relay.device_addr,\n        subdev_addr: floor.busy_indication_relay.subdev_addr,\n        type: 'OUT CONTROL',\n        data: {\n            state: !floor.control,\n            temporary: false,\n        }\n    })\n})\n\nmsg.payload.commands = commands\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 670,
+        "y": 800,
+        "wires": [
+            [
+                "1cc413f6f071e07f"
+            ]
+        ]
+    },
+    {
+        "id": "1cc413f6f071e07f",
+        "type": "link out",
+        "z": "98ce7fe1.ae944",
+        "name": "link out 3",
+        "mode": "link",
+        "links": [
+            "29f7d7f3.65b8b8"
+        ],
+        "x": 905,
+        "y": 800,
+        "wires": []
     },
     {
         "id": "d26cb5c5.c0f778",

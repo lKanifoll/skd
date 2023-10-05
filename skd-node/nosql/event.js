@@ -169,25 +169,22 @@ class EventModel {
    * @return {Promise} empty promise on success
    */
   static async setActualDateTime() {
+    const multi = db.multi()
     const now = Date.now()
 
     for (;;) {
       const ids = await this.findIdsByTimeInterval(now, '+inf', 500)
-      log.verbose(`Getting incorrect ${this.TYPE} events count: ${ids.length}`)
       const models = await this.readList(ids)
 
-      // -100 ms чтобы исключить событие из цикла
       await Promise.all(models.map(({ uuid }) =>  {
-        const multi = db.multi()
-        multi.zadd(this.TYPE, now - 100, uuid)
-        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now - 100)
+        multi.zadd(this.TYPE, now, uuid)
+        multi.hset(`${this.TYPE}_event:${uuid}`, 'timestamp', now)
 
         return new Promise((resolve, reject) => {
           multi.exec(err => {
             if (err) {
               reject(`Error setting actual date for ${this.TYPE} event ${uuid}: ${err}`)
             }
-            log.verbose(`Setting event ${this.TYPE} events count: ${ids.length}`)
             resolve()
           })
         })
@@ -195,7 +192,6 @@ class EventModel {
 
 
       if(!ids.length){
-        log.verbose(`Stop setting ${this.TYPE} events`)
         break
       }
     }

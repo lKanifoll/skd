@@ -231,7 +231,7 @@ router.get('/:user_uuid/last_access', async (req, res) => {
 router.post('/', (req, res) => {
   const log = intel.getLogger('REST.API.STAFF.POST')
   req.body.uuid = req.body.uuid.toLowerCase()
-  req.body.access_profile = req.body.access_profile.toLowerCase()
+  //req.body.access_profile = req.body.access_profile.toLowerCase()
   req.body.access_point = req.body.access_point.toLowerCase()
 
   const employee = new StaffModel(req.body)
@@ -298,12 +298,10 @@ router.post('/biometry/', async (req, res) => {
       return
     }
 
-    const checkImage = bioDev.model.toLowerCase().includes("zkteco") || bioDev.model.toLowerCase().includes("hikvision isapi")
-    if (checkImage) {
-      await ImageModel.findById(user.uuid)
-    }
+    const isZKTeco = bioDev.model.toLowerCase().includes("zkteco")
+    await ImageModel.findById(user.uuid)
     const biouser = await StaffBioModel.findById(user.uuid)
-    if(biouser && biouser.json().card_code) {
+    if(isZKTeco && biouser && biouser.json().card_code) {
       return res.status(409).json({ success: false, message: 'У вас уже есть привязанная биометрическая карта. Если вы хотите использовать другую, пожалуйста, отвяжите её' })
     }
 
@@ -548,7 +546,7 @@ router.put('/:uuid', (req, res) => {
     }
   }
 
-  req.body.access_profile = req.body.access_profile.toLowerCase()
+  //req.body.access_profile = req.body.access_profile.toLowerCase()
   req.body.access_point = req.body.access_point.toLowerCase()
 
   let employee = undefined
