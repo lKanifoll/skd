@@ -76,7 +76,7 @@ export default class Tree {
         this.mode === 'point' ? m('td', item.address) : null,
         m('td', item.access_point ? this.getState(`normal_${item.normal_state}`) : this.getState('n/a')),
         // eslint-disable-next-line no-nested-ternary
-        m('td', item.access_point ? (item.actual_state === item.normal_state ? this.getState(`normal_${item.normal_state}`) : this.getState('actual_false')) : this.getState('n/a')),
+        m('td', item.access_point ? (item.actual_state === item.normal_state ? this.getState(`normal_${item.normal_state}`) : this.getState(`actual_${item.actual_state}`)) : this.getState('n/a')),
       ]) : null))] : m('tr', m('td', { colspan: 4, style: 'text-align:center' }, 'Нет датчиков для отображения')))
     ])
   }

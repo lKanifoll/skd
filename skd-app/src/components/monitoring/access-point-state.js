@@ -40,10 +40,12 @@ export default class AccessPointState {
 
   sseSubscribe() {
     sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+    sse.subscribe('audit', this.sseAuditHandler.bind(this))
   }
 
   sseUnsubscribe() {
     sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+    sse.unsubscribe('audit', this.sseAuditHandler.bind(this))
   }
 
   sseSensorHandler(event) {
@@ -51,6 +53,45 @@ export default class AccessPointState {
     // if (this.sseSensorJurnal[event.uuid]) return
     // this.addToJurnalSensorEvent(event.uuid)
     this.updateSubdevStateByAddress(event)
+  }
+
+  sseAuditHandler(event) {
+    event = JSON.parse(event)
+    if (event.reason === 'MODIFY_DATA' && event.object_type === 'access_points') {
+      this.updateAccessPoint(event.object_id)
+    }
+  }
+
+  updateAccessPoint(uuid) {
+    AccessPoints.loadByUuid(uuid)
+      .then(point => {
+        const newPointData = this.parsePointData(point)
+        const idx = this.initialTreeData.findIndex(item => item.uuid === uuid)
+        this.initialTreeData[idx] = newPointData
+        if (this.selectedTerra.length === 0) {
+          const index = this.treeData.findIndex(item => item.uuid === uuid)
+          newPointData.isExpanded = this.treeData[index].isExpanded
+          this.treeData[index] = newPointData
+        }
+        if (this.selectedTerra.length === 1) {
+          this.treeData.forEach(elem => {
+            const index = elem.children.findIndex(item => item.uuid === uuid)
+            if (index >= 0) {
+              newPointData.isExpanded = elem.children[index].isExpanded
+              elem.children[index] = newPointData
+            }
+          })
+        }
+        if (this.selectedTerra.length === 2) {
+          this.treeData.forEach(elem => elem.children.forEach(item => {
+            const index = item.children.findIndex(i => i.uuid === uuid)
+            if (index >= 0) {
+              newPointData.isExpanded = item.children[index].isExpanded
+              item.children[index] = newPointData
+            }
+          }))
+        }
+      })
   }
 
   addToJurnalSensorEvent(uuid) {
@@ -113,20 +154,25 @@ export default class AccessPointState {
       // })
   }
 
+  parsePointData(point) {
+    const terraInfo = point.terra ? point.terra.split(':') : ['']
+    return {
+      label: point.name,
+      state: 'S',
+      uuid: point.uuid,
+      inputs: this.getSensors('input', point),
+      outputs: this.getSensors('output', point),
+      readers: this.getSensors('reader', point),
+      room: terraInfo[0] ? terraInfo[0] : '',
+      floor: terraInfo[1] ? terraInfo[1] : '',
+      building: terraInfo[2] ? terraInfo[2] : ''
+    }
+  }
+
   makePointsMap(points) {
+    this.treeData = []
     points.forEach(item => {
-      const terraInfo = item.point.terra ? item.point.terra.split(':') : ['']
-      this.treeData.push({
-        label: item.name,
-        state: 'n',
-        uuid: item.uuid,
-        inputs: this.getSensors('input', item.point),
-        outputs: this.getSensors('output', item.point),
-        readers: this.getSensors('reader', item.point),
-        room: terraInfo[0] ? terraInfo[0] : '',
-        floor: terraInfo[1] ? terraInfo[1] : '',
-        building: terraInfo[2] ? terraInfo[2] : ''
-      })
+      this.treeData.push(this.parsePointData(item.point))
     })
     this.initialTreeData = this.treeData.map(a => ({ ...a }))
   }
@@ -140,12 +186,23 @@ export default class AccessPointState {
         const uuid = uuidRegExp.exec(point[key])[0]
         const address = addressRegExp.exec(point[key])[0]
         const dev = this.findDevice(uuid)
+        let normal_state = 'false'
+        if ((key === 'open_sensor' && point[key] && address === addressRegExp.exec(point.open_sensor)[0])
+        || (key === 'side_a_open_sensor' && point[key] && address === addressRegExp.exec(point.side_a_open_sensor)[0])
+        || (key === 'side_b_open_sensor' && point[key] && address === addressRegExp.exec(point.side_b_open_sensor)[0])) {
+          if (point.open_sensor_nc === false) {
+            normal_state = 'false'
+          } else {
+            normal_state = 'true'
+          }
+        }
         result.push({
           id: point[key],
           address: dev.address,
           name: this.getSensorName(dev, address),
           sub_dev_full_addr: `${dev.address}${address}`,
           actual_state: this.getSensorActualState(dev, address),
+          normal_state,
           access_point: point.uuid
         })
       }
