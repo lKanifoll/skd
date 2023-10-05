@@ -532,7 +532,6 @@ void SendIdEvent(int addr, const Json::Value& devDesc)
   newEvent["device"]["oui_code"] = devDesc["vendor"]["oui"];
   newEvent["device"]["hw_uuid"] = devDesc["hw_uuid"];
   newEvent["device"]["subdevices"] = devDesc["subdevices"];
-  newEvent["device"]["dynamic_addr"] = devDesc["dynamic_addr"];
   newEvent["device"]["type"] = devDesc["type"];
 
   const std::string NewMqttEvent = newEvent.toStyledString();
