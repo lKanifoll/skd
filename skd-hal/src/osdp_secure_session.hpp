@@ -200,6 +200,9 @@ protected:
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
       return;
 
+    if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET))
+      State.Client[addr].State = 6;
+      
     auto& ConnState = State.Client[addr].State;
     auto& ConnTryCounter = State.Client[addr].TryCounter;
 

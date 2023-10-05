@@ -38,6 +38,7 @@ public:
     std::string Stage = "";
     std::string ErrorStatus = "";
     int Address = 0;
+    bool Secure = 1;
   } Status;
 
 public:
@@ -66,6 +67,7 @@ public:
     Status.Stage = "Starting the update process"_locale;
     Status.ErrorStatus = "";
     Status.Address = Address;
+    Status.Secure = true;
   }
 
   void Reset()
@@ -102,30 +104,6 @@ protected:
           }
 
           Status.Progress += 1;
-          Status.Stage = "Switching to the bootloader"_locale;
-
-          if (CmdSwitchToBootloader())
-          {
-            Message(ml::debug, "CmdSwitchToBootloader complete\n");
-            std::this_thread::sleep_for(std::chrono::milliseconds(3000));
-          }
-          else
-          {
-            Message(ml::warning, "CmdSwitchToBootloader failed\n");
-          }
-
-          Status.Progress += 5;
-          Status.Stage = "Checking the bootloader version"_locale;
-
-          Message(ml::debug, "Checking the bootloader version\n");
-          if (!CmdReadBootloaderVersion())
-          {
-            Message(ml::debug, "CmdReadBootloaderVersion failed\n");
-            Status.ErrorStatus = "Checking the bootloader version failed"_locale;
-            return;
-          }
-
-          Status.Progress += 1;
           Status.Stage = "Checking the firmware compatibility"_locale;
 
           Message(ml::debug, "Checking the firmware compatibility\n");
@@ -138,6 +116,44 @@ protected:
           }
 
           Status.Progress += 2;
+
+          if(Status.Secure == false)
+          {
+            Status.Stage = "Switching to the bootloader"_locale;
+
+            if (CmdSwitchToBootloader())
+            {
+              Message(ml::debug, "CmdSwitchToBootloader complete\n");
+              std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+            }
+            else
+            {
+              Message(ml::warning, "CmdSwitchToBootloader failed\n");
+            }
+
+            Status.Progress += 5;
+
+            // Reset secure session
+            if(CmdResetSecureSession())
+            {
+              Message(ml::debug, "CmdResetSecureSession complete\n");
+            }
+
+            Status.Stage = "Checking the bootloader version"_locale;
+
+            Message(ml::debug, "Checking the bootloader version\n");
+            if (!CmdReadBootloaderVersion())
+            {
+              Message(ml::debug, "CmdReadBootloaderVersion failed\n");
+              Status.ErrorStatus = "Checking the bootloader version failed"_locale;
+              return;
+            }
+
+            Status.Progress += 1;
+          }
+          else
+            Status.Progress += 6;
+
           Status.Stage = "Erasing the memory"_locale;
 
           if (CmdEraseMemory())
@@ -213,6 +229,18 @@ private:
 
     SendCommand(packet);
     return CheckAck(ReceiveAnswer(5000));
+  }
+
+  bool CmdResetSecureSession()
+  {
+    Packet packet;
+    packet.Header().ADDR = Address;
+    packet.Header().CTRL.CRC = 1;
+    packet += {static_cast<char>(Osdp::CmdType::KIRILLOV_SEC_RESET)};
+    packet.CtrlPrms().Out.RetryCounter = RootEntry::Instance()->Settings().NumberOfCommandRetries;
+
+    SendCommand(packet);    
+    return true;
   }
 
   bool CmdProgramReset()
@@ -324,6 +352,7 @@ private:
         Message(ml::debug, "FirmwareModelVersion: %hhu\n", FirmwareModelVersion);
         if (DeviceModelVersion == FirmwareModelVersion && DeviceModelVersion > 0)
         {
+          if(DeviceModelVersion == 2) Status.Secure = 0;
           return true;
         }
       }

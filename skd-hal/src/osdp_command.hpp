@@ -137,6 +137,7 @@ protected:
     {CmdType::KIRILLOV_BOOT_VER,     {RepType::NAK, RepType::BUSY, RepType::KIRILLOV_BOOT_VER}},
     {CmdType::KIRILLOV_BOOT_TO_APP,  {RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::KIRILLOV_BOOT_RESET,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
+    {CmdType::KIRILLOV_SEC_RESET,    {RepType::NAK, RepType::BUSY, RepType::ACK}},    
     {CmdType::KIRILLOV_BOOT_ERASE,   {RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::KIRILLOV_BOOT_FW_START,{RepType::NAK, RepType::BUSY, RepType::ACK}},
     {CmdType::KIRILLOV_BOOT_FW_NEXT, {RepType::NAK, RepType::BUSY, RepType::ACK}},

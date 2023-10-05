@@ -80,6 +80,7 @@ enum class CmdType : unsigned char
   KIRILLOV_BOOT_VER = 0x01,      /// @brief Unspecified command. Get bootloader version
   KIRILLOV_BOOT_TO_APP = 0x02,   /// @brief Unspecified command. Switch to the application
   KIRILLOV_BOOT_RESET = 0x03,    /// @brief Unspecified command. Software reset
+  KIRILLOV_SEC_RESET  = 0x04,     /// @brief Unspecified command. Secure session reset (internal cmd)
   KIRILLOV_BOOT_ERASE = 0x06,    /// @brief Unspecified command. Erase memory
   KIRILLOV_BOOT_FW_START = 0x09, /// @brief Unspecified command. Start update
   KIRILLOV_BOOT_FW_NEXT = 0x0A,  /// @brief Unspecified command. Continue update
