@@ -19,6 +19,8 @@ class NotificationEventModel extends EventModel {
       { code: 1002, source_type: 'HARDWARE', description: 'Вскрытие корпуса контроллера' },
       { code: 1003, source_type: 'HARDWARE', description: 'Вскрытие корпуса модуля доступа' },
       { code: 1004, source_type: 'HARDWARE', description: 'Потеря связи с модулем доступа' },
+      { code: 1005, source_type: 'HARDWARE', description: 'Вскрытие корпуса считывателя' },
+      { code: 1006, source_type: 'HARDWARE', description: 'Вскрытие корпуса замка' },
 
       // NETWORK
       { code: 2001, source_type: 'NETWORK', description: 'Потеря связи с другим контроллером в кластере' },
