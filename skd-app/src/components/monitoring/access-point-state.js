@@ -41,11 +41,13 @@ export default class AccessPointState {
   sseSubscribe() {
     sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
     sse.subscribe('audit', this.sseAuditHandler.bind(this))
+    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
   }
 
   sseUnsubscribe() {
     sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
     sse.unsubscribe('audit', this.sseAuditHandler.bind(this))
+    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
   }
 
   sseSensorHandler(event) {
@@ -60,6 +62,16 @@ export default class AccessPointState {
     if (event.reason === 'MODIFY_DATA' && event.object_type === 'access_points') {
       this.updateAccessPoint(event.object_id)
     }
+  }
+
+  sseAlertsHandler(event) {
+    event = JSON.parse(event)
+    this.updateAccessPointState(event)
+  }
+
+  updateAccessPointState(event) {
+    if (event.type === 'ALERT') console.log('alert', event)
+    if (event.type === 'INFO') console.log('inf0', event)
   }
 
   updateAccessPoint(uuid) {
@@ -295,7 +307,7 @@ export default class AccessPointState {
     return m('.col-4', m(SelectInput, {
       model: this.filters,
       model_prop: 'status',
-      name: 'Фильтр по точкам',
+      name: 'Фильтр по состоянию',
       css_class: 'mb-4',
       options: [{ value: 'ALL', name: 'Все точки' },
         { value: 'SUCCESS', name: 'Корректно работающие точки' },
