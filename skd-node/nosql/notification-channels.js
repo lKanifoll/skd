@@ -156,8 +156,8 @@ class NotificationChannelsModel extends BasicModelImpl {
       const models = await this.readPage(id, this.CHUNK_SIZE)
 
       for (let i = 0; i < models.length ; i++) {
-        const { token, controller, type, id } = models[i]
-        const channel = new TelegramChannel({ token, controller, type, id })
+        const { token, controller, type, id, chats } = models[i]
+        const channel = new TelegramChannel({ token, controller, type, id, chats })
         Basic.channels.set(id, channel)
       }
 
@@ -168,12 +168,28 @@ class NotificationChannelsModel extends BasicModelImpl {
     }
   }
 
+  async readChats(){
+    return new Promise((resolve, reject) => {
+      db.hgetall(`${this.constructor.DB_NAMESPACE}${this.id}:chats`, (err, res) => {
+        if (err) {
+          return reject(err)
+        }
+        resolve(new Map(Object.entries(res)))
+       })
+    })
+  }
+
+  async onRead(){
+    this.chats = await this.readChats()
+  }
+
   /**
    * Create new DirectoryModel instance from directory data
    * @param {DirectoryModel.DirParameters} data - directory data
    */
   constructor(data) {
     super(data)
+    this.chats = new Map()
   }
 
   /** @type {String} */
