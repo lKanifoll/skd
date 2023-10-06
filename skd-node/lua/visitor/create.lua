@@ -67,11 +67,11 @@ for i, v in ipairs(tokenParams.access_profiles) do
   local userAccessProfile = 'access_profile:'..accessProfileUuid..':user:'..uuid
 
   redis.call('hmset', userAccessProfile, 'user_name', visitorData.surname..' '..visitorData.name, 'user_type', userType  )
-  if v.from ~= nil and v.from ~= false then
+  if type(v.from) == 'string' or type(v.from) == 'number' then
     redis.call('hset', userAccessProfile, 'from', v.from)
   end
 
-  if v.to ~= nil and v.to ~= false then
+  if type(v.to) == 'string' or type(v.to) == 'number' then
     redis.call('hset', userAccessProfile, 'to', v.to)
   end
 
