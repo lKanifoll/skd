@@ -13,7 +13,10 @@ const POLLING_SETTINGS = {
   autoStart: true
 }
 
-const COMMANDS = [{ command: 'start', description: 'Начать получать сообщения' }]
+const COMMANDS = [
+  { command: 'start', description: 'Начать получать сообщения' },
+  { command: 'stop', description: 'Отписаться от рассылки' },
+ ]
 
 class TelegramChannel extends BasicChannel {
   constructor(data){
@@ -46,14 +49,35 @@ class TelegramChannel extends BasicChannel {
     })
   }
 
+  async deleteChat(chatId){
+    this.chats.delete(chatId)
+
+    return new Promise ((resolve, reject) => {
+      db.hdel(`channel:${this.id}:chats`, chatId, (err) => {
+        if (err) {
+          return reject(err)
+        }
+
+        resolve()
+      })
+    })
+  }
+
   async subscribeBot(){
     await this.bot.setMyCommands(COMMANDS)
 
     this.bot.onText(/\/start/, async (msg) => {
-      const { chat: { id, username} } = msg
+      const { chat: { id, username, type } } = msg
 
-      this.bot.sendMessage(id, 'Прослушивание событий началось')
-      await this.createChat(id, username)
+      this.bot.sendMessage(id, 'Вы подписались на рассылку')
+      await this.createChat(String(id), username || type)
+    })
+
+    this.bot.onText(/\/stop/, async (msg) => {
+      const { chat: { id } } = msg
+
+      this.bot.sendMessage(id, 'Вы отписались от рассылки')
+      await this.deleteChat(String(id))
     })
 
     this.bot.on('polling_error', (err) => {
@@ -66,8 +90,12 @@ class TelegramChannel extends BasicChannel {
   }
 
   sendMessage(message){
-    this.chats.forEach((_, chatId) => {
-      this.bot.sendMessage(chatId, message)
+    this.chats.forEach(async (_, chatId) => {
+      try {
+        await this.bot.sendMessage(chatId, message)
+      } catch(err){
+        console.log(err.response.body.description)
+      }
     })
   }
 

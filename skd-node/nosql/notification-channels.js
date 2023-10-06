@@ -174,7 +174,7 @@ class NotificationChannelsModel extends BasicModelImpl {
         if (err) {
           return reject(err)
         }
-        resolve(new Map(Object.entries(res)))
+        resolve( new Map(res && Object.entries(res) || []))
        })
     })
   }

@@ -41,8 +41,10 @@ class Channel {
 
     client.on('message', (topic, message) => {
       const msg = JSON.parse(message)
+      const userType = msg.user_type === 'visitor' ? 'Посетитель' : 'Сотрудник'
       const map = TOPICS_MAPS[topic]
-      const messageSting = map?.get(msg.type)?.get(msg.reason) || msg.reason
+      const mapDscr = map?.get(msg.type)?.get(msg.reason)
+      const messageSting = mapDscr ? `${mapDscr}, ${msg.access_point_name}, ${userType}: ${msg.user_name || 'Неизвестно'}` : msg.reason
       this.sendMessage(messageSting)
     })
   }
