@@ -25,6 +25,19 @@ class CommandModel {
         .catch(err => reject(err))
     })
   }
+
+  static sendCommandWithSerial(command, value) {
+    return new Promise((resolve, reject) => {
+      m.request({
+        method: 'POST',
+        url: `/api/v1/commands/${command}?serial=${value}`,
+        headers: { Authorization: `Bearer ${AuthService.token}` },
+        extract: Util.extractor,
+      })
+        .then(() => resolve())
+        .catch(err => reject(err))
+    })
+  }
 }
 
 export default CommandModel

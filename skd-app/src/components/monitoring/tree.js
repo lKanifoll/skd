@@ -1,4 +1,5 @@
 import m from 'mithril'
+import CommandModel from '../../models/command'
 
 export default class Tree {
   constructor(deviceData) {
@@ -129,6 +130,26 @@ export default class Tree {
       elem.address])
   }
 
+  renderFlashBtn(serial) {
+    this.diod_ = false
+    return m(`button.btn.btn-outline-danger.ml-2${this.diod_ ? '.active' : ''}#flash_btn`, {
+      'data-toggle': 'tooltip',
+      'data-placement': 'bottom',
+      title: 'Включить/выключить красный световой индикатор',
+      onclick: (event,) => this.onTestFlash(event, serial)
+    }, this.diod_ ? m('i.fas.fa-lightbulb') : m('i.far.fa-lightbulb'))
+  }
+
+  onTestFlash(event, serial) {
+    event.stopPropagation()
+    CommandModel.sendCommandWithSerial(CommandModel.TEST_FLASH, serial)
+      .then(() => { this.diod_ = !this.diod_ })
+      .catch(err => {
+        if (err.status === 401) { m.route.set('/login', { redirect: 'info' }); return }
+        this.status_.error = `Не удалось отправить команду: ${err.message}`
+      })
+  }
+
   render(tree) {
     return tree ? tree.map(elem => {
       const { children = [], isExpanded = false } = elem
@@ -145,7 +166,8 @@ export default class Tree {
             href: `#!/skd/access_points?point=${elem.uuid}`,
             style: 'margin-left:1rem;font-size:1rem;',
             title: 'Перейти к настройкам точки прохода'
-          }, m('i.fas.fa-link')) : null
+          }, m('i.fas.fa-link')) : null,
+          this.mode === 'device' && elem.serial_num ? this.renderFlashBtn(elem.serial_num) : null
         ]),
         isExpanded && children.length > 0 ? m('ul', { style: 'list-style-type:none; margin: 0.5rem 0 1.5rem 0;' }, this.render(children)) : null,
         isExpanded && elem.model && elem.address ? this.renderModelAndAddress(elem) : null,

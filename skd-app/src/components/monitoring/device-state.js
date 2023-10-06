@@ -167,7 +167,6 @@ export default class DeviceState {
       return false
     })
     if (event.subdev_type === 'link') {
-      // TODO на основе модулей обновить статус контроллера
       this.treeData.forEach(controller => {
         controller.children.every((e, i) => {
           if (i !== 0) {
