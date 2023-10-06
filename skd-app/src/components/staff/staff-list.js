@@ -1,13 +1,15 @@
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import Util from '../../utils/util'
 import StaffModel from '../../models/staff'
-import AccessProfileModel from '../../models/access-profile'
+import UserAccessProfileModel from '../../models/user-access-profile'
 import StaffPropertiesModel from '../../models/staff-property'
 import DirectoryModel from '../../models/directory'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
+import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
 const MAX_PAGES = 7
 const SORTING_DIRECTIONS = { 1: 'ASC', 2: 'DESC' }
@@ -74,7 +76,7 @@ class StaffList {
       this.page_ = 1
     }
 
-    AccessProfileModel.loadAll()
+    UserAccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
         return StaffPropertiesModel.loadAll()
@@ -104,6 +106,12 @@ class StaffList {
   onremove() {
     clearTimeout(this.imageTimer_)
     this.removed_ = true
+  }
+
+  onupdate() {
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    // eslint-disable-next-line no-unused-vars
+    const popovers = Array.from(popoverTriggerList).map(item => new Popover(item))
   }
 
   async loadStaffCount() {
@@ -374,11 +382,16 @@ class StaffList {
     m.redraw()
   }
 
-  getProfileName(profileUuid) {
-    if (!profileUuid) { return m('span', 'не назначен') }
-    const found = this.profiles_.find(profile => profile.uuid === profileUuid)
-    if (found) { return m('span', found.name) }
+  getProfileName(profiles) {
+    if (!profiles.length) { return m('span', 'не назначен') }
+
+    const profilesString = profiles.map(({ name }) => name || 'Удален').join(', ')
+    if (profilesString) { return m('span', profilesString) }
     return m('span', 'не существует')
+  }
+
+  getProfileAsHtml(profiles) {
+    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from || Date.now()).toFormat('yyyy.LL.dd t')} ${profile.to === 'UNLIMITED' || !profile.to ? '' : `- по ${DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`}`).join('</br>')
   }
 
   onDeleteSelected() {
@@ -639,11 +652,12 @@ class StaffList {
     this._tableProps_[0].setAttr = { width: '30' }
     this._tableProps_[1].setClass = 'text-right'
     this._tableProps_[1].setAttr = { width: '75' }
-    this._tableProps_[2].setAttr = { width: '30%' }
+    this._tableProps_[2].setAttr = { style: 'width: 100px' }
+    this._tableProps_[3].setAttr = { style: 'max-width: 100px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; cursor: pointer' }
   }
 
   setRow4Table(employee, idx) {
-    const obj = {}
+    const obj = { access_profile: {} }
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
       type: 'checkbox',
       id: `${employee.uuid}_check`,
@@ -666,7 +680,14 @@ class StaffList {
       onupdate: m.route.link,
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
-    obj.access_profile = this.getProfileName(employee.access_profile)
+    const validProfiles = employee.access_profiles.filter(({ uuid }) => uuid)
+    obj.access_profile.name = this.getProfileName(validProfiles)
+    obj.access_profile.setAttr = {
+      'data-toggle': 'popover',
+      'data-html': 'true',
+      'data-content': this.getProfileAsHtml(validProfiles),
+      'data-trigger': 'hover',
+    }
 
     this._tableProps_.forEach(prop => {
       if (!obj[prop.name]) {

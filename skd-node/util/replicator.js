@@ -17,6 +17,7 @@ const pinger = require(path.join(__dirname, './pinger'))
 const Notifier = require(path.join(__dirname, './notifier'))
 const dbManager = require(path.join(__dirname, './redis-manager'))
 const NodeRedFlowManager = require("./node-red-flow-manager");
+const UserAccessProfilesManager = require('./user-access-profiles-manager')
 
 const RETRY_TIMEOUT = config.replication_retry_timeout_sec * 1000 || 5000
 const MAX_REPLICATION_SENDS = config.max_replications_sends || 300
@@ -201,7 +202,9 @@ class Replicator extends EventEmitter {
    * @param  {string} [source] - update source
    */
   onAccessPointUpdate(uuid, source) {
-    if (uuid && this.client_) { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
+    // Проверка source !== 'alerts', чтобы не запускать в skd-app-state-listener флоу с type: 'ACCESS POINT STATE CHANGED', который обнуляет состояние точки
+    // Событие alerts не меняет ничего в точке, кроме свойства alert_state, которое никак не влияет на логику во флоу (Node Red)
+    if (uuid && this.client_ && source !== 'alerts') { this.client_.publish(apUpdateTopic, JSON.stringify({ uuid, source }), { qos: 2 }) }
     this.emit('accessPointsListChanged')
   }
 
@@ -446,6 +449,7 @@ class Replicator extends EventEmitter {
       args.push('r') // replication flag
       args.push(config.serial > cmd.controller) // revision conflict arbitration flag
       db.evalsha(args, (err, res) => {
+        console.log('const sha = LuaLoader.getScriptSha(cmd.script)')
         if (err) {
           this.client_.publish(resTopic + '/' + cmd.controller, JSON.stringify({
             req_id: cmd.req_id,
@@ -506,6 +510,9 @@ class Replicator extends EventEmitter {
           NodeRedFlowManager.deleteFlow(cmd.keys[1]).catch(err => log.error(`Error deleting flow: ${err.message}`))
         } else if (cmd.script === 'device/update.lua') {
           this.onDevicesUpdate()
+        } else if (cmd.script === 'staff/update.lua' || cmd.script === 'staff/create.lua'
+        || cmd.script === 'visitor/update.lua' || cmd.script === 'visitor/create.lua') {
+          UserAccessProfilesManager.updateProfilesExpire(cmd.keys[0])
         } else if (cmd.script === 'monitoring/update-sensor-state.lua') {
           this.handleSensorStateUpdateReplica(cmd.keys[0])
         }

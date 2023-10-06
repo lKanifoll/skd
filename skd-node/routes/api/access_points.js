@@ -151,7 +151,7 @@ router.get('/:uuid', (req, res) => {
 /**
  * Set access point state
  */
-router.post('/:uuid/state/:state', (req, res) => {
+router.post('/:uuid/state/:state', async (req, res) => {
   const log = intel.getLogger(`REST.API.ACCESS_POINT.STATE`)
 
   const uuid = req.params.uuid.toLowerCase()
@@ -161,24 +161,32 @@ router.post('/:uuid/state/:state', (req, res) => {
     return
   }
 
-  let point = undefined
-  AccessPointModel.findById(uuid)
-    .then(found => {
-      point = found
-      if (!point) { throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)}
-      const data = { ...point.json() }
-      data.state = req.params.state
-      return point.update(data)
-    })
-    .then(() => {
-      log.info(`Successfully set state of point ${uuid} to ${req.params.state}`)
-      sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, point, req.user)
-      res.status(200).json({ success: true, message: 'OK' })
-    })
-    .catch(err => {
-      log.error(`Error setting access point state: ${err.message}`)
-      res.status(err.status || 500).json({ success: false, message: err.message })
-    })
+  try {
+    const point = await AccessPointModel.findById(uuid)
+    if (!point) {
+      throw new RequestError(404, `Access point ${req.params.uuid} does not exist`)
+    }
+    const schema = await AccessPointModel.getSchemaByType(point.data_.type)
+    const mode = point.data_.mode || 'default'
+    const jsonSchema = schema[mode].schema
+    const valid = JsonSchemaValidator.validateAndFilterData(point.json(), jsonSchema)
+    if (!valid) {
+      log.error(`JSON Schema validation error: ${valid}`)
+      throw new RequestError(400, `Переданы некорректные данные: ${valid}`)
+    }
+
+    const data = { ...point.json() }
+    data.state = req.params.state
+
+    await point.update(data)
+
+    log.info(`Successfully set state of point ${uuid} to ${req.params.state}`)
+    sendAuditEvent(EventSender.EVENT_TYPE_MODIFY_TOKEN, point, req.user)
+    res.status(200).json({ success: true, message: 'OK' })
+  } catch (err) {
+    log.error(`Error setting access point state: ${err.message}`)
+    res.status(err.status || 500).json({ success: false, message: err.message })
+  }
 })
 
 /**
@@ -288,7 +296,7 @@ router.put('/:type/:uuid', async (req, res) => {
           const devices = await AccessPointModel.readPointDevices(point)
           const isFailurePoint = devices.some(device => device.error_status)
           if(isFailurePoint){
-            throw new RequestError(400, 'Команда не выполнена по причине отсутствия связи с точкой доступа')
+            throw new RequestError(400, 'Команда не выполнена по причине неисправности компонентов точки доступа')
           }
         }
         return point.update(req.body, '',  additionalParams, jsonSchema)

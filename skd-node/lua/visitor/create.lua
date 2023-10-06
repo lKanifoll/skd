@@ -15,11 +15,11 @@
 local uuid = KEYS[1]
 local userType = KEYS[2]
 local userList = KEYS[3]
-local staffKey = userType..':'..uuid
-local tokenKey = 'token:'..uuid
+local staffKey = userType .. ':' .. uuid
+local tokenKey = 'token:' .. uuid
 
 -- Indexes to create
-local SORTABLE_COLUMNS = {'company', 'surname', 'last_access', 'first_access' }
+local SORTABLE_COLUMNS = { 'company', 'surname', 'last_access', 'first_access' }
 
 redis.call('select', 0)
 
@@ -33,11 +33,11 @@ for k, v in pairs(visitorData) do
   table.insert(staffArgs, v)
 end
 
-local function has_value (tab, val)
+local function has_value(tab, val)
   for index, value in ipairs(tab) do
-      if value == val then
-          return true
-      end
+    if value == val then
+      return true
+    end
   end
 
   return false
@@ -49,7 +49,7 @@ tokenParams.rev_id = 0
 
 local cards = {}
 for i, v in ipairs(tokenParams.cards) do
-  local id = 'card:'..v
+  local id = 'card:' .. v
 
   local user = redis.call('hget', id, 'user_uuid')
   if user ~= '' and user ~= false and user ~= uuid then
@@ -61,6 +61,16 @@ for i, v in ipairs(tokenParams.cards) do
 end
 tokenParams.cards = nil
 
+for i, v in ipairs(tokenParams.access_profiles) do
+  local accessProfileUuid = v.uuid
+  local id = 'access_profile:'..accessProfileUuid
+  local userAccessProfile = 'access_profile:'..accessProfileUuid..':user:'..uuid
+
+  redis.call('hmset', userAccessProfile, 'from', v.from, 'to', v.to, 'user_name', visitorData.surname..' '..visitorData.name, 'user_type', userType  )
+  tokenParams[id] = accessProfileUuid
+end
+tokenParams.access_profiles = nil
+
 -- Check cards for existence
 if #cards ~= 0 and redis.call('exists', unpack(cards)) ~= #cards then
   return { 'error', 'Одна или несколько из прилагаемых карт не существуют!' }
@@ -68,17 +78,17 @@ end
 
 -- Attach code
 if tokenParams.code ~= nil and tokenParams.code ~= '' then
-  local id = 'card:'..tokenParams.code
+  local id = 'card:' .. tokenParams.code
   local user = redis.call('hget', id, 'user_uuid')
   if user ~= '' and user ~= false and user ~= uuid then
     return { 'error', 'Идентификатор уже подключен к другому пользователю' }
   end
-  local cardKey = 'card:'..tokenParams.code
+  local cardKey = 'card:' .. tokenParams.code
   redis.call('hset', cardKey, 'user_uuid', uuid)
   redis.call('hset', cardKey, 'user_type', userType)
 
-  redis.call('zrem', 'indexes:identifier:user', '0:'..tokenParams.code)
-  redis.call('zadd', 'indexes:identifier:user', 0, visitorData.surname..':'..tokenParams.code)
+  redis.call('zrem', 'indexes:identifier:user', '0:' .. tokenParams.code)
+  redis.call('zadd', 'indexes:identifier:user', 0, visitorData.surname .. ':' .. tokenParams.code)
 end
 
 -- Attach cards
@@ -88,7 +98,7 @@ end
 
 --Create pin link
 if tokenParams.pin ~= nil and tokenParams.pin ~= '' then
-  redis.call('rpush', 'pin:'..tokenParams.pin, uuid)
+  redis.call('rpush', 'pin:' .. tokenParams.pin, uuid)
 end
 
 local tokenArgs = {}
@@ -108,7 +118,7 @@ for k, v in pairs(tokenParams) do
 end
 
 if tokenParams.car_number ~= nil then
-  redis.call('rpush', 'visitor_by_car_number:'..tokenParams.car_number, uuid)
+  redis.call('rpush', 'visitor_by_car_number:' .. tokenParams.car_number, uuid)
 end
 
 redis.call('rpush', userList, uuid)
@@ -123,9 +133,9 @@ for _, column in ipairs(SORTABLE_COLUMNS) do
   end
 
   if type(value) == 'string' then
-    redis.call('zadd', 'indexes:'..userType..':'..column, 0, value..':'..uuid)
+    redis.call('zadd', 'indexes:' .. userType .. ':' .. column, 0, value .. ':' .. uuid)
   else
-    redis.call('zadd', 'indexes:'..userType..':'..column, value, '0'..':'..uuid)
+    redis.call('zadd', 'indexes:' .. userType .. ':' .. column, value, '0' .. ':' .. uuid)
   end
 end
 

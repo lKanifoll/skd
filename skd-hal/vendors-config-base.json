@@ -9,6 +9,7 @@
           "model": 1,
           "version": 4,
           "name": "PNR-EH19",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -24,6 +25,7 @@
           "model": 2,
           "version": 4,
           "name": "PNR-EH26",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -39,6 +41,7 @@
           "model": 6,
           "version": 4,
           "name": "PNR-P19B",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -58,6 +61,7 @@
           "model": [],
           "version": 4,
           "name": "Считыватель PNR",
+          "type": "reader",
           "config": {
             "subdevices": []
           }
@@ -72,6 +76,7 @@
           "model": 88,
           "version": 2,
           "name": "X1/X2",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -91,6 +96,7 @@
           "model": 70,
           "version": 1,
           "name": "F1/F2",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -110,6 +116,7 @@
           "model": 70,
           "version": 7,
           "name": "F7",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -129,6 +136,7 @@
           "model": 70,
           "version": 8,
           "name": "F8",
+          "type": "reader",
           "config": {
             "subdevices": [
               {
@@ -154,12 +162,13 @@
           "model": 0,
           "version": 0,
           "name": "OSDP-считыватель STR-RMO-H01",
+          "type": "reader",
           "config": {
             "subdevices": []
           }
         }
       ]
-    },    
+    },
     {
       "oui": "03:1D:20",
       "name": "РОНЕКС",
@@ -168,6 +177,7 @@
           "model": 1,
           "version": 1,
           "name": "РК2-СМН",
+          "type": "reader",
           "config": {
             "subdevices": []
           }
@@ -182,6 +192,7 @@
           "model": 22,
           "version": 49,
           "name": "XPass D2",
+          "type": "reader",
           "config": {
             "subdevices": []
           }
@@ -205,6 +216,8 @@
             2
           ],
           "name": "Контроллер STR20-IP (свободно программируемые входы SENS1 и SENS2)",
+          "dynamic_addr": 0,
+          "type": "father",
           "config": {
             "subdevices": [
               {
@@ -234,6 +247,8 @@
             3
           ],
           "name": "Модуль доступа STR-1AP",
+          "type": "son",
+          "dynamic_addr": 0,
           "config": {
             "subdevices": [
               {
@@ -303,6 +318,8 @@
             3
           ],
           "name": "Адресный электромагнитный замок STR-АLМ-300P OSDP 12",
+          "type": "lock",
+          "dynamic_addr": 1,
           "config": {
             "subdevices": [
               {
@@ -336,6 +353,7 @@
             3
           ],
           "name": "Модуль доступа STR-1AP (bootloader)",
+          "type": "son",
           "config": {
             "subdevices": []
           }

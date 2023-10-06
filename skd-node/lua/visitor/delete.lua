@@ -5,6 +5,7 @@
 -- KEYS[1] - user UUID
 -- KEYS[2] - user type
 -- KEYS[3] - user list
+-- ARGV[1] - access profiles uuids to detach
 -- Returns 'ok' or nil if employee does not exist
 --------------------------------------------------------------------------------
 
@@ -101,6 +102,12 @@ for _, column in ipairs(SORTABLE_COLUMNS) do
   else
     redis.call('zrem', 'indexes:' .. userType .. ':' .. column, '0:' .. uuid)
   end
+end
+
+-- Detach deleted profiles
+for i, profile in ipairs(cjson.decode(ARGV[1])) do
+  local userAccessProfile = 'access_profile:'..profile.uuid..':user:'..uuid
+  redis.call('del', userAccessProfile)
 end
 
 redis.call('lrem', userList, 1, uuid)

@@ -13,6 +13,9 @@ const fs = require('fs')
 const yaml = require('js-yaml')
 const AccessTokenModel = require('./access-token')
 const RequestError = require('../util/request-error')
+const UserAccessProfilesManager = require('../util/user-access-profiles-manager')
+const UserAccessProfileModel = require('./user-access-profile')
+const AccessProfileModel = require('./access-profile')
 const LuaLoader = require('../util/lua-loader')
 const replicator = require('../util/replicator')
 const dbManager = require('../util/redis-manager')
@@ -21,6 +24,7 @@ const SwaggerGenerator = require('../util/swagger-generator');
 const log = intel.getLogger('REST.MODEL.USER')
 const db = dbManager.createConnection(config.redis_main, log)
 
+const ACCESS_PROFILES_LIMITATION = 5
 const props = {
   staff: {},
   visitor: {},
@@ -689,7 +693,7 @@ class UserModel {
     this.token_ = new AccessTokenModel({
       uuid: data.uuid,
       access_point: data.access_point,
-      access_profile: data.access_profile,
+      access_profiles: data.access_profiles,
       cards: data.cards,
       pin: data.pin,
       banned: data.banned,
@@ -697,7 +701,7 @@ class UserModel {
       code: data.code
     })
     delete this.data_.access_point
-    delete this.data_.access_profile
+    delete this.data_.access_profiles
     delete this.data_.cards
     delete this.data_.pin
     delete this.data_.banned
@@ -797,6 +801,23 @@ class UserModel {
     return this.token_
   }
 
+  static async checkUserProfilesExpire(){
+    let id = 0
+    for (;;) {
+      const users = await this.readPage(id, this.SEARCH_CHUNK_SIZE)
+
+      for (let i = 0; i < users.length ; i++) {
+        const userUuid = users[i].uuid
+        UserAccessProfilesManager.updateProfilesExpire(userUuid)
+      }
+
+      if(!users.length) {
+        break
+      }
+      id++
+    }
+  }
+
   /**
    * Create new user in database. Returns error if user already exists
    * @returns {Promise<UserModel>} promise with this or error
@@ -806,20 +827,14 @@ class UserModel {
     this.data_.name = capFirst(this.data_.name)
     this.data_.second_name = capFirst(this.data_.second_name)
 
-    if (this.constructor.TYPE === 'visitor') {
-      /* Максимальное значение для таймера в Node.js
-         ограничено 2147483647 миллисекундами (примерно 24.8 дня)
-       */
-      setTimeout(() => {
-        setTimeout(() => {
-          this.delete()
-        }, 7 * 24 * 60 * 60 * 1000) // 7 дней в миллисекундах
-      }, 24 * 24 * 60 * 60 * 1000) // 24 дня в миллисекундах
-    }
-
     return new Promise((resolve, reject) => {
       const scriptName = `${this.constructor.TYPE}/create.lua`
       const sha = LuaLoader.getScriptSha(scriptName)
+      const accessProfiles = this.token_.json().access_profiles
+      if(accessProfiles.length > ACCESS_PROFILES_LIMITATION ) {
+        return reject(new RequestError(409, `Access profiles limitation ${ACCESS_PROFILES_LIMITATION}, sended: ${accessProfiles.length}`))
+      }
+
       if (sha) {
         const dataStr = JSON.stringify(this.data_)
         const tokenStr = JSON.stringify(this.token_.json())
@@ -827,6 +842,7 @@ class UserModel {
           if (err) { reject(new Error(`Error creating user ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
+              UserAccessProfilesManager.updateProfilesExpire(this.uuid)
               replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [ dataStr, tokenStr])
                 .catch(err => log.error(`Error sending '${scriptName}' command for replication: ${err.message}`))
               resolve()
@@ -875,20 +891,27 @@ class UserModel {
       const scriptName = `${this.constructor.TYPE}/update.lua`
       const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
+        const accessProfiles = update.token_.json().access_profiles
+        if(accessProfiles.length > ACCESS_PROFILES_LIMITATION ){
+          return reject(new RequestError(409, `Access profiles limitation ${ACCESS_PROFILES_LIMITATION}, sended: ${accessProfiles.length}`))
+        }
+
         update.token_.rev_id = this.token_.rev_id + 1
         const tokenCardsStr = JSON.stringify(this.token_.cards)
+        const tokenProfilesStr = JSON.stringify(this.token_.access_profiles)
         const updateStr = JSON.stringify(update.data_)
         const tokenStr = JSON.stringify(update.token_.json())
 
-        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenCardsStr, updateStr, tokenStr, (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenCardsStr, updateStr, tokenStr, tokenProfilesStr, (err, res) => {
           if (err) { reject(new Error(`Error updating employee ${this.uuid}: ${err}`)); return }
           if (res) {
             if (res === 'ok') {
               this.token_.update(update.token_)
+              UserAccessProfilesManager.updateProfilesExpire(this.uuid)
               // Check data was modified
               this.dataModified_ = Object.keys(update.data_).some(key => update.data_[key] !== this.data_[key])
               // Replicate
-              replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenCardsStr, updateStr, tokenStr])
+              replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenCardsStr, updateStr, tokenStr, tokenProfilesStr])
                 .catch(err => log.error(`Error sending '${scriptName}' for replication: ${err.message}`))
               // Return success
               resolve()
@@ -910,14 +933,16 @@ class UserModel {
    * @returns {Promise} empty promise or error
    */
   delete() {
+    const tokenProfilesStr = JSON.stringify(this.token_.access_profiles)
+
     return new Promise((resolve, reject) => {
       const scriptName = `${this.constructor.TYPE}/delete.lua`
       const sha = LuaLoader.getScriptSha(scriptName)
       if (sha) {
-        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY,  (err, res) => {
+        db.evalsha(sha, 3, this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY, tokenProfilesStr,  (err, res) => {
           if (err) { reject(new Error(`Error deleting employee ${this.uuid}: ${err}`)); return }
           if (res) {
-            replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [])
+            replicator.replicate(scriptName, [this.uuid, this.constructor.TYPE, this.constructor.LIST_KEY], [tokenProfilesStr])
               .catch(err => log.error(`Error sending '${scriptName}' command for replication: ${err.message}`))
             resolve()
           } else {
@@ -953,6 +978,20 @@ class UserModel {
             resolve()
           })
         })
+      })
+      .then(async () => {
+        const profiles = this.token_.access_profiles
+        for (let i = 0; i < profiles.length; i++) {
+          const uuid = profiles[i]
+          const userProfile = await UserAccessProfileModel.readUserAccessProfile(uuid, this.data_.uuid)
+          const accessPoints = await AccessProfileModel.getAccessPoints(uuid)
+
+          profiles[i] = {
+             uuid,
+             access_points: accessPoints ? Object.keys(accessPoints).map((key)=> ({uuid: key, schedule_uuid: accessPoints[key]})) : [],
+             ...userProfile
+            }
+        }
       })
   }
 

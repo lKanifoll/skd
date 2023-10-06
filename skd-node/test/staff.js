@@ -10,8 +10,10 @@ const intel = require('intel')
 const fs = require('fs')
 const yaml = require('js-yaml')
 const { v1: genUuid } = require('uuid')
+const deepEqualInAnyOrder = require('deep-equal-in-any-order')
 
 chai.use(chaiHttp)
+chai.use(deepEqualInAnyOrder)
 const should = chai.should()
 
 const db = redis.createClient(config.redis_main)
@@ -32,7 +34,7 @@ const testEmployee = {
   surname: 'Сидоров',
   banned: true,
   position: 'Инженер',
-  access_profile: '',
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }],
   access_point: '',
   cards: ['111111', '222222', '333333'],
   image_hash: '',
@@ -63,7 +65,7 @@ const testEmployee2 = {
   surname: 'Сидоров',
   banned: false,
   position: 'Бухгалтер',
-  access_profile: genUuid(),
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }],
   access_point: '',
   cards: [],
   image_hash: '',
@@ -78,11 +80,31 @@ const modifiedEmployee = {
   second_name: 'Семенович_modified',
   surname: 'Сидоров_modified',
   position: 'Инженер',
-  access_profile: genUuid(),
+  access_profiles: [{uuid: genUuid(), from: Date.now(), to: 'UNLIMITED' }],
   access_point: testEmployee.access_point,
   cards: ['111111', '999999'],
   image_hash: '',
   biometry: {}
+}
+
+const profiles = []
+for (let i = 0; i < 5; i++) {
+  profiles.push({ uuid: genUuid(), name: `Профиль ${i}`, rev_id: 0 })
+}
+
+const employeeWithMultiProfiles = {
+  uuid: genUuid(),
+  name: 'Петр',
+  banned: false,
+  second_name: 'Семенович',
+  surname: 'Петров',
+  position: 'Инженер',
+  access_profiles: profiles.map(({ uuid, name }) => ({ uuid, name, from: Date.now(), to: Math.random() > 0.5 ? String(Date.now() + 60 * 1000) : 'UNLIMITED', access_points: [] })) ,
+  access_point: testEmployee.access_point,
+  cards: [],
+  image_hash: '',
+  biometry: {},
+  pin: ''
 }
 
 describe('staff', () => {
@@ -107,6 +129,15 @@ describe('staff', () => {
         else { resolve() }
       })
     })
+
+    const profilesPromises = profiles.map(profile => new Promise((resolve, reject) => {
+      db.hmset(`access_profile:${profile.uuid}`, profile, err => {
+        if (err) { reject(new Error(`Error adding profile ${profile.uuid} to db: ${err}`)) }
+        else { resolve() }
+      })
+    }))
+
+    promises.push(...profilesPromises)
 
     await Promise.all(promises)
 
@@ -179,7 +210,7 @@ describe('staff', () => {
   })
 
   it('should add new employee on /api/v1/staff POST', done => {
-    testEmployee2.access_profile.toUpperCase()
+    //testEmployee2.access_profile.toUpperCase()
     chai.request(server).post('/api/v1/staff').send(testEmployee2).end((err, res) => {
       should.not.exist(err)
       should.exist(res)
@@ -188,7 +219,7 @@ describe('staff', () => {
       res.body.should.be.a('object')
       res.body.should.have.property('success')
       res.body.success.should.equal(true)
-      testEmployee2.access_profile.toLowerCase()
+      //testEmployee2.access_profile.toLowerCase()
       done()
     })
   })
@@ -210,12 +241,15 @@ describe('staff', () => {
   it('should get employee on /api/v1/staff/<uuid> GET', done => {
     chai.request(server).get(`/api/v1/staff/${testEmployee.uuid}`).end((err, res) => {
 
+      // Возвращаем uuid привязанных точек и имя профиля чтобы не делать лишних запросов
+      testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('object')
       res.body.should.have.property('cards')
+      res.body.should.have.property('access_profiles')
       res.body.cards.should.have.members(testEmployee.cards)
       res.body.cards = testEmployee.cards
       res.body.should.deep.equal(testEmployee)
@@ -249,6 +283,9 @@ describe('staff', () => {
   it('should search for staff by surname on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', page_size: 10 }).end((err, res) => {
 
+      // Возвращаем uuid привязанных точек и имя профиля чтобы не делать лишних запросов
+      testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+      testEmployee2.access_profiles = testEmployee2.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -273,6 +310,8 @@ describe('staff', () => {
       page_size: 10,
       filter: { staff_property_name: 'position', staff_property_value: 'Бухгалтер' }
     }).end((err, res) => {
+      testEmployee2.access_profiles = testEmployee2.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -290,6 +329,8 @@ describe('staff', () => {
 
   it('should search for staff by surname and name on /api/v1/staff/search GET with appropriate search query', done => {
     chai.request(server).get(`/api/v1/staff/search`).query({ surname: 'Сидо', name: 'Пет', page_size: 10 }).end((err, res) => {
+      testEmployee.access_profiles = testEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
+
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -362,9 +403,7 @@ describe('staff', () => {
   })
 
   it('should modify employee on /api/v1/staff/unban/<uuid> PUT', done => {
-    testEmployee.access_profile.toUpperCase()
     chai.request(server).put(`/api/v1/staff/unban/${testEmployee.uuid}`).end((err, res) => {
-      testEmployee.access_profile.toLowerCase()
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -390,6 +429,7 @@ describe('staff', () => {
 
   it('should get employee on /api/v1/staff GET', done => {
     chai.request(server).get('/api/v1/staff').query({ page: 1, page_size: 1 }).end((err, res) => {
+      modifiedEmployee.access_profiles = modifiedEmployee.access_profiles.map((profile) => ({...profile, name: null, access_points: []}) )
       should.not.exist(err)
       should.exist(res)
       res.should.have.status(200)
@@ -519,6 +559,61 @@ describe('staff', () => {
       res.should.have.status(200)
       res.should.json
       res.body.should.be.a('array')
+      done()
+    })
+  })
+
+  it('should add new employee with multiple profiles on /api/v1/staff POST', done => {
+    chai.request(server).post('/api/v1/staff').send(employeeWithMultiProfiles).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(201)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get employee on /api/v1/staff/<uuid> GET', done => {
+    chai.request(server).get(`/api/v1/staff/${employeeWithMultiProfiles.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('access_profiles')
+      res.body.should.deep.equalInAnyOrder(employeeWithMultiProfiles)
+      done()
+    })
+  })
+
+  it('should modify employee on /api/v1/staff/<uuid> GET', done => {
+    // Remove 2 profiles
+    employeeWithMultiProfiles.access_profiles.pop()
+    employeeWithMultiProfiles.access_profiles.shift()
+    chai.request(server).put(`/api/v1/staff/${employeeWithMultiProfiles.uuid}`).send(employeeWithMultiProfiles).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('success')
+      res.body.success.should.equal(true)
+      done()
+    })
+  })
+
+  it('should get employee on /api/v1/staff/<uuid> GET', done => {
+    chai.request(server).get(`/api/v1/staff/${employeeWithMultiProfiles.uuid}`).end((err, res) => {
+      should.not.exist(err)
+      should.exist(res)
+      res.should.have.status(200)
+      res.should.json
+      res.body.should.be.a('object')
+      res.body.should.have.property('access_profiles')
+      res.body.should.deep.equalInAnyOrder(employeeWithMultiProfiles)
       done()
     })
   })

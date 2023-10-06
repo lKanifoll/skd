@@ -26,4 +26,6 @@ class StaffModel extends UserModel {
   static get LIST_KEY() { return 'staff_all' }
 }
 
+StaffModel.checkUserProfilesExpire()
+
 module.exports = StaffModel

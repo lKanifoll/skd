@@ -1,13 +1,15 @@
 import m from 'mithril'
+import { DateTime } from 'luxon'
 import Util from '../../utils/util'
 import VisitorModel from '../../models/visitor'
-import AccessProfileModel from '../../models/access-profile'
+import UserAccessProfileModel from '../../models/access-profile'
 import Status from '../status'
 import TableList from '../table-list'
 import CustomDialog from '../common/custom-dialog'
 import FloatingImage from '../floating-image'
 import VisitorPropertyModel from '../../models/visitor-property'
 import DirectoryModel from '../../models/directory'
+import Popover from '../../../node_modules/bootstrap/js/src/popover'
 
 // TODO: Вынести одинаковую логику и стили для staff и visitor, возможно и таблицу с идентификаторами
 const MAX_PAGES = 7
@@ -83,6 +85,11 @@ class VisitorsList {
     this.removed_ = false
   }
 
+  onupdate() {
+    const popoverTriggerList = document.querySelectorAll('[data-toggle="popover"]')
+    Array.from(popoverTriggerList).map(item => new Popover(item))
+  }
+
   oncreate() {
     m.mount(document.getElementById('staff_list_status'), this.status_)
     document.getElementById('fio_search_input').focus()
@@ -95,7 +102,7 @@ class VisitorsList {
       this.page_ = 1
     }
 
-    AccessProfileModel.loadAll()
+    UserAccessProfileModel.loadAll()
       .then(profiles => {
         this.profiles_ = profiles
         return this.onPageSelected(this.page_)
@@ -402,11 +409,16 @@ class VisitorsList {
     m.redraw()
   }
 
-  getProfileName(profileUuid) {
-    if (!profileUuid) { return m('span', 'не назначен') }
-    const found = this.profiles_.find(profile => profile.uuid === profileUuid)
-    if (found) { return m('span', found.name) }
+  getProfileName(profiles) {
+    if (!profiles.length) { return m('span', 'не назначен') }
+
+    const profilesString = profiles.map(({ name }) => name || 'Удален').join(', ')
+    if (profilesString) { return m('span', profilesString) }
     return m('span', 'не существует')
+  }
+
+  getProfileAsHtml(profiles) {
+    return profiles.map((profile) => `<b>${profile.name || 'Удален'}</b></br>с ${DateTime.fromMillis(+profile.from || Date.now()).toFormat('yyyy.LL.dd t')} ${profile.to === 'UNLIMITED' || !profile.to ? '' : `- по ${DateTime.fromMillis(+profile.to).toFormat('yyyy.LL.dd t')}`}`).join('</br>')
   }
 
   onDeleteSelected() {
@@ -689,10 +701,16 @@ class VisitorsList {
     this._tableProps_[1].setClass = 'text-right'
     this._tableProps_[1].setAttr = { width: '50' }
     this._tableProps_[2].setAttr = { style: 'min-width: 100px' }
+    this._tableProps_[3].setAttr = {
+      style: 'max-width: 200px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden'
+    }
+    this._tableProps_[4].setAttr = {
+      style: 'width: 100px'
+    }
   }
 
   setRow4Table(employee, idx) {
-    const obj = {}
+    const obj = { access_profile: {} }
     obj.checkbox = m('.custom-control.custom-checkbox', m('input.custom-control-input', {
       type: 'checkbox',
       id: `${employee.uuid}_check`,
@@ -715,7 +733,15 @@ class VisitorsList {
       onupdate: m.route.link,
       class: employee.banned ? 'text-danger' : ''
     }, employee.full_name)
-    obj.access_profile = this.getProfileName(employee.access_profile)
+    const validProfiles = employee.access_profiles.filter(({ uuid }) => uuid)
+    obj.access_profile.name = this.getProfileName(validProfiles)
+    obj.access_profile.setAttr = {
+      'data-toggle': 'popover',
+      'data-html': 'true',
+      'data-content': this.getProfileAsHtml(validProfiles),
+      'data-trigger': 'hover',
+    }
+
     obj.status = getVisitorStatusMap(true)[employee.status]
     obj.last_access = employee.last_access_date_string || ''
     obj.first_access = employee.first_access_date_string || ''

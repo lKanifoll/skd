@@ -11,7 +11,6 @@ post:
     - in: path
       name: state
       type: string
-      enum: [NORMAL, BLOCKED, BLOCKED_SIDE_A, BLOCKED_SIDE_B, UNBLOCKED, GUARDED]
       required: true
   responses:
     200:

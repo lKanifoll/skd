@@ -9,8 +9,6 @@
   $ref: './staff/staff-biometry-status.yaml'
 /staff/{uuid}/biometry:
   $ref: './staff/staff-uuid-biometry.yaml'
-/staff/{uuid}/biometry/:
-  $ref: './staff/staff-uuid-biometry.yaml'
 /staff/{uuid}/biometry/{biometry_model}:
   $ref: './staff/staff-uuid-biometry-model.yaml'
 /staff/banned:
@@ -167,6 +165,8 @@
   $ref: './schedules.yaml'
 /schedules/{uuid}:
   $ref: './schedules-uuid.yaml'
+access_profiles/user:
+  $ref: './access_profiles-user.yaml'
 
 # Events
 /audit_events/:
