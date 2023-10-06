@@ -200,10 +200,9 @@ protected:
     if (addr == Osdp::InternalProxyAddress) // Do not use a secure session for the internal OSDP device
       return;
 
-    if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET))
+    if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET)) // Reset secure session for update old 1.2.x.x.x MD
     {
       State.Client[addr].State = 6;
-      Message(ml::warning, "------------ RESET SEC STATE\n");
     }
     auto& ConnState = State.Client[addr].State;
     auto& ConnTryCounter = State.Client[addr].TryCounter;

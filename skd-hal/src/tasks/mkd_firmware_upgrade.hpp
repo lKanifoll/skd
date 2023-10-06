@@ -133,13 +133,6 @@ protected:
             }
 
             Status.Progress += 5;
-
-            // Reset secure session
-            //if(CmdResetSecureSession())
-            //{
-            //  Message(ml::debug, "CmdResetSecureSession complete\n");
-            //}
-
             Status.Stage = "Checking the bootloader version"_locale;
 
             Message(ml::debug, "Checking the bootloader version\n");

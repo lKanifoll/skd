@@ -278,9 +278,8 @@ protected:
       return;
     }
 
-    if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET))
+    if (packet.CMND() == static_cast<uint8_t>(CmdType::KIRILLOV_SEC_RESET)) // Reset secure session for update old 1.2.x.x.x MD
     {
-      Message(ml::warning, "------------ Clear R_MAC\n");
       State.Client[addr].R_MAC.clear();
     }
 
