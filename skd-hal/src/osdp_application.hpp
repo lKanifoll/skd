@@ -523,7 +523,6 @@ protected:
     newEvent["device"]["baudrate"] = static_cast<int>(RootEntry::Instance()->UserData.CurrOsdpBusBaudrate);
     newEvent["device"]["address"] = MakeDeviceAddressString(addr);
     newEvent["device"]["model"] = devDesc["model"];
-    newEvent["device"]["version"] = devDesc["version"];
     newEvent["device"]["vendor"] = devDesc["vendor"]["string"];
     newEvent["device"]["vendor_name"] = devDesc["vendor"]["name"];
     newEvent["device"]["model_name"] = devDesc["vendor"]["model"];
