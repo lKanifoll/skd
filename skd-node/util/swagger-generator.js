@@ -53,6 +53,7 @@ const VISITOR_INTERNAL = {
   },
   code: {
     type: 'string',
+    pattern: '^[1-9]\\d*$',
     description: 'identifier code'
   },
   access_profiles: {
