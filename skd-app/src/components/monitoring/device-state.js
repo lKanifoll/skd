@@ -40,10 +40,12 @@ export default class DeviceState {
 
   sseSubscribe() {
     sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+    sse.subscribe('audit', this.sseAuditHandler.bind(this))
   }
 
   sseUnsubscribe() {
     sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
+    sse.unsubscribe('audit', this.sseAuditHandler.bind(this))
   }
 
   sseSensorHandler(event) {
@@ -53,8 +55,61 @@ export default class DeviceState {
     this.updateSubdevStateByAddress(event)
   }
 
+  sseAuditHandler(event) {
+    event = JSON.parse(event)
+    if (event.reason === 'MODIFY_DATA' && event.object_type === 'access_points') {
+      this.updateSubdevStateByAccessPoint(event.object_id)
+    }
+  }
+
   addToJurnalSensorEvent(uuid) {
     this.sseSensorJurnal[uuid] = true
+  }
+
+  updateSubdevStateByAccessPoint(uuid) {
+    const update = (point, elem) => {
+      let isClearPoint = false
+      for (const key in point.point) {
+        if (point.point[key] === elem.id) {
+          elem.access_point = point.uuid
+        }
+      }
+      isClearPoint = !Object.values(point.point).includes(elem.id)
+      if (isClearPoint) { elem.access_point = ''; elem.access_point_name = '' }
+    }
+    AccessPoints.loadAll()
+      .then(points => {
+        this.points = points
+        this.points.forEach(point => {
+          point.key = point.uuid
+          point.value = point.name
+        })
+        const index = this.points.findIndex(item => item.uuid === uuid)
+        const point = this.points[index]
+        this.treeData.forEach(controller => {
+          controller.children.forEach((item, i) => {
+            if (i === 0) {
+              item.inputs.forEach(elem => {
+                update(point, elem)
+              })
+              this.addAccessPointNames(item.inputs)
+            } else {
+              item.inputs.forEach(elem => {
+                update(point, elem)
+              })
+              this.addAccessPointNames(item.inputs)
+              item.outputs.forEach(elem => {
+                update(point, elem)
+              })
+              this.addAccessPointNames(item.outputs)
+              item.readers.forEach(elem => {
+                update(point, elem)
+              })
+              this.addAccessPointNames(item.readers)
+            }
+          })
+        })
+      })
   }
 
   updateSubdevStateByAddress(event) {
@@ -296,7 +351,7 @@ export default class DeviceState {
     return m('.col-4', m(SelectInput, {
       model: this.filters,
       model_prop: 'status',
-      name: 'Фильтр по устройствам',
+      name: 'Фильтр по состоянию',
       css_class: 'mb-4',
       options: [{ value: 'ALL', name: 'Все устройства' },
         { value: 'SUCCESS', name: 'Корректно работающие' },
