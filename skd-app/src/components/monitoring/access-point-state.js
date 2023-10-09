@@ -20,6 +20,7 @@ export default class AccessPointState {
     this.selectedTerra = []
     this.filters = { status: '' }
     this.sseSensorJurnal = {}
+    this.failure_state = {}
   }
 
   oninit() {}
@@ -29,7 +30,8 @@ export default class AccessPointState {
     m.redraw()
   }
 
-  oncreate() {
+  async oncreate() {
+    await this.loadFailurePoints()
     this.loadData()
     this.sseSubscribe()
   }
@@ -41,19 +43,17 @@ export default class AccessPointState {
   sseSubscribe() {
     sse.subscribe('sensor_state_update', this.sseSensorHandler.bind(this))
     sse.subscribe('audit', this.sseAuditHandler.bind(this))
-    sse.subscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.subscribe('failure', this.sseAlertsHandler.bind(this))
   }
 
   sseUnsubscribe() {
     sse.unsubscribe('sensor_state_update', this.sseSensorHandler.bind(this))
     sse.unsubscribe('audit', this.sseAuditHandler.bind(this))
-    sse.unsubscribe('alerts', this.sseAlertsHandler.bind(this))
+    sse.unsubscribe('failure', this.sseAlertsHandler.bind(this))
   }
 
   sseSensorHandler(event) {
     event = JSON.parse(event)
-    // if (this.sseSensorJurnal[event.uuid]) return
-    // this.addToJurnalSensorEvent(event.uuid)
     this.updateSubdevStateByAddress(event)
   }
 
@@ -70,8 +70,28 @@ export default class AccessPointState {
   }
 
   updateAccessPointState(event) {
-    if (event.type === 'ALERT') console.log('alert', event)
-    if (event.type === 'INFO') console.log('inf0', event)
+    const idx = this.initialTreeData.findIndex(elem => elem.uuid === event.access_point)
+    this.initialTreeData[idx].state = event.is_failure_point ? 'W' : 'S'
+    if (this.selectedTerra.length === 0) {
+      const index = this.treeData.findIndex(elem => elem.uuid === event.access_point)
+      this.treeData[index].state = event.is_failure_point ? 'W' : 'S'
+    }
+    if (this.selectedTerra.length === 1) {
+      this.treeData.forEach(elem => {
+        const index = elem.children.findIndex(item => item.uuid === event.access_point)
+        if (index >= 0) {
+          elem.children[index].state = event.is_failure_point ? 'W' : 'S'
+        }
+      })
+    }
+    if (this.selectedTerra.length === 2) {
+      this.treeData.forEach(elem => elem.children.forEach(item => {
+        const index = item.children.findIndex(i => i.uuid === event.access_point)
+        if (index >= 0) {
+          item.children[index].state = event.is_failure_point ? 'W' : 'S'
+        }
+      }))
+    }
   }
 
   updateAccessPoint(uuid) {
@@ -166,11 +186,18 @@ export default class AccessPointState {
       // })
   }
 
+  async loadFailurePoints() {
+    const failurePoints = await AccessPoints.loadAllFailurePoints()
+    failurePoints.forEach(({ uuid }) => {
+      this.failure_state[uuid] = true
+    })
+  }
+
   parsePointData(point) {
     const terraInfo = point.terra ? point.terra.split(':') : ['']
     return {
       label: point.name,
-      state: 'S',
+      state: this.failure_state[point.uuid] ? 'W' : 'S',
       uuid: point.uuid,
       inputs: this.getSensors('input', point),
       outputs: this.getSensors('output', point),
@@ -311,8 +338,19 @@ export default class AccessPointState {
       css_class: 'mb-4',
       options: [{ value: 'ALL', name: 'Все точки' },
         { value: 'SUCCESS', name: 'Корректно работающие точки' },
-        { value: 'ERRORS', name: 'Точки с ошибками' }]
+        { value: 'ERRORS', name: 'Точки с ошибками' }],
+      onchange: this.filterByState.bind(this)
     }))
+  }
+
+  filterByState() {
+    this.treeData = this.initialTreeData.map(a => ({ ...a }))
+    if (this.filters.status === 'SUCCESS') {
+      this.treeData = this.treeData.filter(item => item.state === 'S')
+    }
+    if (this.filters.status === 'ERRORS') {
+      this.treeData = this.treeData.filter(item => item.state === 'W')
+    }
   }
 
   renderFilterByNameInput() {
